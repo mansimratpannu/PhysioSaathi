@@ -6,6 +6,7 @@ import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.settingsDataStore
+import com.physiosaathi.reminders.ReminderScheduler
 
 /**
  * Creates every repository exactly once and hands them to ViewModels.
@@ -24,4 +25,6 @@ class AppContainer(context: Context) {
     val planRepository: PlanRepository by lazy { PlanRepository(database) }
 
     val historyRepository: HistoryRepository by lazy { HistoryRepository(database) }
+
+    val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext, settingsRepository, database) }
 }

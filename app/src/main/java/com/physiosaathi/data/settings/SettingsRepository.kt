@@ -23,7 +23,15 @@ data class UserSettings(
     val nextVisit: LocalDate? = null,
     val useFrontCamera: Boolean = true,   // front camera by default (works with the emulator's Webcam0)
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
-)
+    val exerciseRemindersOn: Boolean = true,
+    val medicineRemindersOn: Boolean = true,
+    /** Exercise reminder times, minutes after midnight. Default 9:00 and 18:00. */
+    val exerciseReminderTimes: List<Int> = DEFAULT_EXERCISE_TIMES,
+) {
+    companion object {
+        val DEFAULT_EXERCISE_TIMES = listOf(9 * 60, 18 * 60)
+    }
+}
 
 /**
  * Reads and writes [UserSettings] using Jetpack DataStore.
@@ -38,6 +46,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val NEXT_VISIT_EPOCH_DAY = longPreferencesKey("next_visit_epoch_day")
         val USE_FRONT_CAMERA = booleanPreferencesKey("use_front_camera")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
+        val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
+        val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
+        val EXERCISE_REMINDER_TIMES = stringPreferencesKey("exercise_reminder_times")  // e.g. "540,1080"
     }
 
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
@@ -48,6 +59,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             nextVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
             reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
+            exerciseRemindersOn = p[Keys.EXERCISE_REMINDERS_ON] ?: true,
+            medicineRemindersOn = p[Keys.MEDICINE_REMINDERS_ON] ?: true,
+            exerciseReminderTimes = p[Keys.EXERCISE_REMINDER_TIMES]
+                ?.split(",")?.mapNotNull { it.toIntOrNull() }
+                ?: UserSettings.DEFAULT_EXERCISE_TIMES,
         )
     }
 
@@ -75,6 +91,19 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setReportInEnglish(english: Boolean) {
         dataStore.edit { it[Keys.REPORT_IN_ENGLISH] = english }
+    }
+
+    suspend fun setExerciseRemindersOn(on: Boolean) {
+        dataStore.edit { it[Keys.EXERCISE_REMINDERS_ON] = on }
+    }
+
+    suspend fun setMedicineRemindersOn(on: Boolean) {
+        dataStore.edit { it[Keys.MEDICINE_REMINDERS_ON] = on }
+    }
+
+    /** Saves exercise reminder times (sorted, no duplicates). */
+    suspend fun setExerciseReminderTimes(times: List<Int>) {
+        dataStore.edit { it[Keys.EXERCISE_REMINDER_TIMES] = times.distinct().sorted().joinToString(",") }
     }
 
     /** Removes every setting. The app goes back to onboarding. */

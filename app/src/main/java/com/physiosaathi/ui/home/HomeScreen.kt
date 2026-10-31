@@ -32,7 +32,9 @@ import com.physiosaathi.R
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.engine.Exercises
-import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.medicines.DoseRow
+import com.physiosaathi.ui.settings.WarningCard
 import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.util.VisitStatus
 import androidx.compose.ui.Alignment
@@ -63,6 +65,12 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.home_greeting, state.patientName), style = MaterialTheme.typography.headlineSmall)
+
+            // Ask for notifications once there is a plan to be reminded about.
+            val notifications = rememberNotificationPermission()
+            if (state.hasPlan && !notifications.granted) {
+                WarningCard(stringResource(R.string.home_reminders_off), stringResource(R.string.action_allow_notifications), notifications.request)
+            }
 
             // Next visit + streak, side by side.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -96,13 +104,8 @@ fun HomeScreen(
                     }
                     if (state.doses.isNotEmpty()) {
                         Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
-                        state.doses.forEach { slot ->
-                            CheckRow(
-                                text = slot.medicine.name,
-                                detail = formatTimeOfDay(slot.timeOfDay),
-                                done = slot.taken,
-                            )
-                        }
+                        Text(stringResource(R.string.med_tap_hint), style = MaterialTheme.typography.bodyMedium)
+                        state.doses.forEach { slot -> DoseRow(slot) { viewModel.toggleDose(slot) } }
                     }
                 }
             }

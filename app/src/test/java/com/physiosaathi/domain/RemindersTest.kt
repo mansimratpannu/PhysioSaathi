@@ -1,0 +1,67 @@
+package com.physiosaathi.domain
+
+import com.physiosaathi.data.db.DoseLogEntity
+import com.physiosaathi.data.db.MedicineEntity
+import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.data.db.SessionEntity
+import com.physiosaathi.engine.Side
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class RemindersTest {
+    private val date = LocalDate.of(2026, 11, 2)
+    private val day = date.toEpochDay()
+    private fun at(h: Int, m: Int) = LocalDateTime.of(date, java.time.LocalTime.of(h, m))
+
+    @Test fun `next reminder later today`() =
+        assertEquals(ReminderSlot(day, 18 * 60), ReminderPlanner.next(at(10, 0), listOf(9 * 60, 18 * 60)))
+
+    @Test fun `after the last reminder the next one is tomorrow morning`() =
+        assertEquals(ReminderSlot(day + 1, 9 * 60), ReminderPlanner.next(at(20, 0), listOf(18 * 60, 9 * 60)))
+
+    @Test fun `a reminder at the current minute is not repeated`() =
+        assertEquals(ReminderSlot(day + 1, 9 * 60), ReminderPlanner.next(at(9, 0), listOf(9 * 60)))
+
+    @Test fun `no times means no reminder`() = assertNull(ReminderPlanner.next(at(9, 0), emptyList()))
+
+    private val squats = PlanExerciseEntity(id = 1, exerciseId = "mini_squat", side = Side.EITHER, sets = 1, repsPerSet = 10, timesPerDay = 2, startDay = day - 5)
+    private val pill = MedicineEntity(id = 3, name = "Calcium", dose = "1 tablet", timesOfDay = listOf(480, 1260), startDay = day - 5)
+    private val stopped = MedicineEntity(id = 4, name = "Old", dose = "x", timesOfDay = listOf(600), startDay = day - 10, endDay = day - 1)
+
+    @Test fun `exercise times only scheduled when the plan has exercises`() {
+        val withEx = ReminderPlanner.reminderTimes(true, listOf(540, 1080), true, listOf(squats), listOf(pill, stopped), day)
+        assertEquals(setOf(540, 1080, 480, 1260), withEx)
+        val noEx = ReminderPlanner.reminderTimes(true, listOf(540, 1080), true, emptyList(), listOf(pill), day)
+        assertEquals(setOf(480, 1260), noEx)
+    }
+
+    @Test fun `switched off reminders are not scheduled`() {
+        assertTrue(ReminderPlanner.reminderTimes(false, listOf(540), false, listOf(squats), listOf(pill), day).isEmpty())
+    }
+
+    private fun session() = SessionEntity(planExerciseId = 1, exerciseId = "mini_squat", side = Side.EITHER, day = day, startedAtMillis = 0,
+        durationMs = 1, targetReps = 10, reps = 10, repsWithWarning = 0, warningCounts = emptyMap(), stoppedForPain = false)
+
+    @Test fun `exercise reminder says how many sessions are left`() {
+        val c = ReminderPlanner.content(ReminderSlot(day, 540), true, listOf(540), true, listOf(squats), listOf(session()), listOf(pill), emptyList())
+        assertEquals(1, c.exerciseSessionsLeft)
+        assertTrue(c.medicinesDue.isEmpty())   // no medicine at 9:00
+    }
+
+    @Test fun `no exercise reminder when everything is done`() {
+        val c = ReminderPlanner.content(ReminderSlot(day, 540), true, listOf(540), true, listOf(squats), listOf(session(), session()), emptyList(), emptyList())
+        assertNull(c.exerciseSessionsLeft)
+    }
+
+    @Test fun `medicine reminder skips doses already taken`() {
+        val taken = DoseLogEntity(medicineId = 3, day = day, timeOfDay = 480, takenAtMillis = 0)
+        val before = ReminderPlanner.content(ReminderSlot(day, 480), true, listOf(540), true, emptyList(), emptyList(), listOf(pill), emptyList())
+        assertEquals(listOf(pill), before.medicinesDue)
+        val after = ReminderPlanner.content(ReminderSlot(day, 480), true, listOf(540), true, emptyList(), emptyList(), listOf(pill), listOf(taken))
+        assertTrue(after.medicinesDue.isEmpty())
+    }
+}

@@ -146,7 +146,7 @@
     <string name="plan_sets">Sets</string>
     <string name="plan_reps">Reps per set</string>
     <string name="plan_times_per_day">Times per day</string>
-    <string name="plan_item_summary">%1$d sets × %2$d reps, %3$d times a day</string>
+    <string name="plan_item_summary">Sets: %1$d · Reps: %2$d · Times a day: %3$d</string>
     <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
     <string name="plan_already_added">This exercise is already in your plan for that side.</string>
     <string name="action_add">Add</string>
@@ -170,8 +170,54 @@
     <string name="history_no_sessions">No exercise sessions on this day.</string>
     <string name="history_session_line">%1$s: %2$d of %3$d reps</string>
     <string name="history_pain_stop">Stopped for pain</string>
-    <string name="history_warnings">%1$d reps with a form warning</string>
+    <string name="history_warnings">Reps with a form warning: %1$d</string>
     <string name="history_day_title">Details for %1$s</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
+
+    <!-- ===== Notifications ===== -->
+    <string name="channel_exercise">Exercise reminders</string>
+    <string name="channel_medicine">Medicine reminders</string>
+    <string name="notif_exercise_title">Time for your exercises</string>
+    <plurals name="notif_exercise_text">
+        <item quantity="one">%d exercise session left today</item>
+        <item quantity="other">%d exercise sessions left today</item>
+    </plurals>
+    <string name="notif_medicine_title">Medicine time (%1$s)</string>
+    <string name="notif_mark_taken">Mark as taken</string>
+
+    <!-- ===== Medicines ===== -->
+    <string name="med_today">Today\'s doses</string>
+    <string name="med_tap_hint">Tap a dose when you have taken it.</string>
+    <string name="med_empty">No medicines in your plan. Add them from your doctor\'s sheet.</string>
+    <string name="action_manage_medicines">Add or change medicines</string>
+    <string name="med_history">Last 14 days</string>
+    <string name="med_history_line">%1$d of %2$d doses taken</string>
+    <string name="cd_dose_taken">Taken</string>
+    <string name="cd_dose_not_taken">Not taken yet</string>
+
+    <!-- ===== Plan: medicines ===== -->
+    <string name="plan_medicines_title">Medicines</string>
+    <string name="plan_add_medicine">Add medicine</string>
+    <string name="plan_edit_medicine">Edit medicine</string>
+    <string name="plan_empty_medicines">No medicines yet.</string>
+    <string name="plan_medicine_name">Medicine name</string>
+    <string name="plan_medicine_dose">Dose (for example: 1 tablet)</string>
+    <string name="plan_medicine_times">Times of day</string>
+    <string name="plan_add_time">Add time</string>
+    <string name="plan_medicine_needs_name">Enter the medicine name.</string>
+    <string name="plan_medicine_needs_time">Add at least one time.</string>
+    <string name="cd_remove_time">Remove %1$s</string>
+    <string name="pick_time_title">Choose a time</string>
+
+    <!-- ===== Settings: reminders ===== -->
+    <string name="settings_exercise_reminders">Exercise reminders</string>
+    <string name="settings_exercise_times">Exercise reminder times</string>
+    <string name="settings_medicine_reminders">Medicine reminders</string>
+    <string name="settings_medicine_reminders_hint">Medicine times are set for each medicine in My plan.</string>
+    <string name="settings_notifications_off">Notifications are turned off, so reminders cannot be shown.</string>
+    <string name="action_allow_notifications">Allow notifications</string>
+    <string name="settings_exact_off">Reminders may come a few minutes late. Allow exact alarms for on-time reminders.</string>
+    <string name="action_allow_exact">Allow exact alarms</string>
+    <string name="home_reminders_off">Turn on notifications to get exercise and medicine reminders.</string>
 </resources>

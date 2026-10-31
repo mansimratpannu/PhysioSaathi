@@ -8,7 +8,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import com.physiosaathi.ui.components.TimeChips
+import com.physiosaathi.ui.components.rememberExactAlarmPermission
+import com.physiosaathi.ui.components.rememberNotificationPermission
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -78,7 +88,7 @@ fun SettingsScreen(
             }
 
             Section(stringResource(R.string.settings_reminders)) {
-                Text(stringResource(R.string.coming_soon))   // built in milestone M5
+                RemindersSettings(s, viewModel)
             }
 
             Section(stringResource(R.string.settings_clear_data)) {
@@ -90,6 +100,50 @@ fun SettingsScreen(
                 Text(stringResource(R.string.disclaimer_text))
                 Text(stringResource(R.string.disclaimer_privacy))
             }
+        }
+    }
+}
+
+/** Reminder switches, exercise reminder times, and permission warnings. */
+@Composable
+private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    val notifications = rememberNotificationPermission()
+    val exactAlarms = rememberExactAlarmPermission()
+
+    if (!notifications.granted) {
+        WarningCard(stringResource(R.string.settings_notifications_off), stringResource(R.string.action_allow_notifications), notifications.request)
+    }
+    if (!exactAlarms.granted) {
+        WarningCard(stringResource(R.string.settings_exact_off), stringResource(R.string.action_allow_exact), exactAlarms.request)
+    }
+
+    SwitchRow(stringResource(R.string.settings_exercise_reminders), s.exerciseRemindersOn, viewModel::setExerciseRemindersOn)
+    if (s.exerciseRemindersOn) {
+        Text(stringResource(R.string.settings_exercise_times), style = MaterialTheme.typography.bodyMedium)
+        TimeChips(times = s.exerciseReminderTimes, onChange = viewModel::setExerciseReminderTimes)
+    }
+    SwitchRow(stringResource(R.string.settings_medicine_reminders), s.medicineRemindersOn, viewModel::setMedicineRemindersOn)
+    Text(stringResource(R.string.settings_medicine_reminders_hint), style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** Yellow-ish card explaining a problem, with a button to fix it. */
+@Composable
+fun WarningCard(text: String, action: String, onAction: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onAction) { Text(action) }
         }
     }
 }

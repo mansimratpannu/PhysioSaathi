@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class HomeUiState(
@@ -29,7 +30,7 @@ data class HomeUiState(
     val hasPlan get() = exercises.isNotEmpty() || doses.isNotEmpty()
 }
 
-class HomeViewModel(settings: SettingsRepository, history: HistoryRepository) : ViewModel() {
+class HomeViewModel(settings: SettingsRepository, private val history: HistoryRepository) : ViewModel() {
     private val today = todayEpochDay()
 
     val state: StateFlow<HomeUiState> = combine(
@@ -47,6 +48,11 @@ class HomeViewModel(settings: SettingsRepository, history: HistoryRepository) : 
             allDone = day.status.kind == DayKind.COMPLETE,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** Tap on a medicine on the Home screen: taken ↔ not taken. */
+    fun toggleDose(slot: DoseSlot) = viewModelScope.launch {
+        history.setDoseTaken(slot.medicine.id, today, slot.timeOfDay, !slot.taken, System.currentTimeMillis())
+    }
 
     companion object {
         val Factory = physioViewModelFactory { HomeViewModel(it.settingsRepository, it.historyRepository) }

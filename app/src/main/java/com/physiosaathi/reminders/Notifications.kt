@@ -1,0 +1,89 @@
+package com.physiosaathi.reminders
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.physiosaathi.MainActivity
+import com.physiosaathi.R
+import com.physiosaathi.data.db.MedicineEntity
+
+/**
+ * Creates the notification channels and shows reminder notifications.
+ * Notification texts use the app's current language.
+ */
+object Notifications {
+    private const val CHANNEL_EXERCISE = "exercise_reminders"
+    private const val CHANNEL_MEDICINE = "medicine_reminders"
+    private const val ID_EXERCISE = 1000
+    private const val ID_MEDICINE_BASE = 2000   // + minute of day, so each time slot has its own notification
+
+    /** Safe to call many times (Android updates the names if the language changed). */
+    fun createChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_EXERCISE, context.getString(R.string.channel_exercise), NotificationManager.IMPORTANCE_HIGH),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_MEDICINE, context.getString(R.string.channel_medicine), NotificationManager.IMPORTANCE_HIGH),
+        )
+    }
+
+    /** True if we are allowed to show notifications (Android 13+ asks the user). */
+    fun canNotify(context: Context): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            (android.os.Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+
+    fun showExerciseReminder(context: Context, sessionsLeft: Int) {
+        if (!canNotify(context)) return
+        val text = context.resources.getQuantityString(R.plurals.notif_exercise_text, sessionsLeft, sessionsLeft)
+        val notification = NotificationCompat.Builder(context, CHANNEL_EXERCISE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notif_exercise_title))
+            .setContentText(text)
+            .setContentIntent(openAppIntent(context))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        notify(context, ID_EXERCISE, notification)
+    }
+
+    fun showMedicineReminder(context: Context, day: Long, minuteOfDay: Int, medicines: List<MedicineEntity>, timeText: String) {
+        if (!canNotify(context) || medicines.isEmpty()) return
+        val text = medicines.joinToString(", ") { "${it.name} (${it.dose})" }
+        val notificationId = ID_MEDICINE_BASE + minuteOfDay
+        val markTaken = DoseTakenReceiver.pendingIntent(context, notificationId, medicines.map { it.id }, day, minuteOfDay)
+        val notification = NotificationCompat.Builder(context, CHANNEL_MEDICINE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notif_medicine_title, timeText))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openAppIntent(context))
+            .addAction(0, context.getString(R.string.notif_mark_taken), markTaken)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        notify(context, notificationId, notification)
+    }
+
+    fun cancel(context: Context, notificationId: Int) = NotificationManagerCompat.from(context).cancel(notificationId)
+
+    @Suppress("MissingPermission") // checked in canNotify()
+    private fun notify(context: Context, id: Int, notification: android.app.Notification) {
+        NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
+    private fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}

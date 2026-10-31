@@ -1,0 +1,122 @@
+package com.physiosaathi.reminders
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.physiosaathi.PhysioApp
+import com.physiosaathi.domain.ReminderPlanner
+import com.physiosaathi.domain.ReminderSlot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/**
+ * Runs [block] in the background from a BroadcastReceiver.
+ * goAsync() tells Android "I'm not finished yet" so the work is not killed.
+ */
+private fun BroadcastReceiver.runAsync(block: suspend () -> Unit) {
+    val pending = goAsync()
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.e("PhysioReceivers", "Reminder work failed", e)
+        } finally {
+            pending.finish()
+        }
+    }
+}
+
+/** Fires at a reminder time: shows what is still to do, then sets the next alarm. */
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val container = (context.applicationContext as PhysioApp).container
+        val day = intent.getLongExtra(EXTRA_DAY, -1)
+        val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
+        runAsync {
+            if (day >= 0 && minute >= 0) {
+                val s = container.settingsRepository.settings.first()
+                val db = container.database
+                val content = ReminderPlanner.content(
+                    ReminderSlot(day, minute),
+                    s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
+                    db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
+                    db.planDao().getMedicines(), db.doseDao().getBetween(day, day),
+                )
+                content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it) }
+                val timeText = LocalTime.of(minute / 60, minute % 60)
+                    .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(context.resources.configuration.locales[0]))
+                Notifications.showMedicineReminder(context, day, minute, content.medicinesDue, timeText)
+            }
+            container.reminderScheduler.reschedule()
+        }
+    }
+
+    companion object {
+        const val EXTRA_DAY = "day"
+        const val EXTRA_MINUTE = "minute"
+    }
+}
+
+/** "Mark as taken" button on a medicine notification. */
+class DoseTakenReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val container = (context.applicationContext as PhysioApp).container
+        val ids = intent.getLongArrayExtra(EXTRA_MEDICINE_IDS) ?: return
+        val day = intent.getLongExtra(EXTRA_DAY, -1)
+        val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
+        val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
+        runAsync {
+            val now = System.currentTimeMillis()
+            ids.forEach { id -> container.historyRepository.setDoseTaken(id, day, minute, taken = true, nowMillis = now) }
+            Notifications.cancel(context, notificationId)
+        }
+    }
+
+    companion object {
+        private const val EXTRA_MEDICINE_IDS = "medicine_ids"
+        private const val EXTRA_DAY = "day"
+        private const val EXTRA_MINUTE = "minute"
+        private const val EXTRA_NOTIFICATION_ID = "notification_id"
+
+        fun pendingIntent(context: Context, notificationId: Int, medicineIds: List<Long>, day: Long, minute: Int): PendingIntent {
+            val intent = Intent(context, DoseTakenReceiver::class.java)
+                .putExtra(EXTRA_MEDICINE_IDS, medicineIds.toLongArray())
+                .putExtra(EXTRA_DAY, day)
+                .putExtra(EXTRA_MINUTE, minute)
+                .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            // requestCode = notificationId so each time slot gets its own button.
+            return PendingIntent.getBroadcast(context, notificationId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+    }
+}
+
+/**
+ * Alarms are forgotten when the phone restarts, and can be wrong after the clock or
+ * time zone changes. This receiver sets the next reminder again in those cases.
+ */
+class RescheduleReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        // Only react to the system events we listen for (ignore anything else).
+        if (intent.action !in HANDLED_ACTIONS) return
+        val container = (context.applicationContext as PhysioApp).container
+        runAsync { container.reminderScheduler.reschedule() }
+    }
+
+    private companion object {
+        val HANDLED_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,          // "android.intent.action.TIME_SET"
+            Intent.ACTION_TIMEZONE_CHANGED,
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
+        )
+    }
+}

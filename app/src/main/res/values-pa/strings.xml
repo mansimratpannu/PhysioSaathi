@@ -251,7 +251,7 @@
     <!-- TODO: native speaker check -->
     <string name="plan_times_per_day">ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_item_summary">%1$d ਸੈੱਟ × %2$d ਵਾਰ, ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</string>
+    <string name="plan_item_summary">ਸੈੱਟ: %1$d · ਵਾਰ: %2$d · ਦਿਨ ਵਿੱਚ: %3$d ਵਾਰ</string>
     <!-- TODO: native speaker check -->
     <string name="plan_remove_confirm">ਕੀ \"%1$s\" ਨੂੰ ਯੋਜਨਾ ਵਿੱਚੋਂ ਹਟਾਉਣਾ ਹੈ? ਪੁਰਾਣਾ ਰਿਕਾਰਡ ਰਹੇਗਾ।</string>
     <!-- TODO: native speaker check -->
@@ -295,11 +295,92 @@
     <!-- TODO: native speaker check -->
     <string name="history_pain_stop">ਦਰਦ ਕਾਰਨ ਰੋਕਿਆ</string>
     <!-- TODO: native speaker check -->
-    <string name="history_warnings">%1$d ਵਾਰ ਚੇਤਾਵਨੀ ਨਾਲ</string>
+    <string name="history_warnings">ਚੇਤਾਵਨੀ ਵਾਲੇ ਵਾਰ: %1$d</string>
     <!-- TODO: native speaker check -->
     <string name="history_day_title">%1$s ਦਾ ਵੇਰਵਾ</string>
     <!-- TODO: native speaker check -->
     <string name="cd_previous_month">ਪਿਛਲਾ ਮਹੀਨਾ</string>
     <!-- TODO: native speaker check -->
     <string name="cd_next_month">ਅਗਲਾ ਮਹੀਨਾ</string>
+
+    <!-- ===== Notifications ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="channel_exercise">ਕਸਰਤ ਦੀ ਯਾਦ</string>
+    <!-- TODO: native speaker check -->
+    <string name="channel_medicine">ਦਵਾਈ ਦੀ ਯਾਦ</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_exercise_title">ਕਸਰਤ ਦਾ ਸਮਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <plurals name="notif_exercise_text">
+        <item quantity="one">ਅੱਜ %d ਕਸਰਤ ਬਾਕੀ ਹੈ</item>
+        <item quantity="other">ਅੱਜ %d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <string name="notif_medicine_title">ਦਵਾਈ ਦਾ ਸਮਾਂ (%1$s)</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_mark_taken">ਲੈ ਲਈ</string>
+
+    <!-- ===== Medicines ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="med_today">ਅੱਜ ਦੀਆਂ ਖ਼ੁਰਾਕਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tap_hint">ਦਵਾਈ ਲੈਣ ਤੋਂ ਬਾਅਦ ਉਸ ਨੂੰ ਛੂਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_empty">ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਦਵਾਈ ਨਹੀਂ। ਡਾਕਟਰ ਦੀ ਪਰਚੀ ਤੋਂ ਜੋੜੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_manage_medicines">ਦਵਾਈਆਂ ਜੋੜੋ ਜਾਂ ਬਦਲੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_history">ਪਿਛਲੇ 14 ਦਿਨ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_history_line">%2$d ਵਿੱਚੋਂ %1$d ਖ਼ੁਰਾਕਾਂ ਲਈਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_dose_taken">ਲੈ ਲਈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_dose_not_taken">ਹਾਲੇ ਨਹੀਂ ਲਈ</string>
+
+    <!-- ===== Plan: medicines ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="plan_medicines_title">ਦਵਾਈਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_add_medicine">ਦਵਾਈ ਜੋੜੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_edit_medicine">ਦਵਾਈ ਬਦਲੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_empty_medicines">ਹਾਲੇ ਕੋਈ ਦਵਾਈ ਨਹੀਂ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_medicine_name">ਦਵਾਈ ਦਾ ਨਾਮ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_medicine_dose">ਖ਼ੁਰਾਕ (ਜਿਵੇਂ: 1 ਗੋਲੀ)</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_medicine_times">ਦਿਨ ਦੇ ਸਮੇਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_add_time">ਸਮਾਂ ਜੋੜੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_medicine_needs_name">ਦਵਾਈ ਦਾ ਨਾਮ ਲਿਖੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_medicine_needs_time">ਘੱਟੋ-ਘੱਟ ਇੱਕ ਸਮਾਂ ਜੋੜੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_remove_time">%1$s ਹਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="pick_time_title">ਸਮਾਂ ਚੁਣੋ</string>
+
+    <!-- ===== Settings: reminders ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="settings_exercise_reminders">ਕਸਰਤ ਦੀ ਯਾਦ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_exercise_times">ਕਸਰਤ ਯਾਦ ਕਰਾਉਣ ਦੇ ਸਮੇਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_medicine_reminders">ਦਵਾਈ ਦੀ ਯਾਦ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_medicine_reminders_hint">ਹਰ ਦਵਾਈ ਦੇ ਸਮੇਂ \"ਮੇਰੀ ਯੋਜਨਾ\" ਵਿੱਚ ਭਰੇ ਜਾਂਦੇ ਹਨ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_notifications_off">ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ ਬੰਦ ਹਨ, ਇਸ ਲਈ ਯਾਦ ਨਹੀਂ ਕਰਾਈ ਜਾ ਸਕਦੀ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_allow_notifications">ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_exact_off">ਯਾਦ ਕੁਝ ਮਿੰਟ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ। ਸਹੀ ਸਮੇਂ ਲਈ ਅਲਾਰਮ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_allow_exact">ਸਹੀ ਸਮੇਂ ਦੇ ਅਲਾਰਮ ਚਾਲੂ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_reminders_off">ਕਸਰਤ ਅਤੇ ਦਵਾਈ ਦੀ ਯਾਦ ਲਈ ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ ਚਾਲੂ ਕਰੋ।</string>
 </resources>

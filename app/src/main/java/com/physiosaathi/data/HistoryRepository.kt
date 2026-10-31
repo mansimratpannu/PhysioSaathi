@@ -11,6 +11,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
+/** Medicine doses of one day (for the medicine history list). */
+data class DoseDay(val day: Long, val slots: List<DoseSlot>) {
+    val taken get() = slots.count { it.taken }
+}
+
 /** Everything about one day, for the Home screen and the history calendar. */
 data class DayDetails(
     val status: DayStatus,
@@ -57,6 +62,16 @@ class HistoryRepository(private val db: PhysioDatabase) {
             doses = Progress.doseSlots(day, medicines, doses),
             sessions = sessions,
         )
+    }
+
+    /** Medicine doses per day from [fromDay] to [toDay], newest first; days without medicines are left out. */
+    fun observeDoseHistory(fromDay: Long, toDay: Long): Flow<List<DoseDay>> = combine(
+        planDao.observeMedicines(),
+        doseDao.observeBetween(fromDay, toDay),
+    ) { medicines, doses ->
+        (toDay downTo fromDay)
+            .map { day -> DoseDay(day, Progress.doseSlots(day, medicines, doses)) }
+            .filter { it.slots.isNotEmpty() }
     }
 
     /** Current streak, looking back up to [maxDays] days. */

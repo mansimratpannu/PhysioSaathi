@@ -23,6 +23,6 @@ Open the folder in Android Studio and press **Run**. From a terminal:
 - [x] M2: camera + pose detection with skeleton overlay
 - [x] M3: exercise engine with rep counting and form warnings (+ tests)
 - [x] M4: plan setup, Room database, session history, streak
-- [ ] M5: medicines and reminders
+- [x] M5: medicines and reminders
 - [ ] M6: PDF report and WhatsApp sharing
 - [ ] M7: polish, app icon, full README

@@ -31,6 +31,12 @@ class SettingsViewModel(
 
     fun setReportInEnglish(english: Boolean) = viewModelScope.launch { repo.setReportInEnglish(english) }
 
+    fun setExerciseRemindersOn(on: Boolean) = viewModelScope.launch { repo.setExerciseRemindersOn(on) }
+
+    fun setMedicineRemindersOn(on: Boolean) = viewModelScope.launch { repo.setMedicineRemindersOn(on) }
+
+    fun setExerciseReminderTimes(times: List<Int>) = viewModelScope.launch { repo.setExerciseReminderTimes(times) }
+
     /** Deletes all data on this phone: the database (plan, history) and the settings. */
     fun clearAll(onDone: () -> Unit) = viewModelScope.launch {
         withContext(Dispatchers.IO) { database.clearAllTables() }

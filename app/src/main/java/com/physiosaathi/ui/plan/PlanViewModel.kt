@@ -3,6 +3,7 @@ package com.physiosaathi.ui.plan
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.PlanRepository
+import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.physioViewModelFactory
@@ -43,6 +44,18 @@ class PlanViewModel(private val plan: PlanRepository) : ViewModel() {
     }
 
     fun remove(item: PlanExerciseEntity) = viewModelScope.launch { plan.removeExercise(item, todayEpochDay()) }
+
+    /** Medicines in the current plan (ended ones are hidden). */
+    val medicines: StateFlow<List<MedicineEntity>> = plan.medicines
+        .map { list -> list.filter { it.endDay == null } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun saveMedicine(name: String, dose: String, times: List<Int>, editing: MedicineEntity?) = viewModelScope.launch {
+        val today = todayEpochDay()
+        if (editing == null) plan.addMedicine(name, dose, times, today) else plan.editMedicine(editing, name, dose, times, today)
+    }
+
+    fun removeMedicine(item: MedicineEntity) = viewModelScope.launch { plan.removeMedicine(item, todayEpochDay()) }
 
     companion object {
         val Factory = physioViewModelFactory { PlanViewModel(it.planRepository) }

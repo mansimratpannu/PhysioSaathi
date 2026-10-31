@@ -11,7 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,7 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
+import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.ui.components.TimeChips
+import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.PhysioTopBar
@@ -38,28 +43,24 @@ import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.session.sideLabel
 
 /**
- * Plan setup: the exercises from the doctor's sheet (medicines are added in milestone M5).
+ * Plan setup: the exercises and medicines from the doctor's sheet. Editable at any time.
  */
 @Composable
 fun PlanScreen(
     onBack: () -> Unit,
-    medicinesSection: @Composable () -> Unit = {},
     viewModel: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
 ) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val medicines by viewModel.medicines.collectAsStateWithLifecycle()
     // Editor dialog: open/closed, and which item is being edited (null = adding a new one).
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PlanExerciseEntity?>(null) }
     var removing by remember { mutableStateOf<PlanExerciseEntity?>(null) }
+    var medicineEditorOpen by rememberSaveable { mutableStateOf(false) }
+    var editingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
+    var removingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
 
-    Scaffold(
-        topBar = { PhysioTopBar(stringResource(R.string.nav_plan), onBack = onBack) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { editing = null; editorOpen = true }) {
-                Text(stringResource(R.string.plan_add_exercise))
-            }
-        },
-    ) { padding ->
+    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_plan), onBack = onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -76,10 +77,45 @@ fun PlanScreen(
                     onRemove = { removing = item },
                 )
             }
-            medicinesSection()
-            // Leave room so the floating button does not cover the last card.
-            Text("", modifier = Modifier.padding(bottom = 64.dp))
+            Button(onClick = { editing = null; editorOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("+ " + stringResource(R.string.plan_add_exercise))
+            }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Text(stringResource(R.string.plan_medicines_title), style = MaterialTheme.typography.titleLarge)
+            if (medicines.isEmpty()) {
+                Text(stringResource(R.string.plan_empty_medicines), style = MaterialTheme.typography.bodyLarge)
+            }
+            medicines.forEach { med ->
+                MedicineCard(
+                    item = med,
+                    onEdit = { editingMedicine = med; medicineEditorOpen = true },
+                    onRemove = { removingMedicine = med },
+                )
+            }
+            Button(onClick = { editingMedicine = null; medicineEditorOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("+ " + stringResource(R.string.plan_add_medicine))
+            }
         }
+    }
+
+    if (medicineEditorOpen) {
+        MedicineEditorDialog(
+            editing = editingMedicine,
+            onDismiss = { medicineEditorOpen = false },
+            onSave = { name, dose, times ->
+                viewModel.saveMedicine(name, dose, times, editingMedicine)
+                medicineEditorOpen = false
+            },
+        )
+    }
+    removingMedicine?.let { med ->
+        AlertDialog(
+            onDismissRequest = { removingMedicine = null },
+            text = { Text(stringResource(R.string.plan_remove_confirm, med.name)) },
+            confirmButton = { Button(onClick = { viewModel.removeMedicine(med); removingMedicine = null }) { Text(stringResource(R.string.action_remove)) } },
+            dismissButton = { TextButton(onClick = { removingMedicine = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 
     if (editorOpen) {
@@ -117,6 +153,68 @@ private fun PlanExerciseCard(item: PlanExerciseEntity, onEdit: () -> Unit, onRem
     }
 }
 
+@Composable
+private fun MedicineCard(item: MedicineEntity, onEdit: () -> Unit, onRemove: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            if (item.dose.isNotBlank()) Text(item.dose)
+            Text(item.timesOfDay.map { formatTimeOfDay(it) }.joinToString(", "))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.action_edit)) }
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+}
+
+/** Dialog to add or edit a medicine: name, dose and the times of day. */
+@Composable
+private fun MedicineEditorDialog(
+    editing: MedicineEntity?,
+    onDismiss: () -> Unit,
+    onSave: (name: String, dose: String, times: List<Int>) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(editing?.name ?: "") }
+    var dose by rememberSaveable { mutableStateOf(editing?.dose ?: "") }
+    var times by rememberSaveable { mutableStateOf(editing?.timesOfDay ?: listOf(8 * 60, 20 * 60)) }
+    var showErrors by rememberSaveable { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (editing == null) R.string.plan_add_medicine else R.string.plan_edit_medicine)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.plan_medicine_name)) },
+                    isError = showErrors && name.isBlank(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = dose,
+                    onValueChange = { dose = it },
+                    label = { Text(stringResource(R.string.plan_medicine_dose)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.plan_medicine_times), style = MaterialTheme.typography.titleSmall)
+                TimeChips(times = times, onChange = { times = it })
+                if (showErrors && name.isBlank()) Text(stringResource(R.string.plan_medicine_needs_name), color = MaterialTheme.colorScheme.error)
+                if (showErrors && times.isEmpty()) Text(stringResource(R.string.plan_medicine_needs_time), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                if (name.isBlank() || times.isEmpty()) showErrors = true else onSave(name, dose, times)
+            }) { Text(stringResource(if (editing == null) R.string.action_add else R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
 /** Dialog to add a new exercise or edit one. Exercises come only from the built-in list. */
 @Composable
 private fun ExerciseEditorDialog(
@@ -127,9 +225,9 @@ private fun ExerciseEditorDialog(
 ) {
     var exerciseId by rememberSaveable { mutableStateOf(editing?.exerciseId ?: Exercises.ALL.first().id) }
     var side by rememberSaveable { mutableStateOf(editing?.side ?: Side.EITHER) }
-    var sets by rememberSaveable { mutableStateOf(editing?.sets ?: 2) }
-    var reps by rememberSaveable { mutableStateOf(editing?.repsPerSet ?: 10) }
-    var times by rememberSaveable { mutableStateOf(editing?.timesPerDay ?: 2) }
+    var sets by rememberSaveable { mutableIntStateOf(editing?.sets ?: 2) }
+    var reps by rememberSaveable { mutableIntStateOf(editing?.repsPerSet ?: 10) }
+    var times by rememberSaveable { mutableIntStateOf(editing?.timesPerDay ?: 2) }
 
     val def = Exercises.byId(exerciseId) ?: Exercises.ALL.first()
     // One-sided exercises need LEFT or RIGHT; the others always use EITHER.
