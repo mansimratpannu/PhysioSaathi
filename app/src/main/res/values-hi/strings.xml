@@ -125,4 +125,30 @@
     <string name="settings_about">ऐप के बारे में</string>
     <!-- TODO: native speaker check -->
     <string name="settings_version">वर्ज़न %1$s</string>
+
+    <!-- ===== Exercise session: camera ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="session_camera_permission_title">कैमरे की ज़रूरत है</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_camera_permission_text">फिज़ियो साथी आपकी हरकत देखने और गिनती करने के लिए कैमरा इस्तेमाल करता है। वीडियो इसी फ़ोन पर लाइव जाँचा जाता है और कभी सेव या भेजा नहीं जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_allow_camera">कैमरे की अनुमति दें</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_permission_denied">कैमरे की अनुमति बंद है। कसरत की जाँच के लिए फ़ोन की सेटिंग्स में इसे चालू करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_open_app_settings">फ़ोन की सेटिंग्स खोलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_step_back">पीछे हटें ताकि आपका पूरा शरीर दिखे</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_body_visible">शरीर दिख रहा है। आप शुरू कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_switch_camera">कैमरा बदलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_camera_error">कैमरा शुरू नहीं हो सका। कैमरा इस्तेमाल करने वाले दूसरे ऐप बंद करके फिर से कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_no_camera">इस फ़ोन में कोई कैमरा नहीं मिला।</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_model_error">इस फ़ोन पर शरीर की पहचान शुरू नहीं हो सकी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_try_again">फिर से कोशिश करें</string>
 </resources>

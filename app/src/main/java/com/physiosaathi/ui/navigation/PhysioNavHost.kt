@@ -18,6 +18,7 @@ import com.physiosaathi.R
 import com.physiosaathi.ui.components.PlaceholderScreen
 import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
+import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.settings.SettingsScreen
 
 /**
@@ -51,9 +52,11 @@ fun PhysioNavHost() {
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
             )
         }
+        composable(Routes.SESSION) {
+            SessionScreen(onBack = { nav.popBackStack() })
+        }
         // Screens built in later milestones:
         composable(Routes.PLAN) { PlaceholderScreen(stringResource(R.string.nav_plan)) { nav.popBackStack() } }
-        composable(Routes.SESSION) { PlaceholderScreen(stringResource(R.string.nav_session)) { nav.popBackStack() } }
         composable(Routes.MEDICINES) { PlaceholderScreen(stringResource(R.string.nav_medicines)) { nav.popBackStack() } }
         composable(Routes.HISTORY) { PlaceholderScreen(stringResource(R.string.nav_history)) { nav.popBackStack() } }
         composable(Routes.REPORT) { PlaceholderScreen(stringResource(R.string.nav_report)) { nav.popBackStack() } }

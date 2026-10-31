@@ -125,4 +125,30 @@
     <string name="settings_about">ਐਪ ਬਾਰੇ</string>
     <!-- TODO: native speaker check -->
     <string name="settings_version">ਵਰਜ਼ਨ %1$s</string>
+
+    <!-- ===== Exercise session: camera ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="session_camera_permission_title">ਕੈਮਰੇ ਦੀ ਲੋੜ ਹੈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_camera_permission_text">ਫਿਜ਼ੀਓ ਸਾਥੀ ਤੁਹਾਡੀ ਹਰਕਤ ਦੇਖਣ ਅਤੇ ਗਿਣਤੀ ਕਰਨ ਲਈ ਕੈਮਰਾ ਵਰਤਦਾ ਹੈ। ਵੀਡੀਓ ਇਸੇ ਫ਼ੋਨ ਉੱਤੇ ਲਾਈਵ ਜਾਂਚੀ ਜਾਂਦੀ ਹੈ ਅਤੇ ਕਦੇ ਸੇਵ ਜਾਂ ਭੇਜੀ ਨਹੀਂ ਜਾਂਦੀ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_allow_camera">ਕੈਮਰੇ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_permission_denied">ਕੈਮਰੇ ਦੀ ਇਜਾਜ਼ਤ ਬੰਦ ਹੈ। ਕਸਰਤ ਦੀ ਜਾਂਚ ਲਈ ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਸ ਨੂੰ ਚਾਲੂ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_open_app_settings">ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_step_back">ਪਿੱਛੇ ਹਟੋ ਤਾਂ ਜੋ ਤੁਹਾਡਾ ਪੂਰਾ ਸਰੀਰ ਦਿਖੇ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_body_visible">ਸਰੀਰ ਦਿਖ ਰਿਹਾ ਹੈ। ਤੁਸੀਂ ਸ਼ੁਰੂ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_switch_camera">ਕੈਮਰਾ ਬਦਲੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_camera_error">ਕੈਮਰਾ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕੈਮਰਾ ਵਰਤਣ ਵਾਲੀਆਂ ਹੋਰ ਐਪਾਂ ਬੰਦ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_no_camera">ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਕੋਈ ਕੈਮਰਾ ਨਹੀਂ ਮਿਲਿਆ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_model_error">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਰੀਰ ਦੀ ਪਛਾਣ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_try_again">ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ</string>
 </resources>

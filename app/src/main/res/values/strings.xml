@@ -76,4 +76,18 @@
     <string name="action_clear">Clear</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
+
+    <!-- ===== Exercise session: camera ===== -->
+    <string name="session_camera_permission_title">Camera needed</string>
+    <string name="session_camera_permission_text">Physio Saathi uses the camera to watch your movement and count your reps. The video is checked live on this phone and is never saved or sent.</string>
+    <string name="action_allow_camera">Allow camera</string>
+    <string name="session_permission_denied">Camera permission is turned off. Turn it on in the phone\'s settings to use exercise checking.</string>
+    <string name="action_open_app_settings">Open phone settings</string>
+    <string name="session_step_back">Step back so your whole body is visible</string>
+    <string name="session_body_visible">Body found. You can start.</string>
+    <string name="action_switch_camera">Switch camera</string>
+    <string name="session_camera_error">Could not start the camera. Close other apps that use the camera and try again.</string>
+    <string name="session_no_camera">No camera was found on this phone.</string>
+    <string name="session_model_error">Could not load body tracking on this phone.</string>
+    <string name="action_try_again">Try again</string>
 </resources>

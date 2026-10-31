@@ -36,6 +36,8 @@ android {
     // Only ship the languages we actually translate (keeps the APK small).
     androidResources {
         localeFilters += listOf("en", "pa", "hi")
+        // MediaPipe reads the model straight from the APK, so it must not be compressed.
+        noCompress += "task"
     }
 }
 
@@ -47,6 +49,17 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
+
+    // Camera (CameraX) and body tracking (MediaPipe Pose Landmarker)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mediapipe.tasks.vision) {
+        // MediaPipe also brings an on-device LLM runtime (~48 MB) that only the Image Embedder
+        // task uses. Pose detection does not need it, so we leave it out to keep the app small.
+        exclude(group = "com.google.ai.edge.litertlm")
+    }
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

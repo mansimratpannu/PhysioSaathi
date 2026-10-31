@@ -8,6 +8,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Camera: used live for body tracking. Frames are never saved. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Not "required" so the app still installs on devices without a camera (reminders etc. still work). -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <!-- PRIVACY: MediaPipe includes a Google usage-statistics library that asks for internet access.
+         We remove those permissions here, so nothing can ever be sent from this app. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
     <application
         android:name=".PhysioApp"
         android:allowBackup="false"
