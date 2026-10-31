@@ -33,6 +33,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.physiosaathi.R
+import com.physiosaathi.util.startActivitySafely
 
 /**
  * Shows [content] only when camera permission is granted.
@@ -81,7 +82,7 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
         if (blocked) {
             Button(
                 onClick = {
-                    context.startActivity(
+                    context.startActivitySafely(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                     )
                 },

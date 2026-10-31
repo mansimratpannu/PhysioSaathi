@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -29,15 +30,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
-import com.physiosaathi.ui.components.PhysioTopBar
-import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.engine.Exercises
+import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.rememberNotificationPermission
 import com.physiosaathi.ui.medicines.DoseRow
+import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.ui.settings.WarningCard
 import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.util.VisitStatus
-import androidx.compose.ui.Alignment
 
 /** Home: greeting, next visit, streak, today's plan and the main buttons. */
 @Composable

@@ -3,6 +3,7 @@ package com.physiosaathi.ui.session
 import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -11,8 +12,6 @@ import com.physiosaathi.PhysioApp
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.settings.SettingsRepository
-import java.time.Instant
-import java.time.ZoneId
 import com.physiosaathi.engine.EngineSummary
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.ExerciseEngine
@@ -21,7 +20,6 @@ import com.physiosaathi.engine.FormCheck
 import com.physiosaathi.engine.PoseFrame
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.navigation.Routes
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +30,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 
 /** The three parts of a session screen. */
 enum class SessionPhase { INSTRUCTIONS, ACTIVE, SUMMARY }
@@ -134,6 +134,15 @@ class SessionViewModel(
 
     /** Saves the numbers (never any images) to the database. */
     private fun save(result: SessionResult) = viewModelScope.launch {
+        try {
+            saveToDatabase(result)
+        } catch (e: Exception) {
+            // Should never happen; the summary is still shown, only the history entry is missing.
+            android.util.Log.e("SessionViewModel", "Could not save the session", e)
+        }
+    }
+
+    private suspend fun saveToDatabase(result: SessionResult) {
         history.saveSession(
             SessionEntity(
                 planExerciseId = planItemId.takeIf { it > 0 },

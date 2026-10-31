@@ -1,20 +1,17 @@
 package com.physiosaathi.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -24,7 +21,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import java.time.LocalDate
@@ -73,16 +69,6 @@ fun <T> RadioOptions(
                 RadioButton(selected = option == selected, onClick = null)
                 Text(label(option), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
             }
-        }
-    }
-}
-
-/** Temporary screen for features that arrive in later milestones. */
-@Composable
-fun PlaceholderScreen(title: String, onBack: () -> Unit) {
-    Scaffold(topBar = { PhysioTopBar(title = title, onBack = onBack) }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.coming_soon), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

@@ -9,6 +9,7 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
+import com.physiosaathi.util.startActivitySafely
 import java.io.File
 import java.time.LocalDate
 
@@ -48,6 +49,6 @@ object ReportFiles {
             clipData = ClipData.newRawUri(file.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, chooserTitle))
+        context.startActivitySafely(Intent.createChooser(send, chooserTitle))
     }
 }

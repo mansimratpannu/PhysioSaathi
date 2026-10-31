@@ -11,10 +11,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,13 +33,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
-import com.physiosaathi.ui.components.TimeChips
-import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.Stepper
+import com.physiosaathi.ui.components.TimeChips
+import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.session.sideLabel
 
 /**

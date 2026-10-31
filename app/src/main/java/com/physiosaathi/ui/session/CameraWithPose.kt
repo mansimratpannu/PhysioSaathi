@@ -39,6 +39,7 @@ import com.physiosaathi.pose.PoseAnalyzer
 import com.physiosaathi.pose.PoseDetector
 import com.physiosaathi.pose.startPoseCamera
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 private const val TAG = "CameraWithPose"
 
@@ -84,6 +85,9 @@ fun CameraWithPose(
 
     // One background thread for analysing frames, and the pose model. Both live as long as this screen.
     val executor = remember { Executors.newSingleThreadExecutor() }
+    // Declared FIRST so that it is cleaned up LAST (Compose disposes effects in reverse order):
+    // the model below must be closed on this thread before the thread is shut down.
+    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
     val detector: PoseDetector? = remember(retryKey) {
         try {
             PoseDetector(
@@ -125,10 +129,15 @@ fun CameraWithPose(
     DisposableEffect(detector) {
         onDispose {
             analysis?.clearAnalyzer()
-            detector?.let { d -> executor.execute { d.close() } }
+            detector?.let { d ->
+                try {
+                    executor.execute { d.close() }
+                } catch (e: RejectedExecutionException) {
+                    d.close()   // thread already stopped: close here instead
+                }
+            }
         }
     }
-    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
 
     // Keep the screen awake during the exercise.
     val view = LocalView.current

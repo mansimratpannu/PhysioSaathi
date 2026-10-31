@@ -19,10 +19,6 @@
     <string name="action_done">ਹੋ ਗਿਆ</string>
     <!-- TODO: native speaker check -->
     <string name="cd_navigate_back">ਪਿੱਛੇ ਜਾਓ</string>
-    <!-- TODO: native speaker check -->
-    <string name="coming_soon">ਇਹ ਸਕ੍ਰੀਨ ਜਲਦੀ ਆ ਰਹੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="not_set">ਤੈਅ ਨਹੀਂ</string>
 
     <!-- ===== Onboarding ===== -->
     <!-- TODO: native speaker check -->
@@ -93,8 +89,6 @@
     <string name="nav_report">ਡਾਕਟਰ ਲਈ ਰਿਪੋਰਟ</string>
     <!-- TODO: native speaker check -->
     <string name="nav_settings">ਸੈਟਿੰਗਾਂ</string>
-    <!-- TODO: native speaker check -->
-    <string name="nav_session">ਕਸਰਤ</string>
 
     <!-- ===== Settings ===== -->
     <!-- TODO: native speaker check -->
@@ -139,8 +133,6 @@
     <string name="action_open_app_settings">ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
     <!-- TODO: native speaker check -->
     <string name="session_step_back">ਪਿੱਛੇ ਹਟੋ ਤਾਂ ਜੋ ਤੁਹਾਡਾ ਪੂਰਾ ਸਰੀਰ ਦਿਖੇ</string>
-    <!-- TODO: native speaker check -->
-    <string name="session_body_visible">ਸਰੀਰ ਦਿਖ ਰਿਹਾ ਹੈ। ਤੁਸੀਂ ਸ਼ੁਰੂ ਕਰ ਸਕਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="action_switch_camera">ਕੈਮਰਾ ਬਦਲੋ</string>
     <!-- TODO: native speaker check -->
@@ -210,8 +202,6 @@
     <string name="action_stop_pain">ਰੁਕੋ – ਦਰਦ</string>
     <!-- TODO: native speaker check -->
     <string name="session_good_form">ਵਧੀਆ ਤਰੀਕਾ</string>
-    <!-- TODO: native speaker check -->
-    <string name="session_get_ready">ਸ਼ੁਰੂਆਤੀ ਹਾਲਤ ਵਿੱਚ ਆਓ</string>
     <!-- TODO: native speaker check -->
     <string name="summary_title">ਸੈਸ਼ਨ ਦਾ ਸਾਰ</string>
     <!-- TODO: native speaker check -->
@@ -302,6 +292,8 @@
     <string name="cd_previous_month">ਪਿਛਲਾ ਮਹੀਨਾ</string>
     <!-- TODO: native speaker check -->
     <string name="cd_next_month">ਅਗਲਾ ਮਹੀਨਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_empty">ਯੋਜਨਾ ਬਣਾ ਕੇ ਕਸਰਤ ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਹਾਡੀ ਤਰੱਕੀ ਇੱਥੇ ਦਿਖੇਗੀ।</string>
 
     <!-- ===== Notifications ===== -->
     <!-- TODO: native speaker check -->

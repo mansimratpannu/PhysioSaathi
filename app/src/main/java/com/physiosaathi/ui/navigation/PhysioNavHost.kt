@@ -9,21 +9,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
-import com.physiosaathi.ui.home.HomeScreen
-import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.history.HistoryScreen
+import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
+import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.plan.PlanScreen
 import com.physiosaathi.ui.report.ReportScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import com.physiosaathi.ui.settings.SettingsScreen
 
 /**

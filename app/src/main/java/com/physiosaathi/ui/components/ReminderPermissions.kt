@@ -17,6 +17,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.physiosaathi.PhysioApp
 import com.physiosaathi.reminders.Notifications
+import com.physiosaathi.util.startActivitySafely
 
 /** Whether notifications are allowed, and a function that asks for them. */
 class PermissionState(val granted: Boolean, val request: () -> Unit)
@@ -43,7 +44,7 @@ fun rememberNotificationPermission(): PermissionState {
         if (Build.VERSION.SDK_INT >= 33 && !askedOnce) {
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            context.startActivity(
+            context.startActivitySafely(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -67,7 +68,7 @@ fun rememberExactAlarmPermission(): PermissionState {
     }
     return PermissionState(granted) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.startActivity(
+            context.startActivitySafely(
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )

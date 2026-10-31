@@ -72,6 +72,9 @@ fun HistoryScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(pluralStringResource(R.plurals.home_streak, streak, streak), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
+                Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
+            }
             MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
             CalendarGrid(month, statuses, today = viewModel.today, selected = selected, onSelect = viewModel::select)
             Legend()
