@@ -8,7 +8,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.data.HistoryRepository
+import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.settings.SettingsRepository
+import java.time.Instant
+import java.time.ZoneId
 import com.physiosaathi.engine.EngineSummary
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.ExerciseEngine
@@ -44,7 +48,7 @@ data class SessionUiState(
     val result: SessionResult? = null,
 )
 
-/** The outcome of a finished session. Saved to the database in milestone M4. */
+/** The outcome of a finished session (also saved to the database). */
 data class SessionResult(
     val summary: EngineSummary,
     val targetReps: Int,
@@ -55,13 +59,16 @@ data class SessionResult(
 class SessionViewModel(
     savedState: SavedStateHandle,
     private val settings: SettingsRepository,
+    private val history: HistoryRepository,
 ) : ViewModel() {
 
     // ----- Arguments from the navigation route -----
     val exercise: ExerciseDefinition =
         Exercises.byId(savedState.get<String>(Routes.ARG_EXERCISE).orEmpty()) ?: Exercises.MINI_SQUAT
     val side: Side = savedState.get<String>(Routes.ARG_SIDE)?.let { runCatching { Side.valueOf(it) }.getOrNull() } ?: Side.EITHER
-    val targetReps: Int = savedState.get<Int>(Routes.ARG_REPS)?.takeIf { it > 0 } ?: DEFAULT_REPS
+    val repsPerSet: Int = savedState.get<Int>(Routes.ARG_REPS)?.takeIf { it > 0 } ?: DEFAULT_REPS
+    val sets: Int = savedState.get<Int>(Routes.ARG_SETS)?.takeIf { it > 0 } ?: 1
+    val targetReps: Int = repsPerSet * sets
     val planItemId: Long = savedState.get<Long>(Routes.ARG_PLAN_ITEM) ?: 0L
 
     val useFrontCamera: StateFlow<Boolean?> = settings.settings
@@ -76,13 +83,15 @@ class SessionViewModel(
     val pose: StateFlow<PoseFrame?> = _pose.asStateFlow()
 
     private var engine: ExerciseEngine? = null
-    private var startedAt = 0L
+    private var startedAt = 0L          // for measuring duration (not affected by clock changes)
+    private var startedAtWallClock = 0L // for saving the date and time
     private val lock = Any()   // the engine is used from the camera thread and the main thread
 
     /** "Start" pressed on the instructions page. */
     fun start() {
         synchronized(lock) { engine = ExerciseEngine(exercise, side) }
         startedAt = SystemClock.elapsedRealtime()
+        startedAtWallClock = System.currentTimeMillis()
         _state.value = SessionUiState(phase = SessionPhase.ACTIVE)
     }
 
@@ -120,6 +129,32 @@ class SessionViewModel(
             stoppedForPain = stoppedForPain,
         )
         _state.update { it.copy(phase = SessionPhase.SUMMARY, result = result, activeWarning = null) }
+        save(result)
+    }
+
+    /** Saves the numbers (never any images) to the database. */
+    private fun save(result: SessionResult) = viewModelScope.launch {
+        history.saveSession(
+            SessionEntity(
+                planExerciseId = planItemId.takeIf { it > 0 },
+                exerciseId = exercise.id,
+                side = side,
+                day = Instant.ofEpochMilli(startedAtWallClock).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay(),
+                startedAtMillis = startedAtWallClock,
+                durationMs = result.durationMs,
+                targetReps = result.targetReps,
+                reps = result.summary.reps,
+                repsWithWarning = result.summary.repsWithWarning,
+                warningCounts = result.summary.warningCounts,
+                stoppedForPain = result.stoppedForPain,
+            ),
+        )
+    }
+
+    /** Current set number (1-based) and reps done inside that set, for the "Set 2 of 3 · 7 / 10" display. */
+    fun setProgress(totalReps: Int): Pair<Int, Int> {
+        if (totalReps >= targetReps) return sets to repsPerSet
+        return (totalReps / repsPerSet + 1) to (totalReps % repsPerSet)
     }
 
     fun switchCamera() = viewModelScope.launch {
@@ -132,7 +167,7 @@ class SessionViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as PhysioApp
-                SessionViewModel(createSavedStateHandle(), app.container.settingsRepository)
+                SessionViewModel(createSavedStateHandle(), app.container.settingsRepository, app.container.historyRepository)
             }
         }
     }

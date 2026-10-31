@@ -17,10 +17,15 @@ object Routes {
     const val ARG_EXERCISE = "exerciseId"
     const val ARG_SIDE = "side"
     const val ARG_REPS = "reps"
+    const val ARG_SETS = "sets"
     const val ARG_PLAN_ITEM = "planItemId"
-    const val SESSION = "session/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}"
+    const val SESSION =
+        "session/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}"
 
-    /** Builds the route to start a session, e.g. "session/mini_squat?side=EITHER&reps=10&planItemId=0". */
-    fun session(exerciseId: String, side: Side, reps: Int, planItemId: Long = 0L) =
-        "session/$exerciseId?$ARG_SIDE=${side.name}&$ARG_REPS=$reps&$ARG_PLAN_ITEM=$planItemId"
+    /**
+     * Builds the route to start a session, e.g. "session/mini_squat?side=EITHER&reps=10&sets=2&planItemId=3".
+     * [planItemId] 0 = practice session (not part of the plan).
+     */
+    fun session(exerciseId: String, side: Side, repsPerSet: Int, sets: Int, planItemId: Long = 0L) =
+        "session/$exerciseId?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
 }

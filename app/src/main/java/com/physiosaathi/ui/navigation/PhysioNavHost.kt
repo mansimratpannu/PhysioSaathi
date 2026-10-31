@@ -18,6 +18,8 @@ import com.physiosaathi.R
 import com.physiosaathi.ui.components.PlaceholderScreen
 import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
+import com.physiosaathi.ui.history.HistoryScreen
+import com.physiosaathi.ui.plan.PlanScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
@@ -59,7 +61,8 @@ fun PhysioNavHost() {
         composable(Routes.EXERCISE_PICKER) {
             ExercisePickerScreen(
                 onBack = { nav.popBackStack() },
-                onStart = { exercise, side -> nav.navigate(Routes.session(exercise.id, side, SessionViewModel.DEFAULT_REPS)) },
+                onStart = { route -> nav.navigate(route) },
+                onSetUpPlan = { nav.navigate(Routes.PLAN) },
             )
         }
         composable(
@@ -68,15 +71,20 @@ fun PhysioNavHost() {
                 navArgument(Routes.ARG_EXERCISE) { type = NavType.StringType },
                 navArgument(Routes.ARG_SIDE) { type = NavType.StringType; defaultValue = "EITHER" },
                 navArgument(Routes.ARG_REPS) { type = NavType.IntType; defaultValue = SessionViewModel.DEFAULT_REPS },
+                navArgument(Routes.ARG_SETS) { type = NavType.IntType; defaultValue = 1 },
                 navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
             ),
         ) {
             SessionScreen(onClose = { nav.popBackStack() })
         }
+        composable(Routes.PLAN) {
+            PlanScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.HISTORY) {
+            HistoryScreen(onBack = { nav.popBackStack() })
+        }
         // Screens built in later milestones:
-        composable(Routes.PLAN) { PlaceholderScreen(stringResource(R.string.nav_plan)) { nav.popBackStack() } }
         composable(Routes.MEDICINES) { PlaceholderScreen(stringResource(R.string.nav_medicines)) { nav.popBackStack() } }
-        composable(Routes.HISTORY) { PlaceholderScreen(stringResource(R.string.nav_history)) { nav.popBackStack() } }
         composable(Routes.REPORT) { PlaceholderScreen(stringResource(R.string.nav_report)) { nav.popBackStack() } }
     }
 }

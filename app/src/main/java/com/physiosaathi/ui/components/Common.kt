@@ -94,5 +94,13 @@ fun formatDate(date: LocalDate): String {
     return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
 }
 
+/** Minutes after midnight → a clock time in the phone's style, e.g. 510 → "8:30 am" or "08:30". */
+@Composable
+fun formatTimeOfDay(minutes: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+        .format(java.time.LocalTime.of(minutes / 60, minutes % 60))
+}
+
 /** Standard vertical spacing used in forms. */
 val FormSpacing = Arrangement.spacedBy(16.dp)

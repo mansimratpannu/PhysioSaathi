@@ -134,4 +134,44 @@
     <string name="summary_no_warnings">No form warnings. Great job!</string>
     <string name="summary_pain_stop">You stopped because of pain. Rest now. If the pain does not go away, contact your doctor or physiotherapist.</string>
     <string name="summary_duration">Time: %1$s</string>
+
+    <!-- ===== Plan setup ===== -->
+    <string name="plan_exercises_title">Exercises</string>
+    <string name="plan_add_exercise">Add exercise</string>
+    <string name="plan_edit_exercise">Edit exercise</string>
+    <string name="plan_empty_exercises">No exercises yet. Add the exercises written on your doctor\'s sheet.</string>
+    <string name="plan_doctor_note">Only enter what your doctor or physiotherapist prescribed.</string>
+    <string name="plan_exercise">Exercise</string>
+    <string name="plan_side">Side</string>
+    <string name="plan_sets">Sets</string>
+    <string name="plan_reps">Reps per set</string>
+    <string name="plan_times_per_day">Times per day</string>
+    <string name="plan_item_summary">%1$d sets × %2$d reps, %3$d times a day</string>
+    <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
+    <string name="plan_already_added">This exercise is already in your plan for that side.</string>
+    <string name="action_add">Add</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_remove">Remove</string>
+    <string name="cd_increase">Increase %1$s</string>
+    <string name="cd_decrease">Decrease %1$s</string>
+
+    <!-- ===== Today and exercise picker ===== -->
+    <string name="session_today_plan">Today\'s plan</string>
+    <string name="session_practice">Practice (not counted in the plan)</string>
+    <string name="session_done_today">%1$d of %2$d done today</string>
+    <string name="session_set_progress">Set %1$d of %2$d</string>
+    <string name="home_all_done">All done for today!</string>
+    <string name="cd_done">Done</string>
+
+    <!-- ===== History ===== -->
+    <string name="history_legend_complete">All done</string>
+    <string name="history_legend_partial">Some done</string>
+    <string name="history_legend_missed">Missed</string>
+    <string name="history_no_sessions">No exercise sessions on this day.</string>
+    <string name="history_session_line">%1$s: %2$d of %3$d reps</string>
+    <string name="history_pain_stop">Stopped for pain</string>
+    <string name="history_warnings">%1$d reps with a form warning</string>
+    <string name="history_day_title">Details for %1$s</string>
+    <string name="cd_previous_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
 </resources>

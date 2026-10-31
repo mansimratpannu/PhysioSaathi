@@ -5,13 +5,19 @@ import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.UserSettings
 import com.physiosaathi.ui.physioViewModelFactory
+import com.physiosaathi.data.db.PhysioDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-class SettingsViewModel(private val repo: SettingsRepository) : ViewModel() {
+class SettingsViewModel(
+    private val repo: SettingsRepository,
+    private val database: PhysioDatabase,
+) : ViewModel() {
 
     /** null until the settings have been loaded from disk. */
     val settings: StateFlow<UserSettings?> = repo.settings
@@ -25,13 +31,14 @@ class SettingsViewModel(private val repo: SettingsRepository) : ViewModel() {
 
     fun setReportInEnglish(english: Boolean) = viewModelScope.launch { repo.setReportInEnglish(english) }
 
-    /** Deletes all data on this phone. (From M4 on this also empties the database.) */
+    /** Deletes all data on this phone: the database (plan, history) and the settings. */
     fun clearAll(onDone: () -> Unit) = viewModelScope.launch {
+        withContext(Dispatchers.IO) { database.clearAllTables() }
         repo.clear()
         onDone()
     }
 
     companion object {
-        val Factory = physioViewModelFactory { SettingsViewModel(it.settingsRepository) }
+        val Factory = physioViewModelFactory { SettingsViewModel(it.settingsRepository, it.database) }
     }
 }

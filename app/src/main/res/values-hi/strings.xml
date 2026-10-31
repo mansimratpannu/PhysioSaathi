@@ -228,4 +228,78 @@
     <string name="summary_pain_stop">आप दर्द की वजह से रुक गए। अब आराम करें। अगर दर्द न जाए तो अपने डॉक्टर या फिज़ियोथेरेपिस्ट से बात करें।</string>
     <!-- TODO: native speaker check -->
     <string name="summary_duration">समय: %1$s</string>
+
+    <!-- ===== Plan setup ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="plan_exercises_title">कसरतें</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_add_exercise">कसरत जोड़ें</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_edit_exercise">कसरत बदलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_empty_exercises">अभी कोई कसरत नहीं। डॉक्टर की पर्ची पर लिखी कसरतें जोड़ें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_doctor_note">सिर्फ़ वही भरें जो आपके डॉक्टर या फिज़ियोथेरेपिस्ट ने लिखा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_exercise">कसरत</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_side">हिस्सा</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_sets">सेट</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_reps">हर सेट में बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_times_per_day">दिन में कितनी बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_item_summary">%1$d सेट × %2$d बार, दिन में %3$d बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_remove_confirm">क्या \"%1$s\" को योजना से हटाना है? पुराना रिकॉर्ड रहेगा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_already_added">यह कसरत उस हिस्से के लिए पहले से योजना में है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_add">जोड़ें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_edit">बदलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_remove">हटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_increase">%1$s बढ़ाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_decrease">%1$s घटाएँ</string>
+
+    <!-- ===== Today and exercise picker ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="session_today_plan">आज की योजना</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_practice">अभ्यास (योजना में नहीं गिना जाता)</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_done_today">आज %2$d में से %1$d पूरे</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_set_progress">सेट %2$d में से %1$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_all_done">आज का सब कुछ पूरा!</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_done">पूरा</string>
+
+    <!-- ===== History ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="history_legend_complete">सब पूरा</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_legend_partial">कुछ पूरा</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_legend_missed">छूट गया</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_no_sessions">इस दिन कोई कसरत नहीं की।</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_session_line">%1$s: %3$d में से %2$d बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_pain_stop">दर्द की वजह से रोका</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_warnings">%1$d बार चेतावनी के साथ</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_day_title">%1$s का विवरण</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_previous_month">पिछला महीना</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_next_month">अगला महीना</string>
 </resources>

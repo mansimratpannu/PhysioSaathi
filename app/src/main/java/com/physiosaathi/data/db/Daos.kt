@@ -1,0 +1,77 @@
+package com.physiosaathi.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+/** Database access ("Data Access Objects"). A Flow updates automatically when the table changes. */
+
+@Dao
+interface PlanDao {
+    @Query("SELECT * FROM plan_exercises ORDER BY id")
+    fun observeExercises(): Flow<List<PlanExerciseEntity>>
+
+    @Query("SELECT * FROM plan_exercises ORDER BY id")
+    suspend fun getExercises(): List<PlanExerciseEntity>
+
+    @Insert
+    suspend fun insertExercise(item: PlanExerciseEntity): Long
+
+    @Update
+    suspend fun updateExercise(item: PlanExerciseEntity)
+
+    @Query("DELETE FROM plan_exercises WHERE id = :id")
+    suspend fun deleteExercise(id: Long)
+
+    @Query("SELECT * FROM medicines ORDER BY id")
+    fun observeMedicines(): Flow<List<MedicineEntity>>
+
+    @Query("SELECT * FROM medicines ORDER BY id")
+    suspend fun getMedicines(): List<MedicineEntity>
+
+    @Query("SELECT * FROM medicines WHERE id = :id")
+    suspend fun getMedicine(id: Long): MedicineEntity?
+
+    @Insert
+    suspend fun insertMedicine(item: MedicineEntity): Long
+
+    @Update
+    suspend fun updateMedicine(item: MedicineEntity)
+
+    @Query("DELETE FROM medicines WHERE id = :id")
+    suspend fun deleteMedicine(id: Long)
+}
+
+@Dao
+interface SessionDao {
+    @Insert
+    suspend fun insert(session: SessionEntity): Long
+
+    @Query("SELECT * FROM sessions WHERE day BETWEEN :fromDay AND :toDay ORDER BY startedAtMillis")
+    fun observeBetween(fromDay: Long, toDay: Long): Flow<List<SessionEntity>>
+
+    @Query("SELECT * FROM sessions WHERE day BETWEEN :fromDay AND :toDay ORDER BY startedAtMillis")
+    suspend fun getBetween(fromDay: Long, toDay: Long): List<SessionEntity>
+}
+
+@Dao
+interface DoseDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(log: DoseLogEntity)
+
+    @Query("DELETE FROM dose_logs WHERE medicineId = :medicineId AND day = :day AND timeOfDay = :timeOfDay")
+    suspend fun delete(medicineId: Long, day: Long, timeOfDay: Int)
+
+    /** Moves today's logs to a new version of a medicine (used when a medicine is edited). */
+    @Query("UPDATE dose_logs SET medicineId = :newId WHERE medicineId = :oldId AND day >= :fromDay")
+    suspend fun moveLogs(oldId: Long, newId: Long, fromDay: Long)
+
+    @Query("SELECT * FROM dose_logs WHERE day BETWEEN :fromDay AND :toDay")
+    fun observeBetween(fromDay: Long, toDay: Long): Flow<List<DoseLogEntity>>
+
+    @Query("SELECT * FROM dose_logs WHERE day BETWEEN :fromDay AND :toDay")
+    suspend fun getBetween(fromDay: Long, toDay: Long): List<DoseLogEntity>
+}

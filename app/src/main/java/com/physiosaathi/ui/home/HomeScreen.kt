@@ -31,7 +31,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.navigation.Routes
+import com.physiosaathi.engine.Exercises
+import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.util.VisitStatus
+import androidx.compose.ui.Alignment
 
 /** Home: greeting, next visit, streak, today's plan and the main buttons. */
 @Composable
@@ -69,13 +73,36 @@ fun HomeScreen(
                 )
             }
 
-            // Today's plan (real lists arrive in M4 and M5).
+            // Today's plan with check marks.
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.home_today_exercises), style = MaterialTheme.typography.titleMedium)
-                    if (!state.hasPlan) {
+                    if (!state.loading && !state.hasPlan) {
                         Text(stringResource(R.string.home_no_plan))
                         FilledTonalButton(onClick = { onNavigate(Routes.PLAN) }) { Text(stringResource(R.string.action_set_up_plan)) }
+                    }
+                    if (state.allDone) {
+                        Text(stringResource(R.string.home_all_done), style = MaterialTheme.typography.titleMedium, color = StatusColors.good)
+                    }
+                    if (state.exercises.isNotEmpty()) {
+                        Text(stringResource(R.string.home_today_exercises), style = MaterialTheme.typography.titleMedium)
+                        state.exercises.forEach { p ->
+                            val def = Exercises.byId(p.item.exerciseId)
+                            CheckRow(
+                                text = def?.let { stringResource(it.nameRes) }.orEmpty(),
+                                detail = stringResource(R.string.session_done_today, p.done, p.item.timesPerDay),
+                                done = p.finished,
+                            )
+                        }
+                    }
+                    if (state.doses.isNotEmpty()) {
+                        Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
+                        state.doses.forEach { slot ->
+                            CheckRow(
+                                text = slot.medicine.name,
+                                detail = formatTimeOfDay(slot.timeOfDay),
+                                done = slot.taken,
+                            )
+                        }
                     }
                 }
             }
@@ -103,6 +130,18 @@ private fun visitText(visit: VisitStatus): String = when (visit) {
     VisitStatus.Today -> stringResource(R.string.home_visit_today)
     VisitStatus.Passed -> stringResource(R.string.home_visit_passed)
     is VisitStatus.InDays -> pluralStringResource(R.plurals.home_visit_in_days, visit.days, visit.days)
+}
+
+/** One line of today's plan: name, detail, and a green check mark when done. */
+@Composable
+private fun CheckRow(text: String, detail: String, done: Boolean) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.cd_done), tint = StatusColors.good)
+    }
 }
 
 @Composable

@@ -127,18 +127,25 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState) {
                     modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
                 ) { Text(stringResource(R.string.action_switch_camera)) }
             }
-            // Big rep counter, e.g. "7 / 10".
-            Text(
-                stringResource(R.string.session_rep_counter, state.reps, viewModel.targetReps),
-                color = Color.White,
-                fontSize = 56.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
+            // Big rep counter for the current set, e.g. "Set 2 of 3" and "7 / 10".
+            val (set, repsInSet) = viewModel.setProgress(state.reps)
+            Column(
+                Modifier
                     .align(Alignment.BottomStart)
                     .padding(12.dp)
                     .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
                     .padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            ) {
+                if (viewModel.sets > 1) {
+                    Text(stringResource(R.string.session_set_progress, set, viewModel.sets), color = Color.White, style = MaterialTheme.typography.titleMedium)
+                }
+                Text(
+                    stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
+                    color = Color.White,
+                    fontSize = 56.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
 
         // Buttons: always visible, even without camera permission.
