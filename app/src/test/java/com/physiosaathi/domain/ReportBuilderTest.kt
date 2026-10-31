@@ -1,0 +1,102 @@
+package com.physiosaathi.domain
+
+import com.physiosaathi.data.db.DoseLogEntity
+import com.physiosaathi.data.db.MedicineEntity
+import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.data.db.SessionEntity
+import com.physiosaathi.engine.Side
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ReportBuilderTest {
+    private val today = 20_100L
+    private val from = today - 6          // a 7-day report
+
+    private val squats = PlanExerciseEntity(id = 1, exerciseId = "mini_squat", side = Side.EITHER, sets = 1, repsPerSet = 10, timesPerDay = 2, startDay = today - 30)
+    private val arm = PlanExerciseEntity(id = 2, exerciseId = "shoulder_abduction", side = Side.LEFT, sets = 1, repsPerSet = 10, timesPerDay = 1, startDay = today - 2)
+    private val calcium = MedicineEntity(id = 5, name = "Calcium", dose = "1 tablet", timesOfDay = listOf(480), startDay = today - 30)
+
+    private fun session(day: Long, exerciseId: String = "mini_squat", side: Side = Side.EITHER, reps: Int = 10, warn: Int = 0,
+                        warnings: Map<String, Int> = emptyMap(), pain: Boolean = false, at: Long = day * 86_400_000L) =
+        SessionEntity(planExerciseId = 1, exerciseId = exerciseId, side = side, day = day, startedAtMillis = at, durationMs = 60_000,
+            targetReps = 10, reps = reps, repsWithWarning = warn, warningCounts = warnings, stoppedForPain = pain)
+
+    private fun build(sessions: List<SessionEntity> = emptyList(), doses: List<DoseLogEntity> = emptyList(), exercises: List<PlanExerciseEntity> = listOf(squats, arm)) =
+        ReportBuilder.build("Asha", "Dr Singh", from, today, today, exercises, sessions, listOf(calcium), doses, currentStreak = 3)
+
+    @Test fun `planned sessions follow times per day and start date`() {
+        val r = build()
+        assertEquals(14, r.exercises.first { it.exerciseId == "mini_squat" }.sessionsPlanned)        // 7 days x 2
+        assertEquals(3, r.exercises.first { it.exerciseId == "shoulder_abduction" }.sessionsPlanned) // started 2 days ago: 3 days x 1
+    }
+
+    @Test fun `done, reps and warnings are added up`() {
+        val r = build(listOf(
+            session(today - 1, warn = 2, warnings = mapOf("lean_forward" to 2)),
+            session(today - 1, warn = 4, warnings = mapOf("knee_forward" to 4)),
+            session(today, reps = 4, warn = 1, warnings = mapOf("lean_forward" to 1), pain = true),
+        ))
+        val row = r.exercises.first { it.exerciseId == "mini_squat" }
+        assertEquals(2, row.sessionsDone)      // the pain-stopped session is not "done"
+        assertEquals(24, row.totalReps)        // but its reps still count
+        assertEquals(7, row.repsWithWarning)
+        assertEquals("knee_forward", row.mostCommonWarning) // knee 4 vs lean 2+1=3
+    }
+
+    @Test fun `sessions outside the date range are ignored`() {
+        val r = build(listOf(session(from - 1), session(today + 1)))
+        assertEquals(0, r.exercises.first { it.exerciseId == "mini_squat" }.totalReps)
+    }
+
+    @Test fun `no warnings gives no most common warning`() =
+        assertNull(build(listOf(session(today))).exercises.first().mostCommonWarning)
+
+    @Test fun `practice sessions of exercises not in the plan are listed with 0 planned`() {
+        val r = build(listOf(session(today, exerciseId = "hip_abduction", side = Side.RIGHT)))
+        val hip = r.exercises.first { it.exerciseId == "hip_abduction" }
+        assertEquals(0, hip.sessionsPlanned)
+        assertEquals(1, hip.sessionsDone)
+    }
+
+    @Test fun `medicine doses taken vs scheduled`() {
+        val doses = listOf(today - 3, today - 1, today).map { DoseLogEntity(medicineId = 5, day = it, timeOfDay = 480, takenAtMillis = 0) }
+        val med = build(doses = doses).medicines.single()
+        assertEquals(3, med.taken)
+        assertEquals(7, med.scheduled)
+    }
+
+    @Test fun `an edited medicine is still one row`() {
+        val old = calcium.copy(endDay = today - 3)
+        val new = calcium.copy(id = 6, timesOfDay = listOf(480, 1200), startDay = today - 2)
+        val r = ReportBuilder.build("A", "B", from, today, today, emptyList(), emptyList(), listOf(old, new), emptyList(), 0)
+        assertEquals(1, r.medicines.size)
+        assertEquals(4 + 3 * 2, r.medicines.single().scheduled)
+    }
+
+    @Test fun `pain stops are listed in time order`() {
+        val r = build(listOf(
+            session(today, pain = true, at = 2_000),
+            session(today - 2, exerciseId = "shoulder_abduction", side = Side.LEFT, pain = true, at = 1_000),
+            session(today - 1),
+        ))
+        assertEquals(listOf("shoulder_abduction", "mini_squat"), r.painStops.map { it.exerciseId })
+    }
+
+    @Test fun `days missed counts past incomplete days only`() {
+        // Nothing done at all: 6 past days missed (today is not over yet).
+        assertEquals(6, build().daysMissed)
+    }
+
+    @Test fun `future part of the range is ignored`() {
+        val r = ReportBuilder.build("A", "B", from, today + 10, today, listOf(squats), emptyList(), emptyList(), emptyList(), 0)
+        assertEquals(14, r.exercises.single().sessionsPlanned)
+    }
+
+    @Test fun `default start uses last visit, else plan start, else a week`() {
+        assertEquals(today - 20, ReportBuilder.defaultFromDay(today, today - 20, listOf(today - 50)))
+        assertEquals(today - 50, ReportBuilder.defaultFromDay(today, null, listOf(today - 50, today - 10)))
+        assertEquals(today - 89, ReportBuilder.defaultFromDay(today, null, listOf(today - 400)))
+        assertEquals(today - 6, ReportBuilder.defaultFromDay(today, null, emptyList()))
+    }
+}

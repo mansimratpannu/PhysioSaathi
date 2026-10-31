@@ -1,0 +1,133 @@
+package com.physiosaathi.domain
+
+import com.physiosaathi.data.db.DoseLogEntity
+import com.physiosaathi.data.db.MedicineEntity
+import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.data.db.SessionEntity
+import com.physiosaathi.engine.Side
+
+/** One exercise line in the report. */
+data class ExerciseReportRow(
+    val exerciseId: String,
+    val side: Side,
+    val sessionsDone: Int,
+    val sessionsPlanned: Int,
+    val totalReps: Int,
+    val repsWithWarning: Int,
+    /** Warning id (e.g. "lean_forward") that happened in the most reps, or null. */
+    val mostCommonWarning: String?,
+)
+
+/** One medicine line in the report. */
+data class MedicineReportRow(val name: String, val dose: String, val taken: Int, val scheduled: Int)
+
+/** One "Stop – Pain" press. */
+data class PainStop(val startedAtMillis: Long, val exerciseId: String, val side: Side)
+
+/** Everything printed on the one-page report. */
+data class ReportData(
+    val patientName: String,
+    val doctorName: String,
+    val fromDay: Long,
+    val toDay: Long,
+    val exercises: List<ExerciseReportRow>,
+    val medicines: List<MedicineReportRow>,
+    val currentStreak: Int,
+    val daysMissed: Int,
+    val painStops: List<PainStop>,
+)
+
+/**
+ * Works out the report numbers (pure Kotlin, unit-tested).
+ * Days after [today] are ignored: nothing can be planned or done in the future.
+ */
+object ReportBuilder {
+
+    fun build(
+        patientName: String,
+        doctorName: String,
+        fromDay: Long,
+        toDay: Long,
+        today: Long,
+        exercises: List<PlanExerciseEntity>,
+        sessions: List<SessionEntity>,
+        medicines: List<MedicineEntity>,
+        doses: List<DoseLogEntity>,
+        currentStreak: Int,
+    ): ReportData {
+        val lastDay = minOf(toDay, today)
+        val days = if (lastDay >= fromDay) fromDay..lastDay else LongRange.EMPTY
+        val inRange = sessions.filter { it.day in days }
+
+        // ----- Exercises, grouped by exercise + side -----
+        val plannedByKey = mutableMapOf<Pair<String, Side>, Int>()
+        val order = mutableListOf<Pair<String, Side>>()
+        for (plan in exercises.sortedBy { it.id }) {
+            val key = plan.exerciseId to plan.side
+            val planned = days.count { plan.activeOn(it) } * plan.timesPerDay
+            if (planned > 0 || inRange.any { it.exerciseId == plan.exerciseId && it.side == plan.side }) {
+                plannedByKey[key] = (plannedByKey[key] ?: 0) + planned
+                if (key !in order) order += key
+            }
+        }
+        // Practice sessions for exercises not in the plan are shown too (with 0 planned).
+        inRange.map { it.exerciseId to it.side }.distinct().forEach { if (it !in order) order += it }
+
+        val exerciseRows = order.map { key ->
+            val s = inRange.filter { (it.exerciseId to it.side) == key }
+            val warnings = mutableMapOf<String, Int>()
+            s.forEach { session -> session.warningCounts.forEach { (id, n) -> warnings[id] = (warnings[id] ?: 0) + n } }
+            ExerciseReportRow(
+                exerciseId = key.first,
+                side = key.second,
+                sessionsDone = s.count { it.completed },
+                sessionsPlanned = plannedByKey[key] ?: 0,
+                totalReps = s.sumOf { it.reps },
+                repsWithWarning = s.sumOf { it.repsWithWarning },
+                mostCommonWarning = warnings.maxByOrNull { it.value }?.key,
+            )
+        }
+
+        // ----- Medicines, grouped by name (an edited medicine keeps its name) -----
+        val medicineRows = linkedMapOf<String, MedicineReportRow>()
+        for (day in days) {
+            for (slot in Progress.doseSlots(day, medicines, doses)) {
+                val key = slot.medicine.name.trim().lowercase()
+                val old = medicineRows[key] ?: MedicineReportRow(slot.medicine.name, slot.medicine.dose, 0, 0)
+                medicineRows[key] = old.copy(
+                    dose = slot.medicine.dose,   // show the latest dose
+                    taken = old.taken + if (slot.taken) 1 else 0,
+                    scheduled = old.scheduled + 1,
+                )
+            }
+        }
+
+        // ----- Missed days and pain stops -----
+        val statuses = days.map { day -> Progress.dayStatus(day, exercises, inRange.filter { it.day == day }, medicines, doses.filter { it.day == day }) }
+        val painStops = inRange.filter { it.stoppedForPain }
+            .sortedBy { it.startedAtMillis }
+            .map { PainStop(it.startedAtMillis, it.exerciseId, it.side) }
+
+        return ReportData(
+            patientName = patientName,
+            doctorName = doctorName,
+            fromDay = fromDay,
+            toDay = toDay,
+            exercises = exerciseRows,
+            medicines = medicineRows.values.toList(),
+            currentStreak = currentStreak,
+            daysMissed = Progress.missedDays(statuses, today),
+            painStops = painStops,
+        )
+    }
+
+    /**
+     * Default report start: the last doctor visit if we know it, otherwise the day the
+     * plan started (at most 90 days back), otherwise the last 7 days.
+     */
+    fun defaultFromDay(today: Long, lastVisit: Long?, planStartDays: List<Long>): Long = when {
+        lastVisit != null && lastVisit <= today -> lastVisit
+        planStartDays.isNotEmpty() -> maxOf(planStartDays.min(), today - 89)
+        else -> today - 6
+    }
+}

@@ -383,4 +383,78 @@
     <string name="action_allow_exact">सही समय के अलार्म चालू करें</string>
     <!-- TODO: native speaker check -->
     <string name="home_reminders_off">कसरत और दवा के रिमाइंडर के लिए नोटिफ़िकेशन चालू करें।</string>
+
+    <!-- ===== Report screen ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="report_range">रिपोर्ट की अवधि</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_period_short">%1$s से %2$s तक</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_since_last_visit">पिछली मुलाक़ात से</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_change_dates">तारीख़ें बदलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_preview">झलक</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_creating">रिपोर्ट बन रही है…</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_error">रिपोर्ट नहीं बन सकी। फिर से कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_share_whatsapp">व्हाट्सऐप पर भेजें</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_share_title">रिपोर्ट डॉक्टर को भेजें</string>
+
+    <!-- ===== PDF report ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="report_title">फिज़ियो साथी – घरेलू कसरत रिपोर्ट</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_patient">मरीज़: %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_doctor">डॉक्टर: %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_period">अवधि: %1$s से %2$s तक</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_exercises">कसरतें</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_exercise">कसरत</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_sessions">सत्र किए / योजना</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_total_reps">कुल बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_warning_reps">चेतावनी वाले बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_common_warning">सबसे ज़्यादा चेतावनी</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_no_exercises">इस अवधि में कोई कसरत नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_medicines">दवाइयाँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_medicine">दवा</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_doses">खुराकें लीं / तय</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_no_medicines">इस अवधि में कोई दवा नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_adherence">लगातार दिन और छूटे दिन</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_streak">मौजूदा लगातार दिन: %1$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_days_missed">छूटे दिन: %1$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_pain_stops">दर्द की वजह से रोका</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_date">तारीख़</string>
+    <!-- TODO: native speaker check -->
+    <string name="col_time">समय</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_no_pain_stops">इस अवधि में दर्द की वजह से कोई रुकावट नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_none">कोई नहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_more">…और %1$d और</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_footer">मरीज़ के फ़ोन पर फिज़ियो साथी द्वारा बनाई गई। कोई वीडियो रिकॉर्ड नहीं किया जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_generated_on">%1$s को बनाई</string>
 </resources>

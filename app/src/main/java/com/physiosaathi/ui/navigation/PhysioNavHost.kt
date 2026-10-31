@@ -7,20 +7,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.physiosaathi.PhysioApp
-import com.physiosaathi.R
-import com.physiosaathi.ui.components.PlaceholderScreen
 import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.history.HistoryScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
 import com.physiosaathi.ui.plan.PlanScreen
+import com.physiosaathi.ui.report.ReportScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
@@ -87,8 +85,9 @@ fun PhysioNavHost() {
         composable(Routes.MEDICINES) {
             MedicinesScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate(Routes.PLAN) })
         }
-        // Screens built in later milestones:
-        composable(Routes.REPORT) { PlaceholderScreen(stringResource(R.string.nav_report)) { nav.popBackStack() } }
+        composable(Routes.REPORT) {
+            ReportScreen(onBack = { nav.popBackStack() })
+        }
     }
 }
 

@@ -21,6 +21,8 @@ data class UserSettings(
     val patientName: String = "",
     val doctorName: String = "",
     val nextVisit: LocalDate? = null,
+    /** The previous doctor visit (remembered when the next-visit date is moved on). Used as the report start. */
+    val lastVisit: LocalDate? = null,
     val useFrontCamera: Boolean = true,   // front camera by default (works with the emulator's Webcam0)
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
@@ -44,6 +46,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val PATIENT_NAME = stringPreferencesKey("patient_name")
         val DOCTOR_NAME = stringPreferencesKey("doctor_name")
         val NEXT_VISIT_EPOCH_DAY = longPreferencesKey("next_visit_epoch_day")
+        val LAST_VISIT_EPOCH_DAY = longPreferencesKey("last_visit_epoch_day")
         val USE_FRONT_CAMERA = booleanPreferencesKey("use_front_camera")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
@@ -57,6 +60,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             patientName = p[Keys.PATIENT_NAME] ?: "",
             doctorName = p[Keys.DOCTOR_NAME] ?: "",
             nextVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
+            lastVisit = p[Keys.LAST_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
             reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
             exerciseRemindersOn = p[Keys.EXERCISE_REMINDERS_ON] ?: true,
@@ -77,8 +81,16 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    suspend fun updatePatientDetails(patientName: String, doctorName: String, nextVisit: LocalDate?) {
+    /**
+     * Saves new patient details. If the old "next visit" has already happened and the date is
+     * now changed, the old date is remembered as the LAST visit (the report starts from there).
+     */
+    suspend fun updatePatientDetails(patientName: String, doctorName: String, nextVisit: LocalDate?, today: LocalDate = LocalDate.now()) {
         dataStore.edit { p ->
+            val oldVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay)
+            if (oldVisit != null && !oldVisit.isAfter(today) && oldVisit != nextVisit) {
+                p[Keys.LAST_VISIT_EPOCH_DAY] = oldVisit.toEpochDay()
+            }
             p[Keys.PATIENT_NAME] = patientName.trim()
             p[Keys.DOCTOR_NAME] = doctorName.trim()
             setVisit(p, nextVisit)

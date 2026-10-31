@@ -13,7 +13,7 @@ import com.physiosaathi.reminders.ReminderScheduler
  * When a ViewModel needs something, it asks the container for it.
  */
 class AppContainer(context: Context) {
-    private val appContext = context.applicationContext
+    val appContext: Context = context.applicationContext
 
     val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(appContext.settingsDataStore)

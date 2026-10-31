@@ -7,6 +7,8 @@ import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.Progress
+import com.physiosaathi.domain.ReportBuilder
+import com.physiosaathi.domain.ReportData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -73,6 +75,23 @@ class HistoryRepository(private val db: PhysioDatabase) {
             .map { day -> DoseDay(day, Progress.doseSlots(day, medicines, doses)) }
             .filter { it.slots.isNotEmpty() }
     }
+
+    /** Collects everything for the report (see ReportBuilder for the rules). */
+    suspend fun buildReport(patientName: String, doctorName: String, fromDay: Long, toDay: Long, today: Long): ReportData {
+        val exercises = planDao.getExercises()
+        val medicines = planDao.getMedicines()
+        // Load a longer period so the current streak can be counted too.
+        val streakFrom = today - 400
+        val loadFrom = minOf(fromDay, streakFrom)
+        val sessions = sessionDao.getBetween(loadFrom, today)
+        val doses = doseDao.getBetween(loadFrom, today)
+        val statuses = Progress.dayStatuses(streakFrom, today, exercises, sessions, medicines, doses)
+        val streak = Progress.streak(today) { statuses[it] }
+        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak)
+    }
+
+    /** Start days of all plan items (for the default report period). */
+    suspend fun planStartDays(): List<Long> = planDao.getExercises().map { it.startDay } + planDao.getMedicines().map { it.startDay }
 
     /** Current streak, looking back up to [maxDays] days. */
     fun observeStreak(today: Long, maxDays: Long = 400): Flow<Int> =

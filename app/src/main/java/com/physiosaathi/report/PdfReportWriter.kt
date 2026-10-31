@@ -1,0 +1,247 @@
+package com.physiosaathi.report
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.core.graphics.withTranslation
+import com.physiosaathi.R
+import com.physiosaathi.domain.ReportData
+import com.physiosaathi.engine.Exercises
+import com.physiosaathi.engine.Side
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/**
+ * Draws the one-page A4 report with Android's built-in PdfDocument.
+ * Black and white only, so it prints and photocopies well.
+ *
+ * Coordinates are in PostScript points: an A4 page is 595 x 842 points (1 point = 1/72 inch).
+ * We move a "cursor" [y] down the page as we draw. Long lists are cut short ("…and 3 more")
+ * so the report always fits on ONE page.
+ */
+class PdfReportWriter(baseContext: Context, english: Boolean) {
+
+    /** Strings come from this context, so the report can be in English even if the app is not. */
+    private val ctx: Context = if (english) {
+        baseContext.createConfigurationContext(Configuration(baseContext.resources.configuration).apply { setLocale(Locale.ENGLISH) })
+    } else baseContext
+    private val locale: Locale = ctx.resources.configuration.locales[0]
+
+    private val pageWidth = 595
+    private val pageHeight = 842
+    private val margin = 40f
+    private val contentWidth = pageWidth - 2 * margin
+    private val footerTop = pageHeight - 70f   // nothing but the footer below this line
+
+    private val titlePaint = textPaint(20f, bold = true)
+    private val headingPaint = textPaint(13f, bold = true)
+    private val bodyPaint = textPaint(10.5f)
+    private val boldBodyPaint = textPaint(10.5f, bold = true)
+    private val smallPaint = textPaint(8.5f)
+    private val linePaint = Paint().apply { color = Color.BLACK; strokeWidth = 0.8f }
+    private val lightLinePaint = Paint().apply { color = Color.GRAY; strokeWidth = 0.4f }
+
+    private var y = 0f
+    private lateinit var canvas: Canvas
+
+    /** Writes the report to [file] (overwriting it). */
+    fun write(data: ReportData, file: File) {
+        val document = PdfDocument()
+        try {
+            val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create())
+            canvas = page.canvas
+            y = margin
+            drawContent(data)
+            drawFooter()
+            document.finishPage(page)
+            file.parentFile?.mkdirs()
+            file.outputStream().use { document.writeTo(it) }
+        } finally {
+            document.close()
+        }
+    }
+
+    private fun drawContent(data: ReportData) {
+        // ----- Header -----
+        text(ctx.getString(R.string.report_title), titlePaint)
+        y += 4f
+        text(ctx.getString(R.string.report_patient, data.patientName), bodyPaint)
+        text(ctx.getString(R.string.report_doctor, data.doctorName.ifBlank { "–" }), bodyPaint)
+        text(ctx.getString(R.string.report_period, date(data.fromDay), date(data.toDay)), bodyPaint)
+        y += 4f
+        canvas.drawLine(margin, y, margin + contentWidth, y, linePaint)
+        y += 10f
+
+        // ----- Exercises -----
+        heading(ctx.getString(R.string.report_exercises))
+        if (data.exercises.isEmpty()) {
+            text(ctx.getString(R.string.report_no_exercises), bodyPaint)
+        } else {
+            val widths = floatArrayOf(0.30f, 0.16f, 0.12f, 0.16f, 0.26f)
+            tableRow(
+                listOf(
+                    ctx.getString(R.string.col_exercise), ctx.getString(R.string.col_sessions), ctx.getString(R.string.col_total_reps),
+                    ctx.getString(R.string.col_warning_reps), ctx.getString(R.string.col_common_warning),
+                ),
+                widths, boldBodyPaint, underline = true,
+            )
+            // Keep room for: medicines (heading + 3 rows), streak, pain stops (heading + 2 rows).
+            limited(data.exercises, maxRows = 8, reserveBelow = 230f) { row ->
+                val def = Exercises.byId(row.exerciseId)
+                val name = (def?.let { ctx.getString(it.nameRes) } ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
+                val warning = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: ctx.getString(R.string.report_none)
+                tableRow(
+                    listOf(name, "${row.sessionsDone} / ${row.sessionsPlanned}", row.totalReps.toString(), row.repsWithWarning.toString(), warning),
+                    widths, bodyPaint,
+                )
+            }
+        }
+        y += 8f
+
+        // ----- Medicines -----
+        heading(ctx.getString(R.string.report_medicines))
+        if (data.medicines.isEmpty()) {
+            text(ctx.getString(R.string.report_no_medicines), bodyPaint)
+        } else {
+            val widths = floatArrayOf(0.55f, 0.45f)
+            tableRow(listOf(ctx.getString(R.string.col_medicine), ctx.getString(R.string.col_doses)), widths, boldBodyPaint, underline = true)
+            // Keep room for: streak, pain stops (heading + 2 rows).
+            limited(data.medicines, maxRows = 8, reserveBelow = 120f) { m ->
+                val name = if (m.dose.isBlank()) m.name else "${m.name} (${m.dose})"
+                tableRow(listOf(name, "${m.taken} / ${m.scheduled}"), widths, bodyPaint)
+            }
+        }
+        y += 8f
+
+        // ----- Streak and missed days -----
+        heading(ctx.getString(R.string.report_adherence))
+        text(ctx.getString(R.string.report_streak, data.currentStreak) + "     " + ctx.getString(R.string.report_days_missed, data.daysMissed), bodyPaint)
+        y += 8f
+
+        // ----- Pain stops -----
+        heading(ctx.getString(R.string.report_pain_stops))
+        if (data.painStops.isEmpty()) {
+            text(ctx.getString(R.string.report_no_pain_stops), bodyPaint)
+        } else {
+            val widths = floatArrayOf(0.25f, 0.15f, 0.60f)
+            tableRow(listOf(ctx.getString(R.string.col_date), ctx.getString(R.string.col_time), ctx.getString(R.string.col_exercise)), widths, boldBodyPaint, underline = true)
+            limited(data.painStops, maxRows = 20) { p ->   // uses whatever space is left
+                val at = Instant.ofEpochMilli(p.startedAtMillis).atZone(ZoneId.systemDefault())
+                val def = Exercises.byId(p.exerciseId)
+                val name = (def?.let { ctx.getString(it.nameRes) } ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
+                tableRow(
+                    listOf(
+                        at.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
+                        at.toLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)),
+                        name,
+                    ),
+                    widths, bodyPaint,
+                )
+            }
+        }
+    }
+
+    private fun drawFooter() {
+        var fy = footerTop + 10f
+        canvas.drawLine(margin, fy, margin + contentWidth, fy, linePaint)
+        fy += 6f
+        for (line in listOf(
+            ctx.getString(R.string.report_footer),
+            ctx.getString(R.string.report_generated_on, date(LocalDate.now().toEpochDay())),
+            ctx.getString(R.string.disclaimer_text),
+        )) {
+            val layout = layout(line, smallPaint, contentWidth)
+            canvas.withTranslation(margin, fy) { layout.draw(this) }
+            fy += layout.height + 2f
+        }
+    }
+
+    // ---------- Small drawing helpers ----------
+
+    private fun heading(s: String) {
+        text(s, headingPaint)
+        y += 2f
+    }
+
+    /** Draws wrapped text across the full width and moves the cursor down. */
+    private fun text(s: String, paint: TextPaint) {
+        val layout = layout(s, paint, contentWidth)
+        canvas.withTranslation(margin, y) { layout.draw(this) }
+        y += layout.height + 3f
+    }
+
+    /** One table row. Each cell wraps to at most 2 lines; the row is as tall as its tallest cell. */
+    private fun tableRow(cells: List<String>, widths: FloatArray, paint: TextPaint, underline: Boolean = false) {
+        var x = margin
+        var rowHeight = 0
+        cells.forEachIndexed { i, cell ->
+            val w = contentWidth * widths[i] - 6f
+            val layout = layout(cell, paint, w, maxLines = 2)
+            canvas.withTranslation(x, y) { layout.draw(this) }
+            rowHeight = maxOf(rowHeight, layout.height)
+            x += contentWidth * widths[i]
+        }
+        y += rowHeight + 3f
+        canvas.drawLine(margin, y - 1.5f, margin + contentWidth, y - 1.5f, if (underline) linePaint else lightLinePaint)
+        y += 2f
+    }
+
+    /**
+     * Draws the items while there is room, keeping [reserveBelow] points free for the sections
+     * that come after. Stops after [maxRows] items. Anything left over becomes "…and N more".
+     */
+    private fun <T> limited(items: List<T>, maxRows: Int, reserveBelow: Float = 0f, draw: (T) -> Unit) {
+        val limitY = footerTop - reserveBelow
+        var drawn = 0
+        for (item in items) {
+            val isLast = drawn == items.size - 1
+            // Need room for this row (at most 2 lines) and, unless it is the last one, a "…more" line.
+            val needed = MAX_ROW_HEIGHT + if (isLast) 0f else MORE_LINE_HEIGHT
+            if (drawn >= maxRows || y + needed > limitY) break
+            draw(item)
+            drawn++
+        }
+        if (drawn < items.size) text(ctx.getString(R.string.report_more, items.size - drawn), bodyPaint)
+    }
+
+    private fun layout(s: String, paint: TextPaint, width: Float, maxLines: Int = Int.MAX_VALUE): StaticLayout =
+        StaticLayout.Builder.obtain(s, 0, s.length, paint, width.toInt())
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setMaxLines(maxLines)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+
+    private companion object {
+        const val MAX_ROW_HEIGHT = 32f     // a table row with 2 lines of text
+        const val MORE_LINE_HEIGHT = 16f   // the "…and N more" line
+    }
+
+    private fun textPaint(size: Float, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        textSize = size
+        typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
+    private fun date(epochDay: Long): String =
+        LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+
+    private fun sideSuffix(side: Side, oneSided: Boolean): String = when {
+        !oneSided -> ""
+        side == Side.LEFT -> " – " + ctx.getString(R.string.side_left)
+        side == Side.RIGHT -> " – " + ctx.getString(R.string.side_right)
+        else -> ""
+    }
+}

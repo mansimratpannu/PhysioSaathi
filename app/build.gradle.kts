@@ -34,6 +34,14 @@ android {
         compose = true
     }
 
+    // The in-app language picker needs ALL languages inside the app. Without this, Google Play
+    // would only install the phone's own language and Punjabi/Hindi could be missing.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     // Only ship the languages we actually translate (keeps the APK small).
     androidResources {
         localeFilters += listOf("en", "pa", "hi")
