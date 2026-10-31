@@ -18,7 +18,11 @@ import com.physiosaathi.R
 import com.physiosaathi.ui.components.PlaceholderScreen
 import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
+import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
+import com.physiosaathi.ui.session.SessionViewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.physiosaathi.ui.settings.SettingsScreen
 
 /**
@@ -52,8 +56,22 @@ fun PhysioNavHost() {
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
             )
         }
-        composable(Routes.SESSION) {
-            SessionScreen(onBack = { nav.popBackStack() })
+        composable(Routes.EXERCISE_PICKER) {
+            ExercisePickerScreen(
+                onBack = { nav.popBackStack() },
+                onStart = { exercise, side -> nav.navigate(Routes.session(exercise.id, side, SessionViewModel.DEFAULT_REPS)) },
+            )
+        }
+        composable(
+            route = Routes.SESSION,
+            arguments = listOf(
+                navArgument(Routes.ARG_EXERCISE) { type = NavType.StringType },
+                navArgument(Routes.ARG_SIDE) { type = NavType.StringType; defaultValue = "EITHER" },
+                navArgument(Routes.ARG_REPS) { type = NavType.IntType; defaultValue = SessionViewModel.DEFAULT_REPS },
+                navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) {
+            SessionScreen(onClose = { nav.popBackStack() })
         }
         // Screens built in later milestones:
         composable(Routes.PLAN) { PlaceholderScreen(stringResource(R.string.nav_plan)) { nav.popBackStack() } }

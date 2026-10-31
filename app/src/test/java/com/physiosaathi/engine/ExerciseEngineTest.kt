@@ -1,0 +1,184 @@
+package com.physiosaathi.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExerciseEngineTest {
+
+    private fun ExerciseEngine.run(frames: List<PoseFrame>): List<EngineUpdate> = frames.map(::process)
+
+    // ---------- Joint measurements on fake poses ----------
+
+    @Test fun `knee angle is measured correctly on a side view`() {
+        val frame = FakePoses.sideViewLegs(kneeAngle = 130.0)
+        assertEquals(130f, JointMeasure.measure(frame, Joint.KNEE, BodySide.LEFT), 0.5f)
+    }
+
+    @Test fun `trunk lean is measured`() {
+        val frame = FakePoses.sideViewLegs(kneeAngle = 170.0, trunkLean = 50.0)
+        assertEquals(50f, JointMeasure.measure(frame, Joint.TRUNK_LEAN, BodySide.LEFT), 0.5f)
+    }
+
+    @Test fun `shoulder abduction and elbow are measured`() {
+        val frame = FakePoses.frontView(leftArmAngle = 90.0, elbowBend = 40.0)
+        // The angle is measured from the side of the torso (hip → shoulder). In the fake body the
+        // shoulders are 10 px wider than the hips over a 160 px trunk, so that line tilts by atan(10/160).
+        val torsoTilt = Math.toDegrees(kotlin.math.atan(10.0 / 160.0)).toFloat()
+        assertEquals(90f + torsoTilt, JointMeasure.measure(frame, Joint.SHOULDER_ABDUCTION, BodySide.LEFT), 0.5f)
+        assertEquals(140f, JointMeasure.measure(frame, Joint.ELBOW, BodySide.LEFT), 0.5f)
+    }
+
+    @Test fun `hip abduction is measured against the trunk`() {
+        val frame = FakePoses.frontView(leftLegAngle = 30.0)
+        assertEquals(30f, JointMeasure.measure(frame, Joint.HIP_ABDUCTION, BodySide.LEFT), 0.5f)
+    }
+
+    @Test fun `knee past toes is positive only when the knee is in front of the toes`() {
+        val normal = FakePoses.sideViewLegs(kneeAngle = 150.0)
+        val forward = FakePoses.sideViewLegs(kneeAngle = 130.0, kneeForwardShift = 20.0)
+        assertTrue(JointMeasure.measure(normal, Joint.KNEE_PAST_TOES, BodySide.LEFT) < 15f)
+        assertTrue(JointMeasure.measure(forward, Joint.KNEE_PAST_TOES, BodySide.LEFT) > 15f)
+    }
+
+    // ---------- Full engine on recorded sequences ----------
+
+    @Test fun `mini squat - five good reps`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val frames = FakePoses.repAngles(172.0, 130.0, reps = 5).map { FakePoses.sideViewLegs(it) }
+        val updates = engine.run(frames)
+        assertEquals(5, updates.last().reps)
+        assertEquals(0, updates.last().repsWithWarning)
+        assertEquals(5, updates.count { it.repJustCompleted })
+        assertNull(engine.summary().mostCommonWarning)
+    }
+
+    @Test fun `mini squat - leaning forward is a rep with a warning`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        // Good rep, then two reps leaning 60° forward, then a good rep.
+        val good = FakePoses.repAngles(172.0, 130.0, reps = 1).map { FakePoses.sideViewLegs(it) }
+        val leaning = FakePoses.repAngles(172.0, 130.0, reps = 2).map { a ->
+            // lean grows with the bend, like a real person folding forward
+            FakePoses.sideViewLegs(a, trunkLean = if (a < 158) 60.0 else 10.0)
+        }
+        val updates = engine.run(good + leaning + good)
+        val summary = engine.summary()
+        assertEquals(4, summary.reps)
+        assertEquals(2, summary.repsWithWarning)
+        assertEquals("lean_forward", summary.mostCommonWarning)
+        assertTrue(updates.any { it.activeWarning?.id == "lean_forward" })
+    }
+
+    @Test fun `mini squat - knee too far forward is detected`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val frames = FakePoses.repAngles(172.0, 128.0, reps = 2).map { a ->
+            FakePoses.sideViewLegs(a, kneeForwardShift = if (a < 150) 25.0 else 0.0)
+        }
+        engine.run(frames)
+        assertEquals(2, engine.summary().reps)
+        assertEquals(2, engine.summary().warningCounts["knee_forward"])
+    }
+
+    @Test fun `no warning while standing still at rest`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        // Standing (knee 172°) but leaning a lot: not moving, so no warning.
+        val updates = engine.run(List(30) { FakePoses.sideViewLegs(172.0, trunkLean = 60.0) })
+        assertTrue(updates.all { it.activeWarning == null })
+    }
+
+    @Test fun `low visibility frames show step back and do not count`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val hidden = FakePoses.repAngles(172.0, 130.0, reps = 3).map { FakePoses.sideViewLegs(it, visibility = 0.2f) }
+        val updates = engine.run(hidden)
+        assertTrue(updates.none { it.bodyVisible })
+        assertEquals(0, updates.last().reps)
+    }
+
+    @Test fun `no person at all is handled`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val u = engine.process(null)
+        assertFalse(u.bodyVisible)
+        assertNull(u.primaryAngle)
+    }
+
+    @Test fun `body briefly out of view mid-rep still finishes the rep`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val down = FakePoses.ramp(172.0, 130.0, 10).map { FakePoses.sideViewLegs(it) }
+        val gone = List(5) { FakePoses.sideViewLegs(130.0, visibility = 0.1f) }
+        val up = (FakePoses.ramp(130.0, 172.0, 10) + List(4) { 172.0 }).map { FakePoses.sideViewLegs(it) }
+        engine.run(down + gone + up)
+        assertEquals(1, engine.summary().reps)
+    }
+
+    @Test fun `seated knee extension counts reps`() {
+        val engine = ExerciseEngine(Exercises.SEATED_KNEE_EXTENSION, requestedSide = Side.RIGHT)
+        engine.run(FakePoses.repAngles(90.0, 170.0, reps = 4).map { FakePoses.seated(it) })
+        assertEquals(4, engine.summary().reps)
+        assertEquals(0, engine.summary().repsWithWarning)
+    }
+
+    @Test fun `shoulder abduction - bent elbow gives a warning`() {
+        val engine = ExerciseEngine(Exercises.SHOULDER_ABDUCTION, requestedSide = Side.LEFT)
+        val straight = FakePoses.repAngles(10.0, 95.0, reps = 2).map { FakePoses.frontView(leftArmAngle = it) }
+        val bent = FakePoses.repAngles(10.0, 95.0, reps = 1).map { FakePoses.frontView(leftArmAngle = it, elbowBend = 60.0) }
+        engine.run(straight + bent)
+        val s = engine.summary()
+        assertEquals(3, s.reps)
+        assertEquals(1, s.repsWithWarning)
+        assertEquals("bend_elbow", s.mostCommonWarning)
+    }
+
+    @Test fun `hip abduction - leaning away cannot fake a rep`() {
+        // Leg only lifted 30° but trunk leaning 20° towards the standing leg: real hip angle is 10°.
+        val engine = ExerciseEngine(Exercises.HIP_ABDUCTION, requestedSide = Side.LEFT)
+        engine.run(FakePoses.repAngles(2.0, 30.0, reps = 2).map { a ->
+            FakePoses.frontView(leftLegAngle = a, trunkLean = if (a > 12) -20.0 else 0.0)
+        })
+        assertEquals(0, engine.summary().reps)
+    }
+
+    @Test fun `shoulder abduction on the other side does not count`() {
+        // Patient set up the RIGHT arm, but raises the LEFT one: no reps.
+        val engine = ExerciseEngine(Exercises.SHOULDER_ABDUCTION, requestedSide = Side.RIGHT)
+        engine.run(FakePoses.repAngles(10.0, 95.0, reps = 2).map { FakePoses.frontView(leftArmAngle = it) })
+        assertEquals(0, engine.summary().reps)
+    }
+
+    @Test fun `hip abduction counts reps and catches leaning sideways`() {
+        val engine = ExerciseEngine(Exercises.HIP_ABDUCTION, requestedSide = Side.LEFT)
+        val good = FakePoses.repAngles(2.0, 35.0, reps = 2).map { FakePoses.frontView(leftLegAngle = it) }
+        // Compensating: the patient leans 20° towards the standing leg and swings the leg higher (50°).
+        // The engine measures the leg against the TRUNK, so leaning cannot fake a rep:
+        // 50° - 20° lean = 30° real hip angle, which still passes the 25° target, with a warning.
+        val leaning = FakePoses.repAngles(2.0, 50.0, reps = 1).map { a ->
+            FakePoses.frontView(leftLegAngle = a, trunkLean = if (a > 12) -20.0 else 0.0)
+        }
+        engine.run(good + leaning)
+        val s = engine.summary()
+        assertEquals(3, s.reps)
+        assertEquals(1, s.repsWithWarning)
+        assertEquals("lean_sideways", s.mostCommonWarning)
+    }
+
+    @Test fun `noisy squat recording still counts correctly`() {
+        // Real landmarks jitter. Add +-4° deterministic noise to every frame.
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val noise = listOf(0.0, 3.5, -4.0, 2.0, -1.5, 4.0, -3.0, 1.0)
+        val frames = FakePoses.repAngles(172.0, 128.0, reps = 6, stepsPerHalf = 12)
+            .mapIndexed { i, a -> FakePoses.sideViewLegs(a + noise[i % noise.size]) }
+        engine.run(frames)
+        assertEquals(6, engine.summary().reps)
+    }
+
+    @Test fun `every built-in exercise has valid thresholds and unique id`() {
+        val ids = Exercises.ALL.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        Exercises.ALL.forEach { def ->
+            // Constructing a counter checks the threshold order.
+            RepCounter(def.direction, def.restAngle, def.targetAngle)
+            assertEquals(def, Exercises.byId(def.id))
+        }
+    }
+}

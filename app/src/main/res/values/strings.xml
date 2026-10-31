@@ -90,4 +90,48 @@
     <string name="session_no_camera">No camera was found on this phone.</string>
     <string name="session_model_error">Could not load body tracking on this phone.</string>
     <string name="action_try_again">Try again</string>
+
+    <!-- ===== Exercises ===== -->
+    <string name="ex_mini_squat">Mini squat</string>
+    <string name="ex_mini_squat_steps">1. Stand with your feet hip-width apart. Hold a chair or wall if you need to.\n2. Slowly bend your knees a little, as if you are starting to sit down.\n3. Keep your back straight and your knees behind your toes.\n4. Stand up straight again. That is one rep.</string>
+    <string name="ex_seated_knee_extension">Seated knee extension</string>
+    <string name="ex_seated_knee_extension_steps">1. Sit on a firm chair with your back straight.\n2. Slowly straighten one knee until the leg is out in front of you.\n3. Hold for a moment.\n4. Slowly lower the foot back down. That is one rep.</string>
+    <string name="ex_shoulder_abduction">Arm raise to the side (shoulder)</string>
+    <string name="ex_shoulder_abduction_steps">1. Stand straight with your arms by your sides.\n2. Keeping the elbow straight, raise the arm out to the side up to shoulder height.\n3. Do not lean your body.\n4. Lower the arm slowly. That is one rep.</string>
+    <string name="ex_hip_abduction">Leg raise to the side (hip)</string>
+    <string name="ex_hip_abduction_steps">1. Stand straight and hold a chair for balance.\n2. Keeping the knee straight, lift one leg out to the side.\n3. Keep your body upright. Do not lean.\n4. Lower the leg slowly. That is one rep.</string>
+    <string name="camera_hint_side">Place the phone at hip height, 2 to 3 metres away, so it sees you from the SIDE.</string>
+    <string name="camera_hint_front">Place the phone at waist height, 2 to 3 metres away, FACING you.</string>
+
+    <!-- ===== Form warnings ===== -->
+    <string name="warn_lean_forward">Keep your back straighter</string>
+    <string name="warn_knee_forward">Knee too far forward</string>
+    <string name="warn_lean_back">Don\'t lean back</string>
+    <string name="warn_bend_elbow">Keep your elbow straight</string>
+    <string name="warn_lean_sideways">Don\'t lean sideways</string>
+
+    <!-- ===== Exercise session ===== -->
+    <string name="session_choose_exercise">Choose an exercise</string>
+    <string name="session_how_to">How to do it</string>
+    <plurals name="session_target_reps">
+        <item quantity="one">Goal: %d rep</item>
+        <item quantity="other">Goal: %d reps</item>
+    </plurals>
+    <string name="side_left">Left side</string>
+    <string name="side_right">Right side</string>
+    <string name="side_either">Either side</string>
+    <string name="action_start">Start</string>
+    <string name="action_finish">Finish</string>
+    <string name="action_stop_pain">STOP – PAIN</string>
+    <string name="session_rep_counter" translatable="false">%1$d / %2$d</string>
+    <string name="session_good_form">Good form</string>
+    <string name="session_get_ready">Get into the starting position</string>
+    <string name="summary_title">Session summary</string>
+    <string name="summary_well_done">Well done!</string>
+    <string name="summary_reps">Reps done: %1$d of %2$d</string>
+    <string name="summary_reps_with_warning">Reps with a form warning: %1$d</string>
+    <string name="summary_most_common_warning">Most common warning: %1$s</string>
+    <string name="summary_no_warnings">No form warnings. Great job!</string>
+    <string name="summary_pain_stop">You stopped because of pain. Rest now. If the pain does not go away, contact your doctor or physiotherapist.</string>
+    <string name="summary_duration">Time: %1$s</string>
 </resources>

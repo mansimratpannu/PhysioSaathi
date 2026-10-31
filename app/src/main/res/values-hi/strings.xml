@@ -151,4 +151,81 @@
     <string name="session_model_error">इस फ़ोन पर शरीर की पहचान शुरू नहीं हो सकी।</string>
     <!-- TODO: native speaker check -->
     <string name="action_try_again">फिर से कोशिश करें</string>
+
+    <!-- ===== Exercises ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="ex_mini_squat">छोटी बैठक (मिनी स्क्वॉट)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_mini_squat_steps">1. पैरों को कूल्हों जितना खोलकर खड़े हों। ज़रूरत हो तो कुर्सी या दीवार पकड़ लें।\n2. धीरे-धीरे घुटनों को थोड़ा मोड़ें, जैसे बैठने वाले हों।\n3. पीठ सीधी रखें और घुटने पैरों की उँगलियों से पीछे रखें।\n4. फिर से सीधे खड़े हो जाएँ। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_seated_knee_extension">बैठकर घुटना सीधा करना</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_seated_knee_extension_steps">1. मज़बूत कुर्सी पर पीठ सीधी करके बैठें।\n2. धीरे-धीरे एक घुटना सीधा करें जब तक पैर सामने सीधा न हो जाए।\n3. थोड़ी देर रुकें।\n4. धीरे-धीरे पैर वापस नीचे लाएँ। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_shoulder_abduction">बाँह बगल में उठाना (कंधा)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_shoulder_abduction_steps">1. बाँहें बगल में रखकर सीधे खड़े हों।\n2. कोहनी सीधी रखते हुए बाँह को बगल में कंधे की ऊँचाई तक उठाएँ।\n3. शरीर को न झुकाएँ।\n4. बाँह धीरे-धीरे नीचे लाएँ। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_hip_abduction">पैर बगल में उठाना (कूल्हा)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_hip_abduction_steps">1. सीधे खड़े हों और संतुलन के लिए कुर्सी पकड़ें।\n2. घुटना सीधा रखते हुए एक पैर बगल में उठाएँ।\n3. शरीर सीधा रखें। झुकें नहीं।\n4. पैर धीरे-धीरे नीचे लाएँ। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="camera_hint_side">फ़ोन को कूल्हे की ऊँचाई पर, 2 से 3 मीटर दूर रखें ताकि वह आपको बगल से देखे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="camera_hint_front">फ़ोन को कमर की ऊँचाई पर, 2 से 3 मीटर दूर, अपने सामने रखें।</string>
+
+    <!-- ===== Form warnings ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="warn_lean_forward">पीठ और सीधी रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_knee_forward">घुटना बहुत आगे है</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_lean_back">पीछे न झुकें</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_bend_elbow">कोहनी सीधी रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_lean_sideways">बगल में न झुकें</string>
+
+    <!-- ===== Exercise session ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="session_choose_exercise">कसरत चुनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_how_to">इसे कैसे करें</string>
+    <!-- TODO: native speaker check -->
+    <plurals name="session_target_reps">
+        <item quantity="one">लक्ष्य: %d बार</item>
+        <item quantity="other">लक्ष्य: %d बार</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <string name="side_left">बायाँ हिस्सा</string>
+    <!-- TODO: native speaker check -->
+    <string name="side_right">दायाँ हिस्सा</string>
+    <!-- TODO: native speaker check -->
+    <string name="side_either">कोई भी हिस्सा</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start">शुरू करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_finish">खत्म करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_stop_pain">रुकें – दर्द</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_good_form">सही तरीका</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_get_ready">शुरुआती स्थिति में आएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_title">सत्र का सारांश</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_well_done">शाबाश!</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_reps">पूरे किए: %2$d में से %1$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_reps_with_warning">चेतावनी वाले बार: %1$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_most_common_warning">सबसे ज़्यादा चेतावनी: %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_no_warnings">कोई चेतावनी नहीं। बहुत बढ़िया!</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_pain_stop">आप दर्द की वजह से रुक गए। अब आराम करें। अगर दर्द न जाए तो अपने डॉक्टर या फिज़ियोथेरेपिस्ट से बात करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_duration">समय: %1$s</string>
 </resources>

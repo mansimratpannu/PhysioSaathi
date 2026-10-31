@@ -80,7 +80,7 @@ fun HomeScreen(
                 }
             }
 
-            Button(onClick = { onNavigate(Routes.SESSION) }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+            Button(onClick = { onNavigate(Routes.EXERCISE_PICKER) }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
                 Text(stringResource(R.string.action_start_exercise), style = MaterialTheme.typography.titleMedium)
             }
 
