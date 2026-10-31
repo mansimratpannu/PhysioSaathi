@@ -1,0 +1,5 @@
+# Keep Windows scripts with Windows line endings, everything else with Unix ones.
+* text=auto
+*.bat text eol=crlf
+gradlew text eol=lf
+*.jar binary

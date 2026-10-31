@@ -1,0 +1,88 @@
+package com.physiosaathi.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+
+/** One DataStore file ("settings") for the whole app. */
+val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+/** Everything we keep in settings, as one simple data class. */
+data class UserSettings(
+    val onboardingDone: Boolean = false,
+    val patientName: String = "",
+    val doctorName: String = "",
+    val nextVisit: LocalDate? = null,
+    val useFrontCamera: Boolean = true,   // front camera by default (works with the emulator's Webcam0)
+    val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
+)
+
+/**
+ * Reads and writes [UserSettings] using Jetpack DataStore.
+ * ViewModels observe [settings] as a Flow, so the UI updates automatically.
+ */
+class SettingsRepository(private val dataStore: DataStore<Preferences>) {
+
+    private object Keys {
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val PATIENT_NAME = stringPreferencesKey("patient_name")
+        val DOCTOR_NAME = stringPreferencesKey("doctor_name")
+        val NEXT_VISIT_EPOCH_DAY = longPreferencesKey("next_visit_epoch_day")
+        val USE_FRONT_CAMERA = booleanPreferencesKey("use_front_camera")
+        val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
+    }
+
+    val settings: Flow<UserSettings> = dataStore.data.map { p ->
+        UserSettings(
+            onboardingDone = p[Keys.ONBOARDING_DONE] ?: false,
+            patientName = p[Keys.PATIENT_NAME] ?: "",
+            doctorName = p[Keys.DOCTOR_NAME] ?: "",
+            nextVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
+            useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
+            reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
+        )
+    }
+
+    /** Saves the patient details and marks onboarding as finished. */
+    suspend fun completeOnboarding(patientName: String, doctorName: String, nextVisit: LocalDate?) {
+        dataStore.edit { p ->
+            p[Keys.PATIENT_NAME] = patientName.trim()
+            p[Keys.DOCTOR_NAME] = doctorName.trim()
+            setVisit(p, nextVisit)
+            p[Keys.ONBOARDING_DONE] = true
+        }
+    }
+
+    suspend fun updatePatientDetails(patientName: String, doctorName: String, nextVisit: LocalDate?) {
+        dataStore.edit { p ->
+            p[Keys.PATIENT_NAME] = patientName.trim()
+            p[Keys.DOCTOR_NAME] = doctorName.trim()
+            setVisit(p, nextVisit)
+        }
+    }
+
+    suspend fun setUseFrontCamera(front: Boolean) {
+        dataStore.edit { it[Keys.USE_FRONT_CAMERA] = front }
+    }
+
+    suspend fun setReportInEnglish(english: Boolean) {
+        dataStore.edit { it[Keys.REPORT_IN_ENGLISH] = english }
+    }
+
+    /** Removes every setting. The app goes back to onboarding. */
+    suspend fun clear() {
+        dataStore.edit { it.clear() }
+    }
+
+    private fun setVisit(p: androidx.datastore.preferences.core.MutablePreferences, date: LocalDate?) {
+        if (date == null) p.remove(Keys.NEXT_VISIT_EPOCH_DAY) else p[Keys.NEXT_VISIT_EPOCH_DAY] = date.toEpochDay()
+    }
+}

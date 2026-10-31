@@ -1,0 +1,120 @@
+package com.physiosaathi.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.physiosaathi.R
+import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.navigation.Routes
+import com.physiosaathi.util.VisitStatus
+
+/** Home: greeting, next visit, streak, today's plan and the main buttons. */
+@Composable
+fun HomeScreen(
+    onNavigate: (String) -> Unit,
+    viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    Scaffold(
+        topBar = {
+            PhysioTopBar(title = stringResource(R.string.app_name), actions = {
+                IconButton(onClick = { onNavigate(Routes.SETTINGS) }) {
+                    Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.nav_settings))
+                }
+            })
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.home_greeting, state.patientName), style = MaterialTheme.typography.headlineSmall)
+
+            // Next visit + streak, side by side.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                InfoCard(text = visitText(state.visit), modifier = Modifier.weight(1f))
+                InfoCard(
+                    text = pluralStringResource(R.plurals.home_streak, state.streakDays, state.streakDays),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            // Today's plan (real lists arrive in M4 and M5).
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.home_today_exercises), style = MaterialTheme.typography.titleMedium)
+                    if (!state.hasPlan) {
+                        Text(stringResource(R.string.home_no_plan))
+                        FilledTonalButton(onClick = { onNavigate(Routes.PLAN) }) { Text(stringResource(R.string.action_set_up_plan)) }
+                    }
+                }
+            }
+
+            Button(onClick = { onNavigate(Routes.SESSION) }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                Text(stringResource(R.string.action_start_exercise), style = MaterialTheme.typography.titleMedium)
+            }
+
+            // Shortcuts to the other screens.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NavTile(stringResource(R.string.nav_medicines), Modifier.weight(1f)) { onNavigate(Routes.MEDICINES) }
+                NavTile(stringResource(R.string.nav_plan), Modifier.weight(1f)) { onNavigate(Routes.PLAN) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NavTile(stringResource(R.string.nav_history), Modifier.weight(1f)) { onNavigate(Routes.HISTORY) }
+                NavTile(stringResource(R.string.nav_report), Modifier.weight(1f)) { onNavigate(Routes.REPORT) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun visitText(visit: VisitStatus): String = when (visit) {
+    VisitStatus.NotSet -> stringResource(R.string.home_visit_not_set)
+    VisitStatus.Today -> stringResource(R.string.home_visit_today)
+    VisitStatus.Passed -> stringResource(R.string.home_visit_passed)
+    is VisitStatus.InDays -> pluralStringResource(R.plurals.home_visit_in_days, visit.days, visit.days)
+}
+
+@Composable
+private fun InfoCard(text: String, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+    }
+}
+
+@Composable
+private fun NavTile(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.height(72.dp)) {
+        Text(label, textAlign = TextAlign.Center)
+    }
+}

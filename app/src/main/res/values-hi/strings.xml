@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hindi translations. Machine-drafted: every string marked TODO must be checked by a native speaker. -->
+<resources>
+
+    <!-- ===== App ===== -->
+
+    <!-- ===== Common buttons ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="action_next">आगे</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_back">पीछे</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_save">सेव करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_cancel">रद्द करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_ok">ठीक है</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_done">हो गया</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_navigate_back">वापस जाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="coming_soon">यह स्क्रीन जल्द आ रही है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="not_set">तय नहीं</string>
+
+    <!-- ===== Onboarding ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="disclaimer_title">शुरू करने से पहले</string>
+    <!-- TODO: native speaker check -->
+    <string name="disclaimer_text">फिज़ियो साथी आपको अपने डॉक्टर की योजना का पालन करने में मदद करता है। यह आपके डॉक्टर या फिज़ियोथेरेपिस्ट की जगह नहीं लेता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="disclaimer_privacy">सारी जानकारी इसी फ़ोन में रहती है। कैमरा सिर्फ़ लाइव, आपकी कसरतें गिनने के लिए इस्तेमाल होता है। कोई फ़ोटो या वीडियो न सेव होती है, न कहीं भेजी जाती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_i_understand">मुझे समझ आ गया</string>
+    <!-- TODO: native speaker check -->
+    <string name="language_title">अपनी भाषा चुनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="language_system">फ़ोन की भाषा</string>
+    <!-- TODO: native speaker check -->
+    <string name="details_title">मरीज़ की जानकारी</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_patient_name">मरीज़ का नाम</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_doctor_name">डॉक्टर का नाम</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_next_visit">अगली मुलाक़ात की तारीख़</string>
+    <!-- TODO: native speaker check -->
+    <string name="hint_pick_date">तारीख़ चुनने के लिए छुएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="error_name_required">कृपया मरीज़ का नाम लिखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_get_started">शुरू करें</string>
+
+    <!-- ===== Home ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="home_greeting">नमस्ते, %1$s</string>
+    <!-- TODO: native speaker check -->
+    <plurals name="home_visit_in_days">
+        <item quantity="one">डॉक्टर से अगली मुलाक़ात %d दिन में</item>
+        <item quantity="other">डॉक्टर से अगली मुलाक़ात %d दिनों में</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <string name="home_visit_today">डॉक्टर से मुलाक़ात आज है</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_visit_passed">मुलाक़ात की तारीख़ निकल गई है। सेटिंग्स में नई तारीख़ भरें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_visit_not_set">सेटिंग्स में अगली मुलाक़ात की तारीख़ भरें।</string>
+    <!-- TODO: native speaker check -->
+    <plurals name="home_streak">
+        <item quantity="one">लगातार %d दिन</item>
+        <item quantity="other">लगातार %d दिन</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <string name="home_today_exercises">आज की कसरतें</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_today_medicines">आज की दवाइयाँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_no_plan">अभी कोई योजना नहीं है। डॉक्टर की पर्ची से कसरतें और दवाइयाँ भरें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_set_up_plan">योजना बनाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start_exercise">कसरत शुरू करें</string>
+
+    <!-- ===== Screen titles ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="nav_plan">मेरी योजना</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_medicines">दवाइयाँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_history">लगातार दिन और रिकॉर्ड</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_report">डॉक्टर के लिए रिपोर्ट</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_settings">सेटिंग्स</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_session">कसरत</string>
+
+    <!-- ===== Settings ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="settings_language">भाषा</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_camera">कैमरा</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_camera_front">आगे वाला कैमरा (सेल्फ़ी)</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_camera_back">पीछे वाला कैमरा</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_report_language">रिपोर्ट की भाषा</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_report_english">हमेशा अंग्रेज़ी (डॉक्टर के लिए)</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_report_app_language">ऐप वाली भाषा</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_reminders">रिमाइंडर के समय</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_clear_data">सारा डेटा मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_clear_confirm_title">क्या सारा डेटा मिटाना है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_clear_confirm_text">इससे इस फ़ोन से योजना, रिकॉर्ड और सेटिंग्स मिट जाएँगी। इसे वापस नहीं किया जा सकता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_clear">मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_about">ऐप के बारे में</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_version">वर्ज़न %1$s</string>
+</resources>

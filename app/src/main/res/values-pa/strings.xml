@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Punjabi (Gurmukhi) translations. Machine-drafted: every string marked TODO must be checked by a native speaker. -->
+<resources>
+
+    <!-- ===== App ===== -->
+
+    <!-- ===== Common buttons ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="action_next">ਅੱਗੇ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_back">ਪਿੱਛੇ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_save">ਸੇਵ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_cancel">ਰੱਦ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_ok">ਠੀਕ ਹੈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_done">ਹੋ ਗਿਆ</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_navigate_back">ਪਿੱਛੇ ਜਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="coming_soon">ਇਹ ਸਕ੍ਰੀਨ ਜਲਦੀ ਆ ਰਹੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="not_set">ਤੈਅ ਨਹੀਂ</string>
+
+    <!-- ===== Onboarding ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="disclaimer_title">ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="disclaimer_text">ਫਿਜ਼ੀਓ ਸਾਥੀ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਦੀ ਪਾਲਣਾ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਡਾਕਟਰ ਜਾਂ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="disclaimer_privacy">ਸਾਰੀ ਜਾਣਕਾਰੀ ਇਸੇ ਫ਼ੋਨ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ। ਕੈਮਰਾ ਸਿਰਫ਼ ਲਾਈਵ, ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ ਗਿਣਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਕੋਈ ਫ਼ੋਟੋ ਜਾਂ ਵੀਡੀਓ ਨਾ ਸੇਵ ਹੁੰਦੀ ਹੈ, ਨਾ ਕਿਤੇ ਭੇਜੀ ਜਾਂਦੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_i_understand">ਮੈਨੂੰ ਸਮਝ ਆ ਗਈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="language_title">ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="language_system">ਫ਼ੋਨ ਦੀ ਭਾਸ਼ਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="details_title">ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_patient_name">ਮਰੀਜ਼ ਦਾ ਨਾਮ</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_doctor_name">ਡਾਕਟਰ ਦਾ ਨਾਮ</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_next_visit">ਅਗਲੀ ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼</string>
+    <!-- TODO: native speaker check -->
+    <string name="hint_pick_date">ਤਾਰੀਖ਼ ਚੁਣਨ ਲਈ ਛੂਹੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="error_name_required">ਕਿਰਪਾ ਕਰਕੇ ਮਰੀਜ਼ ਦਾ ਨਾਮ ਲਿਖੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_get_started">ਸ਼ੁਰੂ ਕਰੋ</string>
+
+    <!-- ===== Home ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="home_greeting">ਸਤ ਸ੍ਰੀ ਅਕਾਲ, %1$s</string>
+    <!-- TODO: native speaker check -->
+    <plurals name="home_visit_in_days">
+        <item quantity="one">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨ ਵਿੱਚ</item>
+        <item quantity="other">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨਾਂ ਵਿੱਚ</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <string name="home_visit_today">ਡਾਕਟਰ ਨਾਲ ਮੁਲਾਕਾਤ ਅੱਜ ਹੈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_visit_passed">ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼ ਲੰਘ ਗਈ ਹੈ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਨਵੀਂ ਤਾਰੀਖ਼ ਭਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_visit_not_set">ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਅਗਲੀ ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼ ਭਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <plurals name="home_streak">
+        <item quantity="one">ਲਗਾਤਾਰ %d ਦਿਨ</item>
+        <item quantity="other">ਲਗਾਤਾਰ %d ਦਿਨ</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <string name="home_today_exercises">ਅੱਜ ਦੀਆਂ ਕਸਰਤਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_today_medicines">ਅੱਜ ਦੀਆਂ ਦਵਾਈਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="home_no_plan">ਹਾਲੇ ਕੋਈ ਯੋਜਨਾ ਨਹੀਂ। ਡਾਕਟਰ ਦੀ ਪਰਚੀ ਤੋਂ ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਭਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_set_up_plan">ਯੋਜਨਾ ਬਣਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start_exercise">ਕਸਰਤ ਸ਼ੁਰੂ ਕਰੋ</string>
+
+    <!-- ===== Screen titles ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="nav_plan">ਮੇਰੀ ਯੋਜਨਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_medicines">ਦਵਾਈਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_history">ਲਗਾਤਾਰ ਦਿਨ ਅਤੇ ਰਿਕਾਰਡ</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_report">ਡਾਕਟਰ ਲਈ ਰਿਪੋਰਟ</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_settings">ਸੈਟਿੰਗਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="nav_session">ਕਸਰਤ</string>
+
+    <!-- ===== Settings ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="settings_language">ਭਾਸ਼ਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_camera">ਕੈਮਰਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_camera_front">ਅੱਗੇ ਵਾਲਾ ਕੈਮਰਾ (ਸੈਲਫ਼ੀ)</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_camera_back">ਪਿੱਛੇ ਵਾਲਾ ਕੈਮਰਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_report_language">ਰਿਪੋਰਟ ਦੀ ਭਾਸ਼ਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_report_english">ਹਮੇਸ਼ਾ ਅੰਗਰੇਜ਼ੀ (ਡਾਕਟਰ ਲਈ)</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_report_app_language">ਐਪ ਵਾਲੀ ਭਾਸ਼ਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_reminders">ਯਾਦ ਕਰਾਉਣ ਦੇ ਸਮੇਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_clear_data">ਸਾਰਾ ਡਾਟਾ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_clear_confirm_title">ਕੀ ਸਾਰਾ ਡਾਟਾ ਮਿਟਾਉਣਾ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_clear_confirm_text">ਇਸ ਨਾਲ ਇਸ ਫ਼ੋਨ ਤੋਂ ਯੋਜਨਾ, ਰਿਕਾਰਡ ਅਤੇ ਸੈਟਿੰਗਾਂ ਮਿਟ ਜਾਣਗੀਆਂ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_clear">ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_about">ਐਪ ਬਾਰੇ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_version">ਵਰਜ਼ਨ %1$s</string>
+</resources>
