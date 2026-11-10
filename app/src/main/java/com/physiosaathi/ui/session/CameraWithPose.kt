@@ -59,6 +59,7 @@ private sealed interface CameraUi {
  *
  * @param preferFront use the front (selfie) camera if the phone has one.
  * @param pose the latest result, used to draw the skeleton.
+ * @param gauge the live angle ring to draw on the measured joint, or null for none.
  */
 @Composable
 fun CameraWithPose(
@@ -66,6 +67,7 @@ fun CameraWithPose(
     pose: PoseFrame?,
     onPose: (PoseFrame?) -> Unit,
     modifier: Modifier = Modifier,
+    gauge: PoseGauge? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -148,7 +150,7 @@ fun CameraWithPose(
 
     Box(modifier.background(Color.Black)) {
         AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-        PoseOverlay(frame = pose, mirror = showingFront, modifier = Modifier.fillMaxSize())
+        PoseOverlay(frame = pose, mirror = showingFront, modifier = Modifier.fillMaxSize(), gauge = gauge)
 
         when (val ui = cameraUi) {
             CameraUi.Starting -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)

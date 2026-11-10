@@ -18,10 +18,21 @@ object ReportFiles {
 
     /** A fresh file in the app's private cache. Older reports are deleted first (we keep only the latest). */
     fun newReportFile(context: Context, toDay: Long): File {
-        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val dir = reportsDir(context).apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         return File(dir, "PhysioSaathi_Report_${LocalDate.ofEpochDay(toDay)}.pdf")
     }
+
+    /**
+     * Deletes every saved report. Used by "Clear all data": the PDF holds the patient's name and
+     * how well they kept to the plan, so it has to go with the database rather than sit in the
+     * cache until the next report replaces it.
+     */
+    fun deleteAll(context: Context) {
+        reportsDir(context).deleteRecursively()
+    }
+
+    private fun reportsDir(context: Context) = File(context.cacheDir, "reports")
 
     /** Renders page 1 of the PDF into a picture [widthPx] wide, for the on-screen preview. */
     fun renderPreview(file: File, widthPx: Int = 1000): Bitmap =

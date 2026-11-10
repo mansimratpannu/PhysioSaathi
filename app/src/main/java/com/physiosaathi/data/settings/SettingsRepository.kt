@@ -24,6 +24,8 @@ data class UserSettings(
     /** The previous doctor visit (remembered when the next-visit date is moved on). Used as the report start. */
     val lastVisit: LocalDate? = null,
     val useFrontCamera: Boolean = true,   // front camera by default (works with the emulator's Webcam0)
+    /** Beep on each counted repetition. On by default: the phone is too far away to feel it buzz. */
+    val soundOn: Boolean = true,
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
     val medicineRemindersOn: Boolean = true,
@@ -48,6 +50,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val NEXT_VISIT_EPOCH_DAY = longPreferencesKey("next_visit_epoch_day")
         val LAST_VISIT_EPOCH_DAY = longPreferencesKey("last_visit_epoch_day")
         val USE_FRONT_CAMERA = booleanPreferencesKey("use_front_camera")
+        val SOUND_ON = booleanPreferencesKey("sound_on")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
@@ -62,6 +65,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             nextVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             lastVisit = p[Keys.LAST_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
+            soundOn = p[Keys.SOUND_ON] ?: true,
             reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
             exerciseRemindersOn = p[Keys.EXERCISE_REMINDERS_ON] ?: true,
             medicineRemindersOn = p[Keys.MEDICINE_REMINDERS_ON] ?: true,
@@ -99,6 +103,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setUseFrontCamera(front: Boolean) {
         dataStore.edit { it[Keys.USE_FRONT_CAMERA] = front }
+    }
+
+    suspend fun setSoundOn(on: Boolean) {
+        dataStore.edit { it[Keys.SOUND_ON] = on }
     }
 
     suspend fun setReportInEnglish(english: Boolean) {

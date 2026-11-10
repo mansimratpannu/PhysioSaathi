@@ -181,4 +181,79 @@ class ExerciseEngineTest {
             assertEquals(def, Exercises.byId(def.id))
         }
     }
+
+    // ---------- Range of motion ----------
+
+    @Test fun `best angle for a bending exercise is the deepest bend`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        engine.run(FakePoses.repAngles(172.0, 130.0, reps = 2).map { FakePoses.sideViewLegs(it) })
+        engine.run(FakePoses.repAngles(172.0, 118.0, reps = 1).map { FakePoses.sideViewLegs(it) })
+        assertEquals(118f, engine.summary().bestAngle!!, 3f)
+    }
+
+    @Test fun `best angle for a raising exercise is the highest raise`() {
+        val engine = ExerciseEngine(Exercises.SHOULDER_ABDUCTION, Side.LEFT)
+        engine.run(FakePoses.repAngles(15.0, 85.0, reps = 1).map { FakePoses.frontView(leftArmAngle = it) })
+        engine.run(FakePoses.repAngles(15.0, 100.0, reps = 1).map { FakePoses.frontView(leftArmAngle = it) })
+        assertTrue(engine.summary().bestAngle!! > 95f)
+    }
+
+    @Test fun `standing still afterwards never beats the deepest bend`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        engine.run(FakePoses.repAngles(172.0, 125.0, reps = 1).map { FakePoses.sideViewLegs(it) })
+        engine.run(List(60) { FakePoses.sideViewLegs(175.0) })   // stand upright for a long while
+        assertEquals(125f, engine.summary().bestAngle!!, 3f)
+    }
+
+    @Test fun `best angle is null when the body was never seen`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        repeat(5) { engine.process(null) }
+        assertNull(engine.summary().bestAngle)
+    }
+
+
+    // ---------- The live gauge ----------
+
+    @Test fun `the side the angle was measured on is reported`() {
+        val engine = ExerciseEngine(Exercises.SHOULDER_ABDUCTION, Side.LEFT)
+        val updates = engine.run(listOf(FakePoses.frontView(leftArmAngle = 45.0)))
+        assertEquals(BodySide.LEFT, updates.last().measuredSide)
+    }
+
+    @Test fun `no side is reported when the body is not seen`() {
+        val engine = ExerciseEngine(Exercises.MINI_SQUAT)
+        val update = engine.process(null)
+        assertFalse(update.bodyVisible)
+        assertNull(update.measuredSide)
+        assertNull(update.primaryAngle)
+    }
+
+    @Test fun `the gauge is anchored on the joint the angle is measured at`() {
+        assertEquals(listOf(PoseIndex.LEFT_KNEE), JointMeasure.gaugeAnchor(Joint.KNEE, BodySide.LEFT))
+        assertEquals(listOf(PoseIndex.RIGHT_KNEE), JointMeasure.gaugeAnchor(Joint.KNEE, BodySide.RIGHT))
+        assertEquals(listOf(PoseIndex.LEFT_ELBOW), JointMeasure.gaugeAnchor(Joint.ELBOW, BodySide.LEFT))
+        assertEquals(listOf(PoseIndex.RIGHT_SHOULDER), JointMeasure.gaugeAnchor(Joint.SHOULDER_ABDUCTION, BodySide.RIGHT))
+        assertEquals(listOf(PoseIndex.LEFT_HIP), JointMeasure.gaugeAnchor(Joint.HIP_ABDUCTION, BodySide.LEFT))
+    }
+
+    @Test fun `the trunk gauge sits between both hips`() {
+        // The trunk angle is measured between two lines, not at one point, so it has no vertex.
+        assertEquals(listOf(PoseIndex.LEFT_HIP, PoseIndex.RIGHT_HIP), JointMeasure.gaugeAnchor(Joint.TRUNK_LEAN, BodySide.LEFT))
+    }
+
+    @Test fun `every exercise has a gauge anchor the engine can actually see`() {
+        // If an exercise measured a joint whose anchor was never visible, its ring would never
+        // be drawn. The anchor must be one of the landmarks the measurement itself needs.
+        for (exercise in Exercises.ALL) {
+            for (side in BodySide.entries) {
+                val needed = JointMeasure.landmarksFor(exercise.primaryAngle, side)
+                val anchor = JointMeasure.gaugeAnchor(exercise.primaryAngle, side)
+                assertTrue(
+                    "${exercise.id} on $side: anchor $anchor is not among $needed",
+                    needed.containsAll(anchor),
+                )
+            }
+        }
+    }
+
 }

@@ -58,6 +58,24 @@ object JointMeasure {
         }
     }
 
+    /**
+     * The body point the live gauge is drawn around: the joint the angle is measured AT.
+     *
+     * One landmark for the joints that have a vertex (the knee, the elbow, the shoulder).
+     * [Joint.TRUNK_LEAN] is measured between two lines rather than at a point, so it returns
+     * both hips and the screen uses their midpoint.
+     */
+    fun gaugeAnchor(joint: Joint, side: BodySide): List<Int> {
+        val l = side == BodySide.LEFT
+        return when (joint) {
+            Joint.KNEE, Joint.KNEE_PAST_TOES -> listOf(if (l) PoseIndex.LEFT_KNEE else PoseIndex.RIGHT_KNEE)
+            Joint.ELBOW -> listOf(if (l) PoseIndex.LEFT_ELBOW else PoseIndex.RIGHT_ELBOW)
+            Joint.SHOULDER_ABDUCTION -> listOf(if (l) PoseIndex.LEFT_SHOULDER else PoseIndex.RIGHT_SHOULDER)
+            Joint.HIP_ABDUCTION -> listOf(if (l) PoseIndex.LEFT_HIP else PoseIndex.RIGHT_HIP)
+            Joint.TRUNK_LEAN -> listOf(PoseIndex.LEFT_HIP, PoseIndex.RIGHT_HIP)
+        }
+    }
+
     /** True if all landmarks for [joint] on [side] are visible enough. */
     fun canMeasure(frame: PoseFrame, joint: Joint, side: BodySide) = frame.allVisible(landmarksFor(joint, side))
 

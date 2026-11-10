@@ -23,6 +23,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Draws the one-page A4 report with Android's built-in PdfDocument.
@@ -90,21 +91,22 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         if (data.exercises.isEmpty()) {
             text(ctx.getString(R.string.report_no_exercises), bodyPaint)
         } else {
-            val widths = floatArrayOf(0.30f, 0.16f, 0.12f, 0.16f, 0.26f)
+            val widths = floatArrayOf(0.26f, 0.13f, 0.10f, 0.13f, 0.12f, 0.26f)
             tableRow(
                 listOf(
                     ctx.getString(R.string.col_exercise), ctx.getString(R.string.col_sessions), ctx.getString(R.string.col_total_reps),
-                    ctx.getString(R.string.col_warning_reps), ctx.getString(R.string.col_common_warning),
+                    ctx.getString(R.string.col_warning_reps), ctx.getString(R.string.col_best_angle), ctx.getString(R.string.col_common_warning),
                 ),
                 widths, boldBodyPaint, underline = true,
             )
-            // Keep room for: medicines (heading + 3 rows), streak, pain stops (heading + 2 rows).
-            limited(data.exercises, maxRows = 8, reserveBelow = 230f) { row ->
+            // Keep room for: medicines (heading + 3 rows), streak and pain, pain stops (heading + 2 rows).
+            limited(data.exercises, maxRows = 8, reserveBelow = 255f) { row ->
                 val def = Exercises.byId(row.exerciseId)
                 val name = (def?.let { ctx.getString(it.nameRes) } ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
                 val warning = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: ctx.getString(R.string.report_none)
+                val best = row.bestAngle?.let { "${it.roundToInt()}\u00b0" } ?: "\u2013"
                 tableRow(
-                    listOf(name, "${row.sessionsDone} / ${row.sessionsPlanned}", row.totalReps.toString(), row.repsWithWarning.toString(), warning),
+                    listOf(name, "${row.sessionsDone} / ${row.sessionsPlanned}", row.totalReps.toString(), row.repsWithWarning.toString(), best, warning),
                     widths, bodyPaint,
                 )
             }
@@ -129,6 +131,17 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         // ----- Streak and missed days -----
         heading(ctx.getString(R.string.report_adherence))
         text(ctx.getString(R.string.report_streak, data.currentStreak) + "     " + ctx.getString(R.string.report_days_missed, data.daysMissed), bodyPaint)
+        if (data.painCounts.isNotEmpty()) {
+            text(
+                ctx.getString(
+                    R.string.report_pain_summary,
+                    data.painCounts[0] ?: 0,
+                    data.painCounts[1] ?: 0,
+                    data.painCounts[2] ?: 0,
+                ),
+                bodyPaint,
+            )
+        }
         y += 8f
 
         // ----- Pain stops -----

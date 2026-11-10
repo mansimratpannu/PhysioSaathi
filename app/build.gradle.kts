@@ -50,6 +50,12 @@ android {
     }
 }
 
+// Room writes the database layout to app/schemas as JSON. Those files are committed: a migration
+// is written against the previous version's layout, and Room can only check one it has on disk.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)          // needed for the in-app language picker

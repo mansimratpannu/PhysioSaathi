@@ -36,6 +36,9 @@ class HistoryRepository(private val db: PhysioDatabase) {
 
     suspend fun saveSession(session: SessionEntity): Long = sessionDao.insert(session)
 
+    /** 0 = none, 1 = some, 2 = bad. Asked after the session, so it arrives after the row exists. */
+    suspend fun setSessionPain(sessionId: Long, level: Int) = sessionDao.setPainLevel(sessionId, level)
+
     suspend fun setDoseTaken(medicineId: Long, day: Long, timeOfDay: Int, taken: Boolean, nowMillis: Long) {
         if (taken) doseDao.insert(DoseLogEntity(medicineId = medicineId, day = day, timeOfDay = timeOfDay, takenAtMillis = nowMillis))
         else doseDao.delete(medicineId, day, timeOfDay)

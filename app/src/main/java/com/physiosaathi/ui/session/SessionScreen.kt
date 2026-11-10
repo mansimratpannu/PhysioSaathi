@@ -40,10 +40,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.engine.CameraView
+import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
+import com.physiosaathi.engine.JointMeasure
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.theme.StatusColors
+import kotlin.math.roundToInt
 
 /**
  * Exercise session: instructions → live session with camera → summary.
@@ -57,20 +60,45 @@ fun SessionScreen(
     val title = stringResource(viewModel.exercise.nameRes)
 
     // Back during a session = finish it (the reps done so far are kept).
-    BackHandler(enabled = state.phase == SessionPhase.ACTIVE) { viewModel.finish(stoppedForPain = false) }
+    val inProgress = state.phase == SessionPhase.GET_READY ||
+        state.phase == SessionPhase.ACTIVE ||
+        state.phase == SessionPhase.RESTING
+    BackHandler(enabled = inProgress) { viewModel.finish(stoppedForPain = false) }
 
     Scaffold(
         topBar = {
             PhysioTopBar(title, onBack = {
-                if (state.phase == SessionPhase.ACTIVE) viewModel.finish(stoppedForPain = false) else onClose()
+                if (inProgress) viewModel.finish(stoppedForPain = false) else onClose()
             })
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (state.phase) {
                 SessionPhase.INSTRUCTIONS -> InstructionsPage(viewModel)
+                SessionPhase.GET_READY -> CountdownPage(
+                    title = stringResource(R.string.session_get_ready),
+                    detail = stringResource(
+                        if (viewModel.exercise.cameraView == CameraView.SIDE) {
+                            R.string.camera_hint_side
+                        } else {
+                            R.string.camera_hint_front
+                        },
+                    ),
+                    seconds = state.secondsLeft,
+                    actionLabel = stringResource(R.string.action_start_now),
+                    onSkip = viewModel::skipCountdown,
+                )
                 SessionPhase.ACTIVE -> ActivePage(viewModel, state)
-                SessionPhase.SUMMARY -> state.result?.let { SummaryPage(it, onDone = onClose) }
+                SessionPhase.RESTING -> CountdownPage(
+                    title = stringResource(R.string.session_set_done, state.setJustFinished, viewModel.sets),
+                    detail = stringResource(R.string.session_rest_detail),
+                    seconds = state.secondsLeft,
+                    actionLabel = stringResource(R.string.action_skip_rest),
+                    onSkip = viewModel::skipCountdown,
+                )
+                SessionPhase.SUMMARY -> state.result?.let {
+                    SummaryPage(it, state.painLevel, viewModel::setPainLevel, onDone = onClose)
+                }
             }
         }
     }
@@ -108,18 +136,37 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState) {
     val useFront by viewModel.useFrontCamera.collectAsStateWithLifecycle()
     val pose by viewModel.pose.collectAsStateWithLifecycle()
 
-    // A short vibration on each completed rep, so the patient need not look at the screen.
+    // The phone is propped up across the room: the patient cannot feel a buzz or read the
+    // screen, so a beep is the feedback that actually reaches them. The buzz stays for anyone
+    // holding the phone, and for when sound is turned off.
+    val soundOn by viewModel.soundOn.collectAsStateWithLifecycle()
+    val sounds = rememberSessionSounds(soundOn)
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.repEvent) {
-        if (state.repEvent > 0) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (state.repEvent > 0) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (state.reps % viewModel.repsPerSet == 0) sounds.setDone() else sounds.rep()
+        }
     }
+    // A different note when the form goes wrong, so it is not mistaken for a counted rep.
+    LaunchedEffect(state.activeWarning?.id) {
+        if (state.activeWarning != null) sounds.warning()
+    }
+
+    val gauge = gaugeFor(viewModel.exercise, state)
 
     Column(Modifier.fillMaxSize()) {
         // Camera area (takes all the space above the buttons).
         Box(Modifier.weight(1f).fillMaxWidth()) {
             CameraPermissionGate {
                 val front = useFront ?: return@CameraPermissionGate
-                CameraWithPose(preferFront = front, pose = pose, onPose = viewModel::onPose, modifier = Modifier.fillMaxSize())
+                CameraWithPose(
+                    preferFront = front,
+                    pose = pose,
+                    onPose = viewModel::onPose,
+                    modifier = Modifier.fillMaxSize(),
+                    gauge = gauge,
+                )
                 StatusBanner(state, Modifier.align(Alignment.TopCenter))
                 OutlinedButton(
                     onClick = { viewModel.switchCamera() },
@@ -145,6 +192,14 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState) {
                     fontSize = 56.sp,
                     fontWeight = FontWeight.Bold,
                 )
+                // The same number the ring is drawing, for anyone close enough to read it.
+                state.angle?.let { angle ->
+                    Text(
+                        stringResource(R.string.session_live_angle, angle.roundToInt()),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
         }
 
@@ -161,6 +216,28 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState) {
             ) { Text(stringResource(R.string.action_finish)) }
         }
     }
+}
+
+/**
+ * Turns the engine's angle into the ring drawn on the joint.
+ *
+ * Progress runs from the resting angle to the target angle, so a full ring means "this
+ * repetition counts" whichever way the joint moves: for a squat the knee angle falls from
+ * 160 to 140, for an arm raise it climbs from 30 to 80, and both fill the ring the same way.
+ */
+@Composable
+private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseGauge? {
+    val angle = state.angle ?: return null
+    val side = state.measuredSide ?: return null
+    if (!state.bodyVisible) return null
+    val span = exercise.targetAngle - exercise.restAngle
+    if (span == 0f) return null
+    val progress = ((angle - exercise.restAngle) / span).coerceIn(0f, 1f)
+    return PoseGauge(
+        anchor = JointMeasure.gaugeAnchor(exercise.primaryAngle, side),
+        progress = progress,
+        atTarget = progress >= 1f,
+    )
 }
 
 /** Coloured strip at the top: grey = step back, red = form warning, green = good form. */
@@ -181,7 +258,12 @@ private fun StatusBanner(state: SessionUiState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SummaryPage(result: SessionResult, onDone: () -> Unit) {
+private fun SummaryPage(
+    result: SessionResult,
+    painLevel: Int?,
+    onPainLevel: (Int) -> Unit,
+    onDone: () -> Unit,
+) {
     val s = result.summary
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -205,7 +287,80 @@ private fun SummaryPage(result: SessionResult, onDone: () -> Unit) {
                 Text(stringResource(R.string.summary_most_common_warning, stringResource(res)), style = MaterialTheme.typography.bodyLarge)
             }
         }
+        s.bestAngle?.let { angle ->
+            Text(stringResource(R.string.summary_best_angle, angle.roundToInt()), style = MaterialTheme.typography.titleLarge)
+        }
+        PainQuestion(painLevel, onPainLevel)
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.action_done)) }
+    }
+}
+
+/**
+ * A full-screen pause with a big countdown, used before the first repetition and between sets.
+ * Nothing is counted while this is on screen, so walking back to the phone costs the patient
+ * nothing and the rest the doctor asked for actually happens.
+ */
+@Composable
+private fun CountdownPage(
+    title: String,
+    detail: String,
+    seconds: Int,
+    actionLabel: String,
+    onSkip: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(
+            seconds.toString(),
+            fontSize = 140.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
+        Text(detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Button(
+            onClick = onSkip,
+            modifier = Modifier.padding(top = 32.dp).fillMaxWidth().height(64.dp),
+        ) { Text(actionLabel, style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
+/**
+ * Asked once, right after the session. Pain is the main safety signal in physiotherapy and the
+ * commonest reason a plan gets changed, so the answer goes into the doctor's report.
+ */
+@Composable
+private fun PainQuestion(selected: Int?, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.summary_pain_question), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PainChoice(R.string.pain_none, 0, selected, onSelect, Modifier.weight(1f))
+            PainChoice(R.string.pain_some, 1, selected, onSelect, Modifier.weight(1f))
+            PainChoice(R.string.pain_bad, 2, selected, onSelect, Modifier.weight(1f))
+        }
+        if (selected != null) {
+            Text(stringResource(R.string.summary_pain_saved), style = MaterialTheme.typography.bodyMedium, color = StatusColors.good)
+        }
+    }
+}
+
+@Composable
+private fun PainChoice(
+    labelRes: Int,
+    level: Int,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(labelRes)
+    if (selected == level) {
+        Button(onClick = { onSelect(level) }, modifier = modifier.height(64.dp)) { Text(label) }
+    } else {
+        FilledTonalButton(onClick = { onSelect(level) }, modifier = modifier.height(64.dp)) { Text(label) }
     }
 }
 

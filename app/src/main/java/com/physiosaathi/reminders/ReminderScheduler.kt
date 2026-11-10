@@ -17,9 +17,15 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Keeps exactly ONE alarm set: the next reminder (exercise or medicine).
- * When it goes off, [AlarmReceiver] shows the notification(s) and calls [reschedule]
- * to set the following one.
+ * Keeps the next few reminders (exercise or medicine) set as alarms.
+ * When one goes off, [AlarmReceiver] shows the notification(s) and calls [reschedule],
+ * which sets the following ones again.
+ *
+ * Why more than one: Android forgets the alarms of an app that is force-stopped, and some phone
+ * makers let a battery saver drop them as well. With only the next alarm set, a single lost alarm
+ * would stop reminders for good until the app was opened again. The spares keep the chain going.
+ * A reminder arriving twice does no harm: [AlarmReceiver] looks up what is still to do, so an
+ * exercise already finished or a dose already taken shows no notification.
  *
  * Exact alarms: on Android 12+ the user may have to allow "Alarms & reminders".
  * If not allowed we fall back to an inexact alarm (may be a few minutes late).
@@ -34,7 +40,7 @@ class ReminderScheduler(
     /** True if Android allows exact alarms for this app. */
     fun canScheduleExact(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
-    /** Works out the next reminder time and sets (or cancels) the alarm. */
+    /** Works out the next reminder times and sets (or cancels) the alarms. */
     suspend fun reschedule() {
         val s = settings.settings.first()
         val today = todayEpochDay()
@@ -43,15 +49,21 @@ class ReminderScheduler(
             s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
             dao.getExercises(), dao.getMedicines(), today,
         )
-        val slot = ReminderPlanner.next(LocalDateTime.now(), times)
-        if (slot == null) {
-            alarmManager.cancel(alarmIntent(null))
-            Log.d(TAG, "No reminders to schedule")
-            return
+        val slots = ReminderPlanner.nextSlots(LocalDateTime.now(), times, count = SLOTS_AHEAD)
+        // Every place is written every time: a place we no longer need must be cancelled,
+        // or an alarm set earlier would still go off.
+        for (index in 0 until SLOTS_AHEAD) {
+            val slot = slots.getOrNull(index)
+            if (slot == null) cancel(index) else set(index, slot)
         }
+        Log.d(TAG, if (slots.isEmpty()) "No reminders to schedule" else "Next reminders: $slots")
+    }
+
+    /** Sets the alarm in place [index] to [slot], replacing whatever was there before. */
+    private fun set(index: Int, slot: ReminderSlot) {
         val triggerAt = LocalDate.ofEpochDay(slot.day).atStartOfDay(ZoneId.systemDefault())
             .plusMinutes(slot.minuteOfDay.toLong()).toInstant().toEpochMilli()
-        val pending = alarmIntent(slot)
+        val pending = alarmIntent(index, slot)
         try {
             if (canScheduleExact()) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
@@ -62,21 +74,37 @@ class ReminderScheduler(
             // Exact-alarm permission was removed a moment ago: use the inexact fallback.
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
         }
-        Log.d(TAG, "Next reminder: day ${slot.day}, minute ${slot.minuteOfDay}")
     }
 
-    /** The same PendingIntent every time (so a new alarm replaces the old one). */
-    private fun alarmIntent(slot: ReminderSlot?): PendingIntent {
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            if (slot != null) {
-                putExtra(AlarmReceiver.EXTRA_DAY, slot.day)
-                putExtra(AlarmReceiver.EXTRA_MINUTE, slot.minuteOfDay)
-            }
-        }
-        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    /** Removes the alarm in place [index], if there is one. */
+    private fun cancel(index: Int) {
+        // FLAG_NO_CREATE only looks for an alarm that already exists (extras are ignored when
+        // matching), so we do not build a PendingIntent just to throw it away again.
+        val pending = PendingIntent.getBroadcast(
+            context,
+            index,
+            Intent(context, AlarmReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
+        alarmManager.cancel(pending)
+        pending.cancel()
+    }
+
+    /** One PendingIntent per place [index], so setting it again replaces that alarm only. */
+    private fun alarmIntent(index: Int, slot: ReminderSlot): PendingIntent {
+        val intent = Intent(context, AlarmReceiver::class.java)
+            .putExtra(AlarmReceiver.EXTRA_DAY, slot.day)
+            .putExtra(AlarmReceiver.EXTRA_MINUTE, slot.minuteOfDay)
+        return PendingIntent.getBroadcast(context, index, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     private companion object {
         const val TAG = "ReminderScheduler"
+
+        /**
+         * How many reminders ahead we keep set. One would be enough while everything works;
+         * the spares are what stop a single dropped alarm from ending the chain.
+         */
+        const val SLOTS_AHEAD = 3
     }
 }

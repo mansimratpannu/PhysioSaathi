@@ -63,6 +63,27 @@ class ProgressTest {
         assertEquals(1, Progress.exerciseProgress(day - 1, listOf(ended), emptyList()).size)
     }
 
+    @Test fun `two identical plan rows share the sessions instead of each taking them all`() {
+        // A session records the exercise and the side, not which plan row it belongs to, so one
+        // finished session must mark only ONE of two identical rows as done.
+        val once = squats.copy(timesPerDay = 1)
+        val rows = listOf(once, once.copy(id = 2))
+
+        val afterOne = Progress.exerciseProgress(day, rows, listOf(session(day)))
+        assertEquals(listOf(1, 0), afterOne.map { it.done })
+        assertEquals(listOf(true, false), afterOne.map { it.finished })
+        assertEquals(DayKind.PARTIAL, Progress.dayStatus(day, rows, listOf(session(day)), emptyList(), emptyList()).kind)
+
+        val two = listOf(session(day), session(day))
+        assertEquals(listOf(1, 1), Progress.exerciseProgress(day, rows, two).map { it.done })
+        assertEquals(DayKind.COMPLETE, Progress.dayStatus(day, rows, two, emptyList(), emptyList()).kind)
+    }
+
+    @Test fun `the only row of its kind still keeps the extra sessions`() {
+        // Nothing to share with, so it takes everything: dayStatus caps it, reminders subtract it.
+        assertEquals(5, Progress.exerciseProgress(day, listOf(squats), List(5) { session(day) }).single().done)
+    }
+
     @Test fun `dose slots are sorted by time and marked`() {
         val slots = Progress.doseSlots(day, listOf(pill), listOf(dose(day, 1200)))
         assertEquals(listOf(480, 1200), slots.map { it.timeOfDay })

@@ -24,12 +24,25 @@ object ReminderPlanner {
      * The next reminder strictly after [now], given the reminder [times] (minutes after midnight)
      * that repeat every day. Null if there are no times.
      */
-    fun next(now: LocalDateTime, times: Collection<Int>): ReminderSlot? {
-        if (times.isEmpty()) return null
+    fun next(now: LocalDateTime, times: Collection<Int>): ReminderSlot? = nextSlots(now, times, count = 1).firstOrNull()
+
+    /**
+     * The next [count] reminders strictly after [now], earliest first, given the reminder [times]
+     * (minutes after midnight) that repeat every day. Empty if there are no times.
+     *
+     * Several at once, not just the next one: if Android drops an alarm, the one after it still
+     * arrives and sets the following ones again (see ReminderScheduler).
+     */
+    fun nextSlots(now: LocalDateTime, times: Collection<Int>, count: Int): List<ReminderSlot> {
+        if (times.isEmpty() || count < 1) return emptyList()
+        val sorted = times.distinct().sorted()
         val nowMinute = now.hour * 60 + now.minute
         val today = now.toLocalDate().toEpochDay()
-        val laterToday = times.filter { it > nowMinute }.minOrNull()
-        return if (laterToday != null) ReminderSlot(today, laterToday) else ReminderSlot(today + 1, times.min())
+        return generateSequence(today) { it + 1 }
+            .flatMap { day -> sorted.asSequence().map { minute -> ReminderSlot(day, minute) } }
+            .filter { it.day > today || it.minuteOfDay > nowMinute }
+            .take(count)
+            .toList()
     }
 
     /** All reminder times that should be scheduled for the current plan and settings. */

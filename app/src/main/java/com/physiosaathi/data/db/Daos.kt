@@ -55,6 +55,10 @@ interface SessionDao {
 
     @Query("SELECT * FROM sessions WHERE day BETWEEN :fromDay AND :toDay ORDER BY startedAtMillis")
     suspend fun getBetween(fromDay: Long, toDay: Long): List<SessionEntity>
+
+    /** Records the pain the patient reported after a session (asked on the summary screen). */
+    @Query("UPDATE sessions SET painLevel = :level WHERE id = :id")
+    suspend fun setPainLevel(id: Long, level: Int)
 }
 
 @Dao

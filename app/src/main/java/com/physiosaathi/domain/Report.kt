@@ -4,6 +4,8 @@ import com.physiosaathi.data.db.DoseLogEntity
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.db.SessionEntity
+import com.physiosaathi.engine.Exercises
+import com.physiosaathi.engine.RepDirection
 import com.physiosaathi.engine.Side
 
 /** One exercise line in the report. */
@@ -16,6 +18,11 @@ data class ExerciseReportRow(
     val repsWithWarning: Int,
     /** Warning id (e.g. "lean_forward") that happened in the most reps, or null. */
     val mostCommonWarning: String?,
+    /**
+     * The best range of motion reached in the period, in degrees: the smallest angle for a
+     * bending exercise, the largest for a raising one. Null if no session recorded one.
+     */
+    val bestAngle: Float?,
 )
 
 /** One medicine line in the report. */
@@ -35,6 +42,8 @@ data class ReportData(
     val currentStreak: Int,
     val daysMissed: Int,
     val painStops: List<PainStop>,
+    /** How many sessions ended with each reported pain level: 0 none, 1 some, 2 bad. */
+    val painCounts: Map<Int, Int>,
 )
 
 /**
@@ -85,6 +94,7 @@ object ReportBuilder {
                 totalReps = s.sumOf { it.reps },
                 repsWithWarning = s.sumOf { it.repsWithWarning },
                 mostCommonWarning = warnings.maxByOrNull { it.value }?.key,
+                bestAngle = bestAngleOf(key.first, s),
             )
         }
 
@@ -118,7 +128,19 @@ object ReportBuilder {
             currentStreak = currentStreak,
             daysMissed = Progress.missedDays(statuses, today),
             painStops = painStops,
+            painCounts = inRange.mapNotNull { it.painLevel }.groupingBy { it }.eachCount(),
         )
+    }
+
+    /**
+     * The best range of motion across [sessions]: the SMALLEST angle for a bending exercise,
+     * the LARGEST for a raising one. Null when no session recorded an angle, which is the case
+     * for anything done before the app started measuring it.
+     */
+    private fun bestAngleOf(exerciseId: String, sessions: List<SessionEntity>): Float? {
+        val angles = sessions.mapNotNull { it.bestAngle }
+        if (angles.isEmpty()) return null
+        return if (Exercises.byId(exerciseId)?.direction == RepDirection.INCREASE) angles.max() else angles.min()
     }
 
     /**

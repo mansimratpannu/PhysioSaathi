@@ -37,14 +37,32 @@ data class DoseSlot(val medicine: MedicineEntity, val timeOfDay: Int, val taken:
 
 object Progress {
 
-    /** Planned exercises for [day] with the number of completed sessions (by exercise + side). */
+    /**
+     * Planned exercises for [day] with the number of completed sessions (by exercise + side).
+     *
+     * A session only records the exercise and the side, so it cannot say which plan row it
+     * belongs to. If the plan holds two rows for the same exercise and side, the completed
+     * sessions are SHARED OUT instead of counted once per row: each row takes up to its own
+     * timesPerDay and the last row of that kind keeps whatever is left over. Without this,
+     * one finished session would mark every matching row as done.
+     */
     fun exerciseProgress(day: Long, exercises: List<PlanExerciseEntity>, sessions: List<SessionEntity>): List<ExerciseProgress> {
-        val doneByKey = sessions
+        val active = exercises.filter { it.activeOn(day) }
+        val left = sessions
             .filter { it.day == day && it.completed }
             .groupingBy { it.exerciseId to it.side }
             .eachCount()
-        return exercises.filter { it.activeOn(day) }
-            .map { ExerciseProgress(it, doneByKey[it.exerciseId to it.side] ?: 0) }
+            .toMutableMap()
+        val rowsLeft = active.groupingBy { it.exerciseId to it.side }.eachCount().toMutableMap()
+        return active.map { item ->
+            val key = item.exerciseId to item.side
+            val available = left[key] ?: 0
+            rowsLeft[key] = rowsLeft.getValue(key) - 1
+            val isLastRowOfItsKind = rowsLeft.getValue(key) == 0
+            val done = if (isLastRowOfItsKind) available else minOf(available, item.timesPerDay)
+            left[key] = available - done
+            ExerciseProgress(item, done)
+        }
     }
 
     /** All medicine doses scheduled for [day], sorted by time, with taken / not taken. */

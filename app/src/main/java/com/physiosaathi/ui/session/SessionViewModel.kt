@@ -12,6 +12,7 @@ import com.physiosaathi.PhysioApp
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.engine.BodySide
 import com.physiosaathi.engine.EngineSummary
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.ExerciseEngine
@@ -21,6 +22,8 @@ import com.physiosaathi.engine.PoseFrame
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.navigation.Routes
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,8 +36,14 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
-/** The three parts of a session screen. */
-enum class SessionPhase { INSTRUCTIONS, ACTIVE, SUMMARY }
+/**
+ * The parts of a session screen, in the order the patient meets them.
+ *
+ * GET_READY and RESTING are pauses where nothing is counted: the first gives the patient time
+ * to walk back from the phone and stand correctly, the second is the rest between sets that a
+ * physiotherapy plan asks for.
+ */
+enum class SessionPhase { INSTRUCTIONS, GET_READY, ACTIVE, RESTING, SUMMARY }
 
 /** Everything the session screen shows (except the skeleton, see [SessionViewModel.pose]). */
 data class SessionUiState(
@@ -43,9 +52,19 @@ data class SessionUiState(
     val repsWithWarning: Int = 0,
     val bodyVisible: Boolean = false,
     val activeWarning: FormCheck? = null,
-    /** Increases by one every time a rep is completed (the screen uses it for a small vibration). */
+    /** The smoothed joint angle right now, in degrees. Null when the body is not visible. */
+    val angle: Float? = null,
+    /** The side that angle was measured on, so the gauge is drawn on the right limb. */
+    val measuredSide: BodySide? = null,
+    /** Increases by one every time a rep is completed (the screen uses it for a beep and a buzz). */
     val repEvent: Int = 0,
+    /** Seconds still to go on the get-ready or rest countdown. */
+    val secondsLeft: Int = 0,
+    /** Which set the patient has just finished; shown while they rest. */
+    val setJustFinished: Int = 0,
     val result: SessionResult? = null,
+    /** Pain the patient reported on the summary screen: 0 none, 1 some, 2 bad. Null until asked. */
+    val painLevel: Int? = null,
 )
 
 /** The outcome of a finished session (also saved to the database). */
@@ -75,6 +94,11 @@ class SessionViewModel(
         .map { it.useFrontCamera }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Whether to beep on each repetition (Settings). */
+    val soundOn: StateFlow<Boolean> = settings.settings
+        .map { it.soundOn }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     private val _state = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
 
@@ -86,18 +110,68 @@ class SessionViewModel(
     private var startedAt = 0L          // for measuring duration (not affected by clock changes)
     private var startedAtWallClock = 0L // for saving the date and time
     private val lock = Any()   // the engine is used from the camera thread and the main thread
+    private var countdownJob: Job? = null
+    private var saveJob: Job? = null
+    private var savedSessionId: Long? = null
 
-    /** "Start" pressed on the instructions page. */
+    /**
+     * "Start" pressed on the instructions page. Counting does not begin at once: the patient
+     * still has to walk back to where the camera can see them, and every step of that walk
+     * would otherwise be measured as movement.
+     */
     fun start() {
         synchronized(lock) { engine = ExerciseEngine(exercise, side) }
         startedAt = SystemClock.elapsedRealtime()
         startedAtWallClock = System.currentTimeMillis()
-        _state.value = SessionUiState(phase = SessionPhase.ACTIVE)
+        _state.value = SessionUiState(phase = SessionPhase.GET_READY, secondsLeft = GET_READY_SECONDS)
+        countDown(GET_READY_SECONDS)
+    }
+
+    /** Ticks down, then goes back to counting repetitions. */
+    private fun countDown(seconds: Int) {
+        countdownJob?.cancel()
+        countdownJob = viewModelScope.launch {
+            for (left in seconds downTo 1) {
+                _state.update { it.copy(secondsLeft = left) }
+                delay(1000)
+            }
+            resume()
+        }
+    }
+
+    /** "Start now" or "Skip rest": stop waiting and begin counting. */
+    fun skipCountdown() {
+        countdownJob?.cancel()
+        resume()
+    }
+
+    private fun resume() = _state.update { s ->
+        if (s.phase == SessionPhase.GET_READY || s.phase == SessionPhase.RESTING) {
+            s.copy(phase = SessionPhase.ACTIVE, secondsLeft = 0)
+        } else {
+            s
+        }
+    }
+
+    /** A set is finished and more remain: rest before the next one. */
+    private fun startRest(setsDone: Int) {
+        if (_state.value.phase != SessionPhase.ACTIVE) return
+        _state.update {
+            it.copy(
+                phase = SessionPhase.RESTING,
+                setJustFinished = setsDone,
+                secondsLeft = REST_SECONDS,
+                activeWarning = null,
+            )
+        }
+        countDown(REST_SECONDS)
     }
 
     /** Called for every analysed camera frame (on a background thread). */
     fun onPose(frame: PoseFrame?) {
         _pose.value = frame
+        // While getting ready or resting the patient is walking about: count none of it.
+        if (_state.value.phase != SessionPhase.ACTIVE) return
         val update = synchronized(lock) { engine?.process(frame) } ?: return
         _state.update { s ->
             if (s.phase != SessionPhase.ACTIVE) return@update s
@@ -106,17 +180,24 @@ class SessionViewModel(
                 repsWithWarning = update.repsWithWarning,
                 bodyVisible = update.bodyVisible,
                 activeWarning = update.activeWarning,
+                angle = update.primaryAngle,
+                measuredSide = update.measuredSide,
                 repEvent = if (update.repJustCompleted) s.repEvent + 1 else s.repEvent,
             )
         }
-        if (update.repJustCompleted && update.reps >= targetReps) {
-            viewModelScope.launch(Dispatchers.Main) { finish(stoppedForPain = false) }
+        if (!update.repJustCompleted) return
+        val done = update.reps
+        when {
+            done >= targetReps -> viewModelScope.launch(Dispatchers.Main) { finish(stoppedForPain = false) }
+            done % repsPerSet == 0 -> viewModelScope.launch(Dispatchers.Main) { startRest(done / repsPerSet) }
         }
     }
 
     /** Ends the session: target reached, "Finish" pressed, Back pressed, or STOP – PAIN pressed. */
     fun finish(stoppedForPain: Boolean) {
-        if (_state.value.phase != SessionPhase.ACTIVE) return
+        val phase = _state.value.phase
+        if (phase != SessionPhase.ACTIVE && phase != SessionPhase.RESTING && phase != SessionPhase.GET_READY) return
+        countdownJob?.cancel()
         val summary = synchronized(lock) {
             val s = engine?.summary() ?: EngineSummary(0, 0, emptyMap())
             engine = null                         // stop counting immediately
@@ -133,16 +214,36 @@ class SessionViewModel(
     }
 
     /** Saves the numbers (never any images) to the database. */
-    private fun save(result: SessionResult) = viewModelScope.launch {
-        try {
-            saveToDatabase(result)
-        } catch (e: Exception) {
-            // Should never happen; the summary is still shown, only the history entry is missing.
-            android.util.Log.e("SessionViewModel", "Could not save the session", e)
+    private fun save(result: SessionResult) {
+        saveJob = viewModelScope.launch {
+            try {
+                savedSessionId = saveToDatabase(result)
+            } catch (e: Exception) {
+                // Should never happen; the summary is still shown, only the history entry is missing.
+                android.util.Log.e("SessionViewModel", "Could not save the session", e)
+            }
         }
     }
 
-    private suspend fun saveToDatabase(result: SessionResult) {
+    /**
+     * The patient answered the pain question on the summary screen.
+     *
+     * Pain is the main safety signal in physiotherapy and the commonest reason a plan is
+     * changed, so it goes in the report beside the repetitions. The row is already saved by
+     * the time the question is answered, so this waits for that and then fills the column in.
+     */
+    fun setPainLevel(level: Int) = viewModelScope.launch {
+        _state.update { it.copy(painLevel = level) }
+        saveJob?.join()
+        val id = savedSessionId ?: return@launch
+        try {
+            history.setSessionPain(id, level)
+        } catch (e: Exception) {
+            android.util.Log.e("SessionViewModel", "Could not save the pain level", e)
+        }
+    }
+
+    private suspend fun saveToDatabase(result: SessionResult): Long =
         history.saveSession(
             SessionEntity(
                 planExerciseId = planItemId.takeIf { it > 0 },
@@ -156,9 +257,9 @@ class SessionViewModel(
                 repsWithWarning = result.summary.repsWithWarning,
                 warningCounts = result.summary.warningCounts,
                 stoppedForPain = result.stoppedForPain,
+                bestAngle = result.summary.bestAngle,
             ),
         )
-    }
 
     /** Current set number (1-based) and reps done inside that set, for the "Set 2 of 3 · 7 / 10" display. */
     fun setProgress(totalReps: Int): Pair<Int, Int> {
@@ -172,6 +273,12 @@ class SessionViewModel(
 
     companion object {
         const val DEFAULT_REPS = 10
+
+        /** Time to walk back from the phone and stand correctly before anything is counted. */
+        const val GET_READY_SECONDS = 5
+
+        /** Rest between sets. Physiotherapy plans usually ask for roughly this much. */
+        const val REST_SECONDS = 45
 
         val Factory = viewModelFactory {
             initializer {

@@ -449,4 +449,22 @@
     <string name="report_footer">ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ ਉੱਤੇ ਫਿਜ਼ੀਓ ਸਾਥੀ ਦੁਆਰਾ ਬਣਾਈ ਗਈ। ਕੋਈ ਵੀਡੀਓ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।</string>
     <!-- TODO: native speaker check -->
     <string name="report_generated_on">%1$s ਨੂੰ ਬਣਾਈ</string>
+
+    <!-- ===== Session: get ready, rest between sets, pain ===== -->
+    <string name="session_get_ready">ਆਪਣੀ ਥਾਂ ਉੱਤੇ ਖੜ੍ਹੇ ਹੋਵੋ</string>
+    <string name="action_start_now">ਹੁਣੇ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <string name="session_set_done">%2$d ਵਿੱਚੋਂ %1$d ਸੈੱਟ ਪੂਰਾ</string>
+    <string name="session_rest_detail">ਆਰਾਮ ਕਰੋ। ਅਗਲਾ ਸੈੱਟ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋਵੇਗਾ।</string>
+    <string name="action_skip_rest">ਆਰਾਮ છੱਡੋ</string>
+    <string name="summary_best_angle">ਸਭ ਤੋਂ ਵੱਧ ਹਰਕਤ: %1$d°</string>
+    <string name="summary_pain_question">ਇਸ ਸੈਸ਼ਨ ਵਿੱਚ ਦਰਦ ਹੋਇਆ?</string>
+    <string name="pain_none">ਦਰਦ ਨਹੀਂ</string>
+    <string name="pain_some">ਥੋੜ੍ਹਾ ਦਰਦ</string>
+    <string name="pain_bad">ਵੱਧ ਦਰਦ</string>
+    <string name="summary_pain_saved">ਸੰਭਾਲਿਆ ਗਿਆ। ਡਾਕਟਰ ਇਹ ਰਿਪੋਰਟ ਵਿੱਚ ਵੇਖਣਗੇ।</string>
+    <string name="settings_sounds">ਆਵਾਜ਼</string>
+    <string name="settings_sound_on">ਹਰ ਦੁਹਰਾਅ ਉੱਤੇ ਬੀਪ</string>
+    <string name="col_best_angle">ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਣ</string>
+    <string name="report_pain_summary">ਸੈਸ਼ਨ ਤੋਂ ਬਾਅਦ ਦਰਦ — ਨਹੀਂ: %1$d, ਥੋੜ੍ਹਾ: %2$d, ਵੱਧ: %3$d</string>
+    <string name="session_live_angle">%1$d°</string>
 </resources>

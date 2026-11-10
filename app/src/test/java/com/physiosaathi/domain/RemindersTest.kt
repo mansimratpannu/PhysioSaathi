@@ -28,6 +28,31 @@ class RemindersTest {
 
     @Test fun `no times means no reminder`() = assertNull(ReminderPlanner.next(at(9, 0), emptyList()))
 
+    @Test fun `several reminders ahead, rolling over midnight`() = assertEquals(
+        listOf(
+            ReminderSlot(day, 18 * 60),
+            ReminderSlot(day + 1, 9 * 60),
+            ReminderSlot(day + 1, 18 * 60),
+            ReminderSlot(day + 2, 9 * 60),
+        ),
+        ReminderPlanner.nextSlots(at(10, 0), listOf(18 * 60, 9 * 60), count = 4),
+    )
+
+    @Test fun `one time a day gives one reminder a day`() = assertEquals(
+        listOf(ReminderSlot(day + 1, 540), ReminderSlot(day + 2, 540), ReminderSlot(day + 3, 540)),
+        ReminderPlanner.nextSlots(at(9, 0), listOf(540), count = 3),
+    )
+
+    @Test fun `the same time twice is one reminder`() = assertEquals(
+        listOf(ReminderSlot(day, 600), ReminderSlot(day + 1, 600)),
+        ReminderPlanner.nextSlots(at(9, 0), listOf(600, 600), count = 2),
+    )
+
+    @Test fun `nothing to schedule without times`() {
+        assertTrue(ReminderPlanner.nextSlots(at(9, 0), emptyList(), count = 3).isEmpty())
+        assertTrue(ReminderPlanner.nextSlots(at(9, 0), listOf(540), count = 0).isEmpty())
+    }
+
     private val squats = PlanExerciseEntity(id = 1, exerciseId = "mini_squat", side = Side.EITHER, sets = 1, repsPerSet = 10, timesPerDay = 2, startDay = day - 5)
     private val pill = MedicineEntity(id = 3, name = "Calcium", dose = "1 tablet", timesOfDay = listOf(480, 1260), startDay = day - 5)
     private val stopped = MedicineEntity(id = 4, name = "Old", dose = "x", timesOfDay = listOf(600), startDay = day - 10, endDay = day - 1)

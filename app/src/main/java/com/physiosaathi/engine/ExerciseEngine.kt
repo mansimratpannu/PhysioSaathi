@@ -12,6 +12,11 @@ data class EngineUpdate(
     val activeWarning: FormCheck?,
     /** True only on the frame where a rep was completed. */
     val repJustCompleted: Boolean,
+    /**
+     * The side the angle was measured on, or null when the body was not visible.
+     * The screen needs it to know which knee (or shoulder) to draw the live gauge around.
+     */
+    val measuredSide: BodySide? = null,
 )
 
 /** Totals for a finished session. */
@@ -20,6 +25,15 @@ data class EngineSummary(
     val repsWithWarning: Int,
     /** For each warning id: in how many reps it happened. */
     val warningCounts: Map<String, Int>,
+    /**
+     * The furthest the main angle reached in the exercise's own direction: the SMALLEST angle
+     * for a bending exercise, the LARGEST for a raising one. Null if the body was never seen.
+     *
+     * This is the patient's range of motion for the session. The repetition count says whether
+     * the exercise was done; this says whether it is getting easier, which is what the
+     * treatment is actually aiming at.
+     */
+    val bestAngle: Float? = null,
 ) {
     /** The warning that happened in the most reps, or null if form was always good. */
     val mostCommonWarning: String? get() = warningCounts.maxByOrNull { it.value }?.key
@@ -58,15 +72,17 @@ class ExerciseEngine(
     private var repsWithWarning = 0
     private val warningCounts = mutableMapOf<String, Int>()
     private val warningsThisRep = mutableSetOf<String>()
+    private var bestAngle: Float? = null
 
     fun process(frame: PoseFrame?): EngineUpdate {
         val side = frame?.let { pickSide(it) }
         if (frame == null || side == null) {
             lostBody()
-            return update(visible = false, angle = null, warning = null, repDone = false)
+            return update(visible = false, angle = null, warning = null, repDone = false, side = null)
         }
 
         val angle = primarySmoother.add(JointMeasure.measure(frame, definition.primaryAngle, side))
+        bestAngle = furthest(bestAngle, angle)
 
         // Form rules only matter while the patient is moving (not while standing still at rest).
         val moving = counter.state == RepCounter.State.TARGET || !counter.isAtRest(angle)
@@ -87,10 +103,20 @@ class ExerciseEngine(
             // Back at rest without completing a rep (a half rep): forget its warnings.
             warningsThisRep.clear()
         }
-        return update(visible = true, angle = angle, warning = activeWarning, repDone = repDone)
+        return update(visible = true, angle = angle, warning = activeWarning, repDone = repDone, side = side)
     }
 
-    fun summary() = EngineSummary(counter.reps, repsWithWarning, warningCounts.toMap())
+    fun summary() = EngineSummary(counter.reps, repsWithWarning, warningCounts.toMap(), bestAngle)
+
+    /**
+     * Keeps whichever of the two angles is further along the exercise's own direction.
+     * Standing still at the start can never win: resting is the opposite end of the movement.
+     */
+    private fun furthest(best: Float?, angle: Float): Float = when {
+        best == null -> angle
+        definition.direction == RepDirection.DECREASE -> minOf(best, angle)
+        else -> maxOf(best, angle)
+    }
 
     /** Returns the first failing form rule (after [warningConfirmFrames] frames in a row), or null. */
     private fun checkForm(frame: PoseFrame, side: BodySide): FormCheck? {
@@ -144,13 +170,14 @@ class ExerciseEngine(
 
     private fun resetFormStreaks() = failStreaks.keys.forEach { failStreaks[it] = 0 }
 
-    private fun update(visible: Boolean, angle: Float?, warning: FormCheck?, repDone: Boolean) = EngineUpdate(
+    private fun update(visible: Boolean, angle: Float?, warning: FormCheck?, repDone: Boolean, side: BodySide?) = EngineUpdate(
         bodyVisible = visible,
         primaryAngle = angle,
         reps = counter.reps,
         repsWithWarning = repsWithWarning,
         activeWarning = warning,
         repJustCompleted = repDone,
+        measuredSide = side,
     )
 
     private companion object {

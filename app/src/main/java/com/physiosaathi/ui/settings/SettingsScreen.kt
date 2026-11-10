@@ -78,6 +78,10 @@ fun SettingsScreen(
                 )
             }
 
+            Section(stringResource(R.string.settings_sounds)) {
+                SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
+            }
+
             Section(stringResource(R.string.settings_report_language)) {
                 RadioOptions(
                     options = listOf(true, false),

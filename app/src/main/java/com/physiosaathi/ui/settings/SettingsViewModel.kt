@@ -1,10 +1,12 @@
 package com.physiosaathi.ui.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.UserSettings
+import com.physiosaathi.report.ReportFiles
 import com.physiosaathi.ui.physioViewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +17,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 class SettingsViewModel(
+    private val appContext: Context,
     private val repo: SettingsRepository,
     private val database: PhysioDatabase,
 ) : ViewModel() {
@@ -29,6 +32,8 @@ class SettingsViewModel(
 
     fun setUseFrontCamera(front: Boolean) = viewModelScope.launch { repo.setUseFrontCamera(front) }
 
+    fun setSoundOn(on: Boolean) = viewModelScope.launch { repo.setSoundOn(on) }
+
     fun setReportInEnglish(english: Boolean) = viewModelScope.launch { repo.setReportInEnglish(english) }
 
     fun setExerciseRemindersOn(on: Boolean) = viewModelScope.launch { repo.setExerciseRemindersOn(on) }
@@ -37,14 +42,17 @@ class SettingsViewModel(
 
     fun setExerciseReminderTimes(times: List<Int>) = viewModelScope.launch { repo.setExerciseReminderTimes(times) }
 
-    /** Deletes all data on this phone: the database (plan, history) and the settings. */
+    /** Deletes all data on this phone: the database (plan, history), the settings and any saved report. */
     fun clearAll(onDone: () -> Unit) = viewModelScope.launch {
-        withContext(Dispatchers.IO) { database.clearAllTables() }
+        withContext(Dispatchers.IO) {
+            database.clearAllTables()
+            ReportFiles.deleteAll(appContext)
+        }
         repo.clear()
         onDone()
     }
 
     companion object {
-        val Factory = physioViewModelFactory { SettingsViewModel(it.settingsRepository, it.database) }
+        val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database) }
     }
 }

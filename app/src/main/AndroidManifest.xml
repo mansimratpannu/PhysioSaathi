@@ -86,5 +86,22 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+
+        <!--
+          AppCompat brings in androidx.emoji2, which starts itself at app launch and tries to
+          DOWNLOAD an emoji font from Google Play services. We have no INTERNET permission, so
+          that attempt kills the app before the first screen appears. Switching the automatic
+          start-up off removes the attempt. Nothing is lost: the font could never have been
+          downloaded on this app, and our screens use plain text, not emoji.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
     </application>
 </manifest>

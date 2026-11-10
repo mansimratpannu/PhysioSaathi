@@ -99,4 +99,39 @@ class ReportBuilderTest {
         assertEquals(today - 89, ReportBuilder.defaultFromDay(today, null, listOf(today - 400)))
         assertEquals(today - 6, ReportBuilder.defaultFromDay(today, null, emptyList()))
     }
+
+    // ---------- Range of motion and pain ----------
+
+    @Test fun `best angle takes the deepest bend of the period`() {
+        val r = build(listOf(
+            session(today - 2).copy(bestAngle = 132f),
+            session(today - 1).copy(bestAngle = 119f),
+            session(today).copy(bestAngle = 140f),
+        ))
+        assertEquals(119f, r.exercises.first { it.exerciseId == "mini_squat" }.bestAngle!!, 0.01f)
+    }
+
+    @Test fun `best angle takes the highest raise for a raising exercise`() {
+        val r = build(listOf(
+            session(today - 1, exerciseId = "shoulder_abduction", side = Side.LEFT).copy(bestAngle = 72f),
+            session(today, exerciseId = "shoulder_abduction", side = Side.LEFT).copy(bestAngle = 95f),
+        ))
+        assertEquals(95f, r.exercises.first { it.exerciseId == "shoulder_abduction" }.bestAngle!!, 0.01f)
+    }
+
+    @Test fun `best angle is null when no session recorded one`() {
+        val r = build(listOf(session(today)))
+        assertNull(r.exercises.first { it.exerciseId == "mini_squat" }.bestAngle)
+    }
+
+    @Test fun `reported pain is counted by level, unanswered sessions ignored`() {
+        val r = build(listOf(
+            session(today - 1).copy(painLevel = 0),
+            session(today - 1).copy(painLevel = 2),
+            session(today).copy(painLevel = 0),
+            session(today),
+        ))
+        assertEquals(mapOf(0 to 2, 2 to 1), r.painCounts)
+    }
+
 }

@@ -449,4 +449,22 @@
     <string name="report_footer">मरीज़ के फ़ोन पर फिज़ियो साथी द्वारा बनाई गई। कोई वीडियो रिकॉर्ड नहीं किया जाता।</string>
     <!-- TODO: native speaker check -->
     <string name="report_generated_on">%1$s को बनाई</string>
+
+    <!-- ===== Session: get ready, rest between sets, pain ===== -->
+    <string name="session_get_ready">अपनी जगह पर खड़े हों</string>
+    <string name="action_start_now">अभी शुरू करें</string>
+    <string name="session_set_done">%2$d में से %1$d सेट पूरा</string>
+    <string name="session_rest_detail">आराम करें। अगला सेट अपने आप शुरू होगा।</string>
+    <string name="action_skip_rest">आराम छोड़ें</string>
+    <string name="summary_best_angle">सबसे ज़्यादा हलचल: %1$d°</string>
+    <string name="summary_pain_question">इस सत्र में दर्द हुआ?</string>
+    <string name="pain_none">दर्द नहीं</string>
+    <string name="pain_some">थोड़ा दर्द</string>
+    <string name="pain_bad">ज़्यादा दर्द</string>
+    <string name="summary_pain_saved">सहेजा गया। यह डॉक्टर की रिपोर्ट में दिखेगा।</string>
+    <string name="settings_sounds">आवाज़</string>
+    <string name="settings_sound_on">हर दोहराव पर बीप</string>
+    <string name="col_best_angle">सर्वोत्तम कोण</string>
+    <string name="report_pain_summary">सत्र के बाद दर्द — नहीं: %1$d, थोड़ा: %2$d, ज़्यादा: %3$d</string>
+    <string name="session_live_angle">%1$d°</string>
 </resources>

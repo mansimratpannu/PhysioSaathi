@@ -59,6 +59,13 @@ data class SessionEntity(
     /** warning id → number of reps with that warning, e.g. {"lean_forward": 2}. */
     val warningCounts: Map<String, Int>,
     val stoppedForPain: Boolean,
+    /**
+     * How far the main joint moved at its best this session, in degrees: the range of motion.
+     * Null for sessions recorded before the app started measuring it.
+     */
+    val bestAngle: Float? = null,
+    /** Pain reported afterwards: 0 none, 1 some, 2 bad. Null if the patient did not answer. */
+    val painLevel: Int? = null,
 ) {
     /** A session counts as "done" when all reps were completed without a pain stop. */
     val completed get() = !stoppedForPain && reps >= targetReps
