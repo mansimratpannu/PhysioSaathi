@@ -1,0 +1,60 @@
+package com.physiosaathi.ui.advisor
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.physiosaathi.data.PlanRepository
+import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.Advice
+import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.domain.Recommender
+import com.physiosaathi.domain.Suggestion
+import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.physioViewModelFactory
+import com.physiosaathi.util.todayEpochDay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class AdvisorViewModel(
+    private val settings: SettingsRepository,
+    private val plan: PlanRepository,
+) : ViewModel() {
+
+    /** The saved answers (null while the first read is in flight). */
+    val profile: StateFlow<PatientProfile?> = settings.settings
+        .map { it.profile }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The advice for those answers. Recomputed by the same pure function the tests use. */
+    val advice: StateFlow<Advice?> = settings.settings
+        .map { Recommender.advise(it.profile) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Exercise + side pairs already in the plan, so the screen does not offer to add them twice. */
+    val alreadyPlanned: StateFlow<Set<Pair<String, Side>>> = plan.exercises
+        .map { list -> list.filter { it.endDay == null }.map { it.exerciseId to it.side }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun save(profile: PatientProfile) = viewModelScope.launch { settings.setProfile(profile) }
+
+    /**
+     * Copies a suggestion into the plan at the suggested amount. The patient can edit it in
+     * plan setup afterwards, exactly as if they had typed it in from the doctor's sheet.
+     */
+    fun addToPlan(suggestion: Suggestion) = viewModelScope.launch {
+        plan.addExercise(
+            exerciseId = suggestion.exercise.id,
+            side = suggestion.side,
+            sets = suggestion.dose.sets,
+            repsPerSet = suggestion.dose.repsPerSet,
+            timesPerDay = suggestion.dose.timesPerDay,
+            today = todayEpochDay(),
+        )
+    }
+
+    companion object {
+        val Factory = physioViewModelFactory { AdvisorViewModel(it.settingsRepository, it.planRepository) }
+    }
+}

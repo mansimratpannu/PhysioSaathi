@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.ui.advisor.AdvisorScreen
 import com.physiosaathi.ui.history.HistoryScreen
 import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
@@ -77,7 +78,13 @@ fun PhysioNavHost() {
             SessionScreen(onClose = { nav.popBackStack() })
         }
         composable(Routes.PLAN) {
-            PlanScreen(onBack = { nav.popBackStack() })
+            PlanScreen(
+                onBack = { nav.popBackStack() },
+                onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
+            )
+        }
+        composable(Routes.ADVISOR) {
+            AdvisorScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.HISTORY) {
             HistoryScreen(onBack = { nav.popBackStack() })

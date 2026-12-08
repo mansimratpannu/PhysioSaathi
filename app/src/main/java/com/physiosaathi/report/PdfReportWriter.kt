@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -14,6 +15,7 @@ import android.text.TextUtils
 import androidx.core.graphics.withTranslation
 import com.physiosaathi.R
 import com.physiosaathi.domain.ReportData
+import com.physiosaathi.domain.RomTrend
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import java.io.File
@@ -54,6 +56,13 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
     private val smallPaint = textPaint(8.5f)
     private val linePaint = Paint().apply { color = Color.BLACK; strokeWidth = 0.8f }
     private val lightLinePaint = Paint().apply { color = Color.GRAY; strokeWidth = 0.4f }
+    private val chartLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 1.2f }
+    private val chartDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.FILL }
+    private val targetPaint = Paint().apply {
+        color = Color.GRAY
+        strokeWidth = 0.8f
+        pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f)
+    }
 
     private var y = 0f
     private lateinit var canvas: Canvas
@@ -76,6 +85,12 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
     }
 
     private fun drawContent(data: ReportData) {
+        // Only exercises measured on two or more days can show a line.
+        val charts = data.romTrends.filter { it.points.size >= 2 }
+        // Measured, not guessed: a long exercise name wraps, and a wrapped line is 13pt the
+        // guard would otherwise miss, which is how a "one-page" report grows a second page.
+        val chartSpace = if (charts.isEmpty()) 0f else CHART_GAP + headingHeight(romHeading) + romChartHeight(charts.first())
+
         // ----- Header -----
         text(ctx.getString(R.string.report_title), titlePaint)
         y += 4f
@@ -151,7 +166,8 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         } else {
             val widths = floatArrayOf(0.25f, 0.15f, 0.60f)
             tableRow(listOf(ctx.getString(R.string.col_date), ctx.getString(R.string.col_time), ctx.getString(R.string.col_exercise)), widths, boldBodyPaint, underline = true)
-            limited(data.painStops, maxRows = 20) { p ->   // uses whatever space is left
+            // Leave room for one range-of-motion line below, if there is one to draw.
+            limited(data.painStops, maxRows = 20, reserveBelow = chartSpace) { p ->
                 val at = Instant.ofEpochMilli(p.startedAtMillis).atZone(ZoneId.systemDefault())
                 val def = Exercises.byId(p.exerciseId)
                 val name = (def?.let { ctx.getString(it.nameRes) } ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
@@ -165,6 +181,48 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
                 )
             }
         }
+
+        // ----- How far the joint moves -----
+        // Last on the page on purpose: drawn only with the room that is genuinely left over,
+        // so a patient with a long list of pain stops still gets a complete report.
+        if (charts.isNotEmpty() && y + chartSpace <= footerTop) {
+            y += CHART_GAP
+            heading(romHeading)
+            for (trend in charts) {
+                if (y + romChartHeight(trend) > footerTop) break
+                drawRomChart(trend)
+            }
+        }
+    }
+
+    /**
+     * One range-of-motion line: the patient's own measurements, with a dashed line at the
+     * angle the exercise asks for. Black and white, like the rest of the page.
+     */
+    private fun drawRomChart(trend: RomTrend) {
+        text(chartTitle(trend), boldBodyPaint)
+        val top = y
+        val left = margin + 4f
+        val width = contentWidth - 8f
+        val points = trend.points
+
+        fun px(index: Int): Float =
+            if (points.size == 1) left + width / 2f else left + width * index / (points.size - 1)
+
+        fun py(angle: Float): Float = top + CHART_HEIGHT * (1f - trend.heightOf(angle))
+
+        canvas.drawLine(left, top, left, top + CHART_HEIGHT, lightLinePaint)
+        canvas.drawLine(left, top + CHART_HEIGHT, left + width, top + CHART_HEIGHT, lightLinePaint)
+        val targetY = py(trend.targetAngle)
+        canvas.drawLine(left, targetY, left + width, targetY, targetPaint)
+        for (i in 1 until points.size) {
+            canvas.drawLine(px(i - 1), py(points[i - 1].angle), px(i), py(points[i].angle), chartLinePaint)
+        }
+        points.forEachIndexed { i, point -> canvas.drawCircle(px(i), py(point.angle), 1.8f, chartDotPaint) }
+
+        y = top + CHART_HEIGHT + 2f
+        text(chartDates(trend), smallPaint)
+        y += 4f
     }
 
     private fun drawFooter() {
@@ -183,6 +241,29 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
     }
 
     // ---------- Small drawing helpers ----------
+
+    private val romHeading: String get() = ctx.getString(R.string.progress_rom_title)
+
+    private fun chartTitle(trend: RomTrend): String {
+        val definition = Exercises.byId(trend.exerciseId)
+        val name = (definition?.let { ctx.getString(it.nameRes) } ?: trend.exerciseId) +
+            sideSuffix(trend.side, definition?.oneSided == true)
+        return name + "   " + ctx.getString(R.string.progress_first_best, trend.first.roundToInt(), trend.best.roundToInt())
+    }
+
+    private fun chartDates(trend: RomTrend): String =
+        date(trend.points.first().day) + " – " + date(trend.points.last().day) +
+            "     - - " + ctx.getString(R.string.progress_degrees, trend.targetAngle.roundToInt())
+
+    /** Exactly what [heading] will spend: the wrapped text, its 3pt gap and its own 2pt. */
+    private fun headingHeight(s: String): Float = layout(s, headingPaint, contentWidth).height + 3f + 2f
+
+    /** Exactly what [drawRomChart] will spend, wrapped lines included. */
+    private fun romChartHeight(trend: RomTrend): Float =
+        layout(chartTitle(trend), boldBodyPaint, contentWidth).height + 3f +
+            CHART_HEIGHT + 2f +
+            layout(chartDates(trend), smallPaint, contentWidth).height + 3f +
+            4f
 
     private fun heading(s: String) {
         text(s, headingPaint)
@@ -240,6 +321,8 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
     private companion object {
         const val MAX_ROW_HEIGHT = 32f     // a table row with 2 lines of text
         const val MORE_LINE_HEIGHT = 16f   // the "…and N more" line
+        const val CHART_HEIGHT = 46f   // the drawn line itself; the rest is measured
+        const val CHART_GAP = 8f       // breathing room above the section
     }
 
     private fun textPaint(size: Float, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {

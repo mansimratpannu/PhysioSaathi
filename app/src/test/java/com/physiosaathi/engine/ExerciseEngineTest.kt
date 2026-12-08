@@ -256,4 +256,142 @@ class ExerciseEngineTest {
         }
     }
 
+    // ---------- The exercises added in M9 ----------
+
+    @Test fun `ankle angle is measured on a side view`() {
+        val flat = FakePoses.sideViewAnkle(ankleAngle = 100.0)
+        val toesUp = FakePoses.sideViewAnkle(ankleAngle = 80.0)
+        assertEquals(100f, JointMeasure.measure(flat, Joint.ANKLE_FLEX, BodySide.LEFT), 0.5f)
+        assertEquals(80f, JointMeasure.measure(toesUp, Joint.ANKLE_FLEX, BodySide.LEFT), 0.5f)
+    }
+
+    @Test fun `neck tilt is measured against the trunk, not the picture`() {
+        // Head tilted 30 degrees while the whole body also leans 20: the NECK has still moved 30.
+        val frame = FakePoses.frontView(trunkLean = 20.0, neckTilt = 30.0)
+        assertEquals(30f, JointMeasure.measure(frame, Joint.NECK_TILT, BodySide.LEFT), 0.5f)
+        // Leaning the body alone is not a neck movement at all.
+        val leaningOnly = FakePoses.frontView(trunkLean = 25.0)
+        assertEquals(0f, JointMeasure.measure(leaningOnly, Joint.NECK_TILT, BodySide.LEFT), 0.5f)
+    }
+
+    @Test fun `heel slide counts reps`() {
+        val engine = ExerciseEngine(Exercises.HEEL_SLIDE, requestedSide = Side.LEFT)
+        engine.run(FakePoses.repAngles(172.0, 108.0, reps = 4).map { FakePoses.seated(it) })
+        val s = engine.summary()
+        assertEquals(4, s.reps)
+        assertEquals(0, s.repsWithWarning)
+    }
+
+    @Test fun `heel slide - a half slide does not count`() {
+        val engine = ExerciseEngine(Exercises.HEEL_SLIDE, requestedSide = Side.LEFT)
+        // Knee only bent to 130 degrees: short of the 115 degree target.
+        engine.run(FakePoses.repAngles(172.0, 130.0, reps = 3).map { FakePoses.seated(it) })
+        assertEquals(0, engine.summary().reps)
+    }
+
+    @Test fun `sit to stand counts reps`() {
+        val engine = ExerciseEngine(Exercises.SIT_TO_STAND)
+        engine.run(FakePoses.repAngles(100.0, 172.0, reps = 5).map { FakePoses.sideViewLegs(it) })
+        assertEquals(5, engine.summary().reps)
+    }
+
+    @Test fun `sit to stand - folding right over is a warning`() {
+        val engine = ExerciseEngine(Exercises.SIT_TO_STAND)
+        val good = FakePoses.repAngles(100.0, 172.0, reps = 1).map { FakePoses.sideViewLegs(it) }
+        // Leaning forward to rise is allowed up to 50 degrees; this patient folds to 65.
+        val folded = FakePoses.repAngles(100.0, 172.0, reps = 1).map { a ->
+            FakePoses.sideViewLegs(a, trunkLean = if (a < 160) 65.0 else 5.0)
+        }
+        engine.run(good + folded)
+        val s = engine.summary()
+        assertEquals(2, s.reps)
+        assertEquals(1, s.repsWithWarning)
+        assertEquals("lean_forward", s.mostCommonWarning)
+    }
+
+    @Test fun `ankle pumps count reps`() {
+        val engine = ExerciseEngine(Exercises.ANKLE_PUMP, requestedSide = Side.RIGHT)
+        engine.run(FakePoses.repAngles(103.0, 80.0, reps = 6).map { FakePoses.sideViewAnkle(it) })
+        val s = engine.summary()
+        assertEquals(6, s.reps)
+        assertEquals(0, s.repsWithWarning)
+    }
+
+    @Test fun `calf raise counts reps and measures the best height`() {
+        val engine = ExerciseEngine(Exercises.CALF_RAISE)
+        engine.run(FakePoses.repAngles(102.0, 140.0, reps = 3).map { FakePoses.sideViewAnkle(it) })
+        val s = engine.summary()
+        assertEquals(3, s.reps)
+        assertTrue("best angle was ${s.bestAngle}", s.bestAngle!! > 135f)
+    }
+
+    @Test fun `calf raise - bending the knees is a warning`() {
+        val engine = ExerciseEngine(Exercises.CALF_RAISE)
+        val good = FakePoses.repAngles(102.0, 140.0, reps = 1).map { FakePoses.sideViewAnkle(it) }
+        // Bending the knees lifts the heel without using the calf: knee at 120 degrees.
+        val cheating = FakePoses.repAngles(102.0, 140.0, reps = 2).map { a ->
+            FakePoses.sideViewAnkle(a, kneeAngle = if (a > 110) 120.0 else 175.0)
+        }
+        engine.run(good + cheating)
+        val s = engine.summary()
+        assertEquals(3, s.reps)
+        assertEquals(2, s.repsWithWarning)
+        assertEquals("straight_knee", s.mostCommonWarning)
+    }
+
+    @Test fun `shoulder flexion counts reps and catches a bent elbow`() {
+        val engine = ExerciseEngine(Exercises.SHOULDER_FLEXION, requestedSide = Side.LEFT)
+        val straight = FakePoses.repAngles(10.0, 95.0, reps = 2).map { FakePoses.frontView(leftArmAngle = it) }
+        val bent = FakePoses.repAngles(10.0, 95.0, reps = 1).map { FakePoses.frontView(leftArmAngle = it, elbowBend = 60.0) }
+        engine.run(straight + bent)
+        val s = engine.summary()
+        assertEquals(3, s.reps)
+        assertEquals(1, s.repsWithWarning)
+        assertEquals("bend_elbow", s.mostCommonWarning)
+    }
+
+    @Test fun `neck side bend counts reps on either side`() {
+        val engine = ExerciseEngine(Exercises.NECK_SIDE_BEND)
+        // Three tilts to the patient's left, then three the other way: all six are reps.
+        val left = FakePoses.repAngles(2.0, 32.0, reps = 3).map { FakePoses.frontView(neckTilt = it) }
+        val right = FakePoses.repAngles(2.0, 32.0, reps = 3).map { FakePoses.frontView(neckTilt = -it) }
+        engine.run(left + right)
+        assertEquals(6, engine.summary().reps)
+    }
+
+    @Test fun `neck side bend - leaning the whole body is a warning`() {
+        val engine = ExerciseEngine(Exercises.NECK_SIDE_BEND)
+        val good = FakePoses.repAngles(2.0, 32.0, reps = 1).map { FakePoses.frontView(neckTilt = it) }
+        // The patient tips the whole body over instead of only the head.
+        val whole = FakePoses.repAngles(2.0, 32.0, reps = 2).map { a ->
+            FakePoses.frontView(neckTilt = a, trunkLean = if (a > 10) 30.0 else 0.0)
+        }
+        engine.run(good + whole)
+        val s = engine.summary()
+        assertEquals(3, s.reps)
+        assertEquals(2, s.repsWithWarning)
+        assertEquals("body_still", s.mostCommonWarning)
+    }
+
+    @Test fun `there are ten built-in exercises covering five body parts`() {
+        assertEquals(10, Exercises.ALL.size)
+        val joints = Exercises.ALL.map { it.primaryAngle }.toSet()
+        assertEquals(
+            setOf(Joint.KNEE, Joint.ANKLE_FLEX, Joint.SHOULDER_ABDUCTION, Joint.HIP_ABDUCTION, Joint.NECK_TILT),
+            joints,
+        )
+    }
+
+    @Test fun `every form check measures something other than the exercise itself`() {
+        // A rule on the main angle would fire on the very movement being asked for.
+        for (exercise in Exercises.ALL) {
+            for (check in exercise.formChecks) {
+                assertTrue(
+                    "${exercise.id}: form check ${check.id} watches its own primary angle",
+                    check.joint != exercise.primaryAngle,
+                )
+            }
+        }
+    }
+
 }

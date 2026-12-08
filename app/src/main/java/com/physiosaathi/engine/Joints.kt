@@ -31,6 +31,20 @@ enum class Joint {
      * (side view). 0 or less = knee behind the toes. 20 = knee is 20% of a shin length past the toes.
      */
     KNEE_PAST_TOES,
+
+    /**
+     * knee-ankle-toe angle, seen from the side: how the foot is held.
+     * About 100 = foot flat on the floor, SMALLER = toes pulled up towards the shin
+     * (dorsiflexion), LARGER = toes pointed away / heel lifted (plantarflexion).
+     */
+    ANKLE_FLEX,
+
+    /**
+     * How far the head leans away from the line of the trunk, in any direction.
+     * 0 = head straight above the shoulders. Measured against the trunk and not against the
+     * picture, so a tilted phone or a patient leaning in their chair does not change it.
+     */
+    NECK_TILT,
 }
 
 /** Measures [Joint]s on a [PoseFrame]. */
@@ -55,6 +69,8 @@ object JointMeasure {
             Joint.HIP_ABDUCTION -> bothShouldersAndHips + listOf(ankle)
             Joint.TRUNK_LEAN -> bothShouldersAndHips
             Joint.KNEE_PAST_TOES -> listOf(knee, ankle, heel, toe)
+            Joint.ANKLE_FLEX -> listOf(knee, ankle, toe)
+            Joint.NECK_TILT -> bothShouldersAndHips + listOf(PoseIndex.NOSE)
         }
     }
 
@@ -72,7 +88,10 @@ object JointMeasure {
             Joint.ELBOW -> listOf(if (l) PoseIndex.LEFT_ELBOW else PoseIndex.RIGHT_ELBOW)
             Joint.SHOULDER_ABDUCTION -> listOf(if (l) PoseIndex.LEFT_SHOULDER else PoseIndex.RIGHT_SHOULDER)
             Joint.HIP_ABDUCTION -> listOf(if (l) PoseIndex.LEFT_HIP else PoseIndex.RIGHT_HIP)
+            Joint.ANKLE_FLEX -> listOf(if (l) PoseIndex.LEFT_ANKLE else PoseIndex.RIGHT_ANKLE)
             Joint.TRUNK_LEAN -> listOf(PoseIndex.LEFT_HIP, PoseIndex.RIGHT_HIP)
+            // Measured between two lines rather than at a point: the screen uses the midpoint.
+            Joint.NECK_TILT -> listOf(PoseIndex.LEFT_SHOULDER, PoseIndex.RIGHT_SHOULDER)
         }
     }
 
@@ -83,7 +102,7 @@ object JointMeasure {
     fun measure(frame: PoseFrame, joint: Joint, side: BodySide): Float {
         val p = landmarksFor(joint, side).map(frame::point)
         return when (joint) {
-            Joint.KNEE, Joint.ELBOW -> AngleMath.angleAt(p[0], p[1], p[2])
+            Joint.KNEE, Joint.ELBOW, Joint.ANKLE_FLEX -> AngleMath.angleAt(p[0], p[1], p[2])
             Joint.SHOULDER_ABDUCTION -> AngleMath.angleAt(p[0], p[1], p[2])
             Joint.TRUNK_LEAN -> {
                 val shoulders = AngleMath.midpoint(p[0], p[1])
@@ -98,6 +117,16 @@ object JointMeasure {
                 // Compare the leg direction with the trunk's "downward" direction (shoulders → hips).
                 // Using the trunk instead of the image's vertical means a tilted phone does not matter.
                 AngleMath.angleBetween(ankle.x - hip.x, ankle.y - hip.y, hips.x - shoulders.x, hips.y - shoulders.y)
+            }
+            Joint.NECK_TILT -> {
+                val shoulders = AngleMath.midpoint(p[0], p[1])
+                val hips = AngleMath.midpoint(p[2], p[3])
+                val nose = p[4]
+                // Head direction (shoulders -> nose) against the trunk direction (hips -> shoulders).
+                AngleMath.angleBetween(
+                    nose.x - shoulders.x, nose.y - shoulders.y,
+                    shoulders.x - hips.x, shoulders.y - hips.y,
+                )
             }
             Joint.KNEE_PAST_TOES -> {
                 val (knee, ankle, heel, toe) = p

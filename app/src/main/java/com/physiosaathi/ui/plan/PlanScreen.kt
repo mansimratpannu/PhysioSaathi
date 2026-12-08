@@ -14,6 +14,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ import com.physiosaathi.ui.session.sideLabel
 @Composable
 fun PlanScreen(
     onBack: () -> Unit,
+    onOpenAdvisor: () -> Unit,
     viewModel: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
 ) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
@@ -79,6 +81,10 @@ fun PlanScreen(
             }
             Button(onClick = { editing = null; editorOpen = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("+ " + stringResource(R.string.plan_add_exercise))
+            }
+            // For the patient who arrives with no sheet, or cannot read the one they have.
+            OutlinedButton(onClick = onOpenAdvisor, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.nav_advisor))
             }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))

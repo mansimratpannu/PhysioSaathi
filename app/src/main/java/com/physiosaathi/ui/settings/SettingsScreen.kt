@@ -80,6 +80,10 @@ fun SettingsScreen(
 
             Section(stringResource(R.string.settings_sounds)) {
                 SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
+                SwitchRow(stringResource(R.string.settings_voice_on), s.voiceOn, viewModel::setVoiceOn)
+                if (s.voiceOn) {
+                    Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
+                }
             }
 
             Section(stringResource(R.string.settings_report_language)) {

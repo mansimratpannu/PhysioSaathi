@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +60,32 @@ fun SessionScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val title = stringResource(viewModel.exercise.nameRes)
 
+    // The voice lives for as long as this screen does, so it can read the instructions out
+    // before the session and then coach through it.
+    val voiceOn by viewModel.voiceOn.collectAsStateWithLifecycle()
+    val voice = rememberSessionVoice(voiceOn)
+
+    // One place for everything spoken when the session moves on. The patient is usually
+    // standing sideways to the phone by now and cannot read any of it.
+    LaunchedEffect(state.phase, voice.ready) {
+        if (!voice.ready) return@LaunchedEffect
+        when (state.phase) {
+            SessionPhase.INSTRUCTIONS -> voice.silence()
+            SessionPhase.GET_READY -> voice.announce(R.string.session_get_ready)
+            SessionPhase.ACTIVE -> voice.announce(R.string.voice_begin)
+            SessionPhase.RESTING -> voice.announce(R.string.session_set_done, state.setJustFinished, viewModel.sets)
+            SessionPhase.SUMMARY -> {
+                val result = state.result
+                when {
+                    result == null -> Unit
+                    result.stoppedForPain -> voice.announce(R.string.summary_pain_stop)
+                    result.summary.reps >= result.targetReps -> voice.announce(R.string.summary_well_done)
+                    else -> voice.announce(R.string.summary_reps, result.summary.reps, result.targetReps)
+                }
+            }
+        }
+    }
+
     // Back during a session = finish it (the reps done so far are kept).
     val inProgress = state.phase == SessionPhase.GET_READY ||
         state.phase == SessionPhase.ACTIVE ||
@@ -74,7 +101,7 @@ fun SessionScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (state.phase) {
-                SessionPhase.INSTRUCTIONS -> InstructionsPage(viewModel)
+                SessionPhase.INSTRUCTIONS -> InstructionsPage(viewModel, voice)
                 SessionPhase.GET_READY -> CountdownPage(
                     title = stringResource(R.string.session_get_ready),
                     detail = stringResource(
@@ -88,7 +115,7 @@ fun SessionScreen(
                     actionLabel = stringResource(R.string.action_start_now),
                     onSkip = viewModel::skipCountdown,
                 )
-                SessionPhase.ACTIVE -> ActivePage(viewModel, state)
+                SessionPhase.ACTIVE -> ActivePage(viewModel, state, voice)
                 SessionPhase.RESTING -> CountdownPage(
                     title = stringResource(R.string.session_set_done, state.setJustFinished, viewModel.sets),
                     detail = stringResource(R.string.session_rest_detail),
@@ -105,8 +132,9 @@ fun SessionScreen(
 }
 
 @Composable
-private fun InstructionsPage(viewModel: SessionViewModel) {
+private fun InstructionsPage(viewModel: SessionViewModel, voice: SessionVoice) {
     val exercise = viewModel.exercise
+    val cameraHintRes = if (exercise.cameraView == CameraView.SIDE) R.string.camera_hint_side else R.string.camera_hint_front
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -118,21 +146,59 @@ private fun InstructionsPage(viewModel: SessionViewModel) {
         )
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Text(
-                stringResource(if (exercise.cameraView == CameraView.SIDE) R.string.camera_hint_side else R.string.camera_hint_front),
+                stringResource(cameraHintRes),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(16.dp),
             )
         }
         Text(stringResource(R.string.session_how_to), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(exercise.instructionRes), style = MaterialTheme.typography.bodyLarge)
+        DemoAnimation(exercise, Modifier.fillMaxWidth())
+        ListenRow(exercise, cameraHintRes, voice)
         Button(onClick = viewModel::start, modifier = Modifier.fillMaxWidth().height(64.dp)) {
             Text(stringResource(R.string.action_start), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
+/**
+ * "Listen to the steps", and a note when the phone cannot speak.
+ *
+ * A patient who reads little cannot use written steps at all, and those are exactly the
+ * patients a paper exercise sheet already failed. The words come from [SessionVoice.strings]
+ * rather than from the screen, because the voice may be speaking a different language from
+ * the one on screen (see [rememberSessionVoice]).
+ */
 @Composable
-private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState) {
+private fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVoice) {
+    if (voice.status == VoiceStatus.NO_VOICE) {
+        Text(
+            stringResource(R.string.voice_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline,
+        )
+        return
+    }
+    if (!voice.ready) return
+    val script = remember(voice.strings, exercise.id, cameraHintRes) {
+        listOf(exercise.nameRes, cameraHintRes, exercise.instructionRes)
+            .mapNotNull { runCatching { voice.strings.getString(it) }.getOrNull() }
+            .joinToString(" ")
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FilledTonalButton(
+            onClick = { voice.read(script) },
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) { Text(stringResource(R.string.action_listen)) }
+        OutlinedButton(
+            onClick = { voice.silence() },
+            modifier = Modifier.height(56.dp),
+        ) { Text(stringResource(R.string.action_stop_listening)) }
+    }
+}
+
+@Composable
+private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice: SessionVoice) {
     val useFront by viewModel.useFrontCamera.collectAsStateWithLifecycle()
     val pose by viewModel.pose.collectAsStateWithLifecycle()
 
@@ -145,12 +211,20 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState) {
     LaunchedEffect(state.repEvent) {
         if (state.repEvent > 0) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            if (state.reps % viewModel.repsPerSet == 0) sounds.setDone() else sounds.rep()
+            val lastOfSet = state.reps % viewModel.repsPerSet == 0
+            if (lastOfSet) sounds.setDone() else sounds.rep()
+            // Counted out loud, the way a physiotherapist counts for a patient. The last rep
+            // of a set is left to the "set done" announcement, which says more than a number.
+            if (!lastOfSet) voice.count(state.reps % viewModel.repsPerSet)
         }
     }
-    // A different note when the form goes wrong, so it is not mistaken for a counted rep.
+    // A different note when the form goes wrong, so it is not mistaken for a counted rep,
+    // and the correction itself spoken aloud - the patient cannot read the banner from there.
     LaunchedEffect(state.activeWarning?.id) {
-        if (state.activeWarning != null) sounds.warning()
+        state.activeWarning?.let { warning ->
+            sounds.warning()
+            voice.warn(warning.messageRes)
+        }
     }
 
     val gauge = gaugeFor(viewModel.exercise, state)

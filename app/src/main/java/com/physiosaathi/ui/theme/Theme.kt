@@ -38,6 +38,12 @@ private val DarkColors = darkColorScheme(
 object StatusColors {
     val good = Color(0xFF2E7D32)
     val warning = Color(0xFFC62828)
+
+    /**
+     * "Take care", not "stop": dark amber rather than the bright amber used for chart dots,
+     * because this one has to be readable as words on a pale card.
+     */
+    val caution = Color(0xFF8A5100)
     val info = Color(0xFF455A64)
 }
 

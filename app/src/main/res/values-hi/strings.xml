@@ -162,6 +162,30 @@
     <!-- TODO: native speaker check -->
     <string name="ex_hip_abduction_steps">1. सीधे खड़े हों और संतुलन के लिए कुर्सी पकड़ें।\n2. घुटना सीधा रखते हुए एक पैर बगल में उठाएँ।\n3. शरीर सीधा रखें। झुकें नहीं।\n4. पैर धीरे-धीरे नीचे लाएँ। यह एक बार है।</string>
     <!-- TODO: native speaker check -->
+    <string name="ex_heel_slide">एड़ी सरकाना (घुटना मोड़ना)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_heel_slide_steps">1. पैर सीधा सामने रखकर बैठें या लेट जाएँ।\n2. एड़ी को धीरे-धीरे शरीर की ओर सरकाएँ ताकि घुटना मुड़े।\n3. उतना ही करें जितना आरामदायक हो।\n4. एड़ी वापस सरकाएँ जब तक पैर सीधा न हो जाए। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_sit_to_stand">बैठकर खड़ा होना</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_sit_to_stand_steps">1. मजबूत कुर्सी पर बैठें, पैर ज़मीन पर सपाट रखें।\n2. थोड़ा आगे झुकें और धीरे-धीरे खड़े हों। ज़रूरत हो तो कुर्सी की बाह का सहारा लें।\n3. सीधे खड़े हों।\n4. धीरे-धीरे वापस बैठें, कुर्सी पर गिरें नहीं। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_ankle_pump">टखने की हलचल</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_ankle_pump_steps">1. पैर को सहारे पर रखकर बैठें या लेट जाएँ, पंजा खुला रखें।\n2. पैर को स्थिर रखते हुए उंगलियाँ घुटने की ओर खींचें।\n3. एक पल रुकें।\n4. पंजा वापस ढीला छोड़ दें। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_calf_raise">एड़ी उठाना (पिंडली)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_calf_raise_steps">1. सीधे खड़े हों और संतुलन के लिए कुर्सी या दीवार पकड़ें।\n2. घुटने सीधे रखते हुए धीरे-धीरे पंजों पर उठें।\n3. एक पल रुकें।\n4. एड़ियाँ धीरे-धीरे ज़मीन पर रखें। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_shoulder_flexion">बांह सामने उठाना (कंधा)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_shoulder_flexion_steps">1. सीधे खड़े हों या बैठें, बांह बगल में रखें।\n2. कोहनी सीधी रखते हुए बांह सामने कंधे की ऊंचाई तक उठाएँ।\n3. पीछे की ओर न झुकें।\n4. बांह धीरे-धीरे नीचे लाएँ। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_neck_side_bend">गर्दन बगल में झुकाना</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_neck_side_bend_steps">1. सीधे बैठें या खड़े हों, कंधे ढीले रखें।\n2. सिर धीरे-धीरे झुकाएँ ताकि कान कंधे की ओर जाए। कंधा न उठाएँ।\n3. जैसे ही खिंचाव महसूस हो, रुक जाएँ। ज़ोर कभी न लगाएँ।\n4. सिर वापस सीधा करें। यह एक बार है।</string>
+    <!-- TODO: native speaker check -->
     <string name="camera_hint_side">फ़ोन को कूल्हे की ऊँचाई पर, 2 से 3 मीटर दूर रखें ताकि वह आपको बगल से देखे।</string>
     <!-- TODO: native speaker check -->
     <string name="camera_hint_front">फ़ोन को कमर की ऊँचाई पर, 2 से 3 मीटर दूर, अपने सामने रखें।</string>
@@ -177,6 +201,12 @@
     <string name="warn_bend_elbow">कोहनी सीधी रखें</string>
     <!-- TODO: native speaker check -->
     <string name="warn_lean_sideways">बगल में न झुकें</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_sit_straight">सीधे बैठें</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_straight_knee">घुटने सीधे रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="warn_body_still">केवल सिर हिलाएँ</string>
 
     <!-- ===== Exercise session ===== -->
     <!-- TODO: native speaker check -->
@@ -467,4 +497,180 @@
     <string name="col_best_angle">सर्वोत्तम कोण</string>
     <string name="report_pain_summary">सत्र के बाद दर्द — नहीं: %1$d, थोड़ा: %2$d, ज़्यादा: %3$d</string>
     <string name="session_live_angle">%1$d°</string>
+
+    <!-- ===== M9: voice coaching ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="settings_voice_on">गिनती और सुधार ज़ोर से बोलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_voice_hint">यह फ़ोन में पहले से मौजूद आवाज़ का उपयोग करता है। कुछ भी कहीं नहीं भेजा जाता। यदि फ़ोन में ऐप की भाषा की आवाज़ नहीं है, तो ऐप अंग्रेज़ी बोलेगा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="voice_begin">शुरू करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="voice_unavailable">इस फ़ोन में कोई आवाज़ नहीं है, इसलिए आपको बीप सुनाई देगी। आप फ़ोन की सेटिंग में आवाज़ जोड़ सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_listen">चरण सुनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_stop_listening">रोकें</string>
+
+    <!-- ===== M9: exercise demo ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="demo_title">यह ऐसा दिखता है</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_demo">व्यायाम का चलता चित्र</string>
+    <!-- TODO: native speaker check -->
+    <string name="demo_phone_side">फ़ोन बगल में</string>
+    <!-- TODO: native speaker check -->
+    <string name="demo_phone_front">फ़ोन सामने</string>
+
+    <!-- ===== M9: progress charts ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="progress_title">प्रगति</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_rom_title">जोड़ कितना चलता है</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_rom_hint">हर सत्र में जोड़ सबसे ज़्यादा कितना चला। दोहराव की गिनती बताती है कि व्यायाम हुआ; यह रेखा बताती है कि असर हो रहा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_adherence_title">हर सप्ताह किए गए व्यायाम</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_pain_title">बताया गया दर्द</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_empty">कुछ सत्र पूरे करने के बाद चार्ट दिखेंगे।</string>
+    <string name="progress_degrees">%1$d°</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_first_best">पहला %1$d° · सर्वश्रेष्ठ %2$d°</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_improved">पहले सत्र से %1$d° सुधार</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_declined">पहले सत्र से %1$d° कम</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_unchanged">अभी कोई अंतर नहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_one_session">अभी एक सत्र। रेखा दूसरे के बाद शुरू होगी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_week_of">%1$s वाला सप्ताह</string>
+    <string name="progress_week_done">%1$d / %2$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_rom_chart">हर सत्र में जोड़ कितना चला, इसका चार्ट</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_week_chart">हर सप्ताह किए गए व्यायाम का चार्ट</string>
+
+    <!-- ===== Exercise advisor ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="nav_advisor">मेरे लिए कौन से व्यायाम ठीक हैं?</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_title">व्यायाम सलाहकार</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_about_you">आपके बारे में</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_results">सुझाव</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_age">उम्र (साल)</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_height">कद (से.मी.)</string>
+    <!-- TODO: native speaker check -->
+    <string name="label_weight">वज़न (किलो)</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_areas">डॉक्टर किस हिस्से का इलाज कर रहे हैं?</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_side">कौन सी तरफ़?</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_pain">जब आप चुपचाप बैठे हों, तब दर्द</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_stage">चोट या ऑपरेशन के कितने समय बाद?</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_mobility">आज आप सुरक्षित रूप से क्या कर सकते हैं?</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_unsteady">मुझे चक्कर आते हैं या पैर डोलते हैं</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_empty">ऊपर के सवालों के जवाब दें, सुझाव यहाँ आ जाएँगे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_bad_number">यह संख्या दोबारा देखें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_recommended">इन से शुरू करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_optional">सुरक्षित हैं, पर आपकी मुख्य ज़रूरत नहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_not_now">इन्हें अभी छोड़ दें</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_dose">सुझाई शुरुआत: %2$d के %1$d सेट, दिन में %3$d बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_add">मेरी योजना में जोड़ें</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_in_plan">पहले से आपकी योजना में है</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_why">यह क्यों</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_care">ध्यान रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="stage_unknown">पुरानी तकलीफ़, या मुझे पता नहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="stage_fresh">2 सप्ताह से कम</string>
+    <!-- TODO: native speaker check -->
+    <string name="stage_healing">2 से 6 सप्ताह</string>
+    <!-- TODO: native speaker check -->
+    <string name="stage_settled">6 सप्ताह से ज़्यादा</string>
+    <!-- TODO: native speaker check -->
+    <string name="mobility_sitting_only">मैं अभी खड़ा नहीं हो सकता</string>
+    <!-- TODO: native speaker check -->
+    <string name="mobility_with_support">मैं कुर्सी या दीवार पकड़कर खड़ा हो सकता हूँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="mobility_free">मैं अपने आप खड़ा होकर चल सकता हूँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_part_knee">घुटना</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_part_ankle">टखना</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_part_hip">कूल्हा</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_part_shoulder">कंधा</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_part_neck">गर्दन</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_bmi_underweight">स्वस्थ वज़न से कम</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_bmi_healthy">स्वस्थ वज़न</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_bmi_overweight">स्वस्थ वज़न से ज़्यादा</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_bmi_high">स्वस्थ वज़न से काफ़ी ज़्यादा</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_area">%1$s पर काम करता है, वही हिस्सा जिसका इलाज चल रहा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_gentle_now">धीमी हलचल, जो इन पहले सप्ताहों में चाहिए।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_build_now">पहले सप्ताह बीत गए हैं, इसलिए यह ताक़त बना सकता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_no_weight">इसमें आपके शरीर का भार जोड़ पर नहीं पड़ता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_everyday">यह कुर्सी से उठना है: वह हरकत जो आपको अपने पैरों पर रखती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_can_sit">आप इसे खड़े हुए बिना कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_general">धीमी हलचल, जो डॉक्टर की पर्ची मिलने तक शुरू करने के लिए सुरक्षित है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_caution_weight">यहाँ आपका भार जोड़ पर पड़ता है। सहारा पकड़ें, और दर्द बढ़े तो रुक जाएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_caution_balance">इसमें आप एक पैर पर संतुलन बनाते हैं। कुर्सी अपने पास रखें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_caution_pain">आपका दर्द अभी शांत नहीं हुआ, इसलिए धीरे करें और बढ़े तो रुक जाएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_block_standing">इसके चरण खड़े होने को कहते हैं, और आपने कहा है कि आप अभी खड़े नहीं हो सकते।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_block_balance">इसके लिए एक पैर पर संतुलन बनाना पड़ता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_block_weight_pain">जब तक दर्द तेज़ है, भार उठाने वाले व्यायाम छोड़ दें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_block_weight_fresh">चोट के बाद जोड़ पर भार डालने के लिए अभी बहुत जल्दी है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_disclaimer">ये सुझाव हैं, जिन्हें अपने फ़िज़ियोथेरेपिस्ट को दिखाना है। डॉक्टर की लिखी योजना सबसे पहले है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_bmi">बॉडी मास इंडेक्स %1$s: %2$s। यह केवल मोटा अंदाज़ा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_underweight">दोहराव कम रखें, और व्यायाम से पहले कुछ खा लें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_no_area">हमें बताएँ कि किस हिस्से का इलाज चल रहा है, तो यह सूची आपके लिए सही क्रम में आ जाएगी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_nothing">इस ऐप की सूची में से कोई भी व्यायाम आज आपके लिए ठीक नहीं बैठता। अपने फ़िज़ियोथेरेपिस्ट से बैठकर या लेटकर करने वाले व्यायाम पूछें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_review">इस ऐप में कोण और गिनतियाँ अभी अस्थायी हैं और फ़िज़ियोथेरेपिस्ट की जाँच की प्रतीक्षा कर रही हैं।</string>
 </resources>

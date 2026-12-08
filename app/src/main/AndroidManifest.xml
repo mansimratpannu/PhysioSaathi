@@ -94,11 +94,17 @@
           start-up off removes the attempt. Nothing is lost: the font could never have been
           downloaded on this app, and our screens use plain text, not emoji.
         -->
+        <!--
+          tools:ignore="MissingClass": androidx.startup is a runtime-only dependency of
+          emoji2, so it is on the merged manifest's classpath but not on lint's compile
+          classpath. The provider is real; only lint cannot see the class.
+        -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
-            tools:node="merge">
+            tools:node="merge"
+            tools:ignore="MissingClass">
             <meta-data
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"
                 tools:node="remove" />

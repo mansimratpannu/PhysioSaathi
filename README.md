@@ -8,11 +8,13 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each prescribed exercise step by step, in English, Punjabi (Gurmukhi) or Hindi. |
+| **Guide** | Shows each of the 10 prescribed exercises step by step, with a moving stick figure, in English, Punjabi (Gurmukhi) or Hindi. |
 | **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"). |
+| **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
+| **Suggest** | Asks a few questions (what is being treated, height, weight, age, pain, what the patient can do today) and sorts the exercises for that patient, with the reason for every line. |
 | **Remind** | Alarms for exercises and medicines, plus a medicine tracker. |
-| **Motivate** | A daily streak for completing the plan. |
-| **Report** | A one-page PDF summary to share with the doctor on WhatsApp before the next visit. |
+| **Motivate** | A daily streak, plus charts of how far the joint moves and how much of the plan was done each week. |
+| **Report** | A one-page PDF summary, with a range-of-motion line per exercise, to share with the doctor on WhatsApp. |
 
 ---
 
@@ -22,13 +24,14 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 2. [Build and run on Windows](#2-build-and-run-on-windows)
 3. [Project structure](#3-project-structure)
 4. [How the exercise engine works](#4-how-the-exercise-engine-works)
-5. [The four exercises and their placeholder thresholds](#5-the-four-exercises-and-their-placeholder-thresholds)
-6. [Plan, streak, reminders and report](#6-plan-streak-reminders-and-report)
-7. [Tests](#7-tests)
-8. [Translations](#8-translations)
-9. [Manual test checklist (emulator or phone)](#9-manual-test-checklist-emulator-or-phone)
-10. [Known limitations](#10-known-limitations)
-11. [Open-source libraries and licences](#11-open-source-libraries-and-licences)
+5. [The ten exercises and their placeholder thresholds](#5-the-ten-exercises-and-their-placeholder-thresholds)
+6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
+7. [The exercise advisor: which exercises suit whom](#7-the-exercise-advisor-which-exercises-suit-whom)
+8. [Tests](#8-tests)
+9. [Translations](#9-translations)
+10. [Manual test checklist (emulator or phone)](#10-manual-test-checklist-emulator-or-phone)
+11. [Known limitations](#11-known-limitations)
+12. [Open-source libraries and licences](#12-open-source-libraries-and-licences)
 
 ---
 
@@ -98,16 +101,25 @@ app/src/main/
    │   ├─ AngleMath.kt            joint angles in 2D pixel coordinates
    │   ├─ Smoother.kt             moving average against jitter
    │   ├─ RepCounter.kt           the rep state machine
-   │   ├─ Joints.kt               what can be measured (knee angle, trunk lean, …)
-   │   ├─ ExerciseDefinitions.kt  the 4 exercises AS DATA + placeholder thresholds
-   │   └─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
+   │   ├─ Joints.kt               what can be measured (knee, trunk lean, ankle, neck, …)
+   │   ├─ ExerciseDefinitions.kt  the 10 exercises AS DATA: thresholds, and the facts the
+   │   │                          advisor reads (body part, posture, load, balance, effort)
+   │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
+   │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
    ├─ pose/          CameraX + MediaPipe: PoseCamera (camera setup), PoseAnalyzer (frames),
    │                 PoseDetector (MediaPipe Pose Landmarker, live-stream mode)
    ├─ domain/        pure rules (unit-tested): Progress (day status, streak), Reminders, Report
+   │                 Trends.kt: range of motion over time, weekly adherence
+   │                 Profile.kt: what the patient told us about themselves, and their BMI
+   │                 Recommender.kt: WHICH EXERCISE SUITS WHOM — every rule, in one file
    ├─ data/          Room database (db/), DataStore settings (settings/), repositories
    ├─ reminders/     AlarmManager scheduler, notification channels, broadcast receivers
    ├─ report/        PdfReportWriter (A4 PDF), ReportFiles (preview, share via FileProvider)
    ├─ ui/            one folder per screen (Screen + ViewModel) + shared components + theme
+   │                 session/SessionVoice.kt   spoken coaching (the phone's own text-to-speech)
+   │                 session/ExerciseDemo.kt   draws the demo figure
+   │                 history/ProgressCharts.kt the range-of-motion line and the weekly bars
+   │                 advisor/  the questions, and the sorted exercises with their reasons
    └─ util/          language picker helper, dates, safe intents
 ```
 
@@ -117,7 +129,9 @@ against the new one.
 
 Screens: **Onboarding** (disclaimer → language → patient details), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
-**Report**, **Settings**.
+**Report**, **Settings**, **Exercise advisor**.
+The history screen also holds the **Progress** charts, and the instructions page of a session holds the
+moving demo figure and a **Listen to the steps** button. The advisor opens from the bottom of **My plan**.
 
 ## 4. How the exercise engine works
 
@@ -137,8 +151,13 @@ angle = acos( (BA · BC) / (|BA| × |BC|) )      → 180° = straight leg, 90° 
 
 The points are first converted to **pixels**, because the picture is not square (480×640) and normalised
 coordinates would bend the angles. Other measurements: trunk lean (hips→shoulders against straight up),
-arm raise (hip–shoulder–elbow), leg raise (leg against the trunk), and "knee past toes" (as a % of
-shin length).
+arm raise (hip–shoulder–elbow), leg raise (leg against the trunk), "knee past toes" (as a % of
+shin length), the ankle (knee–ankle–toe: about 100° is a flat foot, less means the toes are pulled up,
+more means the heel is lifted) and the neck (how far the head leans off the line of the trunk).
+
+The ankle, the leg raise and the neck are measured **against the body itself**, never against the picture,
+so a tilted phone or a patient slumped in a chair cannot change the number – and tipping the whole body
+over cannot fake a neck bend (this is tested).
 
 **3. Visibility check.** If any point needed for the main angle has visibility below 0.5, the frame is
 ignored and the screen shows **"Step back so your whole body is visible"**. Form checks whose points
@@ -171,7 +190,7 @@ engine uses the side the camera sees best and sticks to it, so the angle does no
 `ExerciseDefinitions.kt`, add its name, steps and any warnings to the three `strings.xml` files, and add a
 test in `ExerciseEngineTest.kt`.
 
-## 5. The four exercises and their placeholder thresholds
+## 5. The ten exercises and their placeholder thresholds
 
 > **⚠ Thresholds must be reviewed by a physiotherapist before real use.**
 > They live at the top of `engine/ExerciseDefinitions.kt`.
@@ -182,11 +201,21 @@ test in `ExerciseEngineTest.kt`.
 | 2 | Seated knee extension | side, hip height | knee | straighten **above 155°**, back **below 100°** | trunk lean > 30° ("Don't lean back") |
 | 3 | Arm raise to the side (shoulder abduction) | front, waist height | hip–shoulder–elbow | raise **above 80°**, back **below 30°** | elbow < 150° ("Keep your elbow straight"); trunk lean > 15° ("Don't lean sideways") |
 | 4 | Leg raise to the side (hip abduction) | front, waist height | leg vs trunk | raise **above 25°**, back **below 10°** | trunk lean > 15° ("Don't lean sideways") |
+| 5 | Heel slide (knee bend) | side, hip height | knee | bend **below 115°**, back **above 165°** | trunk lean > 30° ("Don't lean back") |
+| 6 | Sit to stand | side, hip height | knee | straighten **above 160°**, back **below 110°** | trunk lean > 50° ("Keep your back straighter") |
+| 7 | Ankle pumps | side, hip height | ankle (knee–ankle–toe) | toes up **below 85°**, back **above 100°** | trunk lean > 40° ("Sit up straight") |
+| 8 | Heel raise (calf) | side, hip height | ankle | heel up **above 130°**, back **below 105°** | knee < 150° ("Keep your knees straight"); trunk lean > 20° ("Keep your back straighter") |
+| 9 | Arm raise to the front (shoulder flexion) | side, waist height | hip–shoulder–elbow | raise **above 80°**, back **below 30°** | elbow < 150° ("Keep your elbow straight"); trunk lean > 15° ("Don't lean back") |
+| 10 | Neck side bend | front, waist height | head vs trunk | tilt **above 25°**, back **below 8°** | trunk lean > 15° ("Move only your head") |
+
+Sit to stand is there because it is the movement patients lose after a hip or knee injury, and the one a
+physiotherapist times to judge whether someone can manage at home. The calf raise watches the knees,
+because bending them lifts the heels without using the calf at all.
 
 Standing and sitting exercises were chosen because one phone camera sees them well; lying-down exercises are harder.
 The leg raise is measured against the **trunk**, not the floor. Because of that, leaning the body cannot "fake" a rep (this is tested).
 
-## 6. Plan, streak, reminders and report
+## 6. Plan, streak, voice, charts, reminders and report
 
 **Plan.** Exercises (from the built-in list) with sets, reps per set and times per day; medicines with
 name, dose and times of day. Edits **keep history**: each item has a start and end day. Editing ends the
@@ -203,6 +232,36 @@ counts up to yesterday, so the streak does not "break" in the morning.
 
 Throughout, the app records the **furthest the joint moved**: the smallest angle for a bending exercise, the largest for a raising one. That is the patient's range of motion, and it is the number that says whether the treatment is *working*, where the repetition count only says whether the exercises were *done*. It goes on the report beside the counts.
 
+**The voice.** The app counts the repetitions out loud and speaks each correction
+("Keep your back straighter"), using the text-to-speech voice **already installed on the phone**, so it
+ships no recordings and still needs no internet. This matters because of where the phone has to be: for a
+knee exercise the patient stands **sideways** to it, two or three metres away, and cannot read the screen
+at all – which is exactly when the app has something to say. A beep can only mean "something happened".
+Many of our patients are also elderly or read little, so for them speech is not a convenience but the only
+channel that works; the instructions page has a **Listen to the steps** button for the same reason.
+
+The spoken language follows the app, falling back to the same language without a country and then to
+English. Whichever one the phone can actually pronounce decides the language of the **words** too, because
+an English voice reading Punjabi text is unintelligible. A corrections is repeated at most once every five
+seconds (the engine reports it on every frame), counting is held back briefly so a correction is never cut
+off mid-word, and if the phone has no voice at all the app says so once and falls back to the beeps.
+
+**The demo figure.** The instructions page shows a stick figure performing the exercise on a loop, with a
+sketch of where to stand the phone. It is **not drawn by hand**: `engine/DemoPoses.kt` builds the body from
+the exercise's own rest and target angles, so the figure can never show a movement the engine would not
+count. It deliberately moves a little **past** both thresholds, because a figure that stopped exactly on
+the target would be teaching the patient to move just barely too little. Tests measure the drawn figure
+with the same `JointMeasure` the camera uses, run it through the engine (one repetition must be counted)
+and check it never breaks the exercise's own form rules.
+
+**Charts.** The history screen draws two: **how far the joint moves**, one line per exercise and side with
+a dashed line at the angle the plan asks for and a ring on any day pain was reported, and **exercises done
+each week**. The app has recorded the range of motion of every session since M8 but only ever showed it
+one session at a time, where the number means nothing: fifteen reps a day for three weeks with a knee that
+still will not bend past 150° means the exercises were *done* and the treatment is *not working*, and
+nothing in the app said so before. Better is always drawn **higher up**, whichever way the joint moves, so
+a deeper squat and a higher arm raise both read as improvement. A decline is shown, not hidden.
+
 **Reminders.** The app keeps the next **three** reminders set as alarms. When one goes off, the app
 checks the database. Exercise reminders are skipped if today's sessions are done, and medicine reminders
 list only doses not yet taken, with a **"Mark as taken"** button. Then it sets the following three again.
@@ -217,32 +276,90 @@ alarms. Alarms are set again after a **reboot**, an app update, and a time or ti
 **Report.** One A4 page, black and white: patient, doctor, period; per exercise sessions done/planned,
 total reps, reps with form warnings, the most common warning and the **best angle reached**; doses
 taken/scheduled per medicine; current streak, days missed and **how much pain was reported**; every
-pain stop (date, time, exercise); footer *"Generated by Physio
+pain stop (date, time, exercise); and, in whatever room is genuinely left at the foot of the page, a
+**range-of-motion line** per exercise with the target angle dashed across it; footer *"Generated by Physio
 Saathi on the patient's phone. No video is recorded."*. The default period is **since the last doctor
 visit**. The app remembers the old date when the patient moves the next-visit date on. Otherwise it uses
 the period since the plan started. Long lists shrink to "…and N more" so it always fits one page. The PDF
 is English by default (Settings → Report language). **Share on WhatsApp** opens Android's share sheet
 through a `FileProvider`, so only that one file is shared, never storage access.
 
-## 7. Tests
+## 7. The exercise advisor: which exercises suit whom
 
-`.\gradlew.bat testDebugUnitTest` runs **94 JUnit tests**:
+Many patients reach us with no written sheet, or with one they cannot read. The advisor
+(**My plan → Which exercises suit me?**) asks a few questions and sorts the same ten built-in
+exercises for that person, saying why for every line.
+
+**What it asks.** Age; height in centimetres and weight in kilograms (from which it works out BMI);
+which part is being treated (knee, ankle, hip, shoulder, neck — any number of them); which side;
+how much it hurts sitting still; how long since the injury or the operation; what the patient can do
+safely today (cannot stand yet / stands holding a chair / stands and walks alone); and whether they
+feel dizzy or unsteady. Every answer is optional, and the advisor says less when it knows less
+rather than guessing. The answers stay on the phone with everything else and never enter the
+shared report.
+
+**What each exercise says about itself.** `ExerciseDefinitions.kt` now carries, next to the angles,
+the facts the rules need: the body part, the posture the written steps ask for, whether the
+patient's own weight goes through the healing joint, whether the body ends up balanced on one leg,
+whether the exercise is gentle movement or strength work, and whether it is itself a daily task.
+Those facts were read off the step text, not invented: where the steps say "stand", the exercise is
+standing here, even though a physiotherapist might also teach a seated version.
+
+**The rules** are all in `domain/Recommender.kt`, which is short on purpose — a physiotherapist can
+read the whole of the advisor's thinking in one sitting and tell us which line is wrong. It may
+reorder the list and it may say "not yet", and it must always show its reason. It never invents an
+exercise, never changes a prescription, and never hides why it said something.
+
+It says **not yet** only for things the patient told us about themselves:
+
+| It waits when | Because |
+|---|---|
+| the steps need standing and the patient cannot stand yet | nothing to stand on |
+| the exercise balances on one leg and the patient is unsteady, or cannot stand | a fall costs more than the exercise gains |
+| the joint carries body weight and the pain is bad | load on an angry joint |
+| the joint carries body weight and the injury is under two weeks old | too soon for load |
+
+Weight for height never bans anything by itself. Extra weight moves the exercises that do **not**
+carry it to the top of the list and adds "hold a support, and stop if the pain rises" to the ones
+that do — because weight-bearing work is how a knee gets strong again, and a blanket ban would take
+that away. Being underweight is said once, at the top, with a note to keep the repetitions low.
+
+Being 65 or older adds the balance warning even when nobody said "unsteady", shortens the sets, and
+moves **sit to stand** up the list: getting out of a chair is the movement that decides whether
+someone keeps living on their own.
+
+Each suggestion carries a starting amount (gentle movement little and often, strength work in fewer
+bigger helpings, everything cut back by pain and by the first weeks) and an **Add to my plan**
+button that copies it into the plan at that amount, on the side being treated, exactly as if it had
+been typed in from a doctor's sheet. It can be edited there afterwards.
+
+Two properties are checked by tests over 2,592 made-up patients rather than argued about: an
+exercise with a blocker is **never** offered, and the full built-in list **never** leaves a patient
+with nothing to do. When some smaller list would leave nothing, the advisor says so and sends them
+to a physiotherapist instead of showing an empty page.
+
+## 8. Tests
+
+`.\gradlew.bat testDebugUnitTest` runs **184 JUnit tests**:
 
 | Test file | What it checks |
 |---|---|
 | `engine/AngleMathTest` | right angle, straight line, folded joint, order of points, pixels vs normalised coordinates |
 | `engine/SmootherTest` | moving average, spike damping, reset |
 | `engine/RepCounterTest` | clean reps, half reps, jitter around target and rest, single-frame spikes, INCREASE direction |
-| `engine/ExerciseEngineTest` | all 4 exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
+| `engine/ExerciseEngineTest` | all 10 exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
 | `domain/ProgressTest` | complete/partial/missed days, pain stops, sides, plan dates, two identical plan rows sharing their sessions, streak rules, missed days |
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
+| `engine/DemoPosesTest` | the demo figure: it starts at rest and passes the target, the engine counts one rep from it, it never breaks the exercise's own form rules, it stays inside the drawing, a squat sinks, a heel raise lifts the body, a seated figure stays on the chair, and the loop timing |
+| `domain/TrendsTest` | range of motion per exercise and side, best of the day in each direction, worst pain of the day, improvement and decline, "better is higher" on the chart, weekly adherence against the plan, week boundaries and the chosen first day of the week |
+| `domain/RecommenderTest` | BMI and its bands, a missing or impossible figure, the matched body part deciding the order, every hard rule (cannot stand, unsteady, bad pain, the first two weeks), extra weight reordering rather than banning, the older patient, the suggested amounts fitting the plan editor, which side, the notes above the list, and — across 2,592 made-up patients — that a blocked exercise is never offered and that nobody is ever left with nothing to do |
 | `data/ConvertersTest`, `util/VisitCountdownTest` | database text converters, "days until next visit" |
 
 Each recorded repetition pauses for a quarter of a second at the top and bottom, as real patients do.
 Without that pause, the smoothing delay would hide the last rep.
 
-## 8. Translations
+## 9. Translations
 
 All visible text is in `res/values*/strings.xml`. The language picker (onboarding and Settings) uses
 `AppCompatDelegate.setApplicationLocales`. On Android 13+ the choice also appears in the phone's
@@ -253,26 +370,57 @@ per-app language settings.
 the TODO comment. Pay special attention to the medical wording (exercise steps, warnings, the pain-stop
 message and the disclaimer).
 
-## 9. Manual test checklist (emulator or phone)
+## 10. Manual test checklist (emulator or phone)
 
 1. **First launch:** disclaimer → choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → patient details (empty name shows an error) → Home.
 2. **My plan:** add a mini squat (2 sets × 5 reps, 2 times a day) and a medicine with two times. Editing and removing should work, and the same exercise on the same side can't be added twice.
 3. **Home:** shows today's exercises and medicines with check marks; tap a medicine to mark it taken; a banner asks for notification permission.
 4. **Start exercise:** pick the planned squat → instructions → Start → allow the camera.
+   - On the instructions page, the **stick figure** should be squatting on a loop with a phone drawn at its
+     side, and **Listen to the steps** should read the steps aloud (an emulator needs a text-to-speech
+     voice installed; without one the page says so and only the beeps are used).
    - Stand back until the banner turns green and the skeleton covers your body.
    - Squat to see the counter, "Set 1 of 2", the red warnings when leaning forward, and a vibration per rep.
+   - With the voice on, each rep should be **counted out loud**, a lean should be **spoken** ("Keep your back
+     straighter") and the end of a set announced. Turn it off in Settings → Sounds and check the beeps remain.
+   - Try one of the new exercises too: **sit to stand** (side view) and **neck side bend** (front view).
    - **Switch camera** works.
    - **STOP – PAIN** ends the session immediately and the summary shows the pain message.
 5. **Streak and history:** today's colour changes as you complete things; tap a day to see sessions and pain stops.
-6. **Reminders:**
+   - Scroll to **Progress**: after two or more finished sessions of the same exercise there should be a line
+     with a dashed target, the first/best angles underneath, and a bar per week. Report "bad pain" after a
+     session and check that day's point gets a red ring.
+6. **Exercise advisor** (My plan, at the bottom):
+   - Tick **knee**, say **bad pain** and **less than 2 weeks**: the suggestions should put the heel slide
+     first, and mini squat, sit to stand and the calf raise should drop to **Leave these for now**, each
+     with a reason.
+   - Switch to **I cannot stand yet**: every standing exercise should move to that same group, and the
+     list should still offer something that can be done sitting.
+   - Enter 165 cm and 95 kg: the two knee exercises that do not carry weight should rise to the top, and
+     the mini squat should keep a "take care" line rather than disappearing.
+   - Enter an age of 80: the calf raise should gain the balance warning and the suggested repetitions drop.
+   - Tap **Add to my plan** on one suggestion and check it appears in the plan above with that amount,
+     and that the card then reads "Already in your plan".
+   - Type a nonsense height (7) and check the field shows an error instead of accepting it; clear the box
+     and check the weight line disappears from the notes.
+7. **Reminders:**
    - In Settings, set an exercise reminder 2 minutes from now and wait for the notification.
    - Set a medicine time 2 minutes ahead, then tap **Mark as taken** on the notification.
    - Restart the emulator: the next reminder still comes.
-7. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
-8. **Settings:** language, camera, report language, reminder switches/times, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
+8. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
+9. **Settings:** language, camera, report language, reminder switches/times, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
 
-## 10. Known limitations
+## 11. Known limitations
 
+- **The spoken coaching depends on the phone.** It uses the voice already installed, and many phones have
+  no **Punjabi** voice at all. The app then speaks English rather than mispronouncing Punjabi with an
+  English voice, and if there is no voice at all it says so and falls back to beeps. Nothing else changes.
+- **The charts need data.** A range-of-motion line needs two days of sessions of the same exercise and side,
+  and sessions recorded before M8 have no angle to draw.
+- **The advisor is a suggestion aid, not a prescription.** Its rules come from general teaching, not
+  from a treatment protocol, and they must be reviewed by a physiotherapist before real use. It also
+  knows only the ten exercises in this app: a patient who cannot stand, with a shoulder being treated,
+  is told honestly that the list holds nothing for them today rather than being offered the nearest thing.
 - **Not yet tried on a real phone by us.** The code was built, lint-checked and unit-tested, but the camera,
   reminders and PDF must be checked on an emulator or phone with the checklist above.
 - **2D angles from one camera** depend on where the phone stands: side view for knee exercises, front view
@@ -281,7 +429,7 @@ message and the disclaimer).
 - "Today" on Home and in History refreshes when the screen is opened again, not exactly at midnight.
 - Thresholds are placeholders and translations are machine-drafted (see above).
 
-## 11. Open-source libraries and licences
+## 12. Open-source libraries and licences
 
 | Library | Used for | Licence |
 |---|---|---|
@@ -304,4 +452,4 @@ and Google's Android data transport library (Apache 2.0). We exclude MediaPipe's
 
 ---
 
-Built step by step in milestones M1–M7 (see `git log`).
+Built step by step in milestones M1–M10 (see `git log`).

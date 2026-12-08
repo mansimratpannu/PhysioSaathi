@@ -9,9 +9,13 @@ import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.Progress
 import com.physiosaathi.domain.ReportBuilder
 import com.physiosaathi.domain.ReportData
+import com.physiosaathi.domain.RomTrend
+import com.physiosaathi.domain.Trends
+import com.physiosaathi.domain.WeekBar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
 
 /** Medicine doses of one day (for the medicine history list). */
 data class DoseDay(val day: Long, val slots: List<DoseSlot>) {
@@ -25,6 +29,9 @@ data class DayDetails(
     val doses: List<DoseSlot>,
     val sessions: List<SessionEntity>,
 )
+
+/** Everything the progress charts draw: one range-of-motion line per exercise, and the weeks. */
+data class TrendData(val rom: List<RomTrend>, val weeks: List<WeekBar>)
 
 /**
  * What the patient has done: sessions, doses taken, day statuses and streak.
@@ -77,6 +84,20 @@ class HistoryRepository(private val db: PhysioDatabase) {
         (toDay downTo fromDay)
             .map { day -> DoseDay(day, Progress.doseSlots(day, medicines, doses)) }
             .filter { it.slots.isNotEmpty() }
+    }
+
+    /**
+     * The charts: how far the joint moved in each session, and how much of the plan was done
+     * each week, over [fromDay]..[toDay].
+     */
+    fun observeTrends(fromDay: Long, toDay: Long, weekStartsOn: DayOfWeek): Flow<TrendData> = combine(
+        planDao.observeExercises(),
+        sessionDao.observeBetween(fromDay, toDay),
+    ) { exercises, sessions ->
+        TrendData(
+            rom = Trends.rom(sessions),
+            weeks = Trends.weeks(fromDay, toDay, exercises, sessions, weekStartsOn),
+        )
     }
 
     /** Collects everything for the report (see ReportBuilder for the rules). */

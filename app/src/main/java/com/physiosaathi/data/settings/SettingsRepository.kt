@@ -5,9 +5,17 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.physiosaathi.domain.Mobility
+import com.physiosaathi.domain.PainAtRest
+import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.domain.RecoveryStage
+import com.physiosaathi.engine.BodyPart
+import com.physiosaathi.engine.Side
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -26,11 +34,24 @@ data class UserSettings(
     val useFrontCamera: Boolean = true,   // front camera by default (works with the emulator's Webcam0)
     /** Beep on each counted repetition. On by default: the phone is too far away to feel it buzz. */
     val soundOn: Boolean = true,
+    /**
+     * Say the count and the corrections out loud during a session.
+     *
+     * On by default. For a knee exercise the patient stands SIDEWAYS to the phone and cannot
+     * read the screen at all, and many of our patients read little in any language, so the
+     * voice is the only way a correction actually reaches them.
+     */
+    val voiceOn: Boolean = true,
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
     val medicineRemindersOn: Boolean = true,
     /** Exercise reminder times, minutes after midnight. Default 9:00 and 18:00. */
     val exerciseReminderTimes: List<Int> = DEFAULT_EXERCISE_TIMES,
+    /**
+     * Height, weight and the rest of what the exercise advisor reads. Stays on the phone
+     * like everything else; it is never put in the shared report.
+     */
+    val profile: PatientProfile = PatientProfile(),
 ) {
     companion object {
         val DEFAULT_EXERCISE_TIMES = listOf(9 * 60, 18 * 60)
@@ -51,10 +72,20 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val LAST_VISIT_EPOCH_DAY = longPreferencesKey("last_visit_epoch_day")
         val USE_FRONT_CAMERA = booleanPreferencesKey("use_front_camera")
         val SOUND_ON = booleanPreferencesKey("sound_on")
+        val VOICE_ON = booleanPreferencesKey("voice_on")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
         val EXERCISE_REMINDER_TIMES = stringPreferencesKey("exercise_reminder_times")  // e.g. "540,1080"
+        val PROFILE_AGE = intPreferencesKey("profile_age_years")
+        val PROFILE_HEIGHT = intPreferencesKey("profile_height_cm")
+        val PROFILE_WEIGHT = floatPreferencesKey("profile_weight_kg")
+        val PROFILE_AREAS = stringPreferencesKey("profile_areas")        // e.g. "KNEE,ANKLE"
+        val PROFILE_SIDE = stringPreferencesKey("profile_side")
+        val PROFILE_PAIN = stringPreferencesKey("profile_pain_at_rest")
+        val PROFILE_STAGE = stringPreferencesKey("profile_stage")
+        val PROFILE_MOBILITY = stringPreferencesKey("profile_mobility")
+        val PROFILE_UNSTEADY = booleanPreferencesKey("profile_unsteady")
     }
 
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
@@ -66,13 +97,48 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             lastVisit = p[Keys.LAST_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
             soundOn = p[Keys.SOUND_ON] ?: true,
+            voiceOn = p[Keys.VOICE_ON] ?: true,
             reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
             exerciseRemindersOn = p[Keys.EXERCISE_REMINDERS_ON] ?: true,
             medicineRemindersOn = p[Keys.MEDICINE_REMINDERS_ON] ?: true,
             exerciseReminderTimes = p[Keys.EXERCISE_REMINDER_TIMES]
                 ?.split(",")?.mapNotNull { it.toIntOrNull() }
                 ?: UserSettings.DEFAULT_EXERCISE_TIMES,
+            profile = PatientProfile(
+                ageYears = p[Keys.PROFILE_AGE],
+                heightCm = p[Keys.PROFILE_HEIGHT],
+                weightKg = p[Keys.PROFILE_WEIGHT],
+                affectedAreas = p[Keys.PROFILE_AREAS]
+                    ?.split(",")
+                    ?.mapNotNull { name -> BodyPart.entries.firstOrNull { it.name == name } }
+                    ?.toSet()
+                    ?: emptySet(),
+                affectedSide = p[Keys.PROFILE_SIDE].toEnum(Side.EITHER) { Side.entries },
+                painAtRest = p[Keys.PROFILE_PAIN].toEnum(PainAtRest.NONE) { PainAtRest.entries },
+                stage = p[Keys.PROFILE_STAGE].toEnum(RecoveryStage.UNKNOWN) { RecoveryStage.entries },
+                mobility = p[Keys.PROFILE_MOBILITY].toEnum(Mobility.STANDS_FREELY) { Mobility.entries },
+                unsteady = p[Keys.PROFILE_UNSTEADY] ?: false,
+            ),
         )
+    }
+
+    /**
+     * Saves the advisor answers. A blank age, height or weight is REMOVED rather than stored
+     * as zero: the advisor is built to say less when it knows less, and a stored 0 would
+     * make it think it knows.
+     */
+    suspend fun setProfile(profile: PatientProfile) {
+        dataStore.edit { p ->
+            p.put(Keys.PROFILE_AGE, profile.ageYears)
+            p.put(Keys.PROFILE_HEIGHT, profile.heightCm)
+            p.put(Keys.PROFILE_WEIGHT, profile.weightKg)
+            p[Keys.PROFILE_AREAS] = profile.affectedAreas.joinToString(",") { it.name }
+            p[Keys.PROFILE_SIDE] = profile.affectedSide.name
+            p[Keys.PROFILE_PAIN] = profile.painAtRest.name
+            p[Keys.PROFILE_STAGE] = profile.stage.name
+            p[Keys.PROFILE_MOBILITY] = profile.mobility.name
+            p[Keys.PROFILE_UNSTEADY] = profile.unsteady
+        }
     }
 
     /** Saves the patient details and marks onboarding as finished. */
@@ -109,6 +175,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.SOUND_ON] = on }
     }
 
+    suspend fun setVoiceOn(on: Boolean) {
+        dataStore.edit { it[Keys.VOICE_ON] = on }
+    }
+
     suspend fun setReportInEnglish(english: Boolean) {
         dataStore.edit { it[Keys.REPORT_IN_ENGLISH] = english }
     }
@@ -131,7 +201,19 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it.clear() }
     }
 
+    /** Stores a value, or removes the key when the value is null. */
+    private fun <T : Any> androidx.datastore.preferences.core.MutablePreferences.put(key: Preferences.Key<T>, value: T?) {
+        if (value == null) remove(key) else set(key, value)
+    }
+
     private fun setVisit(p: androidx.datastore.preferences.core.MutablePreferences, date: LocalDate?) {
         if (date == null) p.remove(Keys.NEXT_VISIT_EPOCH_DAY) else p[Keys.NEXT_VISIT_EPOCH_DAY] = date.toEpochDay()
     }
 }
+
+/**
+ * Reads a stored enum name back, falling back to [fallback] if the name is missing or is one
+ * we no longer have. Without this, renaming an enum entry would crash the app on start-up.
+ */
+private fun <T : Enum<T>> String?.toEnum(fallback: T, entries: () -> List<T>): T =
+    entries().firstOrNull { it.name == this } ?: fallback

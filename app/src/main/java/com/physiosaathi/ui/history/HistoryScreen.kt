@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +66,11 @@ fun HistoryScreen(
     val selected by viewModel.selectedDay.collectAsStateWithLifecycle()
     val details by viewModel.selectedDetails.collectAsStateWithLifecycle()
     val streak by viewModel.streak.collectAsStateWithLifecycle()
+    val trends by viewModel.trends.collectAsStateWithLifecycle()
+
+    // The first day of the week depends on the chosen language, which only the screen knows.
+    val weekStart = WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
+    LaunchedEffect(weekStart) { viewModel.setWeekStartsOn(weekStart) }
 
     Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_history), onBack = onBack) }) { padding ->
         Column(
@@ -80,6 +86,8 @@ fun HistoryScreen(
             Legend()
             HorizontalDivider()
             details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
+            HorizontalDivider(Modifier.padding(top = 8.dp))
+            ProgressSection(trends)
         }
     }
 }

@@ -134,4 +134,34 @@ class ReportBuilderTest {
         assertEquals(mapOf(0 to 2, 2 to 1), r.painCounts)
     }
 
+    // ---------- The range-of-motion lines drawn at the foot of the report ----------
+
+    @Test fun `the report carries a line of how far the joint moved`() {
+        val r = build(
+            listOf(
+                session(today - 4).copy(bestAngle = 152f),
+                session(today - 1).copy(bestAngle = 131f),
+            ),
+        )
+        val trend = r.romTrends.single()
+        assertEquals("mini_squat", trend.exerciseId)
+        assertEquals(listOf(today - 4, today - 1), trend.points.map { it.day })
+        assertEquals(21f, trend.improvement, 0.01f)
+    }
+
+    @Test fun `the line only covers the report's own period`() {
+        val r = build(
+            listOf(
+                session(from - 3).copy(bestAngle = 170f),   // before the period
+                session(today - 1).copy(bestAngle = 130f),
+            ),
+        )
+        assertEquals(listOf(today - 1), r.romTrends.single().points.map { it.day })
+    }
+
+    @Test fun `sessions that never measured an angle leave no line`() {
+        val r = build(listOf(session(today - 1)))
+        assertEquals(emptyList<RomTrend>(), r.romTrends)
+    }
+
 }

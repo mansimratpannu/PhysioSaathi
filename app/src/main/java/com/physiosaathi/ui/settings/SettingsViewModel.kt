@@ -34,6 +34,8 @@ class SettingsViewModel(
 
     fun setSoundOn(on: Boolean) = viewModelScope.launch { repo.setSoundOn(on) }
 
+    fun setVoiceOn(on: Boolean) = viewModelScope.launch { repo.setVoiceOn(on) }
+
     fun setReportInEnglish(english: Boolean) = viewModelScope.launch { repo.setReportInEnglish(english) }
 
     fun setExerciseRemindersOn(on: Boolean) = viewModelScope.launch { repo.setExerciseRemindersOn(on) }

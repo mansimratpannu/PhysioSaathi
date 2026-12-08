@@ -99,6 +99,11 @@ class SessionViewModel(
         .map { it.soundOn }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    /** Whether to say the count and the corrections out loud (Settings). */
+    val voiceOn: StateFlow<Boolean> = settings.settings
+        .map { it.voiceOn }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     private val _state = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
 

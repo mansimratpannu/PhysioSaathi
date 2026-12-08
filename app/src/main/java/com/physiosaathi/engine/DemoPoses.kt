@@ -1,0 +1,272 @@
+package com.physiosaathi.engine
+
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * The moving stick figure shown on the instructions page, worked out from the exercise's own
+ * thresholds rather than drawn by hand.
+ *
+ * WHY: the written steps assume the patient can read them, and the camera hint assumes they
+ * can picture "from the side, at hip height". A patient who has only ever been shown the
+ * movement by a physiotherapist has nothing to go on. A figure that performs the exercise
+ * answers "what am I supposed to do?" before the camera is ever switched on.
+ *
+ * WHY FROM THE THRESHOLDS: the figure swings between [ExerciseDefinition.restAngle] and
+ * [ExerciseDefinition.targetAngle], so what it shows is exactly the movement that counts as a
+ * repetition. A hand-drawn animation could drift away from the thresholds; this one cannot,
+ * and a test measures the figure with the same [JointMeasure] the engine uses to check it.
+ *
+ * No Android code here, so it is unit-tested like the rest of [com.physiosaathi.engine].
+ */
+
+/** Where the figure is held still while the rest of it moves. */
+enum class DemoAnchor {
+    /** Standing: the lowest point of the feet stays on the floor and the body rises and falls. */
+    FEET,
+
+    /** Sitting: the hips stay on the chair and only the limbs move. */
+    HIPS,
+}
+
+/**
+ * One frame of the figure. Every angle is in degrees.
+ *
+ * Limb angles are ABSOLUTE: measured from straight DOWN, growing towards +x (the way the
+ * figure faces in a side view, or the patient's left in a front view). Joint angles ([knee],
+ * [elbow], [ankleFlex]) are the angle at the joint itself, 180 being straight.
+ */
+data class DemoPose(
+    /** Trunk tilt from upright, positive leaning towards +x. */
+    val trunkLean: Float = 0f,
+    /** Hip to knee. 0 = straight down, 90 = horizontal. */
+    val thigh: Float = 3f,
+    /** Knee angle. 180 = straight leg. */
+    val knee: Float = 178f,
+    /** knee-ankle-toe angle. About 100 = foot flat on the floor. */
+    val ankleFlex: Float = 100f,
+    /** Shoulder to elbow. 0 = arm hanging down, 90 = horizontal. */
+    val arm: Float = 10f,
+    /** Elbow angle. 180 = straight arm. */
+    val elbow: Float = 175f,
+    /** Head tilt away from the line of the trunk, positive towards +x. */
+    val neck: Float = 0f,
+    val anchor: DemoAnchor = DemoAnchor.FEET,
+    /** Draw a chair under the figure. */
+    val chair: Boolean = false,
+)
+
+object DemoPoses {
+
+    // Body segment lengths, as fractions of the drawing's height.
+    private const val HEAD = 0.13f
+    private const val TRUNK = 0.26f
+    private const val THIGH_LEN = 0.21f
+    private const val SHIN_LEN = 0.21f
+    private const val FOOT_LEN = 0.085f
+    private const val UPPER_ARM = 0.17f
+    private const val FOREARM = 0.15f
+
+    /** Half the width between the two shoulders / the two hips in a FRONT view. */
+    private const val SHOULDER_HALF = 0.055f
+    private const val HIP_HALF = 0.04f
+
+    /** Where the floor is, and where a seated figure's hips sit. */
+    private const val FLOOR_Y = 0.93f
+    private const val SEAT_Y = 0.55f
+
+    /** One full there-and-back repetition of the demo, in milliseconds. */
+    const val CYCLE_MS = 3_400L
+
+    /** How far past each threshold the figure moves, as a fraction of the whole movement. */
+    private const val MARGIN = 0.12f
+
+    /**
+     * How far through the movement the figure is at [elapsedMs]: 0 at the resting angle,
+     * 1 at the target.
+     *
+     * It eases in and out and pauses at both ends, the way a patient actually moves. A
+     * constant-speed loop reads as a machine and tells the patient nothing about the pace the
+     * exercise should be done at - and "slowly" is in the steps of almost every exercise.
+     */
+    fun progressAt(elapsedMs: Long): Float {
+        val t = ((elapsedMs % CYCLE_MS).toFloat() / CYCLE_MS).coerceIn(0f, 1f)
+        val raw = when {
+            t < 0.35f -> t / 0.35f                       // moving to the target
+            t < 0.5f -> 1f                               // holding at the target
+            t < 0.85f -> 1f - (t - 0.5f) / 0.35f         // moving back
+            else -> 0f                                   // resting
+        }
+        return ease(raw)
+    }
+
+    /** Smooth start and stop (a cosine ease), so the figure does not jerk at the ends. */
+    private fun ease(t: Float): Float = (0.5f - 0.5f * cos(Math.PI * t).toFloat()).coerceIn(0f, 1f)
+
+    /**
+     * The figure for [exercise] at [progress] (0 = resting, 1 = at the target angle).
+     *
+     * The measured joint is set to the angle the engine would be reading at that point, and
+     * the rest of the body is posed around it so the movement looks like the real exercise.
+     */
+    fun poseAt(exercise: ExerciseDefinition, progress: Float): DemoPose {
+        val p = progress.coerceIn(0f, 1f)
+        // A little further than the thresholds at both ends. A figure that stopped exactly on
+        // the target would be teaching the patient to move just barely too little: the engine
+        // needs the angle to pass the threshold and hold, and the smoothing lags behind the
+        // body. A patient who copies this figure gets the repetition counted.
+        val span = exercise.targetAngle - exercise.restAngle
+        val margin = span * MARGIN
+        val angle = (exercise.restAngle - margin) + (span + 2f * margin) * p
+        return when (exercise.id) {
+            "mini_squat" -> {
+                val bend = 180f - angle
+                // The thigh tilts forward by the whole bend, which leaves the shin upright and
+                // the knee directly over the ankle: the form the exercise is asking for.
+                DemoPose(trunkLean = bend * 0.8f, thigh = bend, knee = angle, arm = 20f + bend * 0.6f)
+            }
+            "seated_knee_extension" ->
+                DemoPose(thigh = 90f, knee = angle, arm = 15f, anchor = DemoAnchor.HIPS, chair = true)
+            "heel_slide" ->
+                DemoPose(thigh = 80f, knee = angle, arm = 15f, anchor = DemoAnchor.HIPS, chair = true)
+            "sit_to_stand" -> {
+                val bend = 180f - angle
+                DemoPose(trunkLean = bend * 0.5f, thigh = bend, knee = angle, arm = bend * 0.5f, chair = true)
+            }
+            "ankle_pump" ->
+                DemoPose(thigh = 85f, knee = 162f, ankleFlex = angle, anchor = DemoAnchor.HIPS, chair = true)
+            "calf_raise" ->
+                DemoPose(thigh = 0f, knee = 176f, ankleFlex = angle, arm = 25f)
+            // The arm angle is measured against the trunk, so the trunk stays upright here and
+            // the absolute arm angle is the measured one.
+            "shoulder_abduction", "shoulder_flexion" ->
+                DemoPose(arm = angle, elbow = 176f)
+            "hip_abduction" ->
+                DemoPose(thigh = angle, knee = 178f, arm = 12f)
+            "neck_side_bend" ->
+                DemoPose(neck = angle, arm = 10f)
+            else -> DemoPose()
+        }
+    }
+
+    /**
+     * Turns a [DemoPose] into the same 33 landmarks the camera produces, in a 0..1 box, so the
+     * drawing can reuse [PoseIndex.SKELETON] and the measuring can reuse [JointMeasure].
+     *
+     * Points the figure does not have (eyes, ears, hands) are returned invisible, exactly as
+     * the pose model does when it cannot see them, so nothing draws them.
+     *
+     * @param front true for the front-view exercises: the two sides are drawn apart and only
+     *   the patient's left limb (+x) performs the movement. In a side view the two sides sit on
+     *   top of each other, as they do in the camera.
+     */
+    fun landmarks(pose: DemoPose, front: Boolean): List<Landmark> {
+        val x = FloatArray(PoseIndex.COUNT)
+        val y = FloatArray(PoseIndex.COUNT)
+        val seen = BooleanArray(PoseIndex.COUNT)
+
+        fun put(i: Int, px: Float, py: Float) {
+            x[i] = px; y[i] = py; seen[i] = true
+        }
+
+        val hipHalf = if (front) HIP_HALF else 0f
+        val shoulderHalf = if (front) SHOULDER_HALF else 0f
+        val hipY = 0.5f
+        val hipX = 0.5f
+
+        // Trunk and head.
+        val (ux, uy) = up(pose.trunkLean)
+        val shoulderX = hipX + TRUNK * ux
+        val shoulderY = hipY + TRUNK * uy
+        put(PoseIndex.LEFT_HIP, hipX + hipHalf, hipY)
+        put(PoseIndex.RIGHT_HIP, hipX - hipHalf, hipY)
+        put(PoseIndex.LEFT_SHOULDER, shoulderX + shoulderHalf, shoulderY)
+        put(PoseIndex.RIGHT_SHOULDER, shoulderX - shoulderHalf, shoulderY)
+        val (hx, hy) = up(pose.trunkLean + pose.neck)
+        put(PoseIndex.NOSE, shoulderX + HEAD * hx, shoulderY + HEAD * hy)
+
+        // Limbs. In a front view only the patient's left (+x) side performs the movement.
+        val resting = DemoPose()
+        for (left in listOf(true, false)) {
+            val moving = !front || left
+            val out = if (left) 1f else -1f
+            // In a front view the patient's two sides mirror each other; in a side view both
+            // sides are the same limb seen once, so nothing is mirrored.
+            val mirror = if (front) out else 1f
+            val armAngle = (if (moving) pose.arm else resting.arm) * mirror
+            val elbowAngle = if (moving) pose.elbow else resting.elbow
+            val thighAngle = (if (moving) pose.thigh else resting.thigh) * mirror
+            val kneeAngle = if (moving) pose.knee else resting.knee
+            val ankleAngle = if (moving) pose.ankleFlex else resting.ankleFlex
+
+            // Arm: shoulder -> elbow -> wrist.
+            val sx = shoulderX + shoulderHalf * out
+            val sy = shoulderY
+            val (ax, ay) = down(armAngle)
+            val ex = sx + UPPER_ARM * ax
+            val ey = sy + UPPER_ARM * ay
+            // A bent elbow folds the forearm towards the front of the body.
+            val (fx, fy) = down(armAngle - (180f - elbowAngle) * mirror)
+            put(if (left) PoseIndex.LEFT_ELBOW else PoseIndex.RIGHT_ELBOW, ex, ey)
+            put(if (left) PoseIndex.LEFT_WRIST else PoseIndex.RIGHT_WRIST, ex + FOREARM * fx, ey + FOREARM * fy)
+
+            // Leg: hip -> knee -> ankle -> foot.
+            val px = hipX + hipHalf * out
+            val py = hipY
+            val (tx, ty) = down(thighAngle)
+            val kx = px + THIGH_LEN * tx
+            val ky = py + THIGH_LEN * ty
+            // The shin leaves the knee at exactly kneeAngle from the thigh it came down.
+            val shinAngle = thighAngle + 180f + kneeAngle * mirror
+            val (shx, shy) = down(shinAngle)
+            val anx = kx + SHIN_LEN * shx
+            val any = ky + SHIN_LEN * shy
+            // The foot leaves the ankle at exactly ankleAngle from the shin, towards the toes.
+            val toeAngle = shinAngle + 180f - ankleAngle * mirror
+            val (tox, toy) = down(toeAngle)
+            val (hex, hey) = down(toeAngle + 180f)
+            put(if (left) PoseIndex.LEFT_KNEE else PoseIndex.RIGHT_KNEE, kx, ky)
+            put(if (left) PoseIndex.LEFT_ANKLE else PoseIndex.RIGHT_ANKLE, anx, any)
+            put(if (left) PoseIndex.LEFT_FOOT_INDEX else PoseIndex.RIGHT_FOOT_INDEX, anx + FOOT_LEN * tox, any + FOOT_LEN * toy)
+            put(if (left) PoseIndex.LEFT_HEEL else PoseIndex.RIGHT_HEEL, anx + FOOT_LEN * 0.4f * hex, any + FOOT_LEN * 0.4f * hey)
+        }
+
+        // Hold the figure still where it touches the world, so a squat sinks instead of
+        // floating and a heel raise lifts the body instead of pushing the foot into the floor.
+        val shift = when (pose.anchor) {
+            DemoAnchor.FEET -> FLOOR_Y - footFloor(y, seen)
+            DemoAnchor.HIPS -> SEAT_Y - hipY
+        }
+        return List(PoseIndex.COUNT) { i ->
+            if (seen[i]) Landmark(x[i], y[i] + shift, 1f) else Landmark(0f, 0f, 0f)
+        }
+    }
+
+    /** Where a seated figure's hips are drawn, so the chair can be drawn under them. */
+    const val SEAT_HEIGHT = SEAT_Y
+
+    /** The floor line, in the same 0..1 box as the landmarks. */
+    const val FLOOR = FLOOR_Y
+
+    /** The lowest point of either foot: whichever of heel and toe is nearer the floor. */
+    private fun footFloor(y: FloatArray, seen: BooleanArray): Float {
+        val feet = listOf(
+            PoseIndex.LEFT_HEEL, PoseIndex.RIGHT_HEEL,
+            PoseIndex.LEFT_FOOT_INDEX, PoseIndex.RIGHT_FOOT_INDEX,
+            PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE,
+        )
+        return feet.filter { seen[it] }.maxOfOrNull { y[it] } ?: 0f
+    }
+
+    /** A unit vector [degrees] away from straight DOWN, turning towards +x. */
+    private fun down(degrees: Float): Pair<Float, Float> {
+        val r = Math.toRadians(degrees.toDouble())
+        return sin(r).toFloat() to cos(r).toFloat()
+    }
+
+    /** A unit vector [degrees] away from straight UP, turning towards +x. */
+    private fun up(degrees: Float): Pair<Float, Float> {
+        val r = Math.toRadians(degrees.toDouble())
+        return sin(r).toFloat() to -cos(r).toFloat()
+    }
+}

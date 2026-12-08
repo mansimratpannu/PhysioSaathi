@@ -96,6 +96,18 @@
     <string name="ex_shoulder_abduction_steps">1. Stand straight with your arms by your sides.\n2. Keeping the elbow straight, raise the arm out to the side up to shoulder height.\n3. Do not lean your body.\n4. Lower the arm slowly. That is one rep.</string>
     <string name="ex_hip_abduction">Leg raise to the side (hip)</string>
     <string name="ex_hip_abduction_steps">1. Stand straight and hold a chair for balance.\n2. Keeping the knee straight, lift one leg out to the side.\n3. Keep your body upright. Do not lean.\n4. Lower the leg slowly. That is one rep.</string>
+    <string name="ex_heel_slide">Heel slide (knee bend)</string>
+    <string name="ex_heel_slide_steps">1. Sit or lie down with the leg straight out in front of you.\n2. Slowly slide the heel back towards your body so the knee bends.\n3. Go only as far as is comfortable.\n4. Slide the heel away again until the leg is straight. That is one rep.</string>
+    <string name="ex_sit_to_stand">Sit to stand</string>
+    <string name="ex_sit_to_stand_steps">1. Sit on a firm chair with your feet flat on the floor.\n2. Lean forward a little and stand up slowly. Use the chair arms if you need to.\n3. Stand up straight.\n4. Sit down again slowly, without dropping onto the chair. That is one rep.</string>
+    <string name="ex_ankle_pump">Ankle pumps</string>
+    <string name="ex_ankle_pump_steps">1. Sit or lie down with the leg supported and the foot free.\n2. Keeping the leg still, pull your toes up towards your knee.\n3. Hold for a moment.\n4. Let the foot relax back down. That is one rep.</string>
+    <string name="ex_calf_raise">Heel raise (calf)</string>
+    <string name="ex_calf_raise_steps">1. Stand straight and hold a chair or the wall for balance.\n2. Keeping your knees straight, slowly rise up onto your toes.\n3. Hold for a moment.\n4. Lower your heels slowly back to the floor. That is one rep.</string>
+    <string name="ex_shoulder_flexion">Arm raise to the front (shoulder)</string>
+    <string name="ex_shoulder_flexion_steps">1. Stand or sit straight with the arm by your side.\n2. Keeping the elbow straight, raise the arm forwards up to shoulder height.\n3. Do not lean back.\n4. Lower the arm slowly. That is one rep.</string>
+    <string name="ex_neck_side_bend">Neck side bend</string>
+    <string name="ex_neck_side_bend_steps">1. Sit or stand straight with your shoulders relaxed.\n2. Slowly tilt your head so the ear moves towards the shoulder. Do not lift the shoulder.\n3. Stop as soon as you feel a stretch. Never force it.\n4. Bring the head back upright. That is one rep.</string>
     <string name="camera_hint_side">Place the phone at hip height, 2 to 3 metres away, so it sees you from the SIDE.</string>
     <string name="camera_hint_front">Place the phone at waist height, 2 to 3 metres away, FACING you.</string>
 
@@ -105,6 +117,9 @@
     <string name="warn_lean_back">Don\'t lean back</string>
     <string name="warn_bend_elbow">Keep your elbow straight</string>
     <string name="warn_lean_sideways">Don\'t lean sideways</string>
+    <string name="warn_sit_straight">Sit up straight</string>
+    <string name="warn_straight_knee">Keep your knees straight</string>
+    <string name="warn_body_still">Move only your head</string>
 
     <!-- ===== Exercise session ===== -->
     <string name="session_choose_exercise">Choose an exercise</string>
@@ -275,4 +290,97 @@
     <string name="report_pain_summary">Pain after sessions — none: %1$d, some: %2$d, bad: %3$d</string>
     <!-- Live joint angle shown beside the rep counter during a session. -->
     <string name="session_live_angle">%1$d°</string>
+
+    <!-- ===== M9: voice coaching ===== -->
+    <string name="settings_voice_on">Say the count and corrections out loud</string>
+    <string name="settings_voice_hint">Uses the voice already installed on this phone. Nothing is sent anywhere. If the phone has no voice for the app\'s language, the app speaks English.</string>
+    <string name="voice_begin">Begin.</string>
+    <string name="voice_unavailable">This phone has no voice installed, so you will hear beeps instead. You can add one in the phone\'s settings.</string>
+    <string name="action_listen">Listen to the steps</string>
+    <string name="action_stop_listening">Stop</string>
+
+    <!-- ===== M9: exercise demo ===== -->
+    <string name="demo_title">What it looks like</string>
+    <string name="cd_demo">Moving drawing of the exercise</string>
+    <string name="demo_phone_side">Phone at the side</string>
+    <string name="demo_phone_front">Phone in front</string>
+
+    <!-- ===== M9: progress charts ===== -->
+    <string name="progress_title">Progress</string>
+    <string name="progress_rom_title">How far the joint moves</string>
+    <string name="progress_rom_hint">The furthest the joint moved in each session. The repetition count says the exercises were done; this line says whether they are working.</string>
+    <string name="progress_adherence_title">Exercises done each week</string>
+    <string name="progress_pain_title">Pain reported</string>
+    <string name="progress_empty">Charts appear once you have finished a few sessions.</string>
+    <string name="progress_degrees">%1$d°</string>
+    <string name="progress_first_best">First %1$d° · best %2$d°</string>
+    <string name="progress_improved">Improved by %1$d° since the first session</string>
+    <string name="progress_declined">%1$d° less than the first session</string>
+    <string name="progress_unchanged">No change yet</string>
+    <string name="progress_one_session">One session so far. The line starts after the second.</string>
+    <string name="progress_week_of">Week of %1$s</string>
+    <string name="progress_week_done">%1$d of %2$d</string>
+    <string name="cd_rom_chart">Chart of how far the joint moved in each session</string>
+    <string name="cd_week_chart">Chart of exercises done each week</string>
+
+    <!-- ===== Exercise advisor: which exercises suit this patient ===== -->
+    <string name="nav_advisor">Which exercises suit me?</string>
+    <string name="advisor_title">Exercise advisor</string>
+    <string name="advisor_about_you">About you</string>
+    <string name="advisor_results">Suggestions</string>
+    <string name="label_age">Age (years)</string>
+    <string name="label_height">Height (cm)</string>
+    <string name="label_weight">Weight (kg)</string>
+    <string name="advisor_areas">Which part is the doctor treating?</string>
+    <string name="advisor_side">Which side?</string>
+    <string name="advisor_pain">Pain when you sit still</string>
+    <string name="advisor_stage">How long since the injury or the operation?</string>
+    <string name="advisor_mobility">What can you do safely today?</string>
+    <string name="advisor_unsteady">I feel dizzy or unsteady on my feet</string>
+    <string name="advisor_empty">Answer the questions above and the suggestions appear here.</string>
+    <string name="advisor_bad_number">Please check this number.</string>
+    <string name="advisor_recommended">Start with these</string>
+    <string name="advisor_optional">Safe, but not what you came for</string>
+    <string name="advisor_not_now">Leave these for now</string>
+    <string name="advisor_dose">Suggested start: %1$d sets of %2$d, %3$d times a day</string>
+    <string name="advisor_add">Add to my plan</string>
+    <string name="advisor_in_plan">Already in your plan</string>
+    <string name="advisor_why">Why this one</string>
+    <string name="advisor_care">Take care</string>
+    <string name="stage_unknown">An old problem, or I am not sure</string>
+    <string name="stage_fresh">Less than 2 weeks</string>
+    <string name="stage_healing">2 to 6 weeks</string>
+    <string name="stage_settled">More than 6 weeks</string>
+    <string name="mobility_sitting_only">I cannot stand yet</string>
+    <string name="mobility_with_support">I can stand holding a chair or a wall</string>
+    <string name="mobility_free">I can stand and walk on my own</string>
+    <string name="rec_part_knee">knee</string>
+    <string name="rec_part_ankle">ankle</string>
+    <string name="rec_part_hip">hip</string>
+    <string name="rec_part_shoulder">shoulder</string>
+    <string name="rec_part_neck">neck</string>
+    <string name="rec_bmi_underweight">under a healthy weight</string>
+    <string name="rec_bmi_healthy">a healthy weight</string>
+    <string name="rec_bmi_overweight">above a healthy weight</string>
+    <string name="rec_bmi_high">well above a healthy weight</string>
+    <string name="rec_reason_area">Works the %1$s, the part you said is being treated.</string>
+    <string name="rec_reason_gentle_now">Gentle movement, which is what these early weeks ask for.</string>
+    <string name="rec_reason_build_now">You are past the early weeks, so this one can build strength.</string>
+    <string name="rec_reason_no_weight">Your body weight does not press on the joint in this one.</string>
+    <string name="rec_reason_everyday">This is getting out of a chair: the movement that keeps you living on your own.</string>
+    <string name="rec_reason_can_sit">You can do it without standing up.</string>
+    <string name="rec_reason_general">Gentle movement that is safe to start with while you wait for the doctor\'s sheet.</string>
+    <string name="rec_caution_weight">Your weight presses on the joint here. Hold a support, and stop if the pain rises.</string>
+    <string name="rec_caution_balance">You balance on one leg in this one. Keep a chair beside you.</string>
+    <string name="rec_caution_pain">Your pain has not settled, so go slowly and stop if it gets worse.</string>
+    <string name="rec_block_standing">The steps ask you to stand, and you said you cannot stand yet.</string>
+    <string name="rec_block_balance">This one needs you to balance on one leg.</string>
+    <string name="rec_block_weight_pain">While the pain is bad, leave out the exercises that carry your weight.</string>
+    <string name="rec_block_weight_fresh">It is too soon after the injury to put your weight through the joint.</string>
+    <string name="rec_note_disclaimer">These are suggestions to show your physiotherapist. The plan your doctor writes always comes first.</string>
+    <string name="rec_note_bmi">Body mass index %1$s: %2$s. A rough guide only.</string>
+    <string name="rec_note_underweight">Keep the repetitions low, and eat something before you exercise.</string>
+    <string name="rec_note_no_area">Tell us which part is being treated and this list will be in the right order for you.</string>
+    <string name="rec_note_nothing">Nothing in this app\'s list matches what you can do today. Ask your physiotherapist for exercises you can do sitting or lying down.</string>
+    <string name="rec_note_review">The angles and counts in this app are still placeholders waiting for a physiotherapist\'s review.</string>
 </resources>
