@@ -582,7 +582,7 @@
     <!-- TODO: native speaker check -->
     <string name="advisor_unsteady">मुझे चक्कर आते हैं या पैर डोलते हैं</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_empty">ऊपर के सवालों के जवाब दें, सुझाव यहाँ आ जाएँगे।</string>
+    <string name="advisor_empty">ऊपर उस अंग पर निशान लगाएँ जिसका इलाज हो रहा है, और सुझाव यहाँ आ जाएँगे। उमर, ऊँचाई और वज़न इन्हें और सही बनाते हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="advisor_bad_number">यह संख्या दोबारा देखें।</string>
     <!-- TODO: native speaker check -->
@@ -742,6 +742,10 @@
     <!-- TODO: native speaker check -->
     <string name="walk_estimate_note">कदम फ़ोन गिनता है। दूरी और कैलोरी आपकी ऊँचाई और वज़न से लगाए अनुमान हैं, माप नहीं। इस ऐप में GPS नहीं है।</string>
     <!-- TODO: native speaker check -->
+    <!-- TODO: native speaker check -->
+    <string name="settings_about_you">आपके बारे में</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_about_you_why">आपकी ऊँचाई से कदम की लंबाई तय होती है, और कैलरी निकालने के लिए वज़न चाहिए। व्यायाम सलाहकार तीनों का उपयोग करता है।</string>
     <string name="settings_walking">टहलना और दौड़ना</string>
     <!-- TODO: native speaker check -->
     <string name="settings_step_goal">रोज़ाना कदमों का लक्ष्य</string>

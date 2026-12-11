@@ -42,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.settings.UserSettings
 import com.physiosaathi.domain.Walking
+import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
 import com.physiosaathi.ui.components.PhysioTopBar
@@ -50,6 +51,7 @@ import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
 import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 
 @Composable
@@ -90,6 +92,11 @@ fun SettingsScreen(
                 if (s.voiceOn) {
                     Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+
+            Section(stringResource(R.string.settings_about_you)) {
+                Text(stringResource(R.string.settings_about_you_why), style = MaterialTheme.typography.bodyMedium)
+                BodyMeasurementFields(s.profile, viewModel::setProfile)
             }
 
             Section(stringResource(R.string.settings_walking)) {
@@ -260,7 +267,7 @@ private const val STEP_GOAL_STEP = 100
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = StatusColors.brand)
         content()
         HorizontalDivider(Modifier.padding(top = 8.dp))
     }

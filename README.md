@@ -145,6 +145,34 @@ The history screen also holds the **Progress** charts, and the instructions page
 moving demo figure and a **Listen to the steps** button. The advisor opens from the bottom of **My plan**,
 and **Walk or run** from a tile on Home.
 
+### Colours
+
+The app takes its colours from the icon: a red figure on black. It is **always dark**. It does
+not follow the phone's light/dark setting and it does not use Android's "dynamic colour", so
+every patient sees the same screens and a photograph of a problem means the same thing on
+anyone's phone. All of it lives in `ui/theme/Theme.kt`.
+
+One rule governs that file:
+
+> **A large block of solid red means STOP.**
+
+The patient must be able to find the pain button without reading the words on it, so no
+ordinary button is allowed to be red. The brand red `#E53935` is used for headings and accents;
+filled buttons are a warm off-white on near-black, which is also the strongest contrast
+available to an older patient with poor sight.
+
+`StatusColors` in the same file holds the colours that carry a meaning rather than a style, and
+they come in two kinds that must not be swapped:
+
+| Kind | Examples | Why it is that shade |
+|---|---|---|
+| **Fills** -- a solid block with white text on it | `goodFill`, `stopFill`, `infoFill` | Dark, or the white text on top cannot be read |
+| **Text, icons and chart marks** on the dark background | `good`, `warning`, `caution`, `info` | Light, or the words cannot be read against near-black |
+
+The same colour cannot do both jobs: dark green on black is unreadable as words, and white on
+light green is unreadable as a label. The calendar day circles and the session status strip use
+the fills; everything else uses the light set.
+
 ## 4. How the exercise engine works
 
 The engine lives in `engine/` and has **no Android code**, so it can be tested on a normal computer.

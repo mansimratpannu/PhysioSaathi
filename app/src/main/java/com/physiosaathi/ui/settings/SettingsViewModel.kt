@@ -3,6 +3,7 @@ package com.physiosaathi.ui.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.UserSettings
@@ -35,6 +36,8 @@ class SettingsViewModel(
     fun setSoundOn(on: Boolean) = viewModelScope.launch { repo.setSoundOn(on) }
 
     fun setVoiceOn(on: Boolean) = viewModelScope.launch { repo.setVoiceOn(on) }
+
+    fun setProfile(profile: PatientProfile) = viewModelScope.launch { repo.setProfile(profile) }
 
     fun setStepGoal(steps: Int) = viewModelScope.launch { repo.setStepGoal(steps) }
 

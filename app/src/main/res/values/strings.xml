@@ -337,7 +337,7 @@
     <string name="advisor_stage">How long since the injury or the operation?</string>
     <string name="advisor_mobility">What can you do safely today?</string>
     <string name="advisor_unsteady">I feel dizzy or unsteady on my feet</string>
-    <string name="advisor_empty">Answer the questions above and the suggestions appear here.</string>
+    <string name="advisor_empty">Tick the part of the body being treated, just above, and the suggestions appear here. Your age, height and weight make them more exact.</string>
     <string name="advisor_bad_number">Please check this number.</string>
     <string name="advisor_recommended">Start with these</string>
     <string name="advisor_optional">Safe, but not what you came for</string>
@@ -418,6 +418,8 @@
     <string name="walk_needs_permission">To count your steps, the app needs permission to see your physical activity. Nothing is sent anywhere.</string>
     <string name="walk_allow_steps">Allow step counting</string>
     <string name="walk_estimate_note">Steps are counted by the phone. Distance and calories are estimates worked out from your height and weight, not measurements. There is no GPS in this app.</string>
+    <string name="settings_about_you">About you</string>
+    <string name="settings_about_you_why">Your height sets how long your step is, and your weight is needed to work out calories. The exercise advisor uses all three.</string>
     <string name="settings_walking">Walking and running</string>
     <string name="settings_step_goal">Daily step goal</string>
     <string name="settings_step_goal_value">%1$d steps</string>

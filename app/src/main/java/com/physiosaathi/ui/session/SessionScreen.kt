@@ -281,7 +281,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 onClick = { viewModel.finish(stoppedForPain = true) },
-                colors = ButtonDefaults.buttonColors(containerColor = StatusColors.warning, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = StatusColors.stopFill, contentColor = Color.White),
                 modifier = Modifier.weight(2f).height(72.dp),
             ) { Text(stringResource(R.string.action_stop_pain), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
             FilledTonalButton(
@@ -318,9 +318,9 @@ private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseG
 @Composable
 private fun StatusBanner(state: SessionUiState, modifier: Modifier = Modifier) {
     val (text, color) = when {
-        !state.bodyVisible -> stringResource(R.string.session_step_back) to StatusColors.info
-        state.activeWarning != null -> stringResource(state.activeWarning.messageRes) to StatusColors.warning
-        else -> stringResource(R.string.session_good_form) to StatusColors.good
+        !state.bodyVisible -> stringResource(R.string.session_step_back) to StatusColors.infoFill
+        state.activeWarning != null -> stringResource(state.activeWarning.messageRes) to StatusColors.stopFill
+        else -> stringResource(R.string.session_good_form) to StatusColors.goodFill
     }
     Text(
         text = text,
@@ -392,7 +392,7 @@ private fun CountdownPage(
             seconds.toString(),
             fontSize = 140.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+            color = StatusColors.brand,
             modifier = Modifier.padding(vertical = 8.dp),
         )
         Text(detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)

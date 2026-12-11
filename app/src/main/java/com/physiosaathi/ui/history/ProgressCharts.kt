@@ -66,7 +66,7 @@ fun ProgressSection(data: TrendData?, modifier: Modifier = Modifier) {
         Text(
             stringResource(R.string.progress_title),
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = StatusColors.brand,
         )
         if (data == null) return@Column
         val anyWalking = data.stepWeeks.any { it.steps > 0 }

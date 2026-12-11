@@ -47,6 +47,7 @@ import com.physiosaathi.domain.Suggestion
 import com.physiosaathi.domain.Verdict
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.session.sideLabel
@@ -88,7 +89,15 @@ fun AdvisorScreen(
 
             val result = advice
             if (result == null || !profile.isAnswered) {
-                item { Text(stringResource(R.string.advisor_empty), style = MaterialTheme.typography.bodyLarge) }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        Text(
+                            stringResource(R.string.advisor_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
             } else {
                 item { NotesCard(result) }
                 group(R.string.advisor_recommended, result.recommended, planned, viewModel::addToPlan)
@@ -123,29 +132,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.group(
 @Composable
 private fun AboutYouForm(profile: PatientProfile, onChange: (PatientProfile) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Stacked, not side by side: a third of a small screen cannot hold these labels.
-        NumberField(
-            label = stringResource(R.string.label_age),
-            value = profile.ageYears?.toString() ?: "",
-            range = PatientProfile.MIN_AGE.toFloat()..PatientProfile.MAX_AGE.toFloat(),
-            onValid = { onChange(profile.copy(ageYears = it?.toInt())) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        NumberField(
-            label = stringResource(R.string.label_height),
-            value = profile.heightCm?.toString() ?: "",
-            range = PatientProfile.MIN_HEIGHT_CM.toFloat()..PatientProfile.MAX_HEIGHT_CM.toFloat(),
-            onValid = { onChange(profile.copy(heightCm = it?.toInt())) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        NumberField(
-            label = stringResource(R.string.label_weight),
-            value = profile.weightKg?.let { trimZero(it) } ?: "",
-            range = PatientProfile.MIN_WEIGHT_KG..PatientProfile.MAX_WEIGHT_KG,
-            decimal = true,
-            onValid = { onChange(profile.copy(weightKg = it)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Shared with Settings, so the patient types these once (see ui/components).
+        BodyMeasurementFields(profile, onChange)
 
         Text(stringResource(R.string.advisor_areas), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,43 +197,6 @@ private fun AboutYouForm(profile: PatientProfile, onChange: (PatientProfile) -> 
  * clears the answer instead of leaving a stale one behind. A figure outside [range] is a typing
  * slip, so it is shown as an error and not saved.
  */
-@Composable
-private fun NumberField(
-    label: String,
-    value: String,
-    range: ClosedFloatingPointRange<Float>,
-    onValid: (Float?) -> Unit,
-    modifier: Modifier = Modifier,
-    decimal: Boolean = false,
-) {
-    var text by rememberSaveable { mutableStateOf(value) }
-    val parsed = text.trim().replace(',', '.').toFloatOrNull()
-    val bad = text.isNotBlank() && (parsed == null || parsed !in range)
-    OutlinedTextField(
-        value = text,
-        onValueChange = { typed ->
-            text = typed
-            val now = typed.trim().replace(',', '.').toFloatOrNull()
-            when {
-                typed.isBlank() -> onValid(null)
-                now != null && now in range -> onValid(now)
-                else -> Unit   // half-typed or out of range: keep the last saved answer
-            }
-        },
-        label = { Text(label) },
-        isError = bad,
-        supportingText = if (bad) {
-            { Text(stringResource(R.string.advisor_bad_number)) }
-        } else null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
-            imeAction = ImeAction.Next,
-        ),
-        modifier = modifier,
-    )
-}
-
 // ----- The answers --------------------------------------------------------------------------
 
 @Composable
@@ -321,9 +272,6 @@ private fun reasonText(reason: Reason): String {
     }
     return stringResource(reason.messageRes, *args.toTypedArray())
 }
-
-private fun trimZero(value: Float): String =
-    if (value == value.toInt().toFloat()) value.toInt().toString() else value.toString()
 
 private fun partLabel(part: BodyPart): Int = com.physiosaathi.domain.Recommender.partName(part)
 

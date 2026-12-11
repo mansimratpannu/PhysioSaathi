@@ -77,6 +77,17 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
 
+    // Pin kotlinx-serialization for the whole app.
+    //
+    // Navigation Compose brings 1.7.3; Room's migration code is built against 1.8.1. On the app
+    // itself that difference never shows, because the app does not read schema JSON at runtime.
+    // The migration tests do, and they died with AbstractMethodError inside the serializer.
+    //
+    // The fix belongs here rather than in the test dependencies: AGP resolves the androidTest
+    // classpath consistently with the app's, so the test classpath takes whatever version the
+    // app settles on and cannot be raised on its own.
+    implementation(platform(libs.kotlinx.serialization.bom))
+
     // Local database (Room). KSP generates the database code at build time.
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

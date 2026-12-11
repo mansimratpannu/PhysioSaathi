@@ -77,7 +77,7 @@ fun HistoryScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(pluralStringResource(R.plurals.home_streak, streak, streak), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Text(pluralStringResource(R.plurals.home_streak, streak, streak), style = MaterialTheme.typography.headlineSmall, color = StatusColors.brand)
             if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
                 Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
             }
@@ -144,7 +144,7 @@ private fun DayCell(date: LocalDate, status: DayStatus?, today: Long, isSelected
     val isFuture = day > today
     val color = when {
         isFuture || status == null -> Color.Transparent
-        status.kind == DayKind.COMPLETE -> StatusColors.good
+        status.kind == DayKind.COMPLETE -> StatusColors.goodFill
         status.kind == DayKind.PARTIAL -> PartialColor
         // Today is not "missed" yet.
         status.kind == DayKind.MISSED && day < today -> MissedColor
@@ -170,7 +170,7 @@ private fun DayCell(date: LocalDate, status: DayStatus?, today: Long, isSelected
 @Composable
 private fun Legend() {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        LegendItem(StatusColors.good, stringResource(R.string.history_legend_complete))
+        LegendItem(StatusColors.goodFill, stringResource(R.string.history_legend_complete))
         LegendItem(PartialColor, stringResource(R.string.history_legend_partial))
         LegendItem(MissedColor, stringResource(R.string.history_legend_missed))
     }

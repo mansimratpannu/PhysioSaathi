@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
+import com.physiosaathi.ui.theme.StatusColors
 
 /**
  * First-launch screens: 1) disclaimer, 2) language, 3) patient details.
@@ -53,7 +54,7 @@ fun OnboardingScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = StatusColors.brand)
 
             when (state.step) {
                 OnboardingStep.DISCLAIMER -> DisclaimerPage(onAccept = viewModel::next)

@@ -582,7 +582,7 @@
     <!-- TODO: native speaker check -->
     <string name="advisor_unsteady">ਮੈਨੂੰ ਚੱਕਰ ਆਉਂਦੇ ਹਨ ਜਾਂ ਪੈਰ ਡੋਲਦੇ ਹਨ</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_empty">ਉੱਪਰਲੇ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿਓ, ਸੁਝਾਅ ਇੱਥੇ ਆ ਜਾਣਗੇ।</string>
+    <string name="advisor_empty">ਉੱਪਰ ਉਸ ਅੰਗ ਉੱਤੇ ਨਿਸ਼ਾਨ ਲਗਾਓ ਜਿਸਦਾ ਇਲਾਜ ਹੋ ਰਿਹਾ ਹੈ, ਤੇ ਸੁਝਾਅ ਇੱਥੇ ਆ ਜਾਣਗੇ। ਉਮਰ, ਕੱਦ ਅਤੇ ਭਾਰ ਇਹਨਾਂ ਨੂੰ ਹੋਰ ਸਹੀ ਬਣਾਉਂਦੇ ਹਨ।</string>
     <!-- TODO: native speaker check -->
     <string name="advisor_bad_number">ਇਹ ਅੰਕ ਦੁਬਾਰਾ ਵੇਖੋ।</string>
     <!-- TODO: native speaker check -->
@@ -742,6 +742,10 @@
     <!-- TODO: native speaker check -->
     <string name="walk_estimate_note">ਕਦਮ ਫ਼ੋਨ ਗਿਣਦਾ ਹੈ। ਦੂਰੀ ਅਤੇ ਕੈਲਰੀ ਤੁਹਾਡੇ ਕੱਦ ਅਤੇ ਭਾਰ ਤੋਂ ਲਾਏ ਅੰਦਾਜ਼ੇ ਹਨ, ਮਾਪ ਨਹੀਂ। ਇਸ ਐਪ ਵਿੱਚ GPS ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
+    <!-- TODO: native speaker check -->
+    <string name="settings_about_you">ਤੁਹਾਡੇ ਬਾਰੇ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_about_you_why">ਤੁਹਾਡੇ ਕੱਦ ਤੋਂ ਕਦਮ ਦੀ ਲੰਬਾਈ ਪਤਾ ਲੱਗਦੀ ਹੈ, ਅਤੇ ਕੈਲਰੀ ਕੱਢਣ ਲਈ ਭਾਰ ਚਾਹੀਦਾ ਹੈ। ਕਸਰਤ ਸਲਾਹਕਾਰ ਤਿੰਨੇ ਵਰਤਦਾ ਹੈ।</string>
     <string name="settings_walking">ਸੈਰ ਅਤੇ ਦੌੜ</string>
     <!-- TODO: native speaker check -->
     <string name="settings_step_goal">ਰੋਜ਼ਾਨਾ ਕਦਮਾਂ ਦਾ ਨਿਸ਼ਾਨਾ</string>

@@ -132,6 +132,8 @@ fun HomeScreen(
                 NavTile(stringResource(R.string.nav_report), Modifier.weight(1f)) { onNavigate(Routes.REPORT) }
             }
             NavTile(stringResource(R.string.nav_walk), Modifier.fillMaxWidth()) { onNavigate(Routes.WALK) }
+            // Full width because the label is a question, and it wraps to three lines in Punjabi.
+            NavTile(stringResource(R.string.nav_advisor), Modifier.fillMaxWidth()) { onNavigate(Routes.ADVISOR) }
         }
     }
 }
