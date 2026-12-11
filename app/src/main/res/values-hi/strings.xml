@@ -673,4 +673,100 @@
     <string name="rec_note_nothing">इस ऐप की सूची में से कोई भी व्यायाम आज आपके लिए ठीक नहीं बैठता। अपने फ़िज़ियोथेरेपिस्ट से बैठकर या लेटकर करने वाले व्यायाम पूछें।</string>
     <!-- TODO: native speaker check -->
     <string name="rec_note_review">इस ऐप में कोण और गिनतियाँ अभी अस्थायी हैं और फ़िज़ियोथेरेपिस्ट की जाँच की प्रतीक्षा कर रही हैं।</string>
+
+    <!-- ===== Walking and running ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="nav_walk">टहलना या दौड़ना</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_ready">जब आप तैयार हों</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_finished">सैर पूरी हुई</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_gait_walk">टहलना</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_gait_run">दौड़ना</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_steps_label">कदम</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_distance">दूरी</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_time">समय</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_calories">कैलोरी</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_pace">गति</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_start">सैर शुरू करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_stop">रोकें</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_again">फिर से जाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_saved">सहेज लिया। यह आपके इतिहास और रिपोर्ट में दिखेगा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_too_short">यह सहेजने के लिए बहुत छोटी थी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_today">आज की सैर</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_today_list">आज की सैरें</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_goal_progress">%2$d में से %1$d कदम</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_goal_met">आज का कदमों का लक्ष्य पूरा हो गया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_km_value">%1$.2f कि.मी.</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_m_value">%1$d मीटर</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_pace_value">%1$s /कि.मी.</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_cadence_value">%1$d कदम प्रति मिनट</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_row_summary">%1$d कदम, %2$s, %3$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_no_weight_short">वज़न भरें</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_no_weight">व्यायाम सलाहकार में अपना वज़न बताएँ, तो हम कैलोरी का अनुमान लगा सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_stride_measured">दूरी आपके मापे गए कदम से (%1$d सें.मी.)।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_stride_height">दूरी आपकी ऊँचाई से अनुमानित (लगभग %1$d सें.मी. प्रति कदम)।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_stride_average">दूरी औसत कदम से अनुमानित (%1$d सें.मी.)। अधिक सही आँकड़े के लिए अपनी ऊँचाई बताएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_no_sensor">इस फ़ोन में कदम गिनने वाला सेंसर नहीं है, इसलिए यहाँ सैर नहीं मापी जा सकती। ऐप का बाकी सब कुछ काम करता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_needs_permission">आपके कदम गिनने के लिए ऐप को आपकी शारीरिक गतिविधि देखने की अनुमति चाहिए। कुछ भी कहीं नहीं भेजा जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_allow_steps">कदम गिनने की अनुमति दें</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_estimate_note">कदम फ़ोन गिनता है। दूरी और कैलोरी आपकी ऊँचाई और वज़न से लगाए अनुमान हैं, माप नहीं। इस ऐप में GPS नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_walking">टहलना और दौड़ना</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_step_goal">रोज़ाना कदमों का लक्ष्य</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_step_goal_value">%1$d कदम</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_step_goal_hint">अपने फ़िज़ियोथेरेपिस्ट से पूछें कि कितना रखना है। शुरुआती आँकड़ा जान-बूझकर कम रखा गया है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_stride">मेरे कदम की लंबाई (सें.मी.)</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_stride_hint">वैकल्पिक। किसी मापी हुई लंबाई पर दस कदम चलें, दस से भाग दें, और दूरी अधिक सही हो जाएगी। खाली छोड़ें तो ऊँचाई का उपयोग होगा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_walks">टहलना</string>
+    <!-- TODO: native speaker check -->
+    <string name="history_walk_line">%1$d कदम, %2$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_walk_line">सैर: %1$d बार, %2$d कदम, %3$s, लगभग %4$d कैलोरी</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_walk_line_no_calories">सैर: %1$d बार, %2$d कदम, %3$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_walk_none">सैर: कोई दर्ज नहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_steps_title">हर हफ़्ते के कदम</string>
+    <!-- TODO: native speaker check -->
+    <string name="cd_steps_chart">हर हफ़्ते चले कदमों का चार्ट</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_week_steps">%1$d कदम</string>
 </resources>

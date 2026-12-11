@@ -36,6 +36,10 @@ class SettingsViewModel(
 
     fun setVoiceOn(on: Boolean) = viewModelScope.launch { repo.setVoiceOn(on) }
 
+    fun setStepGoal(steps: Int) = viewModelScope.launch { repo.setStepGoal(steps) }
+
+    fun setStrideCm(stride: Float?) = viewModelScope.launch { repo.setStrideCm(stride) }
+
     fun setReportInEnglish(english: Boolean) = viewModelScope.launch { repo.setReportInEnglish(english) }
 
     fun setExerciseRemindersOn(on: Boolean) = viewModelScope.launch { repo.setExerciseRemindersOn(on) }

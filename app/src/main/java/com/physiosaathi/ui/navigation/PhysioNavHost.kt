@@ -26,6 +26,7 @@ import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
 import com.physiosaathi.ui.settings.SettingsScreen
+import com.physiosaathi.ui.walk.WalkScreen
 
 /**
  * All screens and how to move between them.
@@ -85,6 +86,9 @@ fun PhysioNavHost() {
         }
         composable(Routes.ADVISOR) {
             AdvisorScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.WALK) {
+            WalkScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.HISTORY) {
             HistoryScreen(onBack = { nav.popBackStack() })

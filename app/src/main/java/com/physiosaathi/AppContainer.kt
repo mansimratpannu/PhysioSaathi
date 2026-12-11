@@ -6,7 +6,9 @@ import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.settingsDataStore
+import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.reminders.ReminderScheduler
+import com.physiosaathi.steps.StepSensor
 
 /**
  * Creates every repository exactly once and hands them to ViewModels.
@@ -27,4 +29,9 @@ class AppContainer(context: Context) {
     val historyRepository: HistoryRepository by lazy { HistoryRepository(database) }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(appContext, settingsRepository, database) }
+
+    /** The phone's pedometer, and the walks worked out from it. */
+    val stepSensor: StepSensor by lazy { StepSensor(appContext) }
+
+    val walkRepository: WalkRepository by lazy { WalkRepository(database) }
 }

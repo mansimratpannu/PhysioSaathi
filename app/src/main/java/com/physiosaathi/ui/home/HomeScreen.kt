@@ -102,6 +102,14 @@ fun HomeScreen(
                             )
                         }
                     }
+                    if (!state.walkToday.isEmpty) {
+                        Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
+                        CheckRow(
+                            text = stringResource(R.string.nav_walk),
+                            detail = stringResource(R.string.walk_goal_progress, state.walkToday.steps, state.stepGoal),
+                            done = state.walkToday.goalMet(state.stepGoal),
+                        )
+                    }
                     if (state.doses.isNotEmpty()) {
                         Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.med_tap_hint), style = MaterialTheme.typography.bodyMedium)
@@ -123,6 +131,7 @@ fun HomeScreen(
                 NavTile(stringResource(R.string.nav_history), Modifier.weight(1f)) { onNavigate(Routes.HISTORY) }
                 NavTile(stringResource(R.string.nav_report), Modifier.weight(1f)) { onNavigate(Routes.REPORT) }
             }
+            NavTile(stringResource(R.string.nav_walk), Modifier.fillMaxWidth()) { onNavigate(Routes.WALK) }
         }
     }
 }

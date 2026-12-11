@@ -27,11 +27,12 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 5. [The ten exercises and their placeholder thresholds](#5-the-ten-exercises-and-their-placeholder-thresholds)
 6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
 7. [The exercise advisor: which exercises suit whom](#7-the-exercise-advisor-which-exercises-suit-whom)
-8. [Tests](#8-tests)
-9. [Translations](#9-translations)
-10. [Manual test checklist (emulator or phone)](#10-manual-test-checklist-emulator-or-phone)
-11. [Known limitations](#11-known-limitations)
-12. [Open-source libraries and licences](#12-open-source-libraries-and-licences)
+8. [Walking and running](#8-walking-and-running)
+9. [Tests](#9-tests)
+10. [Translations](#10-translations)
+11. [Manual test checklist (emulator or phone)](#11-manual-test-checklist-emulator-or-phone)
+12. [Known limitations](#12-known-limitations)
+13. [Open-source libraries and licences](#13-open-source-libraries-and-licences)
 
 ---
 
@@ -43,6 +44,10 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 - **No images are stored.** Camera frames are processed in memory and thrown away. Only numbers are
   saved: reps, form warnings, times, pain stops and medicines taken.
 - **No cloud backup.** `allowBackup="false"` and `data_extraction_rules.xml` keep the data on the phone.
+- **No GPS, no location permission.** Walks are measured with the phone's own step counter, and the
+  distance is worked out from the steps (see section 8). A map would have meant a location permission,
+  which is a new way to break the promise above, so the app does without one and says on the screen
+  that its distances are estimates.
 - **The app never prescribes.** Exercises can only be chosen from the built-in list, with the sets,
   reps and times per day that the patient copies from the doctor's sheet. The app never changes them.
 - **Disclaimer on first launch**, repeated in Settings → About and at the bottom of the PDF report.
@@ -89,8 +94,11 @@ Dependency injection is done by hand in `AppContainer.kt`; there's no Hilt.
 ```
 app/src/main/
 ├─ AndroidManifest.xml          permissions (CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
-│                               RECEIVE_BOOT_COMPLETED), receivers, FileProvider; INTERNET removed
+│                               RECEIVE_BOOT_COMPLETED, ACTIVITY_RECOGNITION), receivers,
+│                               FileProvider; INTERNET removed; step sensors required="false"
 ├─ assets/pose_landmarker_lite.task   MediaPipe pose model (~5.8 MB, stored uncompressed)
+├─ res/drawable/ic_launcher_*   the app icon: a red figure in motion on black, as an adaptive
+│                               icon (foreground + a monochrome copy for Android 13 themed icons)
 ├─ res/values/strings.xml       English (default)   ─┐ every visible text
 ├─ res/values-pa/strings.xml    Punjabi (Gurmukhi)    ├ lives here
 ├─ res/values-hi/strings.xml    Hindi               ─┘
@@ -108,10 +116,12 @@ app/src/main/
    │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
    ├─ pose/          CameraX + MediaPipe: PoseCamera (camera setup), PoseAnalyzer (frames),
    │                 PoseDetector (MediaPipe Pose Landmarker, live-stream mode)
+   ├─ steps/         StepSensor: the phone's pedometer, and nothing else (no GPS, no network)
    ├─ domain/        pure rules (unit-tested): Progress (day status, streak), Reminders, Report
    │                 Trends.kt: range of motion over time, weekly adherence
    │                 Profile.kt: what the patient told us about themselves, and their BMI
    │                 Recommender.kt: WHICH EXERCISE SUITS WHOM — every rule, in one file
+   │                 Walking.kt: steps → distance, calories, pace; and the step-counter tally
    ├─ data/          Room database (db/), DataStore settings (settings/), repositories
    ├─ reminders/     AlarmManager scheduler, notification channels, broadcast receivers
    ├─ report/        PdfReportWriter (A4 PDF), ReportFiles (preview, share via FileProvider)
@@ -120,6 +130,7 @@ app/src/main/
    │                 session/ExerciseDemo.kt   draws the demo figure
    │                 history/ProgressCharts.kt the range-of-motion line and the weekly bars
    │                 advisor/  the questions, and the sorted exercises with their reasons
+   │                 walk/     the walk stopwatch, its live figures and today's walks
    └─ util/          language picker helper, dates, safe intents
 ```
 
@@ -129,9 +140,10 @@ against the new one.
 
 Screens: **Onboarding** (disclaimer → language → patient details), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
-**Report**, **Settings**, **Exercise advisor**.
+**Report**, **Settings**, **Exercise advisor**, **Walk or run**.
 The history screen also holds the **Progress** charts, and the instructions page of a session holds the
-moving demo figure and a **Listen to the steps** button. The advisor opens from the bottom of **My plan**.
+moving demo figure and a **Listen to the steps** button. The advisor opens from the bottom of **My plan**,
+and **Walk or run** from a tile on Home.
 
 ## 4. How the exercise engine works
 
@@ -338,9 +350,94 @@ exercise with a blocker is **never** offered, and the full built-in list **never
 with nothing to do. When some smaller list would leave nothing, the advisor says so and sends them
 to a physiotherapist instead of showing an empty page.
 
-## 8. Tests
+## 8. Walking and running
 
-`.\gradlew.bat testDebugUnitTest` runs **184 JUnit tests**:
+Rehabilitation is not only the exercises. A patient doing their knee work but never leaving the chair is
+a different case from one walking two kilometres a day, and the doctor should be able to see which.
+
+**Walk or run** (on Home) is a stopwatch over the phone's pedometer. The patient taps **Start walking**,
+walks, and taps **Stop**; the walk is saved with the figures as they stood at that moment.
+
+### What is counted and what is estimated
+
+Only two things are measured. Everything else is worked out from them.
+
+| Figure | Where it comes from |
+|---|---|
+| **Steps** | Measured by the phone's step-counter chip. |
+| **Time** | Measured with the clock that does not jump when the time zone changes. |
+| **Walking or running** | From **cadence** (steps a minute): 130 or more is counted as running. |
+| **Distance** | Steps × step length. |
+| **Step length** | The patient's own measured figure if they typed one in Settings; else about 0.41 of their height walking and 0.50 running; else an adult average. The screen says which of the three was used. |
+| **Speed and pace** | Distance ÷ time. Pace is withheld below 100 m, where it is noise. |
+| **Calories** | MET value for the speed × weight in kilograms × hours. **No weight, no figure** — the screen asks for the weight instead of printing a guess. |
+
+The height and weight are the ones the exercise advisor already asks for (section 7), so a patient who
+has used the advisor gets better distances with no extra typing.
+
+Gait is decided **before** the step length, from cadence, which needs no step length at all. Doing it the
+other way round would be circular: the step length depends on whether they are running, and the speed
+used to tell depends on the step length.
+
+### Why cadence, and why no GPS
+
+Cadence rather than speed, because a short patient and a tall one run at very different speeds but turn
+their legs over at a similar rate.
+
+No GPS, because section 1 promises that nothing leaves the phone and that the app holds no `INTERNET`
+permission. A location permission would be a new way to break that promise, and a rehabilitation patient
+walking around their own street does not need a map of it. The cost is that the distance is an estimate,
+and the app says so on the walk screen, in the history and under the figures.
+
+### The step counter
+
+`steps/StepSensor.kt` reads `TYPE_STEP_COUNTER` if the phone has it, `TYPE_STEP_DETECTOR` if not, and
+reports **no sensor** if neither — plenty of cheap phones have neither, and the screen then says so
+plainly rather than showing a counter stuck at zero. The sensor is unregistered as soon as the screen
+stops listening, so a forgotten walk screen cannot keep it awake.
+
+`TYPE_STEP_COUNTER` counts every step since the phone last started, not since Start was pressed, and it
+goes back to zero when the phone restarts. `StepTally` (in `domain/Walking.kt`, free of Android and
+unit-tested) turns those readings into "steps during this walk": the first reading only sets the starting
+point, and a reading **lower** than the starting point means the phone restarted, so the steps so far are
+banked and a fresh stretch begins. The steps taken during the restart itself are lost, which is a better
+answer than a negative one.
+
+Android 10 and later put the step counter behind the **`ACTIVITY_RECOGNITION`** permission. The app asks
+for it only when the patient opens the walk screen, explains why first, and everything else keeps working
+if they say no. Both step sensors are declared `required="false"`, so a phone without a pedometer can
+still install the app and use the exercises, the reminders and the report.
+
+### Where the walks turn up
+
+- **The walk screen** — the live figures, today's total against the step goal, and today's walks (each can
+  be deleted).
+- **Home** — a line with today's steps against the goal, once there is a walk to show.
+- **History** — the steps and distance on the day you tap, and a **Steps each week** chart in Progress,
+  scaled to the patient's own best week rather than to a target, because the question that chart answers
+  is whether they are walking more than they were.
+- **The PDF report** — one line with the walks, steps, distance and calories over the period, next to the
+  adherence figures. "Walking: none recorded" when there were none, so its absence is on the record too.
+- **Settings → Walking and running** — the daily step goal (default 3,000, deliberately low) and the
+  optional measured step length.
+
+### Figures stored, not recomputed
+
+A saved walk keeps the distance, the calories and the step length that were used **at the time**. A patient
+who corrects their weight next month must not have last month's walks quietly rewritten underneath them,
+and a doctor comparing the report with what the patient remembers seeing should find the same numbers.
+
+The `walks` table is database **version 3**, added by `MIGRATION_2_3`, which creates one new table and
+changes nothing else: a patient upgrading keeps every session, dose and plan row they had.
+
+## 9. Tests
+
+There are two kinds of test. **Unit tests** (`app/src/test`) need no Android and run in seconds on any
+machine — that is where nearly everything lives, which is why the engine, the rules and the walking maths
+are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
+because they open a real SQLite database; only the migrations are tested that way.
+
+`.\gradlew.bat testDebugUnitTest` runs **218 JUnit tests**:
 
 | Test file | What it checks |
 |---|---|
@@ -354,12 +451,37 @@ to a physiotherapist instead of showing an empty page.
 | `engine/DemoPosesTest` | the demo figure: it starts at rest and passes the target, the engine counts one rep from it, it never breaks the exercise's own form rules, it stays inside the drawing, a squat sinks, a heel raise lifts the body, a seated figure stays on the chair, and the loop timing |
 | `domain/TrendsTest` | range of motion per exercise and side, best of the day in each direction, worst pain of the day, improvement and decline, "better is higher" on the chart, weekly adherence against the plan, week boundaries and the chosen first day of the week |
 | `domain/RecommenderTest` | BMI and its bands, a missing or impossible figure, the matched body part deciding the order, every hard rule (cannot stand, unsteady, bad pain, the first two weeks), extra weight reordering rather than banning, the older patient, the suggested amounts fitting the plan editor, which side, the notes above the list, and — across 2,592 made-up patients — that a blocked exercise is never offered and that nobody is ever left with nothing to do |
+| `domain/WalkingTest` | the walking maths: a measured step length beating a guessed one and an impossible one being ignored, taller patients getting longer steps, running reaching further than walking, gait from cadence, distance from steps, calories needing a weight and saying nothing without one, a heavier patient burning more, the effort ladder never going down, pace withheld over too short a distance, a walk that has not started not dividing by zero, negative input, the step counter starting a walk at zero rather than at this morning's count, a phone restart mid-walk, a repeated reading not counting twice, and the weekly totals lining up with the exercise chart's weeks including a part week |
 | `data/ConvertersTest`, `util/VisitCountdownTest` | database text converters, "days until next visit" |
 
 Each recorded repetition pauses for a quarter of a second at the top and bottom, as real patients do.
 Without that pause, the smoothing delay would hide the last rep.
 
-## 9. Translations
+### The migration tests (need a phone or emulator)
+
+`.\gradlew.bat connectedDebugAndroidTest` runs `data/db/MigrationTest`, **7 tests** covering what happens
+when a patient who has been using the app for months installs a new version:
+
+| Test | What it proves |
+|---|---|
+| `migration1To2_keepsTheSessionsAlready` | a session recorded under version 1 survives, and gains an empty angle and pain level rather than a wrong one |
+| `migration2To3_addsWalksAndKeepsEverythingElse` | sessions, medicines and dose logs all survive, and the new `walks` table exists and accepts a row of the shape the app writes |
+| `migration2To3_allowsAWalkWithNoCalorieEstimate` | the calorie column really is nullable, as a walk with no weight entered needs |
+| `migration1To3_runsEveryStepInOrder` | the whole way up, as someone who has not updated in a long time would travel it |
+| `theAppCanOpenAnUpgradedDatabase` | Room itself opens the migrated file and the real DAOs read from it |
+| `migration2To3_createsTheDayIndex` | the index History reads walks by is really created, not just the table |
+| `migration2To3_leavesTheOtherTablesAlone` | version 3 adds a table and takes none away |
+
+These matter more than their number suggests: a migration that drops a table or misspells a column loses a
+patient's entire history, and no unit test can catch it. `MigrationTestHelper` builds the database at the
+old version from the committed schema JSON in `app/schemas/`, runs the real migration, and makes Room check
+the result against the new schema column by column. That is why `app/build.gradle.kts` adds the schemas
+folder to the androidTest assets.
+
+**They have not been run yet** — see Known limitations. An emulator needs several gigabytes of RAM; a cheap
+real phone over USB is lighter and is what this app is for anyway.
+
+## 10. Translations
 
 All visible text is in `res/values*/strings.xml`. The language picker (onboarding and Settings) uses
 `AppCompatDelegate.setApplicationLocales`. On Android 13+ the choice also appears in the phone's
@@ -370,7 +492,7 @@ per-app language settings.
 the TODO comment. Pay special attention to the medical wording (exercise steps, warnings, the pain-stop
 message and the disclaimer).
 
-## 10. Manual test checklist (emulator or phone)
+## 11. Manual test checklist (emulator or phone)
 
 1. **First launch:** disclaimer → choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → patient details (empty name shows an error) → Home.
 2. **My plan:** add a mini squat (2 sets × 5 reps, 2 times a day) and a medicine with two times. Editing and removing should work, and the same exercise on the same side can't be added twice.
@@ -403,24 +525,58 @@ message and the disclaimer).
      and that the card then reads "Already in your plan".
    - Type a nonsense height (7) and check the field shows an error instead of accepting it; clear the box
      and check the weight line disappears from the notes.
-7. **Reminders:**
+7. **Walk or run** (Home, below the history and report tiles) — **needs a real phone**: the emulator has
+   no step-counter sensor, and the screen should say so rather than showing zero.
+   - Allow **physical activity** when asked; refuse it once first and check the explanation and the
+     **Allow step counting** button come back.
+   - Tap **Start walking** and walk about fifty steps. The step count, distance, time and pace should move,
+     and the card should read **Walking**. Jog on the spot and check it switches to **Running**.
+   - With a height entered in the advisor, the line under the figures should say the distance came from
+     your height; clear the height and check it says an average was used instead. Type your own step
+     length in Settings → Walking and running and check it says "measured".
+   - With no weight entered, **Calories** should read "Add weight" with a line explaining why, not a zero.
+   - Tap **Stop**: the walk is saved, appears in **Today's walks**, and Home shows the steps against the goal.
+   - Tap Start then Stop immediately: it should say the walk was too short to keep, and save nothing.
+   - Turn the phone sideways mid-walk: the walk must keep running, not restart.
+   - Check the walk in **History** on that day, and after two weeks of walks, the **Steps each week** chart.
+   - Change the **daily step goal** in Settings and check Home and the walk screen follow it.
+8. **Reminders:**
    - In Settings, set an exercise reminder 2 minutes from now and wait for the notification.
    - Set a medicine time 2 minutes ahead, then tap **Mark as taken** on the notification.
    - Restart the emulator: the next reminder still comes.
-8. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
-9. **Settings:** language, camera, report language, reminder switches/times, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
+9. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
+   The walking line should appear next to the adherence figures, and read "none recorded" if there were no walks.
+10. **Settings:** language, camera, report language, step goal, step length, reminder switches/times, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
 
-## 11. Known limitations
+## 12. Known limitations
 
 - **The spoken coaching depends on the phone.** It uses the voice already installed, and many phones have
   no **Punjabi** voice at all. The app then speaks English rather than mispronouncing Punjabi with an
   English voice, and if there is no voice at all it says so and falls back to beeps. Nothing else changes.
 - **The charts need data.** A range-of-motion line needs two days of sessions of the same exercise and side,
   and sessions recorded before M8 have no angle to draw.
+- **The step counter needs a real phone.** The emulator has no pedometer, so the whole walking feature can
+  only be tried on hardware.
 - **The advisor is a suggestion aid, not a prescription.** Its rules come from general teaching, not
   from a treatment protocol, and they must be reviewed by a physiotherapist before real use. It also
   knows only the ten exercises in this app: a patient who cannot stand, with a shoulder being treated,
   is told honestly that the list holds nothing for them today rather than being offered the nearest thing.
+- **Distance and calories from a walk are estimates, not measurements.** Only the steps and the time are
+  measured. A step length guessed from a height can be out by a tenth or more, and the calorie figure is a
+  MET estimate for an average body. They are honest enough for "am I walking more than last week" and not
+  good enough for anything clinical. Like the angle thresholds, these rules deserve a physiotherapist's
+  review — in particular the 130 steps-a-minute line between walking and running, and whether a step goal
+  should be shown to a patient at all, since it could encourage someone to overdo it.
+- **Walks are only counted while the walk screen is tracking.** There is no all-day step total: that would
+  need a foreground service running in the background, with the battery cost and the permanent notification
+  that come with it. A patient who forgets to tap Start gets no credit for that walk.
+- **The migration tests are written but have not been run yet.** `app/src/androidTest` now holds real
+  migration tests (see section 9), and they compile, but they need a device or emulator and none has been
+  available to us: the emulator wants several gigabytes of RAM that this machine does not have to spare.
+  Until someone runs `.\gradlew.bat connectedDebugAndroidTest` on a phone, what is actually verified about
+  `MIGRATION_2_3` is only that its SQL matches Room's exported schema in
+  `app/schemas/com.physiosaathi.data.db.PhysioDatabase/3.json`, column by column. **Upgrading an installed
+  app must be on the checklist before release.**
 - **Not yet tried on a real phone by us.** The code was built, lint-checked and unit-tested, but the camera,
   reminders and PDF must be checked on an emulator or phone with the checklist above.
 - **2D angles from one camera** depend on where the phone stands: side view for knee exercises, front view
@@ -429,7 +585,7 @@ message and the disclaimer).
 - "Today" on Home and in History refreshes when the screen is opened again, not exactly at midnight.
 - Thresholds are placeholders and translations are machine-drafted (see above).
 
-## 12. Open-source libraries and licences
+## 13. Open-source libraries and licences
 
 | Library | Used for | Licence |
 |---|---|---|
@@ -452,4 +608,4 @@ and Google's Android data transport library (Apache 2.0). We exclude MediaPipe's
 
 ---
 
-Built step by step in milestones M1–M10 (see `git log`).
+Built step by step in milestones M1–M11 (see `git log`).

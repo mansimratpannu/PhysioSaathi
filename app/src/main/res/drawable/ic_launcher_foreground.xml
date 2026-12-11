@@ -1,25 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App icon foreground: a person raising both arms (like the arm-raise exercise),
-     with yellow dots showing the movement. Adaptive icons are 108x108 dp; the
-     important part stays inside the centre 66x66 so every launcher shape shows it fully. -->
+<!--
+  App icon foreground: a figure in motion, red on black.
+
+  Converted from the supplied SVG (195x195 viewBox) by hand, because Android vector drawables
+  have no <circle> element and no viewBox: the head is written out as a path, and the whole
+  drawing is placed with a <group> transform instead.
+
+  Adaptive icons are 108x108 dp and every launcher crops them to its own shape, so only the
+  middle 66x66 is certain to be shown — a round launcher shows the circle inside that, radius 33
+  from the centre. In the original the figure is off-centre and nearly fills its square, so a
+  round launcher would cut its corners off.
+
+  The numbers below are not eyeballed. The paths were flattened to points, the centre that
+  minimises the enclosing circle was searched for (108.42, 107.05 in the original, where the
+  enclosing radius is 54.65), and the scale is the largest that still fits: 33 / 54.65 = 0.603.
+  The furthest point then sits 32.95 from the centre, just inside the safe circle, so nothing is
+  clipped whatever shape the launcher uses. Changing the artwork means redoing that sum.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Movement dots -->
-    <path
-        android:fillColor="#FFFFD54F"
-        android:pathData="M38.00,58.00m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M35.11,52.41m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M33.77,46.27m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M34.08,39.99m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M36.00,34.00m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M70.00,58.00m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M72.89,52.41m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M74.23,46.27m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M73.92,39.99m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0M72.00,34.00m-1.8,0a1.8,1.8 0,1 1,3.6,0a1.8,1.8 0,1 1,-3.6,0" />
-    <!-- Head -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M54,33m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
-    <!-- Body, arms and legs as thick round lines -->
-    <path
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M54,43 L54,62 M54,46 L40,32 M54,46 L68,32 M54,62 L47,80 M54,62 L61,80" />
+    <group
+        android:pivotX="108.42"
+        android:pivotY="107.05"
+        android:scaleX="0.603"
+        android:scaleY="0.603"
+        android:translateX="-54.42"
+        android:translateY="-53.05">
+        <!-- The open arc sweeping above the figure -->
+        <path
+            android:fillColor="#FFE53935"
+            android:pathData="M68.7,73.1c4.3,-0.1 8.7,-0.4 13.2,-0.6 1.1,15.2 9.3,25.2 24.6,25.2 16.1,0 25.4,-12.2 22.5,-31.2 4.5,-0.7 8.9,-1.4 13.3,-2.1 4.5,26.2 -8.4,46.4 -35.8,46.4 -25.2,0 -38.8,-16 -40.9,-37.7z" />
+        <!-- Head (the SVG's circle cx=106.5 cy=84.8 r=8.4) -->
+        <path
+            android:fillColor="#FFE53935"
+            android:pathData="M106.5,84.8m-8.4,0a8.4,8.4 0,1 1,16.8 0a8.4,8.4 0,1 1,-16.8 0" />
+        <!-- The flowing lower body -->
+        <path
+            android:fillColor="#FFE53935"
+            android:pathData="M72.1,146.5c9.3,-12.7 18.8,-21.7 27.5,-26.5 5.1,-2.8 10,-4.2 14.5,-4.2 14.2,0 23.1,10.8 23.1,27.5v10.2h-14.1v-10.2c0,-8.8 -3.1,-13.4 -9,-13.4 -2.3,0 -5,0.8 -8.1,2.5 -6.9,3.8 -14.8,11.5 -22,21.3z" />
+    </group>
 </vector>

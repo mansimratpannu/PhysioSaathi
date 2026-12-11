@@ -9,6 +9,7 @@ object Routes {
     const val PLAN = "plan"
     const val EXERCISE_PICKER = "exercise_picker"
     const val ADVISOR = "advisor"
+    const val WALK = "walk"
     const val MEDICINES = "medicines"
     const val HISTORY = "history"
     const val REPORT = "report"

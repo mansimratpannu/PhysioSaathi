@@ -50,6 +50,12 @@ data class ReportData(
      * or a decline; the line can.
      */
     val romTrends: List<RomTrend> = emptyList(),
+    /**
+     * Walking and running over the same period. Worth a doctor's eye next to the exercises: a
+     * patient doing their knee exercises but never leaving the chair is a different case from
+     * one walking two kilometres a day.
+     */
+    val walking: WalkTotals = WalkTotals.NONE,
 )
 
 /**
@@ -69,6 +75,7 @@ object ReportBuilder {
         medicines: List<MedicineEntity>,
         doses: List<DoseLogEntity>,
         currentStreak: Int,
+        walks: List<WalkStats> = emptyList(),
     ): ReportData {
         val lastDay = minOf(toDay, today)
         val days = if (lastDay >= fromDay) fromDay..lastDay else LongRange.EMPTY
@@ -138,6 +145,8 @@ object ReportBuilder {
             // Only the sessions inside the report's own period, so the lines match the numbers
             // above them.
             romTrends = Trends.rom(inRange),
+            // Same window as everything else above, so the figures agree with each other.
+            walking = Walks.total(walks.filter { it.day in days }),
         )
     }
 

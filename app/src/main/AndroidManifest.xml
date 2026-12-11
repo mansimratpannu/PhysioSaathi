@@ -19,6 +19,18 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!--
+      Walking and running. ACTIVITY_RECOGNITION is what Android 10+ asks for before an app may
+      read the step counter. The app asks for it only when the patient opens the walk screen,
+      and everything else keeps working if they say no.
+
+      required="false" on both features: a phone with no pedometer must still be able to install
+      the app and use the exercises, the reminders and the report.
+    -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
+
     <!-- PRIVACY: MediaPipe includes a Google usage-statistics library that asks for internet access.
          We remove those permissions here, so nothing can ever be sent from this app. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />

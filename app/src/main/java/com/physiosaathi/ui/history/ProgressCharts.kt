@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import com.physiosaathi.data.TrendData
 import com.physiosaathi.domain.RomTrend
+import com.physiosaathi.domain.StepWeek
 import com.physiosaathi.domain.WeekBar
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.formatDate
@@ -68,12 +69,14 @@ fun ProgressSection(data: TrendData?, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.primary,
         )
         if (data == null) return@Column
-        if (data.rom.isEmpty() && data.weeks.none { it.planned > 0 }) {
+        val anyWalking = data.stepWeeks.any { it.steps > 0 }
+        if (data.rom.isEmpty() && data.weeks.none { it.planned > 0 } && !anyWalking) {
             Text(stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
         if (data.rom.isNotEmpty()) RangeOfMotionCard(data.rom)
         if (data.weeks.any { it.planned > 0 }) WeeklyCard(data.weeks)
+        if (anyWalking) StepsCard(data.stepWeeks)
     }
 }
 
@@ -269,6 +272,70 @@ private fun WeeklyCard(weeks: List<WeekBar>) {
         }
     }
 }
+
+/**
+ * Steps each week.
+ *
+ * Scaled to the patient's own best week rather than to a goal: the point of this chart is
+ * whether they are walking more than they were, which is readable whatever the target is.
+ */
+@Composable
+private fun StepsCard(weeks: List<StepWeek>) {
+    val shown = weeks.takeLast(MAX_WEEKS)
+    val best = shown.maxOfOrNull { it.steps } ?: 0
+    val label = stringResource(R.string.cd_steps_chart)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.progress_steps_title), style = MaterialTheme.typography.titleMedium)
+            Row(
+                Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = label },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                shown.forEach { week -> StepColumn(week, best, Modifier.weight(1f)) }
+            }
+            val last = shown.lastOrNull()
+            if (last != null) {
+                Text(
+                    stringResource(R.string.progress_week_of, formatDate(LocalDate.ofEpochDay(last.startDay))) +
+                        " \u00b7 " + stringResource(R.string.progress_week_steps, last.steps),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepColumn(week: StepWeek, best: Int, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+        Text(
+            if (week.steps == 0) "" else thousands(week.steps),
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val fraction = if (best <= 0) 0f else (week.steps.toFloat() / best).coerceIn(0f, 1f)
+        // A week with no walking still shows a sliver, so it reads as a quiet week rather than
+        // as a gap in the chart.
+        val filled = (fraction * 0.86f).coerceAtLeast(0.03f)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(filled)
+                    .background(
+                        if (week.steps == 0) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.primary,
+                        RoundedCornerShape(4.dp),
+                    ),
+            )
+        }
+    }
+}
+
+/** 12400 as "12.4k", so twelve weekly labels fit across a narrow phone. */
+private fun thousands(steps: Int): String =
+    if (steps < 1000) steps.toString() else "%.1fk".format(steps / 1000f)
 
 @Composable
 private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -18,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -32,15 +34,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.settings.UserSettings
+import com.physiosaathi.domain.Walking
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
+import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
 import com.physiosaathi.ui.components.rememberNotificationPermission
@@ -84,6 +90,18 @@ fun SettingsScreen(
                 if (s.voiceOn) {
                     Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+
+            Section(stringResource(R.string.settings_walking)) {
+                Text(stringResource(R.string.settings_step_goal), style = MaterialTheme.typography.bodyLarge)
+                Stepper(
+                    label = stringResource(R.string.settings_step_goal_value, s.stepGoal),
+                    value = s.stepGoal / STEP_GOAL_STEP,
+                    range = (Walking.MIN_STEP_GOAL / STEP_GOAL_STEP)..(Walking.MAX_STEP_GOAL / STEP_GOAL_STEP),
+                    onValueChange = { viewModel.setStepGoal(it * STEP_GOAL_STEP) },
+                )
+                Text(stringResource(R.string.settings_step_goal_hint), style = MaterialTheme.typography.bodyMedium)
+                StrideField(s.strideCm, viewModel::setStrideCm)
             }
 
             Section(stringResource(R.string.settings_report_language)) {
@@ -203,6 +221,41 @@ private fun ClearDataButton(onConfirm: () -> Unit) {
         )
     }
 }
+
+/**
+ * The patient's own measured step length, if they paced one out: ten steps along a known
+ * length, divided by ten, is more accurate than anything we can work out from a height.
+ * Left empty, distances come from the height instead.
+ */
+@Composable
+private fun StrideField(stride: Float?, onChange: (Float?) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(stride?.toInt()?.toString() ?: "") }
+    val parsed = text.trim().replace(',', '.').toFloatOrNull()
+    val bad = text.isNotBlank() && (parsed == null || parsed !in Walking.MIN_STRIDE_CM..Walking.MAX_STRIDE_CM)
+    OutlinedTextField(
+        value = text,
+        onValueChange = { typed ->
+            text = typed
+            val now = typed.trim().replace(',', '.').toFloatOrNull()
+            when {
+                typed.isBlank() -> onChange(null)
+                now != null && now in Walking.MIN_STRIDE_CM..Walking.MAX_STRIDE_CM -> onChange(now)
+                else -> Unit
+            }
+        },
+        label = { Text(stringResource(R.string.settings_stride)) },
+        isError = bad,
+        supportingText = {
+            Text(stringResource(if (bad) R.string.advisor_bad_number else R.string.settings_stride_hint))
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** The goal moves in hundreds of steps: one tap per step would be unusable. */
+private const val STEP_GOAL_STEP = 100
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {

@@ -16,6 +16,7 @@ import androidx.core.graphics.withTranslation
 import com.physiosaathi.R
 import com.physiosaathi.domain.ReportData
 import com.physiosaathi.domain.RomTrend
+import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import java.io.File
@@ -157,6 +158,10 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
                 bodyPaint,
             )
         }
+        // Walking, on one line. It sits with the adherence figures rather than in a section of
+        // its own because this report has exactly one page and a heading costs more than it
+        // tells a doctor who can read the line.
+        text(walkingLine(data.walking), bodyPaint)
         y += 8f
 
         // ----- Pain stops -----
@@ -256,6 +261,23 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
             "     - - " + ctx.getString(R.string.progress_degrees, trend.targetAngle.roundToInt())
 
     /** Exactly what [heading] will spend: the wrapped text, its 3pt gap and its own 2pt. */
+    /** Walking over the period, or a plain "none" so its absence is on the record too. */
+    private fun walkingLine(totals: WalkTotals): String = when {
+        totals.isEmpty -> ctx.getString(R.string.report_walk_none)
+        totals.kilocalories == null -> ctx.getString(
+            R.string.report_walk_line_no_calories,
+            totals.walks, totals.steps, distance(totals.metres),
+        )
+        else -> ctx.getString(
+            R.string.report_walk_line,
+            totals.walks, totals.steps, distance(totals.metres), totals.kilocalories,
+        )
+    }
+
+    private fun distance(metres: Int): String =
+        if (metres >= 1000) ctx.getString(R.string.walk_km_value, metres / 1000f)
+        else ctx.getString(R.string.walk_m_value, metres)
+
     private fun headingHeight(s: String): Float = layout(s, headingPaint, contentWidth).height + 3f + 2f
 
     /** Exactly what [drawRomChart] will spend, wrapped lines included. */

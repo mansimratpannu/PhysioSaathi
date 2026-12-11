@@ -3,6 +3,7 @@ package com.physiosaathi.data
 import com.physiosaathi.data.db.DoseLogEntity
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.db.SessionEntity
+import com.physiosaathi.data.db.WalkEntity
 import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
@@ -10,7 +11,10 @@ import com.physiosaathi.domain.Progress
 import com.physiosaathi.domain.ReportBuilder
 import com.physiosaathi.domain.ReportData
 import com.physiosaathi.domain.RomTrend
+import com.physiosaathi.domain.StepWeek
 import com.physiosaathi.domain.Trends
+import com.physiosaathi.domain.WalkTotals
+import com.physiosaathi.domain.Walks
 import com.physiosaathi.domain.WeekBar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -28,10 +32,18 @@ data class DayDetails(
     val exercises: List<ExerciseProgress>,
     val doses: List<DoseSlot>,
     val sessions: List<SessionEntity>,
-)
+    val walks: List<WalkEntity> = emptyList(),
+) {
+    val walkTotals: WalkTotals get() = Walks.total(walks)
+}
 
 /** Everything the progress charts draw: one range-of-motion line per exercise, and the weeks. */
-data class TrendData(val rom: List<RomTrend>, val weeks: List<WeekBar>)
+data class TrendData(
+    val rom: List<RomTrend>,
+    val weeks: List<WeekBar>,
+    /** Steps walked in each of the same weeks, in the same order. */
+    val stepWeeks: List<StepWeek> = emptyList(),
+)
 
 /**
  * What the patient has done: sessions, doses taken, day statuses and streak.
@@ -40,6 +52,7 @@ class HistoryRepository(private val db: PhysioDatabase) {
     private val planDao = db.planDao()
     private val sessionDao = db.sessionDao()
     private val doseDao = db.doseDao()
+    private val walkDao = db.walkDao()
 
     suspend fun saveSession(session: SessionEntity): Long = sessionDao.insert(session)
 
@@ -67,12 +80,14 @@ class HistoryRepository(private val db: PhysioDatabase) {
         planDao.observeMedicines(),
         sessionDao.observeBetween(day, day),
         doseDao.observeBetween(day, day),
-    ) { exercises, medicines, sessions, doses ->
+        walkDao.observeBetween(day, day),
+    ) { exercises, medicines, sessions, doses, walks ->
         DayDetails(
             status = Progress.dayStatus(day, exercises, sessions, medicines, doses),
             exercises = Progress.exerciseProgress(day, exercises, sessions),
             doses = Progress.doseSlots(day, medicines, doses),
             sessions = sessions,
+            walks = walks,
         )
     }
 
@@ -93,10 +108,12 @@ class HistoryRepository(private val db: PhysioDatabase) {
     fun observeTrends(fromDay: Long, toDay: Long, weekStartsOn: DayOfWeek): Flow<TrendData> = combine(
         planDao.observeExercises(),
         sessionDao.observeBetween(fromDay, toDay),
-    ) { exercises, sessions ->
+        walkDao.observeBetween(fromDay, toDay),
+    ) { exercises, sessions, walks ->
         TrendData(
             rom = Trends.rom(sessions),
             weeks = Trends.weeks(fromDay, toDay, exercises, sessions, weekStartsOn),
+            stepWeeks = Trends.stepWeeks(fromDay, toDay, walks, weekStartsOn),
         )
     }
 
@@ -109,9 +126,10 @@ class HistoryRepository(private val db: PhysioDatabase) {
         val loadFrom = minOf(fromDay, streakFrom)
         val sessions = sessionDao.getBetween(loadFrom, today)
         val doses = doseDao.getBetween(loadFrom, today)
+        val walks = walkDao.getBetween(fromDay, toDay)
         val statuses = Progress.dayStatuses(streakFrom, today, exercises, sessions, medicines, doses)
         val streak = Progress.streak(today) { statuses[it] }
-        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak)
+        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak, walks)
     }
 
     /** Start days of all plan items (for the default report period). */

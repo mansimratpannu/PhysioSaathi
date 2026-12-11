@@ -14,6 +14,7 @@ import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
 import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.domain.RecoveryStage
+import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +53,13 @@ data class UserSettings(
      * like everything else; it is never put in the shared report.
      */
     val profile: PatientProfile = PatientProfile(),
+    /** Steps a day to aim for. A physiotherapist should set this; the default is deliberately low. */
+    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
+    /**
+     * The patient's own measured step length in centimetres, if they paced one out. Null means
+     * "work it out from my height", which is what nearly everyone will do.
+     */
+    val strideCm: Float? = null,
 ) {
     companion object {
         val DEFAULT_EXERCISE_TIMES = listOf(9 * 60, 18 * 60)
@@ -86,6 +94,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val PROFILE_STAGE = stringPreferencesKey("profile_stage")
         val PROFILE_MOBILITY = stringPreferencesKey("profile_mobility")
         val PROFILE_UNSTEADY = booleanPreferencesKey("profile_unsteady")
+        val STEP_GOAL = intPreferencesKey("step_goal")
+        val STRIDE_CM = floatPreferencesKey("stride_cm")
     }
 
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
@@ -119,7 +129,18 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 mobility = p[Keys.PROFILE_MOBILITY].toEnum(Mobility.STANDS_FREELY) { Mobility.entries },
                 unsteady = p[Keys.PROFILE_UNSTEADY] ?: false,
             ),
+            stepGoal = p[Keys.STEP_GOAL] ?: Walking.DEFAULT_STEP_GOAL,
+            strideCm = p[Keys.STRIDE_CM],
         )
+    }
+
+    suspend fun setStepGoal(steps: Int) {
+        dataStore.edit { it[Keys.STEP_GOAL] = steps.coerceIn(Walking.MIN_STEP_GOAL, Walking.MAX_STEP_GOAL) }
+    }
+
+    /** Null clears the measured stride, so distances go back to being worked out from height. */
+    suspend fun setStrideCm(stride: Float?) {
+        dataStore.edit { p -> p.put(Keys.STRIDE_CM, stride?.coerceIn(Walking.MIN_STRIDE_CM, Walking.MAX_STRIDE_CM)) }
     }
 
     /**

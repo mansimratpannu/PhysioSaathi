@@ -16,6 +16,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+
+        // Needed to run anything in src/androidTest (the migration tests) on a device.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -39,6 +42,15 @@ android {
     bundle {
         language {
             enableSplit = false
+        }
+    }
+
+    // MigrationTestHelper reads the committed schema JSON at runtime, so the schemas folder has
+    // to travel with the test APK as assets. Without this the migration tests fail with
+    // "Cannot find the schema file in the assets folder".
+    sourceSets {
+        getByName("androidTest") {
+            assets.srcDirs(files("$projectDir/schemas"))
         }
     }
 
@@ -89,4 +101,12 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // Instrumented tests: they need a device or emulator, and are run with
+    // `.\gradlew.bat connectedDebugAndroidTest`. Only the database migrations are tested this
+    // way; everything that can be tested without Android is in src/test instead.
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.room.testing)
 }

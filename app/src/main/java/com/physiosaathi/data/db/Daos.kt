@@ -62,6 +62,21 @@ interface SessionDao {
 }
 
 @Dao
+interface WalkDao {
+    @Insert
+    suspend fun insert(walk: WalkEntity): Long
+
+    @Query("SELECT * FROM walks WHERE day BETWEEN :fromDay AND :toDay ORDER BY startedAtMillis")
+    fun observeBetween(fromDay: Long, toDay: Long): Flow<List<WalkEntity>>
+
+    @Query("SELECT * FROM walks WHERE day BETWEEN :fromDay AND :toDay ORDER BY startedAtMillis")
+    suspend fun getBetween(fromDay: Long, toDay: Long): List<WalkEntity>
+
+    @Query("DELETE FROM walks WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
 interface DoseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(log: DoseLogEntity)

@@ -3,6 +3,9 @@ package com.physiosaathi.data.db
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.physiosaathi.domain.Gait
+import com.physiosaathi.domain.WalkStats
+import com.physiosaathi.domain.StrideSource
 import com.physiosaathi.engine.Side
 
 /*
@@ -70,6 +73,29 @@ data class SessionEntity(
     /** A session counts as "done" when all reps were completed without a pain stop. */
     val completed get() = !stoppedForPain && reps >= targetReps
 }
+
+/**
+ * One walk or run the patient tracked, with the figures AS THEY WERE WORKED OUT AT THE TIME.
+ *
+ * The distance and the calories are stored, not recomputed on reading, on purpose: a patient
+ * who corrects their weight in Settings next month must not have last month's walks quietly
+ * rewritten underneath them. [strideCm] is kept for the same reason — it says how the distance
+ * was arrived at.
+ */
+@Entity(tableName = "walks", indices = [Index("day")])
+data class WalkEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    override val day: Long,
+    val startedAtMillis: Long,
+    override val durationMs: Long,
+    override val steps: Int,
+    override val metres: Int,
+    /** Null when we did not know the patient's weight, so no estimate was possible. */
+    override val kilocalories: Int?,
+    val gait: Gait,
+    val strideCm: Float,
+    val strideSource: StrideSource,
+) : WalkStats
 
 /** One medicine dose marked as taken. (No row = not taken.) */
 @Entity(

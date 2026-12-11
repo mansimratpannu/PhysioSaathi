@@ -200,6 +200,21 @@ private fun DayDetailsCard(date: LocalDate, details: DayDetails) {
                     if (s.stoppedForPain) Text(stringResource(R.string.history_pain_stop), color = MaterialTheme.colorScheme.error)
                 }
             }
+            if (details.walks.isNotEmpty()) {
+                Text(stringResource(R.string.history_walks), style = MaterialTheme.typography.titleSmall)
+                val totals = details.walkTotals
+                Text(
+                    stringResource(
+                        R.string.history_walk_line,
+                        totals.steps,
+                        if (totals.metres >= 1000) {
+                            stringResource(R.string.walk_km_value, totals.kilometres)
+                        } else {
+                            stringResource(R.string.walk_m_value, totals.metres)
+                        },
+                    ),
+                )
+            }
             if (details.doses.isNotEmpty()) {
                 Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleSmall)
                 details.doses.forEach { d ->
