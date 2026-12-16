@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   App manifest.
-  Note: there is deliberately NO INTERNET permission. Physio Saathi works fully offline.
-  allowBackup="false" + dataExtractionRules keep health data on this phone only
-  (no cloud backup, no copying to a new phone).
+  Physio Saathi works fully offline: every exercise, angle, step and figure is worked out on
+  the phone. The INTERNET permission below exists for one thing only — backing up and
+  restoring an account on purpose, from Settings — and the app is completely usable without
+  ever turning it on.
+  allowBackup="false" + dataExtractionRules still keep Android's own cloud backup out of it,
+  so health data is copied only when the patient asks for it.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -31,10 +34,18 @@
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
 
-    <!-- PRIVACY: MediaPipe includes a Google usage-statistics library that asks for internet access.
-         We remove those permissions here, so nothing can ever be sent from this app. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!--
+      Internet, for backing up and restoring an account (see sync/). Nothing else in the app
+      uses it: every exercise, measurement and figure is still worked out on the phone.
+
+      This permission used to be REMOVED here, and the app was built around not having it.
+      Granting it has a consequence worth stating: MediaPipe bundles a Google
+      usage-statistics library which asks for internet access, and which could not send
+      anything while the permission was stripped. It can now. See the note in
+      app/build.gradle.kts about why it is not simply excluded.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".PhysioApp"

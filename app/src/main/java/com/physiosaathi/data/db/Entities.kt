@@ -134,3 +134,35 @@ data class DayStepsEntity(
     @PrimaryKey val day: Long,
     val steps: Int,
 )
+
+/**
+ * The account, of which there is exactly one.
+ *
+ * The password is not here. What is here is a PBKDF2 hash of it and the salt that made it
+ * (see account/Passwords.kt), which is not enough to sign in with.
+ *
+ * Recovery is a security question rather than an email, and its answer is hashed the same way
+ * as the password. An emailed reset link cannot work in an app with no internet permission,
+ * and a recovery route that silently does nothing is worse than one that is plainly local.
+ */
+@Entity(tableName = "account")
+data class AccountEntity(
+    // Always 1. One row, one account: a second would need every table below to say whose row
+    // it is, which is a much larger change than a login.
+    @PrimaryKey val id: Int = 1,
+    val email: String,
+    val displayName: String,
+    val passwordHash: String,
+    val passwordSalt: String,
+    val passwordIterations: Int,
+    val securityQuestion: String,
+    val securityAnswerHash: String,
+    val securityAnswerSalt: String,
+    val createdAtMillis: Long,
+    /**
+     * When this account last had its data sent to a server. Always null today: there is no
+     * server yet. It is here so the column exists before there is data to lose, rather than
+     * arriving as another migration on a phone that already holds somebody's history.
+     */
+    val lastSyncedAtMillis: Long? = null,
+)

@@ -1,0 +1,197 @@
+package com.physiosaathi.ui.account
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.physiosaathi.R
+import com.physiosaathi.account.Credentials
+import com.physiosaathi.account.CredentialProblem
+import com.physiosaathi.account.SecurityQuestions
+import com.physiosaathi.ui.theme.StatusColors
+
+/**
+ * Signing in on a phone that already holds an account.
+ *
+ * Reached when the app has been set up but nobody is signed in -- after a sign-out, or on the
+ * first open of the day if the account was created on this phone.
+ */
+@Composable
+fun LoginScreen(
+    onSignedIn: () -> Unit,
+    viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            stringResource(
+                if (state.mode == LoginMode.SIGN_IN) R.string.auth_sign_in_title
+                else R.string.auth_forgot_title,
+            ),
+            style = MaterialTheme.typography.headlineSmall,
+            color = StatusColors.brand,
+        )
+
+        when (state.mode) {
+            LoginMode.SIGN_IN -> SignInFields(state, viewModel)
+            LoginMode.FORGOTTEN -> ForgottenFields(state, viewModel)
+        }
+
+        if (state.wrongCredentials) {
+            ErrorText(
+                if (state.mode == LoginMode.SIGN_IN) R.string.err_wrong_credentials
+                else R.string.err_wrong_answer,
+            )
+        }
+        if (state.lockedOutSeconds > 0) {
+            ErrorText(R.string.err_locked_out, state.lockedOutSeconds.toInt())
+        }
+        state.problems.forEach { ProblemText(it) }
+    }
+}
+
+@Composable
+private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel) {
+    OutlinedTextField(
+        value = state.email,
+        onValueChange = viewModel::setEmail,
+        label = { Text(stringResource(R.string.auth_email)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    PasswordField(state.password, viewModel::setPassword, R.string.auth_password)
+    Button(
+        onClick = viewModel::signIn,
+        enabled = !state.busy && state.lockedOutSeconds == 0L,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+    ) {
+        Text(stringResource(R.string.auth_sign_in), style = MaterialTheme.typography.titleMedium)
+    }
+    TextButton(onClick = viewModel::forgotten) {
+        Text(stringResource(R.string.auth_forgot))
+    }
+    Card {
+        Text(
+            stringResource(R.string.auth_local_note),
+            Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun ForgottenFields(state: LoginUiState, viewModel: LoginViewModel) {
+    // The stored id is turned back into a sentence here, so somebody who has since switched
+    // the app to another language is asked their question in the one they are reading.
+    val questionRes = state.securityQuestionId?.let { SecurityQuestions.textRes(it) }
+    Text(
+        questionRes?.let { stringResource(it) } ?: state.securityQuestionId.orEmpty(),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    OutlinedTextField(
+        value = state.answer,
+        onValueChange = viewModel::setAnswer,
+        label = { Text(stringResource(R.string.auth_security_answer)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    PasswordField(state.newPassword, viewModel::setNewPassword, R.string.auth_password_new)
+    PasswordField(state.repeatPassword, viewModel::setRepeatPassword, R.string.auth_password_repeat)
+    Button(
+        onClick = viewModel::reset,
+        enabled = !state.busy,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+    ) {
+        Text(stringResource(R.string.auth_reset), style = MaterialTheme.typography.titleMedium)
+    }
+    TextButton(onClick = viewModel::backToSignIn) {
+        Text(stringResource(R.string.auth_sign_in))
+    }
+}
+
+/**
+ * A password box with a show/hide button.
+ *
+ * The button matters more here than on a desktop: these are long passwords typed with a thumb
+ * on a small keyboard, and somebody who cannot see what they typed gives up and picks
+ * something shorter.
+ */
+@Composable
+fun PasswordField(
+    value: String,
+    onChange: (String) -> Unit,
+    @StringRes label: Int,
+    imeAction: ImeAction = ImeAction.Next,
+) {
+    var visible by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        trailingIcon = {
+            TextButton(onClick = { visible = !visible }) {
+                Text(stringResource(if (visible) R.string.action_hide else R.string.action_show))
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+fun ProblemText(problem: CredentialProblem) {
+    when (problem) {
+        CredentialProblem.EMAIL_EMPTY -> ErrorText(R.string.err_email_empty)
+        CredentialProblem.EMAIL_MALFORMED -> ErrorText(R.string.err_email_malformed)
+        CredentialProblem.PASSWORD_TOO_SHORT -> ErrorText(R.string.err_password_short, Credentials.MIN_PASSWORD)
+        CredentialProblem.PASSWORD_ALL_ONE_CHARACTER -> ErrorText(R.string.err_password_same_char)
+        CredentialProblem.PASSWORD_IS_THE_EMAIL -> ErrorText(R.string.err_password_is_email)
+        CredentialProblem.PASSWORDS_DO_NOT_MATCH -> ErrorText(R.string.err_passwords_differ)
+        CredentialProblem.NAME_EMPTY -> ErrorText(R.string.err_name_empty)
+    }
+}
+
+@Composable
+private fun ErrorText(@StringRes res: Int, vararg args: Any) {
+    Text(
+        stringResource(res, *args),
+        style = MaterialTheme.typography.bodyMedium,
+        color = StatusColors.warning,
+    )
+}

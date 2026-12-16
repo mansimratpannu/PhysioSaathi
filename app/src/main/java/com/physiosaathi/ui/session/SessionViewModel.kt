@@ -104,6 +104,10 @@ class SessionViewModel(
         .map { it.voiceOn }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    val breathingCues: StateFlow<Boolean> = settings.settings
+        .map { it.breathingCues }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     private val _state = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
 

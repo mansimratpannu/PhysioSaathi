@@ -1,0 +1,160 @@
+package com.physiosaathi.sync
+
+import com.physiosaathi.data.db.BackupDao
+import com.physiosaathi.data.db.BackupSnapshot
+import com.physiosaathi.data.settings.SettingsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** What happened when a backup or a restore was asked for. */
+sealed interface SyncOutcome {
+    data class UploadedAt(val millis: Long) : SyncOutcome
+    data object Restored : SyncOutcome
+    data object AlreadyUpToDate : SyncOutcome
+
+    /** Both sides have changed since they last agreed: the patient has to choose. */
+    data class BothChanged(val serverUpdatedAt: Long, val localChangedAt: Long) : SyncOutcome
+
+    data class Failed(val kind: SyncErrorKind) : SyncOutcome
+}
+
+/**
+ * Backing the patient's own data up, and getting it back.
+ *
+ * Nothing here runs by itself. There is no background sync, no sync-on-launch and no
+ * sync-on-change: a backup happens when somebody presses the button in Settings, and at no
+ * other time. For an app that holds medical history on a metered connection in rural Punjab,
+ * data leaving the phone should be something a person did, not something that happened.
+ *
+ * The password is held nowhere. It is passed in when a token is needed and forgotten
+ * afterwards; only the token is kept, and only until the app is closed.
+ */
+class SyncRepository(
+    private val backupDao: BackupDao,
+    private val settings: SettingsRepository,
+    private val apiFactory: (String) -> SyncApi = { SyncApi(it) },
+    private val now: () -> Long = { System.currentTimeMillis() },
+) {
+
+    /**
+     * Deliberately in memory only.
+     *
+     * A token written to disk is a token somebody can lift off the phone. Signing in again
+     * after the app restarts costs the patient a few seconds, once.
+     */
+    private var token: String? = null
+
+    suspend fun serverAddress(): String = settings.serverAddress()
+
+    suspend fun setServerAddress(url: String) = settings.setServerAddress(url.trim())
+
+    suspend fun status(): SyncStatus = SyncStatus(
+        enabled = settings.serverAddress().isNotBlank(),
+        lastSyncedAtMillis = settings.lastSyncedAt(),
+    )
+
+    /**
+     * Makes sure we hold a token, registering the account on the server the first time.
+     *
+     * Register-then-sign-in rather than asking which: the patient knows they have an account
+     * on their phone and should not have to know whether the server has heard of them.
+     */
+    private suspend fun authenticate(email: String, password: String): ApiResult<String> {
+        token?.let { return ApiResult.Ok(it) }
+        val api = apiFactory(settings.serverAddress())
+        val signedIn = api.signIn(email, password)
+        val result = when {
+            signedIn is ApiResult.Ok -> signedIn
+            signedIn is ApiResult.Failed && signedIn.kind == SyncErrorKind.SIGN_IN_REFUSED ->
+                api.register(email, password)
+            else -> signedIn
+        }
+        if (result is ApiResult.Ok) token = result.value
+        return result
+    }
+
+    /** Sends this phone's data up, whatever is on the server. Used after the patient chooses. */
+    suspend fun forceUpload(email: String, password: String): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            val auth = authenticate(email, password)
+            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val held = (auth as ApiResult.Ok).value
+            upload(held)
+        }
+
+    /** Brings the server's data down, discarding what is on this phone. */
+    suspend fun forceRestore(email: String, password: String): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            val auth = authenticate(email, password)
+            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val held = (auth as ApiResult.Ok).value
+            restore(held)
+        }
+
+    /**
+     * Works out what to do and does it, or reports that the patient must decide.
+     */
+    suspend fun sync(email: String, password: String): SyncOutcome = withContext(Dispatchers.IO) {
+        val auth = authenticate(email, password)
+        if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+        val held = (auth as ApiResult.Ok).value
+        val api = apiFactory(settings.serverAddress())
+
+        val meta = api.backupUpdatedAt(held)
+        if (meta is ApiResult.Failed) return@withContext SyncOutcome.Failed(meta.kind)
+        val serverUpdatedAt = (meta as ApiResult.Ok).value
+
+        val localChangedAt = backupDao.lastRecordedAtMillis() ?: 0L
+        val lastSyncedAt = settings.lastSyncedAt()
+
+        when (Sync.decide(localChangedAt, serverUpdatedAt, lastSyncedAt)) {
+            SyncDecision.UPLOAD -> upload(held)
+            SyncDecision.DOWNLOAD -> restore(held)
+            SyncDecision.NOTHING_TO_DO -> SyncOutcome.AlreadyUpToDate
+            SyncDecision.ASK_THE_PATIENT -> SyncOutcome.BothChanged(
+                serverUpdatedAt = serverUpdatedAt ?: 0L,
+                localChangedAt = localChangedAt,
+            )
+        }
+    }
+
+    private suspend fun upload(held: String): SyncOutcome {
+        val snapshot = BackupSnapshot(
+            planExercises = backupDao.planExercises(),
+            medicines = backupDao.medicines(),
+            sessions = backupDao.sessions(),
+            doseLogs = backupDao.doseLogs(),
+            walks = backupDao.walks(),
+            daySteps = backupDao.daySteps(),
+        )
+        val stamped = now()
+        val api = apiFactory(settings.serverAddress())
+        return when (val result = api.upload(held, BackupJson.write(snapshot, stamped))) {
+            is ApiResult.Ok -> {
+                settings.setLastSyncedAt(result.value)
+                SyncOutcome.UploadedAt(result.value)
+            }
+            is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+        }
+    }
+
+    private suspend fun restore(held: String): SyncOutcome {
+        val api = apiFactory(settings.serverAddress())
+        return when (val result = api.download(held)) {
+            is ApiResult.Ok -> {
+                val snapshot = BackupJson.read(result.value)
+                    ?: return SyncOutcome.Failed(SyncErrorKind.BACKUP_TOO_NEW)
+                // One transaction: a restore that stops halfway leaves the phone as it was.
+                backupDao.replaceAll(snapshot)
+                settings.setLastSyncedAt(result.value.optLong(Backup.Keys.UPDATED_AT, now()))
+                SyncOutcome.Restored
+            }
+            is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+        }
+    }
+
+    /** Forgets the token. Called on sign-out; the data itself is untouched. */
+    fun forgetToken() {
+        token = null
+    }
+}

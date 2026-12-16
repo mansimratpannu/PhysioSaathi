@@ -19,8 +19,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         PlanExerciseEntity::class, MedicineEntity::class, SessionEntity::class,
         DoseLogEntity::class, WalkEntity::class, DayStepsEntity::class,
+        AccountEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -31,6 +32,10 @@ abstract class PhysioDatabase : RoomDatabase() {
     abstract fun walkDao(): WalkDao
 
     abstract fun dayStepsDao(): DayStepsDao
+
+    abstract fun accountDao(): AccountDao
+
+    abstract fun backupDao(): BackupDao
 
     companion object {
         /**
@@ -92,9 +97,38 @@ abstract class PhysioDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds the account table.
+         *
+         * Nothing is put in it: an app that is already in use carries on exactly as before,
+         * with no account, and is never locked out by an upgrade. The account screens only
+         * appear for someone who has not finished onboarding.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `account` (
+                        `id` INTEGER PRIMARY KEY NOT NULL,
+                        `email` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `passwordHash` TEXT NOT NULL,
+                        `passwordSalt` TEXT NOT NULL,
+                        `passwordIterations` INTEGER NOT NULL,
+                        `securityQuestion` TEXT NOT NULL,
+                        `securityAnswerHash` TEXT NOT NULL,
+                        `securityAnswerSalt` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `lastSyncedAtMillis` INTEGER
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         fun create(context: Context): PhysioDatabase =
             Room.databaseBuilder(context, PhysioDatabase::class.java, "physio_saathi.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

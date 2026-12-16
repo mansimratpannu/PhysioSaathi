@@ -23,8 +23,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.physiosaathi.ui.account.ProblemText
+import com.physiosaathi.ui.account.PasswordField
 import androidx.compose.material3.TextButton
+import androidx.annotation.StringRes
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.sync.SyncOutcome
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +68,7 @@ import java.time.LocalDate
 fun SettingsScreen(
     onBack: () -> Unit,
     onDataCleared: () -> Unit,
+    onSignedOut: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -77,6 +86,8 @@ fun SettingsScreen(
         ) {
             Section(stringResource(R.string.settings_language)) { LanguagePicker() }
 
+            AccountSection(viewModel, onSignedOut)
+
             Section(stringResource(R.string.details_title)) { DetailsEditor(s, viewModel::saveDetails) }
 
             Section(stringResource(R.string.settings_camera)) {
@@ -91,6 +102,15 @@ fun SettingsScreen(
             Section(stringResource(R.string.settings_sounds)) {
                 SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
                 SwitchRow(stringResource(R.string.settings_voice_on), s.voiceOn, viewModel::setVoiceOn)
+                SwitchRow(
+                    stringResource(R.string.settings_breathing),
+                    s.breathingCues,
+                    viewModel::setBreathingCues,
+                )
+                Text(
+                    stringResource(R.string.settings_breathing_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 if (s.voiceOn) {
                     Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
                 }
@@ -280,6 +300,168 @@ private fun StrideField(stride: Float?, onChange: (Float?) -> Unit) {
 
 /** The goal moves in hundreds of steps: one tap per step would be unusable. */
 private const val STEP_GOAL_STEP = 100
+
+/**
+ * The account: who is signed in, changing the password, signing out.
+ *
+ * Shown only when an account exists. An app upgraded from a version before accounts is not
+ * nagged into making one: somebody halfway through a course of treatment should not meet a
+ * sign-up form where their exercises used to be.
+ */
+@Composable
+private fun AccountSection(viewModel: SettingsViewModel, onSignedOut: () -> Unit) {
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val change by viewModel.passwordChange.collectAsStateWithLifecycle()
+    val signedInAs = account ?: return
+    var changing by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf("") }
+    var fresh by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+
+    Section(stringResource(R.string.auth_account)) {
+        Text(
+            stringResource(R.string.auth_signed_in_as, signedInAs.email),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+
+        if (!changing) {
+            OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.auth_change_password))
+            }
+        } else {
+            PasswordField(current, { current = it }, R.string.auth_password_current)
+            PasswordField(fresh, { fresh = it }, R.string.auth_password_new)
+            PasswordField(repeat, { repeat = it }, R.string.auth_password_repeat)
+            when (val c = change) {
+                is PasswordChangeState.Problems -> c.problems.forEach { ProblemText(it) }
+                PasswordChangeState.WrongPassword -> Text(
+                    stringResource(R.string.err_wrong_credentials),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusColors.warning,
+                )
+                PasswordChangeState.Changed -> Text(
+                    stringResource(R.string.auth_password_changed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusColors.good,
+                )
+                else -> Unit
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        changing = false
+                        current = ""
+                        fresh = ""
+                        repeat = ""
+                        viewModel.dismissPasswordChange()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.action_cancel)) }
+                Button(
+                    onClick = { viewModel.changePassword(current, fresh, repeat) },
+                    enabled = change != PasswordChangeState.Busy &&
+                        current.isNotBlank() && fresh.isNotBlank() && repeat.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.action_save)) }
+            }
+        }
+
+        OutlinedButton(
+            onClick = { viewModel.signOut(onSignedOut) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.auth_sign_out)) }
+        // Said plainly, because "sign out" sounds like "delete my things" to anybody who has
+        // ever lost a photo album to an app.
+        Text(stringResource(R.string.auth_sign_out_detail), style = MaterialTheme.typography.bodySmall)
+    }
+
+    BackupSection(viewModel, signedInAs.email)
+}
+
+/**
+ * Backing the patient's records up to a server of their choosing.
+ *
+ * Nothing here happens by itself. There is no automatic sync: data leaves the phone when
+ * somebody presses the button, and at no other time.
+ */
+@Composable
+private fun BackupSection(viewModel: SettingsViewModel, email: String) {
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
+
+    Section(stringResource(R.string.backup_title)) {
+        Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium)
+
+        OutlinedTextField(
+            value = backup.serverAddress,
+            onValueChange = viewModel::setServerAddress,
+            label = { Text(stringResource(R.string.backup_address)) },
+            placeholder = { Text(stringResource(R.string.backup_address_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text(stringResource(R.string.backup_password_prompt), style = MaterialTheme.typography.bodySmall)
+        PasswordField(backup.password, viewModel::setBackupPassword, R.string.auth_password)
+
+        Button(
+            onClick = { viewModel.backUpNow(email) },
+            enabled = backup.ready,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.backup_now)) }
+
+        Text(
+            backup.lastSyncedAt?.let {
+                stringResource(R.string.backup_last, DateFormat.getDateTimeInstance().format(Date(it)))
+            } ?: stringResource(R.string.backup_never),
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        when (val outcome = backup.outcome) {
+            is SyncOutcome.UploadedAt -> Good(R.string.backup_uploaded)
+            SyncOutcome.Restored -> Good(R.string.backup_restored)
+            SyncOutcome.AlreadyUpToDate -> Good(R.string.backup_up_to_date)
+            is SyncOutcome.Failed -> Bad(backupErrorText(outcome.kind))
+            // Never resolved for them: picking a side here means silently deleting somebody's
+            // exercise history, and they would not find out until they went looking for it.
+            is SyncOutcome.BothChanged -> {
+                Bad(R.string.backup_both_changed)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { viewModel.keepThisPhone(email) },
+                        enabled = !backup.busy,
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.backup_keep_phone)) }
+                    OutlinedButton(
+                        onClick = { viewModel.useTheBackup(email) },
+                        enabled = !backup.busy,
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.backup_use_backup)) }
+                }
+            }
+            null -> Unit
+        }
+    }
+}
+
+@StringRes
+private fun backupErrorText(kind: SyncErrorKind): Int = when (kind) {
+    SyncErrorKind.OFFLINE -> R.string.backup_err_offline
+    SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
+    SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
+    SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
+    SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
+    SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
+}
+
+@Composable
+private fun Good(@StringRes res: Int) {
+    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, color = StatusColors.good)
+}
+
+@Composable
+private fun Bad(@StringRes res: Int) {
+    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, color = StatusColors.warning)
+}
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {

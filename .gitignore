@@ -8,3 +8,12 @@ build/
 .externalNativeBuild
 .cxx
 .kotlin/
+
+# The backup server (server/)
+__pycache__/
+*.pyc
+.pytest_cache/
+# The server's database. It holds real people's plans and histories: it must never be
+# committed, not even from a test run on somebody's own machine.
+server/*.db
+server/.venv/

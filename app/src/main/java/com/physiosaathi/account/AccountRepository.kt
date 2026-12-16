@@ -1,0 +1,198 @@
+package com.physiosaathi.account
+
+import com.physiosaathi.data.db.AccountDao
+import com.physiosaathi.data.db.AccountEntity
+import com.physiosaathi.data.settings.SettingsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+/** Why a sign-in or a sign-up did not work. */
+sealed interface AuthResult {
+    data object Ok : AuthResult
+
+    /** The fields themselves are wrong, before anything was looked up. */
+    data class Invalid(val problems: List<CredentialProblem>) : AuthResult
+
+    data object NoAccount : AuthResult
+    data object AccountExists : AuthResult
+
+    /**
+     * Wrong email or wrong password -- deliberately not said which.
+     *
+     * On this app it changes little, since there is one account on one phone. It is written
+     * this way because the day a server exists, "no such email" tells whoever is guessing
+     * which addresses are registered, and the habit is better formed now than retrofitted.
+     */
+    data object WrongCredentials : AuthResult
+
+    /** Signing in is refused for a while after too many wrong tries. */
+    data class LockedOut(val secondsLeft: Long) : AuthResult
+}
+
+/**
+ * The account: creating it, signing in and out, changing and recovering the password.
+ *
+ * Everything here happens on the phone. There is no server to talk to -- the app has no
+ * internet permission at all -- so this is a real login over local storage, not a client for a
+ * remote one. [AccountEntity.lastSyncedAtMillis] is where that would attach.
+ *
+ * Hashing runs on the IO dispatcher. 120,000 PBKDF2 rounds on a slow phone is long enough to
+ * drop a frame, and a sign-in button that freezes the screen reads as a crash.
+ */
+class AccountRepository(
+    private val dao: AccountDao,
+    private val settings: SettingsRepository,
+    private val now: () -> Long = { System.currentTimeMillis() },
+) {
+
+    val account: Flow<AccountEntity?> = dao.observe()
+
+    /** The name to greet them by, when there is an account. */
+    val displayName: Flow<String?> = dao.observe().map { it?.displayName }
+
+    suspend fun hasAccount(): Boolean = dao.count() > 0
+
+    /** Whether someone is signed in right now. Survives the app being closed. */
+    suspend fun isSignedIn(): Boolean = settings.isSignedIn()
+
+    val signedIn: Flow<Boolean> = settings.signedIn
+
+    suspend fun signUp(
+        name: String,
+        email: String,
+        password: String,
+        repeatPassword: String,
+        securityQuestion: String,
+        securityAnswer: String,
+    ): AuthResult = withContext(Dispatchers.IO) {
+        val problems = Credentials.checkSignUp(name, email, password, repeatPassword)
+        if (problems.isNotEmpty()) return@withContext AuthResult.Invalid(problems)
+        if (hasAccount()) return@withContext AuthResult.AccountExists
+
+        val hashed = Passwords.hash(password)
+        // The answer is hashed exactly like the password, because it IS a password: anyone
+        // who knows it can take the account over.
+        val answer = Passwords.hash(normaliseAnswer(securityAnswer))
+        dao.put(
+            AccountEntity(
+                email = Credentials.normalise(email),
+                displayName = name.trim(),
+                passwordHash = hashed.hash,
+                passwordSalt = hashed.salt,
+                passwordIterations = hashed.iterations,
+                securityQuestion = securityQuestion.trim(),
+                securityAnswerHash = answer.hash,
+                securityAnswerSalt = answer.salt,
+                createdAtMillis = now(),
+            ),
+        )
+        settings.setSignedIn(true)
+        settings.setFailedSignIns(0, 0L)
+        AuthResult.Ok
+    }
+
+    suspend fun signIn(email: String, password: String): AuthResult = withContext(Dispatchers.IO) {
+        val account = dao.get() ?: return@withContext AuthResult.NoAccount
+
+        val lockedFor = lockoutSecondsLeft()
+        if (lockedFor > 0) return@withContext AuthResult.LockedOut(lockedFor)
+
+        val emailMatches = account.email == Credentials.normalise(email)
+        val passwordMatches = Passwords.matches(password, account.stored())
+        if (!emailMatches || !passwordMatches) {
+            settings.setFailedSignIns(settings.failedSignIns() + 1, now())
+            return@withContext AuthResult.WrongCredentials
+        }
+        settings.setFailedSignIns(0, 0L)
+        settings.setSignedIn(true)
+        AuthResult.Ok
+    }
+
+    /**
+     * Signs out. Nothing is deleted: the plan, the history and the measurements stay on the
+     * phone, because they are the point of the app and losing them would be a far worse
+     * outcome than an unwanted sign-out.
+     */
+    suspend fun signOut() = settings.setSignedIn(false)
+
+    suspend fun changePassword(current: String, new: String, repeat: String): AuthResult =
+        withContext(Dispatchers.IO) {
+            val account = dao.get() ?: return@withContext AuthResult.NoAccount
+            val problems = listOfNotNull(
+                Credentials.checkPassword(new, account.email),
+                Credentials.checkRepeat(new, repeat),
+            )
+            if (problems.isNotEmpty()) return@withContext AuthResult.Invalid(problems)
+            if (!Passwords.matches(current, account.stored())) return@withContext AuthResult.WrongCredentials
+            val hashed = Passwords.hash(new)
+            dao.put(
+                account.copy(
+                    passwordHash = hashed.hash,
+                    passwordSalt = hashed.salt,
+                    passwordIterations = hashed.iterations,
+                ),
+            )
+            AuthResult.Ok
+        }
+
+    /** The question to put to someone who has forgotten their password. */
+    suspend fun securityQuestion(): String? = dao.get()?.securityQuestion
+
+    /** Sets a new password on a correct answer to the security question. */
+    suspend fun resetWithSecurityAnswer(answer: String, new: String, repeat: String): AuthResult =
+        withContext(Dispatchers.IO) {
+            val account = dao.get() ?: return@withContext AuthResult.NoAccount
+            val problems = listOfNotNull(
+                Credentials.checkPassword(new, account.email),
+                Credentials.checkRepeat(new, repeat),
+            )
+            if (problems.isNotEmpty()) return@withContext AuthResult.Invalid(problems)
+            val stored = Passwords.Hashed(
+                account.securityAnswerHash,
+                account.securityAnswerSalt,
+                account.passwordIterations,
+            )
+            if (!Passwords.matches(normaliseAnswer(answer), stored)) {
+                return@withContext AuthResult.WrongCredentials
+            }
+            val hashed = Passwords.hash(new)
+            dao.put(
+                account.copy(
+                    passwordHash = hashed.hash,
+                    passwordSalt = hashed.salt,
+                    passwordIterations = hashed.iterations,
+                ),
+            )
+            settings.setFailedSignIns(0, 0L)
+            settings.setSignedIn(true)
+            AuthResult.Ok
+        }
+
+    /**
+     * How long sign-in is refused for.
+     *
+     * After [TRIES_BEFORE_LOCKOUT] wrong attempts there is a wait, so somebody who picked the
+     * phone up cannot sit and try birthdays. The wait is short, because the likeliest person
+     * being kept out is the owner, mistyping.
+     */
+    suspend fun lockoutSecondsLeft(): Long {
+        val failed = settings.failedSignIns()
+        if (failed < TRIES_BEFORE_LOCKOUT) return 0
+        val since = now() - settings.lastFailedSignInAt()
+        val left = LOCKOUT_MS - since
+        return if (left <= 0) 0 else (left + 999) / 1_000
+    }
+
+    private fun AccountEntity.stored() =
+        Passwords.Hashed(passwordHash, passwordSalt, passwordIterations)
+
+    /** Case and stray spaces must not decide whether somebody gets back into their account. */
+    private fun normaliseAnswer(answer: String) = answer.trim().lowercase()
+
+    companion object {
+        const val TRIES_BEFORE_LOCKOUT = 5
+        const val LOCKOUT_MS = 60_000L
+    }
+}

@@ -72,6 +72,9 @@ data class FormCheck(
  * A rep = the [primaryAngle] moves from [restAngle] to [targetAngle] and back to [restAngle].
  *
  * @param side EITHER = any side / both legs; the engine uses the side the camera sees best.
+ * @param whyRes one or two plain sentences on what this exercise helps with. General
+ *   information, never a claim about any one person: the app does not prescribe, and the
+ *   text is written to survive a physiotherapist reading it over a patient's shoulder.
  * @param oneSided true if the doctor prescribes it for one side, so the plan asks "left or right?".
  * @param bodyPart what the exercise is for. Read by the advisor (see domain/Recommender.kt).
  * @param posture the position the written steps ask for.
@@ -85,6 +88,7 @@ data class ExerciseDefinition(
     val id: String,
     @StringRes val nameRes: Int,
     @StringRes val instructionRes: Int,
+    @StringRes val whyRes: Int,
     val side: Side,
     val oneSided: Boolean,
     val cameraView: CameraView,
@@ -108,6 +112,7 @@ object Exercises {
         id = "mini_squat",
         nameRes = R.string.ex_mini_squat,
         instructionRes = R.string.ex_mini_squat_steps,
+        whyRes = R.string.ex_mini_squat_why,
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.SIDE,
@@ -132,6 +137,7 @@ object Exercises {
         id = "seated_knee_extension",
         nameRes = R.string.ex_seated_knee_extension,
         instructionRes = R.string.ex_seated_knee_extension_steps,
+        whyRes = R.string.ex_seated_knee_extension_why,
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.SIDE,
@@ -155,6 +161,7 @@ object Exercises {
         id = "shoulder_abduction",
         nameRes = R.string.ex_shoulder_abduction,
         instructionRes = R.string.ex_shoulder_abduction_steps,
+        whyRes = R.string.ex_shoulder_abduction_why,
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.FRONT,
@@ -179,6 +186,7 @@ object Exercises {
         id = "hip_abduction",
         nameRes = R.string.ex_hip_abduction,
         instructionRes = R.string.ex_hip_abduction_steps,
+        whyRes = R.string.ex_hip_abduction_why,
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.FRONT,
@@ -202,6 +210,7 @@ object Exercises {
         id = "heel_slide",
         nameRes = R.string.ex_heel_slide,
         instructionRes = R.string.ex_heel_slide_steps,
+        whyRes = R.string.ex_heel_slide_why,
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.SIDE,
@@ -230,6 +239,7 @@ object Exercises {
         id = "sit_to_stand",
         nameRes = R.string.ex_sit_to_stand,
         instructionRes = R.string.ex_sit_to_stand_steps,
+        whyRes = R.string.ex_sit_to_stand_why,
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.SIDE,
@@ -255,6 +265,7 @@ object Exercises {
         id = "ankle_pump",
         nameRes = R.string.ex_ankle_pump,
         instructionRes = R.string.ex_ankle_pump_steps,
+        whyRes = R.string.ex_ankle_pump_why,
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.SIDE,
@@ -278,6 +289,7 @@ object Exercises {
         id = "calf_raise",
         nameRes = R.string.ex_calf_raise,
         instructionRes = R.string.ex_calf_raise_steps,
+        whyRes = R.string.ex_calf_raise_why,
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.SIDE,
@@ -303,6 +315,7 @@ object Exercises {
         id = "shoulder_flexion",
         nameRes = R.string.ex_shoulder_flexion,
         instructionRes = R.string.ex_shoulder_flexion_steps,
+        whyRes = R.string.ex_shoulder_flexion_why,
         side = Side.EITHER,
         oneSided = true,
         // Raising the arm FORWARDS is only visible from the side; from the front the arm would
@@ -329,6 +342,7 @@ object Exercises {
         id = "neck_side_bend",
         nameRes = R.string.ex_neck_side_bend,
         instructionRes = R.string.ex_neck_side_bend_steps,
+        whyRes = R.string.ex_neck_side_bend_why,
         side = Side.EITHER,
         // The tilt is measured whichever way the head goes, so one rep can be either side.
         oneSided = false,

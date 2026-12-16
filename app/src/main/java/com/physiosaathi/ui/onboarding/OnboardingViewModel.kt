@@ -3,6 +3,11 @@ package com.physiosaathi.ui.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.PlanRepository
+import com.physiosaathi.account.AccountRepository
+import com.physiosaathi.account.AuthResult
+import com.physiosaathi.account.CredentialProblem
+import com.physiosaathi.account.Credentials
+import com.physiosaathi.account.SecurityQuestions
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.Dose
 import com.physiosaathi.domain.PlannedExercise
@@ -25,7 +30,7 @@ import java.time.LocalDate
  * is worth asking at all: somebody here to lose weight is not asked which knee is injured, and
  * is not asked for the camera until they first open a guided session.
  */
-enum class OnboardingStep { DISCLAIMER, LANGUAGE, GOAL, DETAILS, ABOUT_YOU, PLAN, PERMISSIONS }
+enum class OnboardingStep { DISCLAIMER, LANGUAGE, GOAL, DETAILS, ACCOUNT, ABOUT_YOU, PLAN, PERMISSIONS }
 
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.DISCLAIMER,
@@ -36,9 +41,27 @@ data class OnboardingUiState(
     /** Everything the questions collect, built up as the pages go by and saved at the end. */
     val profile: PatientProfile = PatientProfile(),
     val plan: StarterPlanState = StarterPlanState(),
+    val account: AccountFields = AccountFields(),
 ) {
     /** The goal decides which later questions and which permissions are worth showing. */
     val goal: Goal? get() = profile.goal
+}
+
+/** The account being created, while it is being typed. */
+data class AccountFields(
+    val email: String = "",
+    val password: String = "",
+    val repeatPassword: String = "",
+    val questionId: String = SecurityQuestions.DEFAULT.id,
+    val answer: String = "",
+    val problems: List<CredentialProblem> = emptyList(),
+    val created: Boolean = false,
+    val busy: Boolean = false,
+) {
+    /** Everything filled in. Checked here so the Next button can be disabled, not just scolded. */
+    val complete: Boolean
+        get() = email.isNotBlank() && password.isNotBlank() &&
+            repeatPassword.isNotBlank() && answer.isNotBlank()
 }
 
 /**
@@ -69,10 +92,67 @@ data class StarterPlanState(
 class OnboardingViewModel(
     private val settings: SettingsRepository,
     private val plan: PlanRepository,
+    private val accounts: AccountRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
+
+    fun setAccountEmail(value: String) = updateAccount { it.copy(email = value, problems = emptyList()) }
+    fun setAccountPassword(value: String) = updateAccount { it.copy(password = value, problems = emptyList()) }
+    fun setAccountRepeat(value: String) = updateAccount { it.copy(repeatPassword = value, problems = emptyList()) }
+    fun setSecurityQuestion(id: String) = updateAccount { it.copy(questionId = id) }
+    fun setSecurityAnswer(value: String) = updateAccount { it.copy(answer = value) }
+
+    private fun updateAccount(block: (AccountFields) -> AccountFields) =
+        _state.update { it.copy(account = block(it.account)) }
+
+    /**
+     * Creates the account, then moves on.
+     *
+     * Done here rather than at the end of onboarding on purpose: hashing takes a moment, and
+     * somebody who finds out on the last page that their password was rejected has to walk
+     * back through every question to fix it.
+     */
+    fun createAccount() {
+        val fields = _state.value.account
+        if (fields.busy) return
+        val problems = Credentials.checkSignUp(
+            name = _state.value.patientName,
+            email = fields.email,
+            password = fields.password,
+            repeat = fields.repeatPassword,
+        )
+        if (problems.isNotEmpty()) {
+            updateAccount { it.copy(problems = problems) }
+            return
+        }
+        updateAccount { it.copy(busy = true) }
+        viewModelScope.launch {
+            val result = accounts.signUp(
+                name = _state.value.patientName,
+                email = fields.email,
+                password = fields.password,
+                repeatPassword = fields.repeatPassword,
+                securityQuestion = fields.questionId,
+                securityAnswer = fields.answer,
+            )
+            when (result) {
+                AuthResult.Ok -> {
+                    updateAccount { it.copy(busy = false, created = true, password = "", repeatPassword = "") }
+                    next()
+                }
+                is AuthResult.Invalid -> updateAccount { it.copy(busy = false, problems = result.problems) }
+                // An account already here means onboarding is being run again over an existing
+                // one. Nothing is overwritten; we simply move on.
+                AuthResult.AccountExists -> {
+                    updateAccount { it.copy(busy = false, created = true) }
+                    next()
+                }
+                else -> updateAccount { it.copy(busy = false) }
+            }
+        }
+    }
 
     fun next() = _state.update { s ->
         val nextStep = OnboardingStep.entries.getOrElse(s.step.ordinal + 1) { s.step }
@@ -179,6 +259,6 @@ class OnboardingViewModel(
     }
 
     companion object {
-        val Factory = physioViewModelFactory { OnboardingViewModel(it.settingsRepository, it.planRepository) }
+        val Factory = physioViewModelFactory { OnboardingViewModel(it.settingsRepository, it.planRepository, it.accountRepository) }
     }
 }

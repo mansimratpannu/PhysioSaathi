@@ -23,7 +23,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import android.os.SystemClock
+import androidx.compose.material3.Surface
+import com.physiosaathi.domain.Breathing
+import com.physiosaathi.domain.BreathingCoach
+import com.physiosaathi.domain.BreathingState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -151,8 +160,13 @@ private fun InstructionsPage(viewModel: SessionViewModel, voice: SessionVoice) {
                 modifier = Modifier.padding(16.dp),
             )
         }
+        // Why this one, before how to do it. Somebody who knows what an exercise is for does
+        // it properly and keeps doing it; somebody following steps for no stated reason stops
+        // the first week they feel better.
+        WhyThisExercise(exercise)
         Text(stringResource(R.string.session_how_to), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(exercise.instructionRes), style = MaterialTheme.typography.bodyLarge)
+        BreathingGuidance(exercise)
         DemoAnimation(exercise, Modifier.fillMaxWidth())
         ListenRow(exercise, cameraHintRes, voice)
         Button(onClick = viewModel::start, modifier = Modifier.fillMaxWidth().height(64.dp)) {
@@ -169,6 +183,42 @@ private fun InstructionsPage(viewModel: SessionViewModel, voice: SessionVoice) {
  * rather than from the screen, because the voice may be speaking a different language from
  * the one on screen (see [rememberSessionVoice]).
  */
+/** What this exercise helps with, in two sentences, before the steps. */
+@Composable
+fun WhyThisExercise(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(R.string.why_this_exercise),
+                style = MaterialTheme.typography.titleMedium,
+                color = StatusColors.brand,
+            )
+            Text(stringResource(exercise.whyRes), style = MaterialTheme.typography.bodyLarge)
+            // The app does not prescribe, and a paragraph explaining what an exercise is for
+            // reads like advice unless it says plainly that it is not.
+            Text(
+                stringResource(R.string.why_general_note),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/** How to breathe through this exercise, said once before it starts. */
+@Composable
+private fun BreathingGuidance(exercise: ExerciseDefinition) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(Breathing.guidance(exercise.effort)),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(stringResource(R.string.breathe_why), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
 @Composable
 private fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVoice) {
     if (voice.status == VoiceStatus.NO_VOICE) {
@@ -208,6 +258,14 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
     val soundOn by viewModel.soundOn.collectAsStateWithLifecycle()
     val sounds = rememberSessionSounds(soundOn)
     val haptics = LocalHapticFeedback.current
+    // Breathing reminders. People hold their breath when they strain without noticing, and
+    // nobody is in the room to say otherwise. The rules for how often live in
+    // domain/Breathing.kt, where they can be tested; this only carries out the verdict.
+    val breathingOn by viewModel.breathingCues.collectAsStateWithLifecycle()
+    var breathing by remember { mutableStateOf(BreathingState()) }
+    var breathingCueVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(state.setJustFinished) { breathing = breathing.newSet() }
+
     LaunchedEffect(state.repEvent) {
         if (state.repEvent > 0) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -216,6 +274,24 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
             // Counted out loud, the way a physiotherapist counts for a patient. The last rep
             // of a set is left to the "set done" announcement, which says more than a number.
             if (!lastOfSet) voice.count(state.reps % viewModel.repsPerSet)
+
+            val repInSet = state.reps % viewModel.repsPerSet
+            val due = BreathingCoach.isCueDue(
+                state = breathing,
+                repInSet = if (lastOfSet) viewModel.repsPerSet else repInSet,
+                nowMs = SystemClock.elapsedRealtime(),
+                enabled = breathingOn,
+                correctionSpeaking = state.activeWarning != null,
+            )
+            if (due && !lastOfSet) {
+                breathing = BreathingCoach.afterCue(breathing, repInSet, SystemClock.elapsedRealtime())
+                voice.announce(Breathing.cue(viewModel.exercise.effort))
+                // Shown as well as said: the reminder has to reach someone whose phone is
+                // muted, and someone whose phone has no speech engine at all.
+                breathingCueVisible = true
+                delay(BREATHING_CUE_ON_SCREEN_MS)
+                breathingCueVisible = false
+            }
         }
     }
     // A different note when the form goes wrong, so it is not mistaken for a counted rep,
@@ -242,6 +318,12 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                     gauge = gauge,
                 )
                 StatusBanner(state, Modifier.align(Alignment.TopCenter))
+                if (breathingCueVisible && state.activeWarning == null) {
+                    BreathingCue(
+                        stringResource(Breathing.cue(viewModel.exercise.effort)),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                    )
+                }
                 OutlinedButton(
                     onClick = { viewModel.switchCamera() },
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Black.copy(alpha = 0.4f), contentColor = Color.White),
@@ -449,3 +531,29 @@ fun formatDuration(ms: Long): String {
     val totalSeconds = ms / 1000
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
+
+/**
+ * The breathing reminder over the camera.
+ *
+ * Deliberately not red and not alarming: nothing is wrong, and a warning colour here would
+ * make someone stop an exercise they should carry on with. It sits at the foot of the picture
+ * so it never covers the form warning at the top, which matters more.
+ */
+@Composable
+private fun BreathingCue(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        color = StatusColors.infoFill,
+        contentColor = Color.White,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Text(
+            text,
+            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+}
+
+/** Long enough to read without covering the picture for the rest of the set. */
+private const val BREATHING_CUE_ON_SCREEN_MS = 4_000L

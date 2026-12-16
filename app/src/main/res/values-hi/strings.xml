@@ -921,4 +921,166 @@
     <string name="walk_row_time_only">%1$s के लिए</string>
     <!-- TODO: native speaker check -->
     <string name="walk_row_calories">लगभग %1$d kcal</string>
+
+    <!-- Why each exercise is there, and the breathing reminders. -->
+    <!-- TODO: native speaker check -->
+    <string name="ex_mini_squat_why">जांघ की वे मांसपेशियां मजबूत करती है जो घुटने से भार हटाती हैं, और सीढ़ी तथा गाड़ी से उतरने वाला झुकाव सिखाती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_seated_knee_extension_why">घुटने पर भार डाले बिना जांघ के अगले हिस्से की मांसपेशी को काम देती है। अक्सर यही पहली ताकत वाली कसरत होती है जो घुटना सह पाता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_shoulder_abduction_why">बांह को बगल में उठाना सिखाती है — शेल्फ तक पहुंचना, कपड़े टांगना — और वे मांसपेशियां जो इस दौरान कंधे को स्थिर रखती हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_hip_abduction_why">कूल्हे के बाहरी हिस्से की मांसपेशियां मजबूत करती है। ये चलते समय कमर को सीधा रखती हैं, इसलिए यहां की कमजोरी अक्सर घुटने या पीठ में महसूस होती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_heel_slide_why">घुटने से धीरे-धीरे मुड़ने और सीधा होने को कहती है। यह ताकत नहीं, हरकत है: यह अकड़े हुए जोड़ के लिए है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_sit_to_stand_why">यह कसरत नहीं, रोज़ का काम है। कुर्सी से उठना सबसे कीमती हरकत है, और इसका अभ्यास सीधे असल जीवन में काम आता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_ankle_pump_why">टखने को पूरी हरकत देती है और पिंडली में खून चलता रखती है। बिस्तर पर ही हो सकती है, इसीलिए चोट के बाद अक्सर सबसे पहले यही होती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_calf_raise_why">पिंडली मजबूत करती है, जो हर कदम पर आपको ज़मीन से धकेलती है। यहां की कमजोरी लंगड़ाहट या चलने में जल्दी थकने के रूप में दिखती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_shoulder_flexion_why">बांह को आगे और ऊपर उठाना सिखाती है, जो कंधे की तकलीफ़ के बाद सबसे ज़्यादा खोई जाने वाली हरकत है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_neck_side_bend_why">गर्दन के बगल के लिए हल्का खिंचाव, जहां मेज़ या खेत पर झुककर काम करने वालों को अकड़न होती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="breathe_title">सांस</string>
+    <!-- TODO: native speaker check -->
+    <string name="breathe_strengthening">उठाते या धकेलते समय सांस छोड़ें, वापस आते समय लें। सांस न रोकें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="breathe_gentle">पूरे समय धीरे और एक सार सांस लेते रहें। सांस न रोकें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="breathe_cue_strengthening">उठाते समय सांस छोड़ें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="breathe_cue_gentle">सांस लेते रहें, धीरे और एक सार।</string>
+    <!-- TODO: native speaker check -->
+    <string name="breathe_why">ज़ोर लगाते समय सांस रोकने से रक्तचाप बढ़ जाता है। यह बिना पता चले हो जाता है, इसलिए ऐप याद दिलाती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_breathing">सांस की याद</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_breathing_detail">कसरत के दौरान सांस न रोकने की याद।</string>
+    <!-- TODO: native speaker check -->
+    <string name="why_this_exercise">यह कसरत क्यों</string>
+    <!-- TODO: native speaker check -->
+    <string name="why_general_note">यह सामान्य जानकारी है, आपके बारे में सलाह नहीं। आपका डॉक्टर या फ़िज़ियोथेरेपिस्ट आपका हाल जानता है।</string>
+
+    <!-- The account: signing in, signing up, recovering a password. -->
+    <!-- TODO: native speaker check -->
+    <string name="auth_q_birth_village">आपका जन्म किस गांव या शहर में हुआ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_q_first_school">आपके पहले स्कूल का नाम क्या था?</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_q_eldest_sibling">आपके सबसे बड़े भाई या बहन का नाम क्या है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_q_childhood_friend">बचपन में आपका सबसे करीबी दोस्त कौन था?</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_sign_in">साइन इन</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_sign_in_title">आपका स्वागत है</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_create_title">अपना खाता बनाएं</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_email">ईमेल पता</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_password">पासवर्ड</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_password_repeat">पासवर्ड दोबारा</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_password_new">नया पासवर्ड</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_password_current">मौजूदा पासवर्ड</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_security_question">अगर पासवर्ड भूल जाएं</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_security_question_pick">वह सवाल चुनें जिसका जवाब सिर्फ़ आप जानते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_security_answer">आपका जवाब</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_forgot">मैं अपना पासवर्ड भूल गया/गई हूं</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_forgot_title">भूला हुआ पासवर्ड</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_reset">नया पासवर्ड रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_sign_out">साइन आउट</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_sign_out_detail">आपका प्लान, इतिहास और माप इसी फ़ोन में रहेंगे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_signed_in_as">%1$s के रूप में साइन इन</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_change_password">पासवर्ड बदलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_account">खाता</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_password_changed">पासवर्ड बदल गया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_local_note">यह खाता सिर्फ़ इसी फ़ोन में है। कुछ भी कहीं नहीं भेजा जाता, और किसी दूसरे फ़ोन से इसे वापस नहीं लाया जा सकता — इसीलिए आपके स्वास्थ्य रिकॉर्ड तक कोई और नहीं पहुंच सकता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_why_password">ताकि आपका फ़ोन उठाने वाला आपके स्वास्थ्य रिकॉर्ड न पढ़ सके।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_email_empty">कृपया ईमेल पता भरें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_email_malformed">यह ईमेल पते जैसा नहीं लगता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_password_short">कम से कम %1$d अक्षर इस्तेमाल करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_password_same_char">यह एक ही अक्षर बार-बार है। कृपया कुछ और इस्तेमाल करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_password_is_email">पासवर्ड आपका ईमेल पता नहीं हो सकता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_passwords_differ">दोनों पासवर्ड एक जैसे नहीं हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_name_empty">कृपया अपना नाम भरें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_wrong_credentials">यह ईमेल या पासवर्ड सही नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_wrong_answer">यह जवाब सही नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="err_locked_out">बहुत बार कोशिश हुई। कृपया %1$d सेकंड रुकें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_show">दिखाएं</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_hide">छिपाएं</string>
+
+    <!-- Backing the patient's own records up to a server they choose. -->
+    <!-- TODO: native speaker check -->
+    <string name="backup_title">बैकअप</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_explain">अपने प्लान और इतिहास की नकल रखें, ताकि खोया या टूटा फ़ोन आपका रिकॉर्ड साथ न ले जाए। ऐप का सब कुछ इसके बिना भी चलता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_address">सर्वर का पता</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_address_hint">जैसे https://backup.example.com</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_password_prompt">आपका पासवर्ड, यह साबित करने के लिए कि बैकअप आपका है। यह सहेजा नहीं जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_now">अभी बैकअप करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_never">अभी बैकअप नहीं हुआ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_last">पिछला बैकअप %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_uploaded">बैकअप हो गया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_restored">आपका रिकॉर्ड वापस आ गया है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_up_to_date">पहले से ही ताज़ा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_both_changed">इस फ़ोन और बैकअप, दोनों में पिछली बार के बाद बदलाव हुआ है। सिर्फ़ एक ही रखा जा सकता है — दूसरा खो जाएगा। कौन सा सही है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_keep_phone">यह फ़ोन रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_use_backup">बैकअप इस्तेमाल करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_offline">इंटरनेट नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_server">उस पते तक नहीं पहुंच सके। जांच कर दोबारा कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_refused">सर्वर ने यह ईमेल और पासवर्ड स्वीकार नहीं किया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_problem">सर्वर पर कुछ गड़बड़ हुई। कुछ भी नहीं बदला।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_too_new">यह बैकअप ऐप के नए रूप ने बनाया था। पहले ऐप अपडेट करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_insecure">पता https से शुरू होना चाहिए। ऐप स्वास्थ्य रिकॉर्ड असुरक्षित कनेक्शन पर नहीं भेजेगी।</string>
 </resources>

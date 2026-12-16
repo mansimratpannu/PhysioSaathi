@@ -1,0 +1,150 @@
+package com.physiosaathi.sync
+
+/**
+ * What a backup is, and what it is not.
+ *
+ * A backup is **one JSON snapshot of everything the patient has entered**: their plan, their
+ * finished sessions, their medicines and doses, their walks and their daily step totals. It is
+ * sent whole and restored whole.
+ *
+ * This is on purpose, and the reason is the shape of the problem rather than laziness. One
+ * person uses this app on one phone. The thing being guarded against is a lost, broken or
+ * replaced phone, not two devices disagreeing. A per-row merge would buy nothing here and
+ * would bring a question nobody can answer offline: if this phone says the knee exercise was
+ * done on Tuesday and the server says it was not, which is right? With whole snapshots there
+ * is never a half-merged history.
+ *
+ * What a backup does NOT contain:
+ * - The password, or its hash. A backup is not a way to sign in.
+ * - The security answer, or its hash.
+ * - Camera frames or anything derived from them beyond the angles already stored.
+ *
+ * The rule when both sides have changed is in [SyncDecision].
+ */
+object Backup {
+
+    /** The format version, so a newer phone can read an older backup. */
+    const val FORMAT = 1
+
+    /** Keys of the snapshot, kept here so the app and the server cannot drift apart. */
+    object Keys {
+        const val FORMAT_VERSION = "formatVersion"
+        const val UPDATED_AT = "updatedAt"
+        const val PROFILE = "profile"
+        const val PLAN = "plan"
+        const val MEDICINES = "medicines"
+        const val SESSIONS = "sessions"
+        const val DOSES = "doses"
+        const val WALKS = "walks"
+        const val DAY_STEPS = "daySteps"
+    }
+}
+
+/** What the app knows about the state of the backup. */
+data class SyncStatus(
+    val enabled: Boolean = false,
+    val lastSyncedAtMillis: Long? = null,
+    val lastErrorKind: SyncErrorKind? = null,
+    val inProgress: Boolean = false,
+)
+
+/**
+ * Why a sync did not work, as a kind rather than a message.
+ *
+ * The app has to say this in three languages, and "the server said 500" helps nobody holding
+ * a phone in a clinic.
+ */
+enum class SyncErrorKind {
+    /** No network, or the server could not be reached at all. */
+    OFFLINE,
+
+    /** The address is not reachable or is not a Physio Saathi server. */
+    CANNOT_REACH_SERVER,
+
+    /** The email or password was refused by the server. */
+    SIGN_IN_REFUSED,
+
+    /** The server is there but something went wrong on it. */
+    SERVER_PROBLEM,
+
+    /** The backup on the server was written by a newer version of the app. */
+    BACKUP_TOO_NEW,
+
+    /** The address is not https, and the app refuses to send health data in the clear. */
+    INSECURE_ADDRESS,
+}
+
+/** What to do when the phone and the server disagree. */
+enum class SyncDecision {
+    /** The phone has newer work: send it up. */
+    UPLOAD,
+
+    /** The server has newer work and the phone has none of its own since: bring it down. */
+    DOWNLOAD,
+
+    /** Both sides are at the same point. */
+    NOTHING_TO_DO,
+
+    /**
+     * Both have changed since they last agreed.
+     *
+     * Not resolved automatically: the patient is asked. Silently picking a side here means
+     * silently deleting somebody's exercise history, and a wrong guess is invisible until
+     * they go looking for a month that is no longer there.
+     */
+    ASK_THE_PATIENT,
+}
+
+object Sync {
+
+    /**
+     * Decides what, if anything, to do.
+     *
+     * @param localChangedAt when this phone last recorded anything.
+     * @param serverUpdatedAt when the backup on the server was written, or null if there is none.
+     * @param lastSyncedAt when the two last agreed, or null if they never have.
+     */
+    fun decide(localChangedAt: Long, serverUpdatedAt: Long?, lastSyncedAt: Long?): SyncDecision {
+        if (serverUpdatedAt == null) return SyncDecision.UPLOAD
+        // Never synced, and both sides hold something: nobody can say which is the real one.
+        if (lastSyncedAt == null) {
+            return if (localChangedAt > 0) SyncDecision.ASK_THE_PATIENT else SyncDecision.DOWNLOAD
+        }
+        val localAhead = localChangedAt > lastSyncedAt
+        val serverAhead = serverUpdatedAt > lastSyncedAt
+        return when {
+            localAhead && serverAhead -> SyncDecision.ASK_THE_PATIENT
+            localAhead -> SyncDecision.UPLOAD
+            serverAhead -> SyncDecision.DOWNLOAD
+            else -> SyncDecision.NOTHING_TO_DO
+        }
+    }
+
+    /**
+     * Whether an address is safe to send health data to.
+     *
+     * Plain http is refused outright rather than warned about. A warning somebody taps past
+     * once sends their medical history across a village wi-fi in the clear, and there is no
+     * taking it back. localhost is allowed so the server can be tried on a development machine.
+     */
+    fun isAddressSafe(baseUrl: String): Boolean {
+        val url = baseUrl.trim().lowercase()
+        if (url.startsWith("https://")) return true
+        if (!url.startsWith("http://")) return false
+        // The host is compared WHOLE, with only a port allowed after it. Checking that the
+        // address merely begins with "http://localhost" would wave through
+        // http://localhost.someone-elses-domain.com, which is somebody else's server and is
+        // exactly the mistake this is here to prevent.
+        val host = url.removePrefix("http://").substringBefore('/').substringBefore('?')
+        val name = host.substringBeforeLast(':').ifEmpty { host }
+        return name in LOCAL_HOSTS
+    }
+
+    /** Addresses that never leave the desk, so plain http costs nothing. */
+    private val LOCAL_HOSTS = setOf(
+        "localhost",
+        "127.0.0.1",
+        "10.0.2.2",   // the development machine, as an emulator sees it
+        "[::1]",
+    )
+}

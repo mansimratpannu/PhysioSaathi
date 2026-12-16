@@ -23,6 +23,10 @@ import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.plan.PlanScreen
 import com.physiosaathi.ui.report.ReportScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
 import com.physiosaathi.ui.settings.SettingsScreen
@@ -42,13 +46,33 @@ fun PhysioNavHost() {
         Box(Modifier.fillMaxSize())
         return
     }
+    // Whether somebody is signed in has to be known before the first screen is chosen, or the
+    // app would flash Home and then throw them out to the sign-in screen.
+    val signedIn by container.accountRepository.signedIn.collectAsStateWithLifecycle(initialValue = null)
+    var hasAccount by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) { hasAccount = container.accountRepository.hasAccount() }
+    val accountKnown = signedIn ?: return
+    val accountExists = hasAccount ?: return
+
     // remember: decide the start screen only once (later changes navigate explicitly).
-    val startDestination = remember { if (loaded.onboardingDone) Routes.HOME else Routes.ONBOARDING }
+    val startDestination = remember {
+        when {
+            !loaded.onboardingDone -> Routes.ONBOARDING
+            // An app upgraded from before accounts existed has no account and is not locked
+            // out by one: somebody mid-treatment does not lose their plan to a new feature.
+            !accountExists -> Routes.HOME
+            accountKnown -> Routes.HOME
+            else -> Routes.LOGIN
+        }
+    }
     val nav = rememberNavController()
 
     NavHost(navController = nav, startDestination = startDestination) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(onFinished = { nav.navigateClearingBackStack(Routes.HOME) })
+        }
+        composable(Routes.LOGIN) {
+            LoginScreen(onSignedIn = { nav.navigateClearingBackStack(Routes.HOME) })
         }
         composable(Routes.HOME) {
             HomeScreen(onNavigate = { route -> nav.navigate(route) })
@@ -57,6 +81,7 @@ fun PhysioNavHost() {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
+                onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
             )
         }
         composable(Routes.EXERCISE_PICKER) {

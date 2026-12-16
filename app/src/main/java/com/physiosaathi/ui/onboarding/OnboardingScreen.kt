@@ -19,6 +19,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import com.physiosaathi.ui.account.ProblemText
+import com.physiosaathi.ui.account.PasswordField
+import com.physiosaathi.account.SecurityQuestions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -86,6 +93,17 @@ fun OnboardingScreen(
                     onNext = viewModel::next,
                 )
 
+                OnboardingStep.ACCOUNT -> AccountPage(
+                    fields = state.account,
+                    onEmail = viewModel::setAccountEmail,
+                    onPassword = viewModel::setAccountPassword,
+                    onRepeat = viewModel::setAccountRepeat,
+                    onQuestion = viewModel::setSecurityQuestion,
+                    onAnswer = viewModel::setSecurityAnswer,
+                    onBack = viewModel::back,
+                    onCreate = viewModel::createAccount,
+                )
+
                 OnboardingStep.DETAILS -> {
                     Text(stringResource(R.string.details_title), style = MaterialTheme.typography.headlineSmall)
                     PatientDetailsForm(
@@ -139,6 +157,77 @@ fun OnboardingScreen(
  * The app began life assuming every user was a physiotherapy patient. They are not, and the
  * answer here is what lets the rest of the app stop assuming it.
  */
+/**
+ * Making the account.
+ *
+ * It comes after the person's name, so the name is already known and need not be asked twice,
+ * and after the disclaimer, so nobody is asked to set a password before they have been told
+ * what the app is and is not.
+ */
+@Composable
+private fun AccountPage(
+    fields: AccountFields,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onRepeat: (String) -> Unit,
+    onQuestion: (String) -> Unit,
+    onAnswer: (String) -> Unit,
+    onBack: () -> Unit,
+    onCreate: () -> Unit,
+) {
+    Text(stringResource(R.string.auth_create_title), style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.auth_why_password), style = MaterialTheme.typography.bodyMedium)
+
+    OutlinedTextField(
+        value = fields.email,
+        onValueChange = onEmail,
+        label = { Text(stringResource(R.string.auth_email)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    PasswordField(fields.password, onPassword, R.string.auth_password)
+    PasswordField(fields.repeatPassword, onRepeat, R.string.auth_password_repeat)
+
+    Text(stringResource(R.string.auth_security_question), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.auth_security_question_pick), style = MaterialTheme.typography.bodySmall)
+    // A chosen question rather than a typed one: left to themselves people write questions
+    // with several possible answers, and then cannot get back in.
+    SecurityQuestions.ALL.forEach { question ->
+        Row(
+            Modifier.fillMaxWidth().clickable { onQuestion(question.id) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = question.id == fields.questionId, onClick = { onQuestion(question.id) })
+            Text(stringResource(question.textRes), Modifier.padding(start = 8.dp))
+        }
+    }
+    OutlinedTextField(
+        value = fields.answer,
+        onValueChange = onAnswer,
+        label = { Text(stringResource(R.string.auth_security_answer)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    fields.problems.forEach { ProblemText(it) }
+
+    Card {
+        Text(
+            stringResource(R.string.auth_local_note),
+            Modifier.padding(16.dp),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+
+    NavButtons(
+        onBack = onBack,
+        nextLabel = stringResource(R.string.action_next),
+        onNext = onCreate,
+        nextEnabled = fields.complete && !fields.busy,
+    )
+}
+
 @Composable
 private fun GoalPage(selected: Goal?, onSelect: (Goal) -> Unit, onBack: () -> Unit, onNext: () -> Unit) {
     Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.headlineSmall)

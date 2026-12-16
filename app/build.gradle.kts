@@ -102,6 +102,18 @@ dependencies {
         // MediaPipe also brings an on-device LLM runtime (~48 MB) that only the Image Embedder
         // task uses. Pose detection does not need it, so we leave it out to keep the app small.
         exclude(group = "com.google.ai.edge.litertlm")
+        // NOT excluded, though it is tempting: MediaPipe brings Google's telemetry uploader
+        // (com.google.android.datatransport, "Cloud Client Telemetry"). While the app had no
+        // INTERNET permission it could not send anything, so nobody had to care. Now that the
+        // app may go online, it can.
+        //
+        // Removing it at the dependency level was tried and reverted. MediaPipe's
+        // TasksStatsLoggerFactory builds TasksStatsProtoLogger unconditionally -- there is a
+        // TasksStatsDummyLogger in the AAR but nothing selects it -- and that logger holds a
+        // RemoteLoggingClient which references the datatransport classes directly. Excluding
+        // them compiles cleanly and would, in all likelihood, throw NoClassDefFoundError the
+        // moment a Pose Landmarker is created, which is the whole app. It must be tried on a
+        // real phone before it goes anywhere near a release.
     }
 
     implementation(platform(libs.androidx.compose.bom))

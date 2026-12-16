@@ -5,6 +5,7 @@ import com.physiosaathi.engine.Side
 /** The name ("route") of every screen. Navigation uses these strings. */
 object Routes {
     const val ONBOARDING = "onboarding"
+    const val LOGIN = "login"
     const val HOME = "home"
     const val PLAN = "plan"
     const val EXERCISE_PICKER = "exercise_picker"

@@ -164,6 +164,12 @@ private fun SuggestionCard(suggestion: Suggestion, inPlan: Boolean, onAdd: () ->
     Card(Modifier.fillMaxWidth(), colors = colors) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(suggestion.exercise.nameRes), style = MaterialTheme.typography.titleMedium)
+            // What the exercise is for, which is a different question from why it was
+            // suggested to this person: the reasons below answer that one.
+            Text(
+                stringResource(suggestion.exercise.whyRes),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             if (suggestion.exercise.oneSided) {
                 Text(stringResource(sideLabel(suggestion.side)), style = MaterialTheme.typography.bodyMedium)
             }

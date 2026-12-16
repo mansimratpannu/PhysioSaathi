@@ -3,6 +3,7 @@ package com.physiosaathi.data.db
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
+import androidx.room.Transaction
 import androidx.room.Query
 import androidx.room.Upsert
 import androidx.room.Update
@@ -119,3 +120,131 @@ interface DayStepsDao {
     @Query("SELECT * FROM day_steps WHERE day BETWEEN :from AND :to ORDER BY day")
     suspend fun getBetween(from: Long, to: Long): List<DayStepsEntity>
 }
+
+/** The single account row. */
+@Dao
+interface AccountDao {
+    @Upsert
+    suspend fun put(account: AccountEntity)
+
+    @Query("SELECT * FROM account WHERE id = 1")
+    suspend fun get(): AccountEntity?
+
+    @Query("SELECT * FROM account WHERE id = 1")
+    fun observe(): Flow<AccountEntity?>
+
+    @Query("SELECT COUNT(*) FROM account")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM account")
+    suspend fun clear()
+}
+
+/**
+ * Reading and writing whole tables, for backup and restore.
+ *
+ * Separate from the ordinary DAOs because this is the only place that treats the database as
+ * one object rather than as a plan, a history and a set of walks. A restore replaces
+ * everything in one transaction: a restore that half-succeeds would leave somebody with
+ * sessions pointing at exercises that are no longer in their plan.
+ */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM plan_exercises ORDER BY id")
+    suspend fun planExercises(): List<PlanExerciseEntity>
+
+    @Query("SELECT * FROM medicines ORDER BY id")
+    suspend fun medicines(): List<MedicineEntity>
+
+    @Query("SELECT * FROM sessions ORDER BY id")
+    suspend fun sessions(): List<SessionEntity>
+
+    @Query("SELECT * FROM dose_logs ORDER BY id")
+    suspend fun doseLogs(): List<DoseLogEntity>
+
+    @Query("SELECT * FROM walks ORDER BY id")
+    suspend fun walks(): List<WalkEntity>
+
+    @Query("SELECT * FROM day_steps ORDER BY day")
+    suspend fun daySteps(): List<DayStepsEntity>
+
+    /** The most recent moment anything was recorded, used to decide which side is ahead. */
+    @Query(
+        """
+        SELECT MAX(t) FROM (
+            SELECT MAX(startedAtMillis) AS t FROM sessions
+            UNION ALL SELECT MAX(startedAtMillis) FROM walks
+            UNION ALL SELECT MAX(takenAtMillis) FROM dose_logs
+        )
+        """,
+    )
+    suspend fun lastRecordedAtMillis(): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPlanExercises(rows: List<PlanExerciseEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putMedicines(rows: List<MedicineEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putSessions(rows: List<SessionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putDoseLogs(rows: List<DoseLogEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putWalks(rows: List<WalkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putDaySteps(rows: List<DayStepsEntity>)
+
+    @Query("DELETE FROM plan_exercises")
+    suspend fun clearPlanExercises()
+
+    @Query("DELETE FROM medicines")
+    suspend fun clearMedicines()
+
+    @Query("DELETE FROM sessions")
+    suspend fun clearSessions()
+
+    @Query("DELETE FROM dose_logs")
+    suspend fun clearDoseLogs()
+
+    @Query("DELETE FROM walks")
+    suspend fun clearWalks()
+
+    @Query("DELETE FROM day_steps")
+    suspend fun clearDaySteps()
+
+    /**
+     * Replaces everything with [snapshot], or changes nothing at all.
+     *
+     * @Transaction is what makes the "or nothing at all" true: a restore interrupted halfway
+     * leaves the phone exactly as it was, not holding half of somebody else's history.
+     */
+    @Transaction
+    suspend fun replaceAll(snapshot: BackupSnapshot) {
+        clearDoseLogs()
+        clearSessions()
+        clearPlanExercises()
+        clearMedicines()
+        clearWalks()
+        clearDaySteps()
+        putMedicines(snapshot.medicines)
+        putPlanExercises(snapshot.planExercises)
+        putSessions(snapshot.sessions)
+        putDoseLogs(snapshot.doseLogs)
+        putWalks(snapshot.walks)
+        putDaySteps(snapshot.daySteps)
+    }
+}
+
+/** Every table that a backup carries, read out or about to be written in. */
+data class BackupSnapshot(
+    val planExercises: List<PlanExerciseEntity> = emptyList(),
+    val medicines: List<MedicineEntity> = emptyList(),
+    val sessions: List<SessionEntity> = emptyList(),
+    val doseLogs: List<DoseLogEntity> = emptyList(),
+    val walks: List<WalkEntity> = emptyList(),
+    val daySteps: List<DayStepsEntity> = emptyList(),
+)

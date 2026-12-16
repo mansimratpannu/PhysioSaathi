@@ -46,6 +46,8 @@ data class UserSettings(
      * voice is the only way a correction actually reaches them.
      */
     val voiceOn: Boolean = true,
+    /** Reminders during an exercise not to hold the breath. */
+    val breathingCues: Boolean = true,
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
     val medicineRemindersOn: Boolean = true,
@@ -84,6 +86,16 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val USE_FRONT_CAMERA = booleanPreferencesKey("use_front_camera")
         val SOUND_ON = booleanPreferencesKey("sound_on")
         val VOICE_ON = booleanPreferencesKey("voice_on")
+        val BREATHING_CUES = booleanPreferencesKey("breathing_cues")
+
+        /** Whether somebody is signed in. Here, not in memory, so it survives a restart. */
+        val SIGNED_IN = booleanPreferencesKey("signed_in")
+        val FAILED_SIGN_INS = intPreferencesKey("failed_sign_ins")
+        val LAST_FAILED_SIGN_IN = longPreferencesKey("last_failed_sign_in")
+
+        /** Where backups go. Empty means backup has never been set up, which is the default. */
+        val SERVER_ADDRESS = stringPreferencesKey("server_address")
+        val LAST_SYNCED_AT = longPreferencesKey("last_synced_at")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
@@ -119,6 +131,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
             soundOn = p[Keys.SOUND_ON] ?: true,
             voiceOn = p[Keys.VOICE_ON] ?: true,
+            breathingCues = p[Keys.BREATHING_CUES] ?: true,
             reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
             exerciseRemindersOn = p[Keys.EXERCISE_REMINDERS_ON] ?: true,
             medicineRemindersOn = p[Keys.MEDICINE_REMINDERS_ON] ?: true,
@@ -229,6 +242,46 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setVoiceOn(on: Boolean) {
         dataStore.edit { it[Keys.VOICE_ON] = on }
+    }
+
+    suspend fun serverAddress(): String = dataStore.data.first()[Keys.SERVER_ADDRESS].orEmpty()
+
+    suspend fun setServerAddress(url: String) {
+        dataStore.edit { it[Keys.SERVER_ADDRESS] = url }
+    }
+
+    /** When the phone and the server last agreed, or null if they never have. */
+    suspend fun lastSyncedAt(): Long? = dataStore.data.first()[Keys.LAST_SYNCED_AT]
+
+    suspend fun setLastSyncedAt(millis: Long) {
+        dataStore.edit { it[Keys.LAST_SYNCED_AT] = millis }
+    }
+
+    val serverAddressFlow: Flow<String> = dataStore.data.map { it[Keys.SERVER_ADDRESS].orEmpty() }
+
+    val lastSyncedAtFlow: Flow<Long?> = dataStore.data.map { it[Keys.LAST_SYNCED_AT] }
+
+    val signedIn: Flow<Boolean> = dataStore.data.map { it[Keys.SIGNED_IN] == true }
+
+    suspend fun isSignedIn(): Boolean = dataStore.data.first()[Keys.SIGNED_IN] == true
+
+    suspend fun setSignedIn(value: Boolean) {
+        dataStore.edit { it[Keys.SIGNED_IN] = value }
+    }
+
+    suspend fun failedSignIns(): Int = dataStore.data.first()[Keys.FAILED_SIGN_INS] ?: 0
+
+    suspend fun lastFailedSignInAt(): Long = dataStore.data.first()[Keys.LAST_FAILED_SIGN_IN] ?: 0L
+
+    suspend fun setFailedSignIns(count: Int, atMillis: Long) {
+        dataStore.edit {
+            it[Keys.FAILED_SIGN_INS] = count
+            it[Keys.LAST_FAILED_SIGN_IN] = atMillis
+        }
+    }
+
+    suspend fun setBreathingCues(on: Boolean) {
+        dataStore.edit { it[Keys.BREATHING_CUES] = on }
     }
 
     suspend fun setReportInEnglish(english: Boolean) {

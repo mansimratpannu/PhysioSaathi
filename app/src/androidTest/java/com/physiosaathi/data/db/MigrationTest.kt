@@ -295,4 +295,59 @@ class MigrationTest {
         }
     }
 
+
+    @Test
+    fun migration4To5_addsTheAccountTableAndLeavesItEmpty() {
+        helper.createDatabase(TEST_DB, 4).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, PhysioDatabase.MIGRATION_4_5)
+        db.query("SELECT COUNT(*) FROM account").use { c ->
+            assertTrue(c.moveToFirst())
+            // Nobody is signed up by an upgrade. A patient halfway through a course of
+            // treatment must not be locked out of their own plan by a new feature.
+            assertEquals(0, c.getInt(0))
+        }
+    }
+
+    @Test
+    fun migration4To5_keepsTheDataThatWasAlreadyThere() {
+        helper.createDatabase(TEST_DB, 4).use { db ->
+            db.execSQL("INSERT INTO day_steps (day, steps) VALUES (20100, 6200)")
+            db.execSQL(
+                """
+                INSERT INTO walks (day, startedAtMillis, durationMs, steps, metres, kilocalories,
+                                   activity, gait, strideCm, strideSource)
+                VALUES (20100, 1700000000000, 900000, 1200, 850, 55, 'CYCLE', 'WALK', 71.0, 'HEIGHT')
+                """.trimIndent(),
+            )
+        }
+        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, PhysioDatabase.MIGRATION_4_5)
+        db.query("SELECT steps FROM day_steps WHERE day = 20100").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(6200, c.getInt(0))
+        }
+        db.query("SELECT activity FROM walks").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("CYCLE", c.getString(0))
+        }
+    }
+
+    @Test
+    fun migration1To5_runsEveryStepInOrder() {
+        helper.createDatabase(TEST_DB, 1).close()
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            5,
+            true,
+            PhysioDatabase.MIGRATION_1_2,
+            PhysioDatabase.MIGRATION_2_3,
+            PhysioDatabase.MIGRATION_3_4,
+            PhysioDatabase.MIGRATION_4_5,
+        )
+        listOf("sessions", "walks", "day_steps", "account").forEach { table ->
+            db.query("SELECT COUNT(*) FROM $table").use { c ->
+                assertTrue("$table is missing", c.moveToFirst())
+            }
+        }
+    }
+
 }

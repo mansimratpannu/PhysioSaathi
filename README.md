@@ -38,9 +38,11 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 ## 1. Rules we follow: privacy and safety
 
-- **Fully offline.** No backend, no login, no analytics. The app has **no `INTERNET` permission**.
-  MediaPipe includes a Google usage-statistics library that asks for internet access; we remove that
-  permission in `AndroidManifest.xml` (`tools:node="remove"`), so nothing can ever be sent.
+- **Offline by default, online only on purpose.** No analytics, and nothing is sent unless the
+  patient sets up a backup themselves and presses the button (see *Backing up, and what that costs*).
+  Every exercise, angle and figure is worked out on the phone. The app holds the `INTERNET`
+  permission for that one feature; it used to hold none at all, and the consequences of the change
+  are written out rather than glossed over.
 - **No images are stored.** Camera frames are processed in memory and thrown away. Only numbers are
   saved: reps, form warnings, times, pain stops and medicines taken.
 - **No cloud backup.** `allowBackup="false"` and `data_extraction_rules.xml` keep the data on the phone.
@@ -95,7 +97,7 @@ Dependency injection is done by hand in `AppContainer.kt`; there's no Hilt.
 app/src/main/
 ├─ AndroidManifest.xml          permissions (CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
 │                               RECEIVE_BOOT_COMPLETED, ACTIVITY_RECOGNITION), receivers,
-│                               FileProvider; INTERNET removed; step sensors required="false"
+│                               FileProvider; INTERNET (backup only); step sensors optional
 ├─ assets/pose_landmarker_lite.task   MediaPipe pose model (~5.8 MB, stored uncompressed)
 ├─ res/drawable/ic_launcher_*   the app icon: a red figure in motion on black, as an adaptive
 │                               icon (foreground + a monochrome copy for Android 13 themed icons)
@@ -274,7 +276,7 @@ Throughout, the app records the **furthest the joint moved**: the smallest angle
 
 **The voice.** The app counts the repetitions out loud and speaks each correction
 ("Keep your back straighter"), using the text-to-speech voice **already installed on the phone**, so it
-ships no recordings and still needs no internet. This matters because of where the phone has to be: for a
+ships no recordings and needs no internet of its own. This matters because of where the phone has to be: for a
 knee exercise the patient stands **sideways** to it, two or three metres away, and cannot read the screen
 at all – which is exactly when the app has something to say. A beep can only mean "something happened".
 Many of our patients are also elderly or read little, so for them speech is not a convenience but the only
@@ -488,9 +490,9 @@ used to tell depends on the step length.
 Cadence rather than speed, because a short patient and a tall one run at very different speeds but turn
 their legs over at a similar rate.
 
-No GPS, because section 1 promises that nothing leaves the phone and that the app holds no `INTERNET`
-permission. A location permission would be a new way to break that promise, and a rehabilitation patient
-walking around their own street does not need a map of it. The cost is that the distance is an estimate,
+No GPS. A rehabilitation patient walking around their own street does not need a map of it, and a
+location permission would be a second, far more invasive thing leaving the phone -- where a backup is one
+snapshot a person asked to send, a location history is a record of everywhere they have been. The cost is that the distance is an estimate,
 and the app says so on the walk screen, in the history and under the figures.
 
 ### The step counter
@@ -524,6 +526,117 @@ still install the app and use the exercises, the reminders and the report.
   adherence figures. "Walking: none recorded" when there were none, so its absence is on the record too.
 - **Settings → Walking and running** — the daily step goal (default 3,000, deliberately low) and the
   optional measured step length.
+
+### Backing up, and what that costs
+
+Until this version the app had **no `INTERNET` permission at all**, and the README said so as a
+promise. That promise has changed, so here is exactly what changed and what did not.
+
+**What did not change.** Every exercise, angle, rep, step, calorie and recommendation is still
+worked out on the phone. The app is completely usable with backup never switched on, and nothing
+is sent unless somebody presses a button in Settings. There is no background sync, no
+sync-on-launch, and no sync-on-change: data leaving the phone is something a person did, not
+something that happened to them.
+
+**What did change.** With a server address and a password, Settings → Backup sends one JSON
+snapshot of the plan and history to a server the patient chooses. That is a real copy of somebody's
+medical history leaving their phone.
+
+| | |
+|---|---|
+| Sent | plan, medicines, finished sessions, dose logs, walks, daily step totals |
+| Not sent | the password, its hash, the security answer, anything from the camera |
+| When | only on a button press |
+| Where | an address the patient types, which must be `https` |
+
+**Plain `http` is refused outright**, not warned about. A warning tapped past once sends a medical
+history across a village wi-fi in the clear, and there is no taking it back. The host is matched
+whole, so `http://localhost.someone-elses-domain.com` is not mistaken for a development machine --
+a test exists for that exactly because the first version of the check got it wrong.
+
+**When both sides have changed, the app asks.** It never picks. Choosing wrongly deletes somebody's
+exercise history, and they would not find out until they went looking for a month that is no longer
+there. `domain`-level rules are in `sync/Backup.kt` with a test per case.
+
+**The server stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
+backup is newer than one made afterwards and quietly win every comparison.
+
+**The honest cost.** MediaPipe bundles a Google usage-statistics library that asks for internet
+access. While the permission was stripped it could not send anything, and nobody had to care; it
+can now. Removing it at the dependency level was tried and reverted -- see the note in
+`app/build.gradle.kts` -- because MediaPipe builds that logger unconditionally and excluding it
+would, in all likelihood, kill pose detection. **It must be tried on a real phone before release.**
+
+Publishing this now also needs a **privacy policy** and a **Play Store Data Safety declaration**,
+because health data leaves the device. Neither is code.
+
+The server is in `server/`: about 200 lines of FastAPI, 17 tests, and `server/API_CONTRACT.md` so
+any other server can be built against the same shape.
+
+### Why this exercise, and breathing
+
+**Why this exercise.** Every exercise in `engine/ExerciseDefinitions.kt` carries a `whyRes`: one
+or two sentences on what it helps with, shown above the steps on the instructions page and on each
+card in the advisor. It is general information and says so on the page, because the app does not
+prescribe. It answers a different question from the advisor's reasons underneath: this is *what the
+exercise is for*, those are *why it was suggested to you*.
+
+Somebody who knows what an exercise is for does it properly and keeps doing it. Somebody following
+numbered steps for no stated reason stops the first week they feel better.
+
+**Breathing.** People hold their breath when they strain, almost always without noticing. Bearing
+down against a closed throat drives blood pressure up sharply -- which matters for exactly the
+patients this app is for: older, often on blood-pressure medicine, exercising with nobody in the
+room. A physiotherapist standing there would say "keep breathing". Nobody is standing there.
+
+The guidance is derived from the exercise's `Effort`, not written per exercise:
+
+| Effort | Guidance |
+|---|---|
+| `STRENGTHENING` | Breathe out as you lift or push, in as you come back |
+| `GENTLE_RANGE` | Breathe slowly and evenly throughout |
+
+That is deliberate. "Breathe out on the effort" is the general rule for working a muscle; inventing
+a bespoke instruction per exercise would be inventing physiotherapy we are not qualified to invent.
+
+Mid-exercise the reminder is both spoken and shown, and `domain/Breathing.kt` holds the restraint,
+with a test for each rule: nothing before rep 2, then gated on **both** reps and seconds (reps alone
+nags a fast mover, time alone nags a slow one), at most four per set, and never while a form
+correction is being spoken -- a correction is about doing the exercise safely at all, and two voices
+over each other leave the patient with neither. Can be turned off in Settings.
+
+### The account
+
+The account is created and checked **on the phone**, and is what stops somebody who picks the phone
+up from reading a medical history. Signing in needs no network: the hash it is checked against is on
+the device. The same email and password are what the backup server knows the account by, so one
+password covers both; see *Backing up, and what that costs*, and `server/` for the server itself.
+
+- **The password is never stored.** What is stored is a PBKDF2-HMAC-SHA256 hash and the random salt
+  that made it (`account/Passwords.kt`). Each account gets its own salt, so identical passwords do
+  not produce identical hashes. The comparison is constant-time.
+- **120,000 iterations**, a compromise: high enough to make guessing expensive, low enough that an
+  old phone in a village clinic does not appear to freeze on sign-in. Hashing runs off the main
+  thread. The stored iteration count is used when checking, so an account made by an older version
+  still opens.
+- **Recovery is a security question, not an email.** The app sends no email and has no way to, so a
+  reset link would be a route that silently does nothing -- worse than one that is plainly local. The answer is hashed exactly like the password, because it is one. The **question's stable
+  id** is stored, not its text, so somebody who later switches the app to Hindi is still asked in
+  the language they are reading.
+- **Eight characters, not twelve.** This is one phone, one person, no network: the realistic threat
+  is somebody picking the phone up, not a cracking rig. A rule long enough to force a written-down
+  password would make things worse.
+- **Five wrong tries, then a minute's wait.** Short, because the likeliest person being kept out is
+  the owner, mistyping.
+- **Wrong email and wrong password give the same message.** It changes little here, but the day a
+  server exists, "no such email" tells whoever is guessing which addresses are registered.
+- **Signing out deletes nothing**, and the screen says so. The plan and the history are the point of
+  the app.
+- **An app upgraded from before accounts has no account and is not locked out by one.** The account
+  screens appear only for somebody who has not finished onboarding.
+
+Database at **version 5**. The account step sits in onboarding after the name is known and after the
+disclaimer has been shown, so nobody is asked to set a password before being told what the app is.
 
 ### Counting all day, and what else can be recorded
 
