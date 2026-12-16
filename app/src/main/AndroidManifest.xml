@@ -70,6 +70,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Reads the phone's step counter every half hour (see steps/DailySteps.kt).
+             Not exported: only our own alarm starts it. -->
+        <receiver
+            android:name=".steps.StepSampleReceiver"
+            android:exported="false" />
+
         <!-- Reminder receivers (see reminders/Receivers.kt) -->
         <receiver
             android:name=".reminders.AlarmReceiver"

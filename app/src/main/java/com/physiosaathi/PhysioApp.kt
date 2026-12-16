@@ -2,6 +2,7 @@ package com.physiosaathi
 
 import android.app.Application
 import com.physiosaathi.reminders.Notifications
+import com.physiosaathi.steps.StepSampling
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -27,6 +28,12 @@ class PhysioApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         Notifications.createChannels(this)
+
+        // All-day step counting. Opening the app is itself a reading, which is why someone
+        // who checks their total several times a day gets a better one than the half-hourly
+        // alarm alone would give.
+        StepSampling.schedule(this)
+        appScope.launch { container.dailySteps.sample() }
 
         // Whenever the plan or the reminder settings change, set the next reminder again.
         appScope.launch {

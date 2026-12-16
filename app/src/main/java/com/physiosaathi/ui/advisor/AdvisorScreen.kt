@@ -48,6 +48,9 @@ import com.physiosaathi.domain.Verdict
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.BodyMeasurementFields
+import com.physiosaathi.ui.components.InjuryFields
+import com.physiosaathi.ui.components.StandingFields
+import com.physiosaathi.ui.components.partLabel
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.session.sideLabel
@@ -135,68 +138,11 @@ private fun AboutYouForm(profile: PatientProfile, onChange: (PatientProfile) -> 
         // Shared with Settings, so the patient types these once (see ui/components).
         BodyMeasurementFields(profile, onChange)
 
-        Text(stringResource(R.string.advisor_areas), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BodyPart.entries.forEach { part ->
-                val on = part in profile.affectedAreas
-                FilterChip(
-                    selected = on,
-                    onClick = {
-                        val areas = if (on) profile.affectedAreas - part else profile.affectedAreas + part
-                        onChange(profile.copy(affectedAreas = areas))
-                    },
-                    label = { Text(stringResource(partLabel(part))) },
-                )
-            }
-        }
-
-        Text(stringResource(R.string.advisor_side), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Side.entries.forEach { side ->
-                FilterChip(
-                    selected = profile.affectedSide == side,
-                    onClick = { onChange(profile.copy(affectedSide = side)) },
-                    label = { Text(stringResource(sideLabel(side))) },
-                )
-            }
-        }
-
-        Text(stringResource(R.string.advisor_pain), style = MaterialTheme.typography.titleSmall)
-        RadioOptions(
-            options = PainAtRest.entries,
-            selected = profile.painAtRest,
-            label = { stringResource(painLabel(it)) },
-            onSelect = { onChange(profile.copy(painAtRest = it)) },
-        )
-
-        Text(stringResource(R.string.advisor_stage), style = MaterialTheme.typography.titleSmall)
-        RadioOptions(
-            options = RecoveryStage.entries,
-            selected = profile.stage,
-            label = { stringResource(stageLabel(it)) },
-            onSelect = { onChange(profile.copy(stage = it)) },
-        )
-
-        Text(stringResource(R.string.advisor_mobility), style = MaterialTheme.typography.titleSmall)
-        RadioOptions(
-            options = Mobility.entries,
-            selected = profile.mobility,
-            label = { stringResource(mobilityLabel(it)) },
-            onSelect = { onChange(profile.copy(mobility = it)) },
-        )
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.advisor_unsteady), Modifier.weight(1f))
-            Switch(checked = profile.unsteady, onCheckedChange = { onChange(profile.copy(unsteady = it)) })
-        }
+        InjuryFields(profile, onChange)
+        StandingFields(profile, onChange)
     }
 }
 
-/**
- * A number the patient types. Empty means "not told": [onValid] gets null, so clearing the box
- * clears the answer instead of leaving a stale one behind. A figure outside [range] is a typing
- * slip, so it is shown as an error and not saved.
- */
 // ----- The answers --------------------------------------------------------------------------
 
 @Composable
@@ -261,7 +207,7 @@ private fun Bullet(text: String, color: androidx.compose.ui.graphics.Color = Mat
  * printed with one decimal in the user's own language (so BMI reads 24,3 where that is right).
  */
 @Composable
-private fun reasonText(reason: Reason): String {
+fun reasonText(reason: Reason): String {
     val locale: Locale = LocalConfiguration.current.locales[0]
     val args = reason.args.map { arg ->
         when (arg) {
@@ -273,23 +219,6 @@ private fun reasonText(reason: Reason): String {
     return stringResource(reason.messageRes, *args.toTypedArray())
 }
 
-private fun partLabel(part: BodyPart): Int = com.physiosaathi.domain.Recommender.partName(part)
 
-private fun painLabel(pain: PainAtRest): Int = when (pain) {
-    PainAtRest.NONE -> R.string.pain_none
-    PainAtRest.SOME -> R.string.pain_some
-    PainAtRest.BAD -> R.string.pain_bad
-}
 
-private fun stageLabel(stage: RecoveryStage): Int = when (stage) {
-    RecoveryStage.UNKNOWN -> R.string.stage_unknown
-    RecoveryStage.FRESH -> R.string.stage_fresh
-    RecoveryStage.HEALING -> R.string.stage_healing
-    RecoveryStage.SETTLED -> R.string.stage_settled
-}
 
-private fun mobilityLabel(mobility: Mobility): Int = when (mobility) {
-    Mobility.SITTING_ONLY -> R.string.mobility_sitting_only
-    Mobility.STANDS_WITH_SUPPORT -> R.string.mobility_with_support
-    Mobility.STANDS_FREELY -> R.string.mobility_free
-}

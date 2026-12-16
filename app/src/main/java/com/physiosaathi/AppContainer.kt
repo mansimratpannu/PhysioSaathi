@@ -8,6 +8,7 @@ import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.settingsDataStore
 import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.reminders.ReminderScheduler
+import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
 
 /**
@@ -34,4 +35,8 @@ class AppContainer(context: Context) {
     val stepSensor: StepSensor by lazy { StepSensor(appContext) }
 
     val walkRepository: WalkRepository by lazy { WalkRepository(database) }
+
+    val dailySteps: DailyStepRecorder by lazy {
+        DailyStepRecorder(stepSensor, database.dayStepsDao(), settingsRepository)
+    }
 }

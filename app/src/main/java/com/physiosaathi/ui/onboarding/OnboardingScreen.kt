@@ -27,6 +27,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
+import com.physiosaathi.domain.PlannedExercise
+import com.physiosaathi.domain.Recommender
+import com.physiosaathi.ui.advisor.reasonText
+import com.physiosaathi.ui.components.Stepper
+import com.physiosaathi.ui.session.sideLabel
+import com.physiosaathi.domain.Goal
+import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.ui.components.BodyMeasurementFields
+import com.physiosaathi.ui.components.InjuryFields
+import com.physiosaathi.ui.components.PermissionState
+import com.physiosaathi.ui.components.StandingFields
+import com.physiosaathi.ui.components.rememberCameraPermission
+import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.walk.rememberStepPermission
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
 import com.physiosaathi.ui.theme.StatusColors
@@ -59,6 +79,13 @@ fun OnboardingScreen(
             when (state.step) {
                 OnboardingStep.DISCLAIMER -> DisclaimerPage(onAccept = viewModel::next)
                 OnboardingStep.LANGUAGE -> LanguagePage(onBack = viewModel::back, onNext = viewModel::next)
+                OnboardingStep.GOAL -> GoalPage(
+                    selected = state.goal,
+                    onSelect = viewModel::setGoal,
+                    onBack = viewModel::back,
+                    onNext = viewModel::next,
+                )
+
                 OnboardingStep.DETAILS -> {
                     Text(stringResource(R.string.details_title), style = MaterialTheme.typography.headlineSmall)
                     PatientDetailsForm(
@@ -72,13 +99,278 @@ fun OnboardingScreen(
                     )
                     NavButtons(
                         onBack = viewModel::back,
-                        nextLabel = stringResource(R.string.action_get_started),
-                        onNext = { viewModel.finish(onFinished) },
+                        nextLabel = stringResource(R.string.action_next),
+                        onNext = viewModel::nextFromDetails,
                     )
+                }
+
+                OnboardingStep.ABOUT_YOU -> AboutYouPage(
+                    profile = state.profile,
+                    onChange = viewModel::setProfile,
+                    onBack = viewModel::back,
+                    onNext = viewModel::next,
+                )
+
+                OnboardingStep.PLAN -> StarterPlanPage(
+                    plan = state.plan,
+                    onSets = viewModel::setSets,
+                    onReps = viewModel::setReps,
+                    onTimes = viewModel::setTimesPerDay,
+                    onRemove = viewModel::removeFromPlan,
+                    onDecline = { viewModel.declinePlan(); viewModel.next() },
+                    onRestore = viewModel::restorePlan,
+                    onBack = viewModel::back,
+                    onNext = viewModel::next,
+                )
+
+                OnboardingStep.PERMISSIONS -> PermissionsPage(
+                    goal = state.goal,
+                    onBack = viewModel::back,
+                    onDone = { viewModel.finish(onFinished) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The first real question: why are you here?
+ *
+ * The app began life assuming every user was a physiotherapy patient. They are not, and the
+ * answer here is what lets the rest of the app stop assuming it.
+ */
+@Composable
+private fun GoalPage(selected: Goal?, onSelect: (Goal) -> Unit, onBack: () -> Unit, onNext: () -> Unit) {
+    Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.goal_subtitle), style = MaterialTheme.typography.bodyLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Goal.entries.forEach { goal ->
+            val chosen = goal == selected
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (chosen) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth().clickable { onSelect(goal) },
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = chosen, onClick = { onSelect(goal) })
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(stringResource(goalLabel(goal)), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(goalDetail(goal)), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }
     }
+    // No default: a goal picked for someone is a goal nobody chose, and everything branches on it.
+    NavButtons(
+        onBack = onBack,
+        nextLabel = stringResource(R.string.action_next),
+        onNext = onNext,
+        nextEnabled = selected != null,
+    )
+}
+
+/**
+ * Age, height and weight, plus whatever else the chosen goal makes worth asking.
+ *
+ * Everything on this page is optional. The app says less when it knows less, rather than
+ * guessing, and nobody should be stopped at a form on their first day.
+ */
+@Composable
+private fun AboutYouPage(
+    profile: PatientProfile,
+    onChange: (PatientProfile) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Text(stringResource(R.string.about_you_title), style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(aboutYouWhy(profile.goal)), style = MaterialTheme.typography.bodyLarge)
+    BodyMeasurementFields(profile, onChange)
+    if (profile.goal?.asksAboutInjury == true) InjuryFields(profile, onChange)
+    if (profile.goal?.asksAboutStanding == true) StandingFields(profile, onChange)
+    NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_next), onNext = onNext)
+}
+
+/**
+ * The permissions the chosen goal actually needs, each with the reason beside it.
+ *
+ * Only what the goal needs is asked here. Everything else is still asked later, in the place
+ * that needs it -- a prompt for a feature somebody has not met yet is usually refused, and a
+ * refusal is much harder to undo than a question deferred. Nothing here blocks finishing:
+ * every button can be ignored and the app still works, with less.
+ */
+/**
+ * The plan we suggest, before anybody has agreed to it.
+ *
+ * Three things must all be true on this screen, and the layout exists to make them obvious:
+ * the numbers can be changed, any line can be thrown away, and the whole plan can be refused
+ * in favour of building one by hand. A suggestion somebody cannot refuse is a prescription,
+ * and this app does not write those.
+ */
+@Composable
+private fun StarterPlanPage(
+    plan: StarterPlanState,
+    onSets: (Int, Int) -> Unit,
+    onReps: (Int, Int) -> Unit,
+    onTimes: (Int, Int) -> Unit,
+    onRemove: (Int) -> Unit,
+    onDecline: () -> Unit,
+    onRestore: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Text(stringResource(R.string.starter_title), style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.starter_subtitle), style = MaterialTheme.typography.bodyLarge)
+
+    if (plan.suggested.notes.isNotEmpty()) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                plan.suggested.notes.forEach {
+                    Text(reasonText(it), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+
+    plan.items.forEachIndexed { index, item ->
+        PlannedExerciseCard(
+            item = item,
+            onSets = { onSets(index, it) },
+            onReps = { onReps(index, it) },
+            onTimes = { onTimes(index, it) },
+            onRemove = { onRemove(index) },
+        )
+    }
+
+    if (plan.items.isEmpty()) {
+        Text(stringResource(R.string.starter_empty), style = MaterialTheme.typography.bodyLarge)
+        if (plan.suggested.items.isNotEmpty()) {
+            OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_undo))
+            }
+        }
+    }
+
+    // Refusing is a button of the same size as accepting, not a line of small grey text.
+    Text(stringResource(R.string.starter_own_explain), style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Text(stringResource(R.string.starter_own))
+    }
+    NavButtons(
+        onBack = onBack,
+        nextLabel = stringResource(R.string.starter_use),
+        onNext = onNext,
+        nextEnabled = plan.items.isNotEmpty(),
+    )
+}
+
+@Composable
+private fun PlannedExerciseCard(
+    item: PlannedExercise,
+    onSets: (Int) -> Unit,
+    onReps: (Int) -> Unit,
+    onTimes: (Int) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(item.exercise.nameRes), style = MaterialTheme.typography.titleMedium)
+            if (item.exercise.oneSided) {
+                Text(stringResource(sideLabel(item.side)), style = MaterialTheme.typography.bodyMedium)
+            }
+            item.reasons.forEach {
+                Text(reasonText(it), style = MaterialTheme.typography.bodyMedium)
+            }
+            item.cautions.forEach {
+                Text(reasonText(it), style = MaterialTheme.typography.bodyMedium, color = StatusColors.caution)
+            }
+
+            Stepper(
+                label = stringResource(R.string.starter_sets),
+                value = item.dose.sets,
+                range = Recommender.MIN_SETS..Recommender.MAX_SETS,
+                onValueChange = onSets,
+            )
+            Stepper(
+                label = stringResource(R.string.starter_reps),
+                value = item.dose.repsPerSet,
+                range = Recommender.MIN_REPS..Recommender.MAX_REPS,
+                onValueChange = onReps,
+            )
+            Stepper(
+                label = stringResource(R.string.starter_times),
+                value = item.dose.timesPerDay,
+                range = Recommender.MIN_TIMES..Recommender.MAX_TIMES,
+                onValueChange = onTimes,
+            )
+            TextButton(onClick = onRemove) { Text(stringResource(R.string.starter_remove)) }
+        }
+    }
+}
+
+@Composable
+private fun PermissionsPage(goal: Goal?, onBack: () -> Unit, onDone: () -> Unit) {
+    val camera = rememberCameraPermission()
+    val activity = rememberStepPermission()
+    val notifications = rememberNotificationPermission()
+
+    Text(stringResource(R.string.permissions_title), style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.permissions_subtitle), style = MaterialTheme.typography.bodyLarge)
+
+    if (goal?.needsCamera == true) {
+        PermissionRow(R.string.permission_camera, R.string.permission_camera_why, camera)
+    }
+    if (goal?.needsActivity != false) {
+        PermissionRow(R.string.permission_activity, R.string.permission_activity_why, activity)
+    }
+    if (goal?.needsNotifications != false) {
+        PermissionRow(R.string.permission_notifications, R.string.permission_notifications_why, notifications)
+    }
+
+    Text(stringResource(R.string.permissions_optional), style = MaterialTheme.typography.bodyMedium)
+    NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_get_started), onNext = onDone)
+}
+
+@Composable
+private fun PermissionRow(@StringRes title: Int, @StringRes why: Int, state: PermissionState) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(why), style = MaterialTheme.typography.bodyMedium)
+            if (state.granted) {
+                Text(stringResource(R.string.permission_allowed), color = StatusColors.good)
+            } else {
+                FilledTonalButton(onClick = state.request) { Text(stringResource(R.string.permission_allow)) }
+            }
+        }
+    }
+}
+
+private fun goalLabel(goal: Goal): Int = when (goal) {
+    Goal.RECOVER -> R.string.goal_recover
+    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight
+    Goal.GET_STRONGER -> R.string.goal_get_stronger
+    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy
+    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition
+}
+
+private fun goalDetail(goal: Goal): Int = when (goal) {
+    Goal.RECOVER -> R.string.goal_recover_detail
+    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight_detail
+    Goal.GET_STRONGER -> R.string.goal_get_stronger_detail
+    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy_detail
+    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition_detail
+}
+
+private fun aboutYouWhy(goal: Goal?): Int = when (goal) {
+    Goal.LOSE_WEIGHT -> R.string.about_you_why_weight
+    Goal.RECOVER -> R.string.about_you_why_recover
+    else -> R.string.about_you_why_general
 }
 
 @Composable
@@ -106,12 +398,12 @@ private fun LanguagePage(onBack: () -> Unit, onNext: () -> Unit) {
 }
 
 @Composable
-private fun NavButtons(onBack: () -> Unit, nextLabel: String, onNext: () -> Unit) {
+private fun NavButtons(onBack: () -> Unit, nextLabel: String, onNext: () -> Unit, nextEnabled: Boolean = true) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).height(56.dp)) {
             Text(stringResource(R.string.action_back))
         }
-        Button(onClick = onNext, modifier = Modifier.weight(1f).height(56.dp)) {
+        Button(onClick = onNext, enabled = nextEnabled, modifier = Modifier.weight(1f).height(56.dp)) {
             Text(nextLabel)
         }
     }

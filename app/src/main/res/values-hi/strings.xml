@@ -773,4 +773,152 @@
     <string name="cd_steps_chart">हर हफ़्ते चले कदमों का चार्ट</string>
     <!-- TODO: native speaker check -->
     <string name="progress_week_steps">%1$d कदम</string>
+
+    <!-- Onboarding: the goal, the questions it leads to, and the permissions it needs. -->
+    <!-- TODO: native speaker check -->
+    <string name="goal_title">आप यहाँ क्यों आए हैं?</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_subtitle">इससे तय होता है कि हम आगे क्या पूछेंगे और कौन से व्यायाम सुझाएँगे। आप इसे बाद में सेटिंग्स में बदल सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_recover">चोट या ऑपरेशन से ठीक होना</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_recover_detail">घुटना, कंधा, पीठ या कूल्हा जो ठीक हो रहा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_lose_weight">वज़न घटाना</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_lose_weight_detail">टहलना, और वे व्यायाम जो आपको चलता रखें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_get_stronger">और मज़बूत और फिट होना</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_get_stronger_detail">पहले से स्वस्थ शरीर में ताक़त बढ़ाना।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_stay_healthy">स्वस्थ और सक्रिय रहना</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_stay_healthy_detail">चलते रहें, जोड़ों को सहज रखें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_manage_condition">लंबी बीमारी सँभालना</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_manage_condition_detail">मधुमेह, रक्तचाप, गठिया इत्यादि।</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_title">आपके बारे में</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_why_general">यह सब स्वेच्छा से है। इससे सुझाव आप पर बेहतर बैठते हैं, और कुछ भी कहीं नहीं भेजा जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_why_weight">कैलरी का अनुमान लगाने के लिए वज़न चाहिए, और ऊँचाई से कदम की लंबाई तय होती है। स्वेच्छा से, और कुछ भी कहीं नहीं भेजा जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_why_recover">इससे हम वे व्यायाम सुझा सकते हैं जो आपके इलाज से मेल खाते हैं। सब स्वेच्छा से, और कुछ भी कहीं नहीं भेजा जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permissions_title">कुछ अनुमतियाँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permissions_subtitle">केवल वे जो आपके लक्ष्य के लिए चाहिए। हर एक समझाई गई है, और आप मना कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permissions_optional">आप इनमें से कोई भी छोड़कर आगे बढ़ सकते हैं। ज़रूरत पड़ने पर ऐप फिर पूछेगा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_camera">कैमरा</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_camera_why">व्यायाम के दौरान आपकी हरकत देखता है और गिनती करता है। कोई फ़ोटो या वीडियो कभी नहीं रखी जाती, और कुछ भी फ़ोन से बाहर नहीं जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_activity">शारीरिक गतिविधि</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_activity_why">फ़ोन के अपने कदम गिनने वाले से टहलने और दौड़ के कदम गिनता है। कोई स्थान या GPS नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_notifications">सूचनाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_notifications_why">आपके चुने समयों पर व्यायाम और दवा की याद दिलाती हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_allow">अनुमति दें</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_allowed">अनुमति मिली</string>
+
+    <!-- Advisor: why an exercise matches the goal the person chose. -->
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_weight">बड़ी हरकत है, इसलिए ज़्यादा ऊर्जा लगती है — जो आप चाहते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_stronger">मांसपेशी पर काम करती है, जो आप चाहते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_healthy">रोज़मर्रा की हरकत, जो आपको चलता रखती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_condition">स्थिर, रोज़मर्रा की हरकत, जो महीनों में सबसे ज़्यादा लाभ करती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_walking">इसके लिए टहलना इस सूची के किसी भी व्यायाम से ज़्यादा करता है। टहलना या दौड़ना देखें।</string>
+
+    <!-- The starter plan offered at the end of onboarding. -->
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_starting_point">यह शुरुआत है, नुस्ख़ा नहीं। इसमें कुछ भी बदलें, और आपके डॉक्टर का अपना प्लान हमेशा ऊपर रहता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_nothing">आपके उत्तरों से हम कुछ भी सुरक्षित नहीं सुझा सके। कृपया अपने फ़िज़ियोथेरेपिस्ट से पूछें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_small_start">दर्द और हाल की चोट के कारण इसे छोटा रखा है। आप बाद में और जोड़ सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_cautions">इनमें से कुछ के साथ ध्यान रखने की बात है। पढ़ने के लिए व्यायाम खोलें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_some_left_out">कुछ व्यायाम अभी छोड़ दिए हैं। कारण \'मेरे लिए कौन से व्यायाम ठीक हैं?\' में देखें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_busy">एक दिन के लिए यह काफ़ी ज़्यादा है। पूरा न हो तो एक घटा लें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_title">शुरू करने के लिए एक प्लान</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_subtitle">आपके अभी दिए उत्तरों से बनाया गया। कुछ भी बदलें, जो नहीं चाहिए हटाएँ, या अपना बनाएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_use">यह प्लान इस्तेमाल करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_own">मैं अपना बनाऊँगा</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_own_explain">आपका प्लान ख़ाली शुरू होगा और आप ख़ुद व्यायाम जोड़ेंगे, \'मेरा प्लान\' या सलाहकार से।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_remove">हटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_empty">कुछ नहीं बचा। ख़ाली प्लान से शुरू करने के लिए नीचे का बटन इस्तेमाल करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_sets">सेट</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_reps">एक सेट में बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_times">दिन में बार</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_undo">वापस लाएँ</string>
+
+    <!-- Activities you can record, and the all-day step total. -->
+    <!-- TODO: native speaker check -->
+    <string name="activity_walk">टहलना</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_brisk_walk">तेज़ चाल</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_jog">हल्की दौड़</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_run">दौड़</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_hike">पहाड़ी सैर</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_stairs">सीढ़ियाँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_cycle">साइकिल</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_swim">तैराकी</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_gym">जिम</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_yoga">योग</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_dance">नृत्य</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_sport">खेल</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_other">कुछ और</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_pick_activity">आप क्या कर रहे हैं?</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_time_only_note">इनके लिए फ़ोन सिर्फ़ समय रिकॉर्ड कर सकता है। न कदम, न दूरी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_title">आज, पूरे दिन</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_steps">%2$d में से %1$d कदम</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_note">फ़ोन ख़ुद गिनता है, इसलिए बिना ऐप खोले किया टहलना भी इसमें शामिल है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_includes">नीचे दर्ज गतिविधियाँ इसी कुल का हिस्सा हैं, अलग से नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_row_time_only">%1$s के लिए</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_row_calories">लगभग %1$d kcal</string>
 </resources>

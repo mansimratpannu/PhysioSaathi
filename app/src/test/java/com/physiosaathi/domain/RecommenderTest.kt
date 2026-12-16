@@ -29,7 +29,21 @@ class RecommenderTest {
         stage: RecoveryStage = RecoveryStage.UNKNOWN,
         mobility: Mobility = Mobility.STANDS_FREELY,
         unsteady: Boolean = false,
-    ) = PatientProfile(age, height, weight, areas, side, pain, stage, mobility, unsteady)
+        goal: Goal? = null,
+        // Named, not positional: the goal was added to the front of PatientProfile later, and
+        // positional arguments would have silently slid one place along.
+    ) = PatientProfile(
+        goal = goal,
+        ageYears = age,
+        heightCm = height,
+        weightKg = weight,
+        affectedAreas = areas,
+        affectedSide = side,
+        painAtRest = pain,
+        stage = stage,
+        mobility = mobility,
+        unsteady = unsteady,
+    )
 
     private fun Advice.of(id: String) = suggestions.first { it.exercise.id == id }
 
@@ -347,4 +361,100 @@ class RecommenderTest {
         }
         return out
     }
+
+    // ----- The goal: why the person came -----------------------------------------------------
+
+    @Test
+    fun `knowing only the goal is enough to give advice`() {
+        // Before the goal existed this needed an age, a body part or a height AND weight, so
+        // somebody who answered nothing got a blank screen and no explanation.
+        assertFalse(profile().isAnswered)
+        assertTrue(profile(goal = Goal.STAY_HEALTHY).isAnswered)
+    }
+
+    @Test
+    fun `only someone recovering is asked about an injury`() {
+        assertTrue(Goal.RECOVER.asksAboutInjury)
+        Goal.entries.filter { it != Goal.RECOVER }.forEach {
+            assertFalse("$it should not be asked which knee hurts", it.asksAboutInjury)
+        }
+    }
+
+    @Test
+    fun `the camera is only asked for up front when the goal uses it`() {
+        assertTrue(Goal.RECOVER.needsCamera)
+        assertTrue(Goal.GET_STRONGER.needsCamera)
+        // Someone losing weight lives on the walk screen; asking for the camera on day one
+        // would collect a refusal for a feature they have not met.
+        assertFalse(Goal.LOSE_WEIGHT.needsCamera)
+        assertFalse(Goal.STAY_HEALTHY.needsCamera)
+    }
+
+    @Test
+    fun `wanting to get stronger puts strengthening work first`() {
+        val advice = Recommender.advise(profile(goal = Goal.GET_STRONGER))
+        assertTrue(
+            "a strength goal should not be answered with only gentle movement",
+            advice.recommended.all { it.exercise.effort == Effort.STRENGTHENING },
+        )
+        assertTrue(advice.recommended.isNotEmpty())
+    }
+
+    @Test
+    fun `wanting to recover still puts the gentle work first`() {
+        val advice = Recommender.advise(profile(goal = Goal.RECOVER))
+        assertTrue(advice.recommended.all { it.exercise.effort == Effort.GENTLE_RANGE })
+    }
+
+    @Test
+    fun `the treated joint still outranks the goal`() {
+        // Somebody recovering a knee who also wants to get stronger: the knee comes first.
+        val advice = Recommender.advise(profile(areas = setOf(BodyPart.KNEE), goal = Goal.GET_STRONGER))
+        val first = advice.suggestions.first()
+        assertEquals(BodyPart.KNEE, first.exercise.bodyPart)
+    }
+
+    @Test
+    fun `a goal never unblocks an exercise`() {
+        // The whole safety argument in one test: wanting to get stronger must not put an
+        // unsteady person onto one leg.
+        val keen = profile(unsteady = true, goal = Goal.GET_STRONGER)
+        val plain = profile(unsteady = true)
+        val blockedForKeen = Recommender.advise(keen).notNow.map { it.exercise.id }.toSet()
+        val blockedForPlain = Recommender.advise(plain).notNow.map { it.exercise.id }.toSet()
+        assertEquals(blockedForPlain, blockedForKeen)
+        assertTrue("something should be blocked for an unsteady person", blockedForKeen.isNotEmpty())
+    }
+
+    @Test
+    fun `nobody is told they named no body part unless they had one to name`() {
+        val weight = Recommender.advise(profile(goal = Goal.LOSE_WEIGHT))
+        assertFalse(weight.notes.any { it.messageRes == R.string.rec_note_no_area })
+
+        val recovering = Recommender.advise(profile(goal = Goal.RECOVER))
+        assertTrue(recovering.notes.any { it.messageRes == R.string.rec_note_no_area })
+    }
+
+    @Test
+    fun `losing weight is pointed at the walk screen`() {
+        // Walking does more for it than any exercise in the list, and saying so matters more
+        // than ordering the list well.
+        val advice = Recommender.advise(profile(goal = Goal.LOSE_WEIGHT))
+        assertTrue(advice.notes.any { it.messageRes == R.string.rec_note_walking })
+        assertFalse(
+            Recommender.advise(profile(goal = Goal.GET_STRONGER))
+                .notes.any { it.messageRes == R.string.rec_note_walking },
+        )
+    }
+
+    @Test
+    fun `every goal leaves somebody something to do`() {
+        // The advisor must never answer a healthy person with an empty screen.
+        Goal.entries.forEach { goal ->
+            val advice = Recommender.advise(profile(goal = goal))
+            assertFalse("$goal was left with nothing", advice.nothingFits)
+            assertTrue("$goal got no recommendation", advice.recommended.isNotEmpty())
+        }
+    }
+
 }

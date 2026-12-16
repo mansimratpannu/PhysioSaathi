@@ -18,9 +18,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         PlanExerciseEntity::class, MedicineEntity::class, SessionEntity::class,
-        DoseLogEntity::class, WalkEntity::class,
+        DoseLogEntity::class, WalkEntity::class, DayStepsEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -29,6 +29,8 @@ abstract class PhysioDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
     abstract fun doseDao(): DoseDao
     abstract fun walkDao(): WalkDao
+
+    abstract fun dayStepsDao(): DayStepsDao
 
     companion object {
         /**
@@ -69,9 +71,30 @@ abstract class PhysioDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds the activity label to each walk and the table of daily step totals.
+         *
+         * Existing rows become WALK, which is what they were: before this version the only
+         * thing a person could record was a walk or a run, and the run was worked out from the
+         * cadence rather than chosen.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `walks` ADD COLUMN `activity` TEXT NOT NULL DEFAULT 'WALK'")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `day_steps` (
+                        `day` INTEGER PRIMARY KEY NOT NULL,
+                        `steps` INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         fun create(context: Context): PhysioDatabase =
             Room.databaseBuilder(context, PhysioDatabase::class.java, "physio_saathi.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

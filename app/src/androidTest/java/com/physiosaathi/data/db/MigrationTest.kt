@@ -243,4 +243,56 @@ class MigrationTest {
     private companion object {
         const val TEST_DB = "migration-test.db"
     }
+
+    @Test
+    fun migration3To4_addsTheActivityAndKeepsTheWalksAlready() {
+        helper.createDatabase(TEST_DB, 3).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO walks (day, startedAtMillis, durationMs, steps, metres, kilocalories,
+                                   gait, strideCm, strideSource)
+                VALUES (20000, 1700000000000, 600000, 850, 600, 40, 'WALK', 71.0, 'HEIGHT')
+                """.trimIndent(),
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, PhysioDatabase.MIGRATION_3_4)
+        db.query("SELECT steps, activity FROM walks").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(850, c.getInt(0))
+            // A walk recorded before activities existed was a walk, and says so afterwards.
+            assertEquals("WALK", c.getString(1))
+        }
+    }
+
+    @Test
+    fun migration3To4_createsTheDayStepsTable() {
+        helper.createDatabase(TEST_DB, 3).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, PhysioDatabase.MIGRATION_3_4)
+        db.execSQL("INSERT INTO day_steps (day, steps) VALUES (20000, 4321)")
+        db.query("SELECT steps FROM day_steps WHERE day = 20000").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(4321, c.getInt(0))
+        }
+    }
+
+    @Test
+    fun migration1To4_runsEveryStepInOrder() {
+        helper.createDatabase(TEST_DB, 1).close()
+        val db = helper.runMigrationsAndValidate(
+            TEST_DB,
+            4,
+            true,
+            PhysioDatabase.MIGRATION_1_2,
+            PhysioDatabase.MIGRATION_2_3,
+            PhysioDatabase.MIGRATION_3_4,
+        )
+        // Every version's tables are present at the end.
+        listOf("sessions", "walks", "day_steps").forEach { table ->
+            db.query("SELECT COUNT(*) FROM $table").use { c ->
+                assertTrue("$table is missing", c.moveToFirst())
+            }
+        }
+    }
+
 }

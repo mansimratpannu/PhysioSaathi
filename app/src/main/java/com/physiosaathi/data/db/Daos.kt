@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -93,4 +94,28 @@ interface DoseDao {
 
     @Query("SELECT * FROM dose_logs WHERE day BETWEEN :fromDay AND :toDay")
     suspend fun getBetween(fromDay: Long, toDay: Long): List<DoseLogEntity>
+}
+
+/**
+ * The day-by-day step totals.
+ *
+ * Upserted rather than inserted: a day is read and written many times as the phone's counter
+ * is sampled through the day.
+ */
+@Dao
+interface DayStepsDao {
+    @Upsert
+    suspend fun put(row: DayStepsEntity)
+
+    @Query("SELECT * FROM day_steps WHERE day = :day")
+    fun observe(day: Long): Flow<DayStepsEntity?>
+
+    @Query("SELECT * FROM day_steps WHERE day = :day")
+    suspend fun get(day: Long): DayStepsEntity?
+
+    @Query("SELECT * FROM day_steps WHERE day BETWEEN :from AND :to ORDER BY day")
+    fun observeBetween(from: Long, to: Long): Flow<List<DayStepsEntity>>
+
+    @Query("SELECT * FROM day_steps WHERE day BETWEEN :from AND :to ORDER BY day")
+    suspend fun getBetween(from: Long, to: Long): List<DayStepsEntity>
 }

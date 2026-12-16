@@ -44,6 +44,7 @@ data class WalkResult(
     val kilocalories: Int?,
     val cadenceSpm: Float,
     val speedKmh: Float,
+    val activity: ActivityType = ActivityType.WALK,
 ) {
     val kilometres: Float get() = metres / 1000f
 
@@ -74,13 +75,16 @@ object Walking {
         heightCm: Int? = null,
         weightKg: Float? = null,
         measuredStrideCm: Float? = null,
+        activity: ActivityType = ActivityType.WALK,
     ): WalkResult {
-        val safeSteps = max(0, steps)
+        val safeSteps = max(0, if (activity.countsSteps) steps else 0)
         val safeMs = max(0L, durationMs)
         val cadence = cadence(safeSteps, safeMs)
         val gait = gaitFrom(cadence)
         val stride = stride(heightCm, gait, measuredStrideCm)
-        val metres = (safeSteps * stride.centimetres / 100f).roundToInt()
+        // No steps, no distance. A bicycle ride gets its time and its energy, and no invented
+        // kilometres: the phone has no idea how far the wheels went.
+        val metres = if (activity.hasDistance) (safeSteps * stride.centimetres / 100f).roundToInt() else 0
         val speed = speedKmh(metres, safeMs)
         return WalkResult(
             steps = safeSteps,
@@ -88,9 +92,10 @@ object Walking {
             gait = gait,
             stride = stride,
             metres = metres,
-            kilocalories = kilocalories(speed, weightKg, safeMs),
+            kilocalories = kilocalories(speed, weightKg, safeMs, activity),
             cadenceSpm = cadence,
             speedKmh = speed,
+            activity = activity,
         )
     }
 
@@ -136,11 +141,19 @@ object Walking {
      * hours. Without a weight there is no answer worth giving, so this returns null and the
      * screen asks for the weight instead of printing a made-up number.
      */
-    fun kilocalories(speedKmh: Float, weightKg: Float?, durationMs: Long): Int? {
+    fun kilocalories(
+        speedKmh: Float,
+        weightKg: Float?,
+        durationMs: Long,
+        activity: ActivityType = ActivityType.WALK,
+    ): Int? {
         if (weightKg == null || weightKg < PatientProfile.MIN_WEIGHT_KG || weightKg > PatientProfile.MAX_WEIGHT_KG) return null
         if (durationMs <= 0L) return 0
         val hours = durationMs / 3_600_000f
-        return (met(speedKmh) * weightKg * hours).roundToInt()
+        // A measured speed beats a table, so walking and running use theirs. Everything else
+        // has no speed we can trust, and falls back to the activity's own figure.
+        val met = activity.fixedMet ?: met(speedKmh)
+        return (met * weightKg * hours).roundToInt()
     }
 
     /**

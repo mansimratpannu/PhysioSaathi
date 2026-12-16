@@ -98,8 +98,11 @@ object Recommender {
         val verdict = when {
             blockers.isNotEmpty() -> Verdict.NOT_NOW
             profile.affectedAreas.isEmpty() ->
-                // Nothing to match against: put the gentle ones first and claim nothing more.
-                if (exercise.effort == Effort.GENTLE_RANGE) Verdict.RECOMMENDED else Verdict.OPTIONAL
+                // Nothing injured to match against, so the goal decides what goes first. For
+                // somebody recovering (or who told us nothing) that is still the gentle work;
+                // for somebody here to get stronger, suggesting only gentle movement would be
+                // useless advice politely given.
+                if (suitsGoal(exercise, profile.goal)) Verdict.RECOMMENDED else Verdict.OPTIONAL
             profile.affects(exercise.bodyPart) -> Verdict.RECOMMENDED
             else -> Verdict.OPTIONAL
         }
@@ -174,6 +177,11 @@ object Recommender {
         if (profile.mobility != Mobility.STANDS_FREELY && !exercise.posture.needsStanding) {
             out += Reason(R.string.rec_reason_can_sit)
         }
+        profile.goal?.let { goal ->
+            if (suitsGoal(exercise, goal) && goal != Goal.RECOVER) {
+                out += Reason(goalReason(goal))
+            }
+        }
         if (out.isEmpty() && exercise.effort == Effort.GENTLE_RANGE && profile.affectedAreas.isEmpty()) {
             out += Reason(R.string.rec_reason_general)
         }
@@ -192,7 +200,31 @@ object Recommender {
         if (profile.carriesExtraWeight && !exercise.carriesBodyWeight) score += 12
         if (exercise.everydayMovement && profile.olderAdult) score += 10
         if (profile.mobility != Mobility.STANDS_FREELY && !exercise.posture.needsStanding) score += 8
+        // Deliberately smaller than the 50 the treated joint is worth: for someone recovering,
+        // what the doctor is treating still outranks what they came hoping to do.
+        if (suitsGoal(exercise, profile.goal)) score += GOAL_BONUS
         return score - CAUTION_PENALTY * cautionCount
+    }
+
+    /**
+     * Whether an exercise is the kind of thing this goal came for.
+     *
+     * This decides ORDER ONLY. It can promote an exercise and it can demote one, but it can
+     * never unblock anything: a goal is a want, and [blockers] are about harm. Somebody here
+     * to get stronger who also told us they feel unsteady is still kept off one-legged work.
+     */
+    private fun suitsGoal(exercise: ExerciseDefinition, goal: Goal?): Boolean = when (goal) {
+        // Bigger movements that carry the body burn more than a seated ankle circle.
+        Goal.LOSE_WEIGHT -> exercise.carriesBodyWeight || exercise.effort == Effort.STRENGTHENING
+
+        Goal.GET_STRONGER -> exercise.effort == Effort.STRENGTHENING
+
+        // Movement that resembles ordinary life: standing up, reaching, walking about.
+        Goal.STAY_HEALTHY, Goal.MANAGE_CONDITION ->
+            exercise.everydayMovement || exercise.effort == Effort.GENTLE_RANGE
+
+        // Recovering, or we were never told: the gentle ones, as the app has always done.
+        Goal.RECOVER, null -> exercise.effort == Effort.GENTLE_RANGE
     }
 
     /** True while the tissue is still angry: pain at rest, or the first six weeks. */
@@ -249,12 +281,29 @@ object Recommender {
             out += Reason(R.string.rec_note_bmi, listOf(bmi, ResArg(bandName(profile.bmiBand!!))))
         }
         if (profile.bmiBand == BmiBand.UNDERWEIGHT) out += Reason(R.string.rec_note_underweight)
-        if (profile.affectedAreas.isEmpty()) out += Reason(R.string.rec_note_no_area)
+        // Only worth saying to somebody who HAS an injury to tell us about. Telling a person
+        // who came to lose weight that they have named no affected body part is nonsense.
+        if (profile.affectedAreas.isEmpty() && profile.goal?.asksAboutInjury != false) {
+            out += Reason(R.string.rec_note_no_area)
+        }
+        // Walking is the larger part of both of these, and it is not in this list at all.
+        if (profile.goal == Goal.LOSE_WEIGHT || profile.goal == Goal.MANAGE_CONDITION) {
+            out += Reason(R.string.rec_note_walking)
+        }
         if (suggestions.isNotEmpty() && suggestions.all { it.verdict == Verdict.NOT_NOW }) {
             out += Reason(R.string.rec_note_nothing)
         }
         out += Reason(R.string.rec_note_review)
         return out
+    }
+
+    @StringRes
+    private fun goalReason(goal: Goal): Int = when (goal) {
+        Goal.LOSE_WEIGHT -> R.string.rec_reason_goal_weight
+        Goal.GET_STRONGER -> R.string.rec_reason_goal_stronger
+        Goal.STAY_HEALTHY -> R.string.rec_reason_goal_healthy
+        Goal.MANAGE_CONDITION -> R.string.rec_reason_goal_condition
+        Goal.RECOVER -> R.string.rec_reason_general
     }
 
     @StringRes
@@ -275,4 +324,7 @@ object Recommender {
     }
 
     private const val CAUTION_PENALTY = 14
+
+    /** What the goal is worth when ordering. A nudge, not a verdict. */
+    private const val GOAL_BONUS = 16
 }

@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.data.db.WalkEntity
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.StepTally
 import com.physiosaathi.domain.WalkResult
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.domain.Walking
+import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.todayEpochDay
@@ -38,6 +40,10 @@ data class WalkUiState(
     val today: WalkTotals = WalkTotals.NONE,
     val todayWalks: List<WalkEntity> = emptyList(),
     val saved: Boolean = false,
+    /** What the person chose to record. Decides whether steps and distance mean anything. */
+    val activity: ActivityType = ActivityType.WALK,
+    /** Steps the phone counted today on its own, recorded activities included. */
+    val stepsToday: Int = 0,
 )
 
 /**
@@ -51,6 +57,7 @@ class WalkViewModel(
     private val sensor: StepSensor,
     private val walks: WalkRepository,
     private val settings: SettingsRepository,
+    private val dailySteps: DailyStepRecorder,
 ) : ViewModel() {
 
     private val day = todayEpochDay()
@@ -59,6 +66,7 @@ class WalkViewModel(
     private val state = MutableStateFlow(WalkState.IDLE)
     private val availability = MutableStateFlow(sensor.availability())
     private val steps = MutableStateFlow(0)
+    private val activity = MutableStateFlow(ActivityType.WALK)
     private val elapsedMs = MutableStateFlow(0L)
     private val saved = MutableStateFlow(false)
 
@@ -69,11 +77,12 @@ class WalkViewModel(
     private var tickJob: Job? = null
 
     val ui: StateFlow<WalkUiState> = combine(
-        combine(state, availability, saved) { s, a, saved -> Triple(s, a, saved) },
+        combine(state, availability, saved, activity) { s, a, saved, act -> Quad(s, a, saved, act) },
         combine(steps, elapsedMs) { steps, ms -> steps to ms },
         settings.settings,
         walks.observeDay(day),
-    ) { (state, availability, saved), (steps, ms), settings, todayWalks ->
+        dailySteps.observe(day),
+    ) { (state, availability, saved, activity), (steps, ms), settings, todayWalks, stepsToday ->
         val live = if (state == WalkState.IDLE) {
             null
         } else {
@@ -83,6 +92,7 @@ class WalkViewModel(
                 heightCm = settings.profile.heightCm,
                 weightKg = settings.profile.weightKg,
                 measuredStrideCm = settings.strideCm,
+                activity = activity,
             )
         }
         WalkUiState(
@@ -93,6 +103,8 @@ class WalkViewModel(
             today = com.physiosaathi.domain.Walks.total(todayWalks),
             todayWalks = todayWalks,
             saved = saved,
+            activity = activity,
+            stepsToday = stepsToday,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WalkUiState())
 
@@ -101,9 +113,16 @@ class WalkViewModel(
         availability.value = sensor.availability()
     }
 
+    /** Pick what is about to be recorded. Only allowed before it starts. */
+    fun setActivity(type: ActivityType) {
+        if (state.value != WalkState.TRACKING) activity.value = type
+    }
+
     fun start() {
         if (state.value == WalkState.TRACKING) return
-        if (sensor.availability() != StepSensor.Availability.READY) {
+        // Cycling and swimming have no steps to count, so the sensor is not needed and its
+        // absence must not stop the recording: the clock is the measurement for those.
+        if (activity.value.countsSteps && sensor.availability() != StepSensor.Availability.READY) {
             refreshAvailability()
             return
         }
@@ -115,8 +134,10 @@ class WalkViewModel(
         startedWallClock = System.currentTimeMillis()
         state.value = WalkState.TRACKING
 
-        sensorJob = viewModelScope.launch {
-            sensor.totals().collect { raw -> steps.value = tally.update(raw) }
+        if (activity.value.countsSteps) {
+            sensorJob = viewModelScope.launch {
+                sensor.totals().collect { raw -> steps.value = tally.update(raw) }
+            }
         }
         // The clock has to move even while the patient stands still, or a rest would look like
         // the walk had paused.
@@ -140,7 +161,15 @@ class WalkViewModel(
 
         val walkedSteps = steps.value
         val duration = elapsedMs.value
-        if (walkedSteps < MIN_SAVEABLE_STEPS) return   // a tap on Start and then Stop is not a walk
+        val type = activity.value
+        // A tap on Start and then Stop is not an activity. Steps are the test where there are
+        // steps; for a bicycle, the only thing that happened is the time.
+        val worthKeeping = if (type.countsSteps) {
+            walkedSteps >= MIN_SAVEABLE_STEPS
+        } else {
+            duration >= MIN_SAVEABLE_MS
+        }
+        if (!worthKeeping) return
 
         viewModelScope.launch {
             val s = settings.settings.first()
@@ -150,6 +179,7 @@ class WalkViewModel(
                 heightCm = s.profile.heightCm,
                 weightKg = s.profile.weightKg,
                 measuredStrideCm = s.strideCm,
+                activity = type,
             )
             walks.save(result, day, startedWallClock)
             saved.value = true
@@ -178,8 +208,14 @@ class WalkViewModel(
         /** Fewer than this and there is nothing worth keeping in the history. */
         const val MIN_SAVEABLE_STEPS = 10
 
+        /** For an activity with no steps, a minute is the shortest thing worth recording. */
+        const val MIN_SAVEABLE_MS = 60_000L
+
         val Factory = physioViewModelFactory {
-            WalkViewModel(it.stepSensor, it.walkRepository, it.settingsRepository)
+            WalkViewModel(it.stepSensor, it.walkRepository, it.settingsRepository, it.dailySteps)
         }
     }
 }
+
+/** combine() has no four-value tuple of its own. */
+private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)

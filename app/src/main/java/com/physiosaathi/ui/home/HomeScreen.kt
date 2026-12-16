@@ -102,8 +102,16 @@ fun HomeScreen(
                             )
                         }
                     }
+                    // Shown every day, not only on days something was recorded: the phone has
+                    // been counting anyway, and a total that appears only sometimes reads as
+                    // though the app had stopped working.
+                    Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
+                    CheckRow(
+                        text = stringResource(R.string.walk_all_day_title),
+                        detail = stringResource(R.string.walk_all_day_steps, state.stepsToday, state.stepGoal),
+                        done = state.stepsToday >= state.stepGoal,
+                    )
                     if (!state.walkToday.isEmpty) {
-                        Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
                         CheckRow(
                             text = stringResource(R.string.nav_walk),
                             detail = stringResource(R.string.walk_goal_progress, state.walkToday.steps, state.stepGoal),

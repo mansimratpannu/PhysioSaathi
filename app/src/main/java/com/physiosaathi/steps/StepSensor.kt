@@ -10,6 +10,8 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.callbackFlow
 
 /**
@@ -102,7 +104,24 @@ class StepSensor(private val context: Context) {
         awaitClose { sensorManager.unregisterListener(listener) }
     }
 
+    /**
+     * One reading of the running total, or null if none arrives.
+     *
+     * The counter reports only when it feels like it, so a listener can sit quiet for a while
+     * on a phone that is not moving; the wait is bounded rather than open-ended because this
+     * is called from a background sample that must not hang.
+     */
+    suspend fun currentTotal(): Long? =
+        if (availability() != Availability.READY) {
+            null
+        } else {
+            withTimeoutOrNull(SAMPLE_TIMEOUT_MS) { totals().firstOrNull() }
+        }
+
     companion object {
+        /** Long enough for a sleepy sensor, short enough not to hold up a background job. */
+        private const val SAMPLE_TIMEOUT_MS = 5_000L
+
         /**
          * Held in a constant so the screen and the manifest cannot drift apart.
          *

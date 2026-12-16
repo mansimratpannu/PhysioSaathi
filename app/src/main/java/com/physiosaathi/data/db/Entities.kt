@@ -1,8 +1,10 @@
 package com.physiosaathi.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.Gait
 import com.physiosaathi.domain.WalkStats
 import com.physiosaathi.domain.StrideSource
@@ -92,6 +94,16 @@ data class WalkEntity(
     override val metres: Int,
     /** Null when we did not know the patient's weight, so no estimate was possible. */
     override val kilocalories: Int?,
+    /**
+     * What the person said they were doing. [gait] is still what the cadence suggested, which
+     * is a different question: somebody can label a brisk walk a hike, and the stride we use
+     * should follow their legs rather than their label.
+     */
+    // The default is declared here as well as in MIGRATION_3_4, so the column Room expects and
+    // the column the migration creates are identical. Without it Room's own schema check fails
+    // on an upgraded database while a fresh install works, which is the worst way to find out.
+    @ColumnInfo(defaultValue = "WALK")
+    val activity: ActivityType = ActivityType.WALK,
     val gait: Gait,
     val strideCm: Float,
     val strideSource: StrideSource,
@@ -108,4 +120,17 @@ data class DoseLogEntity(
     val day: Long,
     val timeOfDay: Int,
     val takenAtMillis: Long,
+)
+
+/**
+ * One day's step total, kept by reading the phone's own counter now and then.
+ *
+ * Separate from `walks` on purpose: a walk is something a person chose to record, and this is
+ * everything else -- the shop, the stairs, the walk to the bus. Mixing them would double-count
+ * a recorded walk, which the phone's counter also saw.
+ */
+@Entity(tableName = "day_steps")
+data class DayStepsEntity(
+    @PrimaryKey val day: Long,
+    val steps: Int,
 )

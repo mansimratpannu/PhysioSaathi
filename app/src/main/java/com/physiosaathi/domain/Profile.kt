@@ -15,6 +15,69 @@ import com.physiosaathi.engine.Side
  * live in Recommender.kt, so a physiotherapist can be shown one short file.
  */
 
+/**
+ * Why this person opened the app at all.
+ *
+ * The app began as a rehabilitation tool and assumed everyone using it was recovering from
+ * something. They are not: somebody may be here to lose weight or simply to stay active, and
+ * asking them which knee hurts is both useless and faintly alarming. The goal is the FIRST
+ * thing onboarding asks, and it decides three separate things:
+ *
+ *  - which questions onboarding goes on to ask (see [asksAboutInjury]),
+ *  - which permissions are worth asking for up front (see [needsCamera]),
+ *  - how the advisor orders the exercises (see Recommender.kt).
+ *
+ * The safety rules do NOT bend to it. Somebody who says they are here to lose weight is still
+ * warned off standing on one leg if they told us they feel unsteady.
+ */
+enum class Goal {
+    /** Recovering from an injury or an operation. The app's original purpose. */
+    RECOVER,
+
+    /** Losing weight. Wants movement that burns something, and the walk screen most of all. */
+    LOSE_WEIGHT,
+
+    /** Building strength and fitness. Wants the harder exercises, not the gentle ones. */
+    GET_STRONGER,
+
+    /** Staying active and healthy, with nothing in particular wrong. */
+    STAY_HEALTHY,
+
+    /** Living with a long-term condition: diabetes, blood pressure, arthritis. */
+    MANAGE_CONDITION,
+    ;
+
+    /**
+     * Whether to ask which part of the body is being treated, how much it hurts, and how
+     * recent the injury is. Only the first goal has an injury to ask about; for the rest those
+     * questions have no answer and asking them wastes the one screen people actually read.
+     */
+    val asksAboutInjury: Boolean get() = this == RECOVER
+
+    /**
+     * Whether to ask how steadily the person can stand. Worth asking of anyone whose balance
+     * may be affected; the others are assumed to stand freely until they say otherwise in
+     * Settings.
+     */
+    val asksAboutStanding: Boolean get() = this == RECOVER || this == MANAGE_CONDITION
+
+    /**
+     * Whether the camera permission is worth asking for during onboarding.
+     *
+     * The camera watches form during a guided exercise. Somebody here to lose weight will
+     * mostly use the walk screen, which needs no camera at all, so they are not asked until
+     * they first open a session -- a permission prompt for a feature you have not met yet is
+     * usually refused, and a refusal is harder to undo than a question deferred.
+     */
+    val needsCamera: Boolean get() = this == RECOVER || this == GET_STRONGER
+
+    /** Step counting is useful whatever brought someone here. */
+    val needsActivity: Boolean get() = true
+
+    /** Everyone can be reminded; the reminder itself is still opt-in. */
+    val needsNotifications: Boolean get() = true
+}
+
 /** How much it hurts when the patient is just sitting still. Matches SessionEntity.painLevel. */
 enum class PainAtRest { NONE, SOME, BAD }
 
@@ -56,6 +119,8 @@ enum class BmiBand { UNDERWEIGHT, HEALTHY, OVERWEIGHT, HIGH }
  * centimetres and kilograms.
  */
 data class PatientProfile(
+    /** Why they are here. Null only for someone who onboarded before this question existed. */
+    val goal: Goal? = null,
     val ageYears: Int? = null,
     val heightCm: Int? = null,
     val weightKg: Float? = null,
@@ -89,8 +154,15 @@ data class PatientProfile(
         }
     }
 
-    /** True once the patient has told us enough for the advice to mean anything. */
-    val isAnswered: Boolean = affectedAreas.isNotEmpty() || bmi != null || ageYears != null
+    /**
+     * True once we know enough for the advice to mean anything.
+     *
+     * The goal alone counts. Before it existed this needed an affected body part, an age or
+     * both height and weight, so somebody who answered nothing was shown an empty advisor
+     * screen with no explanation -- which is exactly what happened to the first person who
+     * tried it.
+     */
+    val isAnswered: Boolean = goal != null || affectedAreas.isNotEmpty() || bmi != null || ageYears != null
 
     /** Extra weight presses hardest on the joints that carry it. */
     val carriesExtraWeight: Boolean = bmiBand == BmiBand.OVERWEIGHT || bmiBand == BmiBand.HIGH

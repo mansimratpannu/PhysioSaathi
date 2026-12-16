@@ -773,4 +773,152 @@
     <string name="cd_steps_chart">ਹਰ ਹਫ਼ਤੇ ਚੱਲੇ ਕਦਮਾਂ ਦਾ ਚਾਰਟ</string>
     <!-- TODO: native speaker check -->
     <string name="progress_week_steps">%1$d ਕਦਮ</string>
+
+    <!-- Onboarding: the goal, the questions it leads to, and the permissions it needs. -->
+    <!-- TODO: native speaker check -->
+    <string name="goal_title">ਤੁਸੀਂ ਇੱਥੇ ਕਿਉਂ ਆਏ ਹੋ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_subtitle">ਇਸ ਤੋਂ ਤੈਅ ਹੁੰਦਾ ਹੈ ਕਿ ਅਸੀਂ ਅੱਗੇ ਕੀ ਪੁੱਛਾਂਗੇ ਅਤੇ ਕਿਹੜੀਆਂ ਕਸਰਤਾਂ ਸੁਝਾਵਾਂਗੇ। ਤੁਸੀਂ ਇਸਨੂੰ ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_recover">ਸੱਟ ਜਾਂ ਅਪਰੇਸ਼ਨ ਤੋਂ ਠੀਕ ਹੋਣਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_recover_detail">ਗੋਡਾ, ਮੋਢਾ, ਪਿੱਠ ਜਾਂ ਚੂਲਾ ਜੋ ਠੀਕ ਹੋ ਰਿਹਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_lose_weight">ਭਾਰ ਘਟਾਉਣਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_lose_weight_detail">ਸੈਰ, ਅਤੇ ਉਹ ਕਸਰਤਾਂ ਜੋ ਤੁਹਾਨੂੰ ਚਲਦਾ ਰੱਖਣ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_get_stronger">ਹੋਰ ਤਾਕਤਵਰ ਅਤੇ ਤੰਦਰੁਸਤ ਹੋਣਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_get_stronger_detail">ਪਹਿਲਾਂ ਤੋਂ ਠੀਕ ਸਰੀਰ ਵਿੱਚ ਤਾਕਤ ਵਧਾਉਣਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_stay_healthy">ਤੰਦਰੁਸਤ ਅਤੇ ਚੁਸਤ ਰਹਿਣਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_stay_healthy_detail">ਚਲਦੇ ਰਹੋ, ਜੋੜ ਸੌਖੇ ਰੱਖੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_manage_condition">ਲੰਮੀ ਬਿਮਾਰੀ ਸੰਭਾਲਣਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="goal_manage_condition_detail">ਸ਼ੂਗਰ, ਬਲੱਡ ਪ੍ਰੈਸ਼ਰ, ਗਠੀਆ ਵਗੈਰਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_title">ਤੁਹਾਡੇ ਬਾਰੇ</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_why_general">ਇਹ ਸਭ ਮਰਜ਼ੀ ਨਾਲ ਹੈ। ਇਸ ਨਾਲ ਸੁਝਾਅ ਤੁਹਾਡੇ ਲਈ ਹੋਰ ਢੁਕਵੇਂ ਬਣਦੇ ਹਨ, ਅਤੇ ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_why_weight">ਕੈਲਰੀ ਦਾ ਅੰਦਾਜ਼ਾ ਲਾਉਣ ਲਈ ਭਾਰ ਚਾਹੀਦਾ ਹੈ, ਅਤੇ ਕੱਦ ਤੋਂ ਕਦਮ ਦੀ ਲੰਬਾਈ ਤੈਅ ਹੁੰਦੀ ਹੈ। ਮਰਜ਼ੀ ਨਾਲ, ਅਤੇ ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="about_you_why_recover">ਇਸ ਨਾਲ ਅਸੀਂ ਉਹ ਕਸਰਤਾਂ ਸੁਝਾ ਸਕਦੇ ਹਾਂ ਜੋ ਤੁਹਾਡੇ ਇਲਾਜ ਨਾਲ ਮੇਲ ਖਾਂਦੀਆਂ ਹਨ। ਸਭ ਮਰਜ਼ੀ ਨਾਲ, ਅਤੇ ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permissions_title">ਕੁਝ ਇਜਾਜ਼ਤਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permissions_subtitle">ਸਿਰਫ਼ ਉਹ ਜੋ ਤੁਹਾਡੇ ਮਕਸਦ ਲਈ ਲੋੜੀਂਦੀਆਂ ਹਨ। ਹਰ ਇੱਕ ਸਮਝਾਈ ਗਈ ਹੈ, ਅਤੇ ਤੁਸੀਂ ਨਾਂਹ ਕਹਿ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permissions_optional">ਤੁਸੀਂ ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੋਈ ਵੀ ਛੱਡ ਕੇ ਅੱਗੇ ਵਧ ਸਕਦੇ ਹੋ। ਲੋੜ ਪੈਣ ਉੱਤੇ ਐਪ ਦੁਬਾਰਾ ਪੁੱਛੇਗੀ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_camera">ਕੈਮਰਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_camera_why">ਕਸਰਤ ਦੌਰਾਨ ਤੁਹਾਡੀ ਹਰਕਤ ਵੇਖਦਾ ਹੈ ਅਤੇ ਗਿਣਤੀ ਕਰਦਾ ਹੈ। ਕੋਈ ਫ਼ੋਟੋ ਜਾਂ ਵੀਡੀਓ ਕਦੇ ਨਹੀਂ ਸਾਂਭੀ ਜਾਂਦੀ, ਅਤੇ ਕੁਝ ਵੀ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_activity">ਸਰੀਰਕ ਸਰਗਰਮੀ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_activity_why">ਫ਼ੋਨ ਦੇ ਆਪਣੇ ਕਦਮ ਗਿਣਨ ਵਾਲੇ ਨਾਲ ਸੈਰ ਅਤੇ ਦੌੜ ਦੇ ਕਦਮ ਗਿਣਦਾ ਹੈ। ਕੋਈ ਥਾਂ ਜਾਂ GPS ਨਹੀਂ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_notifications">ਸੂਚਨਾਵਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_notifications_why">ਤੁਹਾਡੇ ਚੁਣੇ ਸਮਿਆਂ ਉੱਤੇ ਕਸਰਤ ਅਤੇ ਦਵਾਈ ਦੀ ਯਾਦ ਦਿਵਾਉਂਦੀਆਂ ਹਨ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_allow">ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="permission_allowed">ਇਜਾਜ਼ਤ ਮਿਲੀ</string>
+
+    <!-- Advisor: why an exercise matches the goal the person chose. -->
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_weight">ਵੱਡੀ ਹਰਕਤ ਹੈ, ਇਸ ਲਈ ਵੱਧ ਤਾਕਤ ਲੱਗਦੀ ਹੈ — ਜੋ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_stronger">ਪੱਠੇ ਉੱਤੇ ਕੰਮ ਕਰਦੀ ਹੈ, ਜੋ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_healthy">ਰੋਜ਼ ਦੀ ਹਰਕਤ, ਜੋ ਤੁਹਾਨੂੰ ਚਲਦਾ ਰੱਖਦੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_reason_goal_condition">ਟਿਕਵੀਂ, ਰੋਜ਼ ਦੀ ਹਰਕਤ, ਜੋ ਮਹੀਨਿਆਂ ਵਿੱਚ ਸਭ ਤੋਂ ਵੱਧ ਲਾਭ ਕਰਦੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="rec_note_walking">ਇਸ ਲਈ ਸੈਰ ਇਸ ਸੂਚੀ ਦੀ ਕਿਸੇ ਵੀ ਕਸਰਤ ਨਾਲੋਂ ਵੱਧ ਕਰਦੀ ਹੈ। ਸੈਰ ਜਾਂ ਦੌੜ ਵੇਖੋ।</string>
+
+    <!-- The starter plan offered at the end of onboarding. -->
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_starting_point">ਇਹ ਸ਼ੁਰੂਆਤ ਹੈ, ਨੁਸਖ਼ਾ ਨਹੀਂ। ਇਸ ਵਿੱਚੋਂ ਕੁਝ ਵੀ ਬਦਲੋ, ਅਤੇ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦਾ ਆਪਣਾ ਪਲਾਨ ਹਮੇਸ਼ਾ ਉੱਤੇ ਰਹਿੰਦਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_nothing">ਤੁਹਾਡੇ ਜਵਾਬਾਂ ਤੋਂ ਅਸੀਂ ਕੁਝ ਵੀ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਸੁਝਾ ਸਕੇ। ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਫ਼ਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਨੂੰ ਪੁੱਛੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_small_start">ਦਰਦ ਅਤੇ ਤਾਜ਼ੀ ਸੱਟ ਕਰਕੇ ਇਹ ਛੋਟਾ ਰੱਖਿਆ ਹੈ। ਤੁਸੀਂ ਬਾਅਦ ਵਿੱਚ ਹੋਰ ਜੋੜ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_cautions">ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੁਝ ਨਾਲ ਧਿਆਨ ਰੱਖਣ ਦੀ ਗੱਲ ਹੈ। ਪੜ੍ਹਨ ਲਈ ਕਸਰਤ ਖੋਲ੍ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_some_left_out">ਕੁਝ ਕਸਰਤਾਂ ਹਾਲੇ ਛੱਡ ਦਿੱਤੀਆਂ ਹਨ। ਕਾਰਨ \'ਮੇਰੇ ਲਈ ਕਿਹੜੀਆਂ ਕਸਰਤਾਂ ਠੀਕ ਹਨ?\' ਵਿੱਚ ਵੇਖੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_note_busy">ਇੱਕ ਦਿਨ ਲਈ ਇਹ ਕਾਫ਼ੀ ਜ਼ਿਆਦਾ ਹੈ। ਜੇ ਪੂਰਾ ਨਾ ਹੋਵੇ ਤਾਂ ਇੱਕ ਘਟਾ ਲਓ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_title">ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਇੱਕ ਪਲਾਨ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_subtitle">ਤੁਹਾਡੇ ਹੁਣੇ ਦਿੱਤੇ ਜਵਾਬਾਂ ਤੋਂ ਬਣਾਇਆ ਗਿਆ। ਕੁਝ ਵੀ ਬਦਲੋ, ਜੋ ਨਹੀਂ ਚਾਹੀਦਾ ਹਟਾਓ, ਜਾਂ ਆਪਣਾ ਆਪ ਬਣਾਓ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_use">ਇਹ ਪਲਾਨ ਵਰਤੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_own">ਮੈਂ ਆਪਣਾ ਬਣਾਵਾਂਗਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_own_explain">ਤੁਹਾਡਾ ਪਲਾਨ ਖਾਲੀ ਸ਼ੁਰੂ ਹੋਵੇਗਾ ਅਤੇ ਤੁਸੀਂ ਆਪ ਕਸਰਤਾਂ ਜੋੜੋਗੇ, \'ਮੇਰਾ ਪਲਾਨ\' ਜਾਂ ਸਲਾਹਕਾਰ ਤੋਂ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_remove">ਹਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_empty">ਕੁਝ ਨਹੀਂ ਬਚਿਆ। ਖਾਲੀ ਪਲਾਨ ਨਾਲ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਹੇਠਲਾ ਬਟਨ ਵਰਤੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_sets">ਸੈੱਟ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_reps">ਇੱਕ ਸੈੱਟ ਵਿੱਚ ਵਾਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_times">ਦਿਨ ਵਿੱਚ ਵਾਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_undo">ਵਾਪਸ ਲਿਆਓ</string>
+
+    <!-- Activities you can record, and the all-day step total. -->
+    <!-- TODO: native speaker check -->
+    <string name="activity_walk">ਸੈਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_brisk_walk">ਤੇਜ਼ ਸੈਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_jog">ਹੌਲੀ ਦੌੜ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_run">ਦੌੜ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_hike">ਪਹਾੜੀ ਸੈਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_stairs">ਪੌੜੀਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_cycle">ਸਾਈਕਲ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_swim">ਤੈਰਾਕੀ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_gym">ਜਿਮ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_yoga">ਯੋਗਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_dance">ਨਾਚ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_sport">ਖੇਡ</string>
+    <!-- TODO: native speaker check -->
+    <string name="activity_other">ਕੁਝ ਹੋਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_pick_activity">ਤੁਸੀਂ ਕੀ ਕਰ ਰਹੇ ਹੋ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_time_only_note">ਇਹਨਾਂ ਲਈ ਫ਼ੋਨ ਸਿਰਫ਼ ਸਮਾਂ ਹੀ ਰਿਕਾਰਡ ਕਰ ਸਕਦਾ ਹੈ। ਨਾ ਕਦਮ, ਨਾ ਦੂਰੀ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_title">ਅੱਜ, ਸਾਰਾ ਦਿਨ</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_steps">%2$d ਵਿੱਚੋਂ %1$d ਕਦਮ</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_note">ਫ਼ੋਨ ਆਪ ਗਿਣਦਾ ਹੈ, ਇਸ ਲਈ ਬਿਨਾਂ ਐਪ ਖੋਲ੍ਹੇ ਕੀਤੀ ਸੈਰ ਵੀ ਇਸ ਵਿੱਚ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_all_day_includes">ਹੇਠਾਂ ਦਰਜ ਕੀਤੀਆਂ ਸਰਗਰਮੀਆਂ ਇਸੇ ਕੁੱਲ ਦਾ ਹਿੱਸਾ ਹਨ, ਵੱਖਰੀਆਂ ਨਹੀਂ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_row_time_only">%1$s ਲਈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="walk_row_calories">ਲਗਭਗ %1$d kcal</string>
 </resources>

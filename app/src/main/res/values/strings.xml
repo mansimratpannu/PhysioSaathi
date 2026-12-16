@@ -434,4 +434,82 @@
     <string name="progress_steps_title">Steps each week</string>
     <string name="cd_steps_chart">Chart of steps walked each week</string>
     <string name="progress_week_steps">%1$d steps</string>
+
+    <!-- Onboarding: the goal, the questions it leads to, and the permissions it needs. -->
+    <string name="goal_title">What brings you here?</string>
+    <string name="goal_subtitle">This decides what we ask next and which exercises we suggest. You can change it later in Settings.</string>
+    <string name="goal_recover">Recover from an injury or operation</string>
+    <string name="goal_recover_detail">A knee, shoulder, back or hip that is healing.</string>
+    <string name="goal_lose_weight">Lose weight</string>
+    <string name="goal_lose_weight_detail">Walking, and exercises that keep you moving.</string>
+    <string name="goal_get_stronger">Get stronger and fitter</string>
+    <string name="goal_get_stronger_detail">Build strength in a body that is already well.</string>
+    <string name="goal_stay_healthy">Stay healthy and active</string>
+    <string name="goal_stay_healthy_detail">Keep moving, keep the joints easy.</string>
+    <string name="goal_manage_condition">Manage a long-term condition</string>
+    <string name="goal_manage_condition_detail">Diabetes, blood pressure, arthritis and the like.</string>
+    <string name="about_you_title">About you</string>
+    <string name="about_you_why_general">All of this is optional. It makes the suggestions fit you better, and nothing is sent anywhere.</string>
+    <string name="about_you_why_weight">Your weight is needed to estimate calories, and your height sets how long your step is. Optional, and nothing is sent anywhere.</string>
+    <string name="about_you_why_recover">This helps us suggest exercises that suit what is being treated. All optional, and nothing is sent anywhere.</string>
+    <string name="permissions_title">A few permissions</string>
+    <string name="permissions_subtitle">Only the ones your goal needs. Each one is explained, and you can say no.</string>
+    <string name="permissions_optional">You can skip any of these and carry on. The app will ask again when it needs them.</string>
+    <string name="permission_camera">Camera</string>
+    <string name="permission_camera_why">Watches your movement during an exercise and counts your repetitions. No photo or video is ever saved, and nothing leaves the phone.</string>
+    <string name="permission_activity">Physical activity</string>
+    <string name="permission_activity_why">Counts your steps for walks and runs, using the phone\'s own step counter. No location and no GPS.</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_why">Reminds you to exercise and to take your medicines, at the times you choose.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_allowed">Allowed</string>
+
+    <!-- Advisor: why an exercise matches the goal the person chose. -->
+    <string name="rec_reason_goal_weight">A bigger movement, so it uses more energy — which is what you came for.</string>
+    <string name="rec_reason_goal_stronger">Works the muscle, which is what you came for.</string>
+    <string name="rec_reason_goal_healthy">An everyday movement, the kind that keeps you going.</string>
+    <string name="rec_reason_goal_condition">Steady, everyday movement, the kind that helps most over months.</string>
+    <string name="rec_note_walking">Walking does more for this than any exercise on this list. Try Walk or run.</string>
+
+    <!-- The starter plan offered at the end of onboarding. -->
+    <string name="plan_note_starting_point">A starting point, not a prescription. Change any of it, and your doctor\'s own plan always wins.</string>
+    <string name="plan_note_nothing">We could not suggest anything safe from your answers. Please ask your physiotherapist.</string>
+    <string name="plan_note_small_start">Kept small because of the pain and how recent this is. You can add more later.</string>
+    <string name="plan_note_cautions">Some of these come with a note to take care. Open the exercise to read it.</string>
+    <string name="plan_note_some_left_out">A few exercises were left out for now. You can see why under Which exercises suit me?</string>
+    <string name="plan_note_busy">This is a lot for one day. Consider dropping one if you cannot finish it.</string>
+    <string name="starter_title">A plan to start with</string>
+    <string name="starter_subtitle">Built from what you just told us. Change anything, remove what you do not want, or make your own instead.</string>
+    <string name="starter_use">Use this plan</string>
+    <string name="starter_own">I will make my own</string>
+    <string name="starter_own_explain">Your plan starts empty and you add exercises yourself, from My plan or the advisor.</string>
+    <string name="starter_remove">Remove</string>
+    <string name="starter_empty">Nothing left. Use the button below to start with an empty plan.</string>
+    <string name="starter_sets">Sets</string>
+    <string name="starter_reps">Repetitions in a set</string>
+    <string name="starter_times">Times a day</string>
+    <string name="action_undo">Put it back</string>
+
+    <!-- Activities you can record, and the all-day step total. -->
+    <string name="activity_walk">Walk</string>
+    <string name="activity_brisk_walk">Brisk walk</string>
+    <string name="activity_jog">Jog</string>
+    <string name="activity_run">Run</string>
+    <string name="activity_hike">Hike</string>
+    <string name="activity_stairs">Stairs</string>
+    <string name="activity_cycle">Cycling</string>
+    <string name="activity_swim">Swimming</string>
+    <string name="activity_gym">Gym</string>
+    <string name="activity_yoga">Yoga</string>
+    <string name="activity_dance">Dancing</string>
+    <string name="activity_sport">Sport</string>
+    <string name="activity_other">Something else</string>
+    <string name="walk_pick_activity">What are you doing?</string>
+    <string name="walk_time_only_note">For these the phone can only record how long you went for. No steps, no distance.</string>
+    <string name="walk_all_day_title">Today, all day</string>
+    <string name="walk_all_day_steps">%1$d steps of %2$d</string>
+    <string name="walk_all_day_note">Counted by the phone itself, so walking you did without opening the app is included.</string>
+    <string name="walk_all_day_includes">Your recorded activities below are part of this total, not extra to it.</string>
+    <string name="walk_row_time_only">Went for %1$s</string>
+    <string name="walk_row_calories">About %1$d kcal</string>
 </resources>

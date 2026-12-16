@@ -7,6 +7,7 @@ import android.content.Intent
 import android.util.Log
 import com.physiosaathi.PhysioApp
 import com.physiosaathi.domain.ReminderPlanner
+import com.physiosaathi.steps.StepSampling
 import com.physiosaathi.domain.ReminderSlot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,7 +108,14 @@ class RescheduleReceiver : BroadcastReceiver() {
         // Only react to the system events we listen for (ignore anything else).
         if (intent.action !in HANDLED_ACTIONS) return
         val container = (context.applicationContext as PhysioApp).container
-        runAsync { container.reminderScheduler.reschedule() }
+        // The step alarm is forgotten on a restart too, and a step total that quietly stopped
+        // growing after a reboot would be worse than one that was never offered.
+        StepSampling.schedule(context)
+        runAsync {
+            container.reminderScheduler.reschedule()
+            // The counter restarted with the phone, so take a reading now to set the baseline.
+            container.dailySteps.sample()
+        }
     }
 
     private companion object {

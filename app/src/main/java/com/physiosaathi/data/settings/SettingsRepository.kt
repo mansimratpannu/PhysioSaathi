@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
 import com.physiosaathi.domain.PatientProfile
@@ -18,6 +20,7 @@ import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -85,6 +88,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
         val EXERCISE_REMINDER_TIMES = stringPreferencesKey("exercise_reminder_times")  // e.g. "540,1080"
+        val PROFILE_GOAL = stringPreferencesKey("profile_goal")
         val PROFILE_AGE = intPreferencesKey("profile_age_years")
         val PROFILE_HEIGHT = intPreferencesKey("profile_height_cm")
         val PROFILE_WEIGHT = floatPreferencesKey("profile_weight_kg")
@@ -96,6 +100,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val PROFILE_UNSTEADY = booleanPreferencesKey("profile_unsteady")
         val STEP_GOAL = intPreferencesKey("step_goal")
         val STRIDE_CM = floatPreferencesKey("stride_cm")
+
+        /**
+         * The phone's own running step total as of the last sample. Not a setting the person
+         * ever sees -- it lives here because it must outlive the app being closed, which is
+         * the whole point of counting this way.
+         */
+        val LAST_STEP_RAW = longPreferencesKey("last_step_raw")
     }
 
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
@@ -115,6 +126,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 ?.split(",")?.mapNotNull { it.toIntOrNull() }
                 ?: UserSettings.DEFAULT_EXERCISE_TIMES,
             profile = PatientProfile(
+                goal = p[Keys.PROFILE_GOAL]?.let { name -> Goal.entries.firstOrNull { it.name == name } },
                 ageYears = p[Keys.PROFILE_AGE],
                 heightCm = p[Keys.PROFILE_HEIGHT],
                 weightKg = p[Keys.PROFILE_WEIGHT],
@@ -134,6 +146,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         )
     }
 
+    /** The last raw reading, or null if the app has never taken one. */
+    suspend fun lastStepRaw(): Long? = dataStore.data.first()[Keys.LAST_STEP_RAW]
+
+    suspend fun setLastStepRaw(value: Long) {
+        dataStore.edit { it[Keys.LAST_STEP_RAW] = value }
+    }
+
     suspend fun setStepGoal(steps: Int) {
         dataStore.edit { it[Keys.STEP_GOAL] = steps.coerceIn(Walking.MIN_STEP_GOAL, Walking.MAX_STEP_GOAL) }
     }
@@ -149,7 +168,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      * make it think it knows.
      */
     suspend fun setProfile(profile: PatientProfile) {
-        dataStore.edit { p ->
+        dataStore.edit { p -> writeProfile(p, profile) }
+    }
+
+    /** One writer, so onboarding and Settings can never save a profile differently. */
+    private fun writeProfile(p: MutablePreferences, profile: PatientProfile) {
+        run {
+            p.put(Keys.PROFILE_GOAL, profile.goal?.name)
             p.put(Keys.PROFILE_AGE, profile.ageYears)
             p.put(Keys.PROFILE_HEIGHT, profile.heightCm)
             p.put(Keys.PROFILE_WEIGHT, profile.weightKg)
@@ -162,12 +187,18 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** Saves the patient details and marks onboarding as finished. */
-    suspend fun completeOnboarding(patientName: String, doctorName: String, nextVisit: LocalDate?) {
+    /** Saves the details and marks onboarding as finished. */
+    suspend fun completeOnboarding(
+        patientName: String,
+        doctorName: String,
+        nextVisit: LocalDate?,
+        profile: PatientProfile = PatientProfile(),
+    ) {
         dataStore.edit { p ->
             p[Keys.PATIENT_NAME] = patientName.trim()
             p[Keys.DOCTOR_NAME] = doctorName.trim()
             setVisit(p, nextVisit)
+            writeProfile(p, profile)
             p[Keys.ONBOARDING_DONE] = true
         }
     }

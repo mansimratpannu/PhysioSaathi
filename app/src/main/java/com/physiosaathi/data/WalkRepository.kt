@@ -33,6 +33,7 @@ class WalkRepository(db: PhysioDatabase) {
             steps = result.steps,
             metres = result.metres,
             kilocalories = result.kilocalories,
+            activity = result.activity,
             gait = result.gait,
             strideCm = result.stride.centimetres,
             strideSource = result.stride.source,

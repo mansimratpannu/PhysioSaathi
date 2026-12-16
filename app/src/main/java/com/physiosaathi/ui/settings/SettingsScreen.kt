@@ -42,7 +42,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.settings.UserSettings
 import com.physiosaathi.domain.Walking
+import com.physiosaathi.domain.Goal
 import com.physiosaathi.ui.components.BodyMeasurementFields
+import com.physiosaathi.ui.components.StandingFields
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
 import com.physiosaathi.ui.components.PhysioTopBar
@@ -97,6 +99,21 @@ fun SettingsScreen(
             Section(stringResource(R.string.settings_about_you)) {
                 Text(stringResource(R.string.settings_about_you_why), style = MaterialTheme.typography.bodyMedium)
                 BodyMeasurementFields(s.profile, viewModel::setProfile)
+
+                // Onboarding promises the goal can be changed here, so it has to be here.
+                Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.titleSmall)
+                // Goal? on purpose: somebody who onboarded before this question existed has
+                // no goal, and none of the buttons should look chosen for them.
+                RadioOptions<Goal?>(
+                    options = Goal.entries,
+                    selected = s.profile.goal,
+                    label = { stringResource(goalLabel(it ?: Goal.RECOVER)) },
+                    onSelect = { chosen -> chosen?.let { viewModel.setProfile(s.profile.copy(goal = it)) } },
+                )
+
+                // Asked of everyone here, not only during onboarding: the answer is the gate
+                // on every standing exercise, and a person's balance changes over time.
+                StandingFields(s.profile, viewModel::setProfile)
             }
 
             Section(stringResource(R.string.settings_walking)) {
@@ -277,4 +294,13 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 private fun appVersion(): String {
     val context = LocalContext.current
     return context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+}
+
+/** The same wording as the onboarding question, so the two screens cannot drift apart. */
+private fun goalLabel(goal: Goal): Int = when (goal) {
+    Goal.RECOVER -> R.string.goal_recover
+    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight
+    Goal.GET_STRONGER -> R.string.goal_get_stronger
+    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy
+    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition
 }

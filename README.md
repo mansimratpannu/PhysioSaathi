@@ -138,7 +138,7 @@ The build also writes the database layout to `app/schemas/` as JSON. Those files
 migration is written against the previous version's layout, and Room checks the migrated database
 against the new one.
 
-Screens: **Onboarding** (disclaimer → language → patient details), **Home**, **My plan**,
+Screens: **Onboarding** (disclaimer → language → goal → details → about you → starting plan → permissions), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
 **Report**, **Settings**, **Exercise advisor**, **Walk or run**.
 The history screen also holds the **Progress** charts, and the instructions page of a session holds the
@@ -326,6 +326,42 @@ through a `FileProvider`, so only that one file is shared, never storage access.
 
 ## 7. The exercise advisor: which exercises suit whom
 
+### The goal: who the app is for
+
+The app was built for physiotherapy patients and assumed everyone using it was recovering from
+something. That assumption was wrong, and it showed: a healthy person was asked which of their
+knees was injured, and was then offered the gentle range-of-movement exercises given to someone
+six weeks after an operation.
+
+The first question onboarding asks is now **what brings you here**, and the answer (`Goal` in
+`domain/Profile.kt`) decides three separate things:
+
+| Goal | Extra questions | Camera asked up front | What the advisor puts first |
+|---|---|---|---|
+| Recover from an injury or operation | Body part, side, pain, stage, standing | Yes | Gentle range of movement |
+| Lose weight | None | No | Movement that carries the body, plus a note pointing at Walk or run |
+| Get stronger and fitter | None | Yes | Strengthening work |
+| Stay healthy and active | None | No | Everyday movement |
+| Manage a long-term condition | Standing | No | Everyday movement, plus the walking note |
+
+Three things about this are deliberate:
+
+- **The goal orders the list; it never unblocks anything.** `suitsGoal` is worth 16 points
+  against the 50 the treated joint is worth, and the blockers in `Recommender.blockers` do not
+  consult it at all. Somebody who says they are here to get stronger and also says they feel
+  unsteady is still kept off one-legged work. There is a test that asserts exactly this
+  (`a goal never unblocks an exercise`).
+- **Questions nobody can answer are not asked.** Only the recovery goal has an injury to ask
+  about. The standing question is asked more widely, because it is the gate on every standing
+  exercise and a person's balance changes.
+- **Only the permissions the goal needs are requested at the start.** A permission prompt for a
+  feature somebody has not met yet is usually refused, and a refusal is far harder to undo than
+  a question deferred, so the camera is left to the exercise session for anyone who is not
+  there to exercise in front of it.
+
+The goal can be changed afterwards in Settings → About you, along with the measurements.
+
+
 Many patients reach us with no written sheet, or with one they cannot read. The advisor
 (**My plan → Which exercises suit me?**) asks a few questions and sorts the same ten built-in
 exercises for that person, saying why for every line.
@@ -377,6 +413,46 @@ Two properties are checked by tests over 2,592 made-up patients rather than argu
 exercise with a blocker is **never** offered, and the full built-in list **never** leaves a patient
 with nothing to do. When some smaller list would leave nothing, the advisor says so and sends them
 to a physiotherapist instead of showing an empty page.
+
+### The plan we suggest
+
+Sorting the exercise list is not the same as answering "what do I do tomorrow morning". The
+last question of onboarding is answered by `domain/Planner.kt`, which turns the advisor's
+opinion into a handful of exercises with a starting amount for each.
+
+**How many.** `Planner.size` starts at four and comes down for whatever the person told us
+they are carrying:
+
+| What they said | Plan size |
+|---|---|
+| Nothing in particular | 4 |
+| Here to get stronger | 5 |
+| Some pain at rest | 3 |
+| Bad pain at rest | 2 |
+| Injury less than two weeks old | at most 3 |
+| Cannot stand yet | at most 3 |
+| 65 or older | at most 3 |
+
+Never fewer than 2 and never more than 5. These are a judgement about what somebody will still
+be doing in a fortnight, not a clinical dosage: adding an exercise in the plan editor is easy,
+and recovering from a first week that felt impossible is not.
+
+**Which ones.** Taken in the advisor's own order, skipping anything it marked NOT_NOW. A body
+part the person is being treated for may fill up to three of the slots; any other part is
+capped at two, so a healthy person is not handed four exercises for the same joint.
+
+**How much of each.** `Recommender.dose` already works this out, and the plan does not
+second-guess it: gentle movement goes little and often, strength work in fewer bigger
+helpings, and pain, a fresh injury, age or being underweight all cut it down.
+
+**It can be refused.** Every number has a stepper, every line has a Remove, and
+"I will make my own" is a full-width button beside the accept button rather than a line of
+grey text. A suggestion somebody cannot refuse is a prescription, and this app does not write
+those. Declining starts the plan empty; the exercises are then added by hand from My plan or
+the advisor, exactly as before this feature existed.
+
+The plan is written through the ordinary `PlanRepository.addExercise`, so a plan created here
+is indistinguishable afterwards from one built by hand.
 
 ## 8. Walking and running
 
@@ -448,6 +524,41 @@ still install the app and use the exercises, the reminders and the report.
   adherence figures. "Walking: none recorded" when there were none, so its absence is on the record too.
 - **Settings → Walking and running** — the daily step goal (default 3,000, deliberately low) and the
   optional measured step length.
+
+### Counting all day, and what else can be recorded
+
+**All day, with no notification.** The step counter inside the phone runs whether or not anything is
+listening, and reports a total since the phone last started. So the app does not watch: it reads that
+total when it is opened, while an activity is being recorded, and on a repeating alarm every half hour,
+and keeps the differences (`steps/DailySteps.kt`, maths in `domain/DaySteps.kt`). There is no foreground
+service and nothing in the status bar.
+
+Three cases make that safe, and each has a test:
+
+| Reading | What is added | Why |
+|---|---|---|
+| The first one ever | Nothing | The total may include walking done before the app existed |
+| Lower than the last | The new total itself | The phone restarted and its count began again |
+| Anything else | The difference | The ordinary case |
+
+Because a repeat reading adds nothing, it is safe to sample as often as we like -- which is why opening
+the app is itself a reading, and someone who checks their total through the day gets a better one than
+the alarm alone would give.
+
+**Thirteen activities.** `domain/Activities.kt` splits them by what a pedometer can honestly measure:
+
+- **Measured** -- walk, brisk walk, jog, run, hike, stairs. Steps, distance, pace and calories are all real.
+  Hiking and stairs carry their own effort figure, because speed understates a slope.
+- **Timed only** -- cycling, swimming, gym, yoga, dancing, sport, something else. The app records how long
+  you went for and estimates the energy from a published figure for that activity, and shows **no distance
+  at all** rather than inventing kilometres a pedometer never saw.
+
+The app never overrules the person: the history row says what they chose, not what the cadence guessed.
+The measured `gait` is still worked out separately, because it decides the step length, and somebody's
+legs are a better guide to that than their label.
+
+**The day's total already includes recorded activities**, because the phone counted those steps too. The
+screen says so, so nobody adds the two together.
 
 ### Figures stored, not recomputed
 
@@ -522,7 +633,7 @@ message and the disclaimer).
 
 ## 11. Manual test checklist (emulator or phone)
 
-1. **First launch:** disclaimer → choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → patient details (empty name shows an error) → Home.
+1. **First launch:** disclaimer → choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → details (empty name shows an error; doctor and next visit can be left blank) → about you (injury questions appear only for the recovery goal) → **a starting plan** (change the numbers, remove a line, or refuse it entirely) → permissions (only the ones that goal needs; all skippable) → Home.
 2. **My plan:** add a mini squat (2 sets × 5 reps, 2 times a day) and a medicine with two times. Editing and removing should work, and the same exercise on the same side can't be added twice.
 3. **Home:** shows today's exercises and medicines with check marks; tap a medicine to mark it taken; a banner asks for notification permission.
 4. **Start exercise:** pick the planned squat → instructions → Start → allow the camera.
@@ -595,9 +706,13 @@ message and the disclaimer).
   good enough for anything clinical. Like the angle thresholds, these rules deserve a physiotherapist's
   review — in particular the 130 steps-a-minute line between walking and running, and whether a step goal
   should be shown to a patient at all, since it could encourage someone to overdo it.
-- **Walks are only counted while the walk screen is tracking.** There is no all-day step total: that would
-  need a foreground service running in the background, with the battery cost and the permanent notification
-  that come with it. A patient who forgets to tap Start gets no credit for that walk.
+- **The all-day step total can put a few steps on the wrong day.** The phone keeps a running count
+  and the app reads it every half hour, so steps taken between the last reading before midnight and the
+  first after it are credited to the wrong side of it. The alternative, a service watching all day, costs
+  battery and puts a permanent notification in the status bar that people swipe away -- which would stop
+  the counting altogether.
+- **The first reading of all adds nothing.** The phone's count may hold days of walking done before the
+  app was installed, and crediting that to someone's first day would be a lie on the first screen they see.
 - **The migration tests are written but have not been run yet.** `app/src/androidTest` now holds real
   migration tests (see section 9), and they compile, but they need a device or emulator and none has been
   available to us: the emulator wants several gigabytes of RAM that this machine does not have to spare.
