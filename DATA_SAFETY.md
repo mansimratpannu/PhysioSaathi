@@ -26,18 +26,19 @@
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Backup sends an email address and health data to a server. Opt-in, but still collection. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | The app refuses any address that is not `https`, except localhost for development. `sync/Backup.kt`, `isAddressSafe`, with tests in `SyncTest.kt`. |
-| Do you provide a way for users to request that their data be deleted? | **See the warning below** | |
+| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the account and its backup from the server; Delete the backup removes the backup alone. Settings also clears everything on the phone. `server/main.py`, `DELETE /v1/account` and `DELETE /v1/backup`. |
 
-> ### ⚠ You cannot answer the deletion question honestly yet
+> ### On the deletion question
 >
-> Settings clears everything **on the phone** (`SettingsViewModel.clearAll`), and uninstalling
-> removes it too. But there is **no way to delete a backup from the server**: `server/main.py`
-> has no delete endpoint, and the app never offers one.
+> Google asks apps that create accounts for in-app account deletion **and** a web URL where
+> deletion can be requested without installing the app. The in-app half is done. The URL half is
+> yours: [PUT THE URL OF A PAGE OR FORM WHERE SOMEBODY CAN ASK YOU TO DELETE THEIR ACCOUNT. IT
+> CAN BE A PAGE WITH YOUR EMAIL ADDRESS ON IT, BUT IT HAS TO EXIST AND YOU HAVE TO ANSWER IT.]
 >
-> Before you submit this form you must either add a delete endpoint and a button, or publish a
-> documented manual process (an email address you act on) and declare that. Answering "yes"
-> with neither in place is a false declaration about the one thing users are most likely to
-> ask for.
+> Deleting the account removes the account row, the backup and every token it holds, in one
+> transaction. There is no grace period and no soft-delete flag: the rows go. A token issued
+> before the deletion stops working immediately, which is tested, because a token that outlived
+> its account would become a key to whatever the next person to register that email stores.
 
 ## Section 2: Data types
 

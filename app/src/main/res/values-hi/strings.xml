@@ -1083,4 +1083,28 @@
     <string name="backup_err_too_new">यह बैकअप ऐप के नए रूप ने बनाया था। पहले ऐप अपडेट करें।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_insecure">पता https से शुरू होना चाहिए। ऐप स्वास्थ्य रिकॉर्ड असुरक्षित कनेक्शन पर नहीं भेजेगी।</string>
+
+    <!-- Deleting what is on the server (Play requires account deletion) -->
+    <string name="backup_delete_title">सर्वर पर जो है उसे मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_backup">बैकअप मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_account">खाता मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_detail">यह सर्वर पर रखी नकल हटा देता है। इस फ़ोन पर सब कुछ जैसा है वैसा ही रहता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_deleted">सर्वर पर रखा बैकअप मिटा दिया गया है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_account_deleted">खाता और उसका बैकअप सर्वर से मिटा दिए गए हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_title">बैकअप मिटाना है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_body">सर्वर पर रखी नकल मिट जाएगी और वापस नहीं आ सकेगी। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और आप जब चाहें दोबारा बैकअप कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_title">खाता मिटाना है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_body">खाता और उसका बैकअप सर्वर से मिट जाएँगे और वापस नहीं आ सकेंगे। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और आप इस फ़ोन पर साइन इन कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_delete">मिटाएँ</string>
+    <!-- TODO: native speaker check -->
 </resources>

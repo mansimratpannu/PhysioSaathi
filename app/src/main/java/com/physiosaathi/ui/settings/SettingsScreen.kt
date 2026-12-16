@@ -420,6 +420,8 @@ private fun BackupSection(viewModel: SettingsViewModel, email: String) {
             is SyncOutcome.UploadedAt -> Good(R.string.backup_uploaded)
             SyncOutcome.Restored -> Good(R.string.backup_restored)
             SyncOutcome.AlreadyUpToDate -> Good(R.string.backup_up_to_date)
+            SyncOutcome.BackupDeleted -> Good(R.string.backup_deleted)
+            SyncOutcome.AccountDeleted -> Good(R.string.backup_account_deleted)
             is SyncOutcome.Failed -> Bad(backupErrorText(outcome.kind))
             // Never resolved for them: picking a side here means silently deleting somebody's
             // exercise history, and they would not find out until they went looking for it.
@@ -440,8 +442,95 @@ private fun BackupSection(viewModel: SettingsViewModel, email: String) {
             }
             null -> Unit
         }
+
+        DeleteFromServer(
+            enabled = backup.ready,
+            onDeleteBackup = { viewModel.deleteBackup(email) },
+            onDeleteAccount = { viewModel.deleteAccount(email) },
+        )
     }
 }
+
+/**
+ * Deleting what is on the server.
+ *
+ * Google Play requires an app that lets people create an account to let them delete it, and a
+ * rehabilitation app holding somebody's history should honour that whether or not a store asked.
+ *
+ * Both buttons need the password already typed above, which is the same thing a backup needs:
+ * deleting is a thing the server does, and the server only listens to somebody who can sign in.
+ * Both confirm first, and the confirmation says what is NOT deleted, because the fear worth
+ * answering here is "will this wipe my exercises?" -- it will not.
+ */
+@Composable
+private fun DeleteFromServer(
+    enabled: Boolean,
+    onDeleteBackup: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
+    var confirming by remember { mutableStateOf<DeleteWhat?>(null) }
+
+    Text(
+        stringResource(R.string.backup_delete_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Text(
+        stringResource(R.string.backup_delete_detail),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(
+            onClick = { confirming = DeleteWhat.BACKUP },
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { Text(stringResource(R.string.backup_delete_backup)) }
+        OutlinedButton(
+            onClick = { confirming = DeleteWhat.ACCOUNT },
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { Text(stringResource(R.string.backup_delete_account)) }
+    }
+
+    confirming?.let { what ->
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_title
+                        else R.string.backup_confirm_account_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_body
+                        else R.string.backup_confirm_account_body
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = null
+                    if (what == DeleteWhat.BACKUP) onDeleteBackup() else onDeleteAccount()
+                }) {
+                    // Warning-coloured, because this is the button that cannot be undone.
+                    Text(stringResource(R.string.action_delete), color = StatusColors.warning)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+private enum class DeleteWhat { BACKUP, ACCOUNT }
 
 @StringRes
 private fun backupErrorText(kind: SyncErrorKind): Int = when (kind) {

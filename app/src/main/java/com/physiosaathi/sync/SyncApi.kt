@@ -54,22 +54,31 @@ class SyncApi(private val baseUrl: String) {
     suspend fun download(token: String): ApiResult<JSONObject> =
         get("/v1/backup", token) { it }
 
+    /** Throws the backup away and leaves the account. */
+    suspend fun deleteBackup(token: String): ApiResult<Unit> =
+        call("/v1/backup", null, token, method = "DELETE") { }
+
+    /** Deletes the account, its backup and its tokens. Nothing of it is left on the server. */
+    suspend fun deleteAccount(token: String): ApiResult<Unit> =
+        call("/v1/account", null, token, method = "DELETE") { }
+
     // ----- the plumbing ------------------------------------------------------------------
 
     private suspend fun <T> get(path: String, token: String?, read: (JSONObject) -> T): ApiResult<T> =
-        call(path, null, token, read)
+        call(path, null, token, read = read)
 
     private suspend fun <T> post(
         path: String,
         body: JSONObject,
         token: String? = null,
         read: (JSONObject) -> T,
-    ): ApiResult<T> = call(path, body, token, read)
+    ): ApiResult<T> = call(path, body, token, read = read)
 
     private suspend fun <T> call(
         path: String,
         body: JSONObject?,
         token: String?,
+        method: String? = null,
         read: (JSONObject) -> T,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
         if (!Sync.isAddressSafe(baseUrl)) return@withContext ApiResult.Failed(SyncErrorKind.INSECURE_ADDRESS)
@@ -77,7 +86,7 @@ class SyncApi(private val baseUrl: String) {
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = if (body == null) "GET" else "POST"
+                requestMethod = method ?: if (body == null) "GET" else "POST"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 // No cookies, no redirects to somewhere else: a redirect to plain http would
@@ -103,8 +112,11 @@ class SyncApi(private val baseUrl: String) {
 
             when (val code = connection.responseCode) {
                 in 200..299 -> {
-                    val text = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    ApiResult.Ok(read(JSONObject(text)))
+                    // A DELETE answers 204 with no body at all. Reading that as JSON would
+                    // throw and report a server problem for a request that in fact succeeded.
+                    val text = if (code == 204) "" else
+                        connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    ApiResult.Ok(read(if (text.isBlank()) JSONObject() else JSONObject(text)))
                 }
                 401, 403 -> ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
                 409 -> ApiResult.Failed(SyncErrorKind.BACKUP_TOO_NEW)

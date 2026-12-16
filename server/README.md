@@ -45,3 +45,13 @@ Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
 - No encryption of the backup at rest beyond whatever the disk provides. Somebody with the
   server's disk can read every snapshot on it. If that matters for your deployment, encrypt
   the volume.
+
+## Deletion
+
+`DELETE /v1/backup` removes a backup; `DELETE /v1/account` removes the account, its backup and
+its tokens. Both are reachable from the app in Settings → Backup, so a patient can delete their
+own data without asking anybody.
+
+Google Play also wants a **web address** where somebody can request deletion without installing
+the app. That is not code and is not in here: it needs to be a page you host and an inbox you
+read.

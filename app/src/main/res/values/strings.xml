@@ -596,4 +596,17 @@
     <string name="backup_err_problem">Something went wrong on the server. Nothing was changed.</string>
     <string name="backup_err_too_new">That backup was made by a newer version of the app. Update first.</string>
     <string name="backup_err_insecure">The address must start with https. The app will not send health records over an unprotected connection.</string>
+
+    <!-- Deleting what is on the server (Play requires account deletion) -->
+    <string name="backup_delete_title">Delete what is on the server</string>
+    <string name="backup_delete_backup">Delete the backup</string>
+    <string name="backup_delete_account">Delete the account</string>
+    <string name="backup_delete_detail">This removes the copy on the server. Everything on this phone stays exactly as it is.</string>
+    <string name="backup_deleted">The backup on the server has been deleted.</string>
+    <string name="backup_account_deleted">The account and its backup have been deleted from the server.</string>
+    <string name="backup_confirm_backup_title">Delete the backup?</string>
+    <string name="backup_confirm_backup_body">The copy on the server will be deleted and cannot be brought back. Your plan and history on this phone are not touched, and you can back up again whenever you like.</string>
+    <string name="backup_confirm_account_title">Delete the account?</string>
+    <string name="backup_confirm_account_body">The account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
+    <string name="action_delete">Delete</string>
 </resources>

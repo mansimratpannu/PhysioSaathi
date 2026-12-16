@@ -196,12 +196,21 @@ Nothing else in the app contacts any other company.
 Uninstalling the app also removes all of it, and because Android's own backup is switched off
 there is no copy left behind.
 
-**On a backup server:** until it is deleted there. **Clearing your data in the app does not
-delete your backup** — the app cannot reach the server without your password, and it does not ask
-for it in order to delete things. If you want the backup gone too, it has to be deleted on the
-server. [SAY HOW A USER ASKS FOR THEIR BACKUP AND
-ACCOUNT TO BE DELETED, AND HOW LONG THAT TAKES. YOU MUST PROVIDE A WAY — THE CURRENT SERVER IN
-`server/` HAS NO DELETE ENDPOINT, SO EITHER ADD ONE OR DOCUMENT A MANUAL PROCESS HERE.]
+**On a backup server:** until you delete it, which you can do from inside the app. Settings →
+Backup has two buttons, and both need your password, because the server will not take
+instructions from somebody who cannot sign in:
+
+- **Delete the backup** removes the copy on the server and keeps your account, so you can back up
+  again later.
+- **Delete the account** removes the account and its backup from the server altogether.
+
+Both are immediate and cannot be undone. Neither touches anything on your phone: your plan, your
+history and your sign-in on this phone are left exactly as they are. **Clearing your data in the
+app is the other way round** — it clears the phone and does not reach the server, so if you want
+both gone, do both.
+
+[IF YOU RUN A SERVER FOR YOUR USERS, ALSO PUT A WEB ADDRESS HERE WHERE SOMEBODY CAN ASK YOU TO
+DELETE THEIR ACCOUNT WITHOUT INSTALLING THE APP. GOOGLE PLAY REQUIRES ONE.]
 
 ## Your rights
 

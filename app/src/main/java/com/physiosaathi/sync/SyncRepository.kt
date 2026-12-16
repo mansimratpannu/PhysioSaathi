@@ -16,6 +16,12 @@ sealed interface SyncOutcome {
     /** Both sides have changed since they last agreed: the patient has to choose. */
     data class BothChanged(val serverUpdatedAt: Long, val localChangedAt: Long) : SyncOutcome
 
+    /** The backup on the server is gone. The account and this phone's data are untouched. */
+    data object BackupDeleted : SyncOutcome
+
+    /** The account is gone from the server, backup and all. This phone's data is untouched. */
+    data object AccountDeleted : SyncOutcome
+
     data class Failed(val kind: SyncErrorKind) : SyncOutcome
 }
 
@@ -73,6 +79,63 @@ class SyncRepository(
         if (result is ApiResult.Ok) token = result.value
         return result
     }
+
+    /**
+     * Signs in, and never registers.
+     *
+     * [authenticate] registers when a sign-in is refused, which is right for a backup and wrong
+     * for a deletion: it would create the account on the server purely in order to delete it,
+     * and report success for an account that was never there. Somebody asking for their data to
+     * be deleted deserves a straight answer about the account they actually have.
+     */
+    private suspend fun authenticateOnly(email: String, password: String): ApiResult<String> {
+        token?.let { return ApiResult.Ok(it) }
+        val result = apiFactory(settings.serverAddress()).signIn(email, password)
+        if (result is ApiResult.Ok) token = result.value
+        return result
+    }
+
+    /**
+     * Deletes the backup from the server and keeps the account.
+     *
+     * The data on this phone is not touched. Somebody deleting the copy on a server has said
+     * nothing about the copy in their hand.
+     */
+    suspend fun deleteBackup(email: String, password: String): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            val auth = authenticateOnly(email, password)
+            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            when (val result = apiFactory(settings.serverAddress()).deleteBackup((auth as ApiResult.Ok).value)) {
+                is ApiResult.Ok -> {
+                    // There is no longer anything up there to have synced with.
+                    settings.clearLastSyncedAt()
+                    SyncOutcome.BackupDeleted
+                }
+                is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+            }
+        }
+
+    /**
+     * Deletes the whole account from the server.
+     *
+     * Required by Google Play of any app that lets people make an account, and right in any
+     * case for one holding somebody's medical history. The phone keeps its data and its local
+     * sign-in: this removes what is on the server, which is the part the patient cannot see.
+     */
+    suspend fun deleteAccount(email: String, password: String): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            val auth = authenticateOnly(email, password)
+            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            when (val result = apiFactory(settings.serverAddress()).deleteAccount((auth as ApiResult.Ok).value)) {
+                is ApiResult.Ok -> {
+                    settings.clearLastSyncedAt()
+                    // The token names an account that no longer exists.
+                    token = null
+                    SyncOutcome.AccountDeleted
+                }
+                is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+            }
+        }
 
     /** Sends this phone's data up, whatever is on the server. Used after the patient chooses. */
     suspend fun forceUpload(email: String, password: String): SyncOutcome =

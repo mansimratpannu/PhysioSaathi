@@ -69,6 +69,10 @@ class SettingsViewModel(
 
     fun useTheBackup(email: String) = runSync(email) { sync.forceRestore(email, _backup.value.password) }
 
+    fun deleteBackup(email: String) = runSync(email) { sync.deleteBackup(email, _backup.value.password) }
+
+    fun deleteAccount(email: String) = runSync(email) { sync.deleteAccount(email, _backup.value.password) }
+
     private fun runSync(email: String, block: suspend () -> SyncOutcome) {
         if (_backup.value.busy || email.isBlank()) return
         _backup.value = _backup.value.copy(busy = true, outcome = null)

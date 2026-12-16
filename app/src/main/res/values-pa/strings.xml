@@ -1083,4 +1083,28 @@
     <string name="backup_err_too_new">ਇਹ ਬੈਕਅੱਪ ਐਪ ਦੇ ਨਵੇਂ ਰੂਪ ਨੇ ਬਣਾਇਆ ਸੀ। ਪਹਿਲਾਂ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_insecure">ਪਤਾ https ਨਾਲ ਸ਼ੁਰੂ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਐਪ ਸਿਹਤ ਰਿਕਾਰਡ ਅਸੁਰੱਖਿਅਤ ਕੁਨੈਕਸ਼ਨ ਉੱਤੇ ਨਹੀਂ ਭੇਜੇਗੀ।</string>
+
+    <!-- Deleting what is on the server (Play requires account deletion) -->
+    <string name="backup_delete_title">ਸਰਵਰ ਉੱਤੇ ਜੋ ਹੈ ਉਹ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_backup">ਬੈਕਅੱਪ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_account">ਖਾਤਾ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_detail">ਇਹ ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਭ ਕੁਝ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_deleted">ਸਰਵਰ ਉੱਤੇ ਪਿਆ ਬੈਕਅੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_account_deleted">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟਾ ਦਿੱਤੇ ਗਏ ਹਨ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_title">ਬੈਕਅੱਪ ਮਿਟਾਉਣਾ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_body">ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਮਿਟ ਜਾਵੇਗੀ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗੀ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਜਦੋਂ ਚਾਹੋ ਦੁਬਾਰਾ ਬੈਕਅੱਪ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_title">ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_body">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਾਈਨ ਇਨ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_delete">ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
 </resources>

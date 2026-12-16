@@ -174,3 +174,74 @@ def test_an_enormous_backup_is_refused(client):
 def test_the_email_is_not_case_sensitive(client):
     token_for(client, {"email": "Mansi@Example.COM", "password": "chardikala7"})
     assert client.post("/v1/signin", json=GOOD).status_code == 200
+
+
+# ----- deleting ---------------------------------------------------------------------------
+
+
+def test_a_backup_can_be_deleted_and_the_account_still_works(client):
+    token = token_for(client, {"email": "deleter@example.com", "password": "chardikala7"})
+    client.post("/v1/backup", json={"plan": []}, headers=auth(token))
+    assert client.get("/v1/backup", headers=auth(token)).status_code == 200
+
+    assert client.delete("/v1/backup", headers=auth(token)).status_code == 204
+    assert client.get("/v1/backup", headers=auth(token)).status_code == 404
+
+    # The account survives, and can back up again.
+    assert client.post("/v1/backup", json={"plan": []}, headers=auth(token)).status_code == 200
+
+
+def test_deleting_a_backup_that_is_not_there_is_not_an_error(client):
+    # "Nothing to delete" and "deleted" are the same outcome to the person asking, and telling
+    # them apart would let a token probe for whether somebody has a backup.
+    token = token_for(client, {"email": "empty@example.com", "password": "chardikala7"})
+    assert client.delete("/v1/backup", headers=auth(token)).status_code == 204
+
+
+def test_deleting_an_account_removes_the_account_and_its_backup(client):
+    token = token_for(client, {"email": "gone@example.com", "password": "a-good-password"})
+    client.post("/v1/backup", json={"plan": []}, headers=auth(token))
+
+    assert client.delete("/v1/account", headers=auth(token)).status_code == 204
+
+    # The password no longer signs in, because the account is not there.
+    again = client.post("/v1/signin", json={"email": "gone@example.com", "password": "a-good-password"})
+    assert again.status_code == 401
+
+
+def test_deleting_an_account_invalidates_its_tokens(client):
+    # The most important one. A token that still worked after deletion would be a key to an
+    # account that no longer exists, and the next person to register that email would inherit it.
+    token = token_for(client, {"email": "revoked@example.com", "password": "chardikala7"})
+    client.delete("/v1/account", headers=auth(token))
+
+    assert client.get("/v1/backup", headers=auth(token)).status_code == 401
+    assert client.get("/v1/backup/meta", headers=auth(token)).status_code == 401
+    assert client.post("/v1/backup", json={"plan": []}, headers=auth(token)).status_code == 401
+
+
+def test_a_deleted_email_can_register_again_and_sees_no_old_backup(client):
+    token = token_for(client, {"email": "returning@example.com", "password": "the-first-password"})
+    client.post("/v1/backup", json={"secret": "the old history"}, headers=auth(token))
+    client.delete("/v1/account", headers=auth(token))
+
+    fresh = token_for(client, {"email": "returning@example.com", "password": "a-different-password"})
+    # Nothing of the previous account comes back with the email.
+    assert client.get("/v1/backup", headers=auth(fresh)).status_code == 404
+
+
+def test_one_account_cannot_delete_another_persons_backup(client):
+    mine = token_for(client, {"email": "mine@example.com", "password": "chardikala7"})
+    theirs = token_for(client, {"email": "theirs@example.com", "password": "chardikala7"})
+    client.post("/v1/backup", json={"plan": ["mine"]}, headers=auth(mine))
+
+    client.delete("/v1/backup", headers=auth(theirs))
+
+    # Still there. Deleting is scoped to the token's own account, like every other endpoint.
+    assert client.get("/v1/backup", headers=auth(mine)).status_code == 200
+
+
+def test_deleting_without_a_token_is_refused(client):
+    assert client.delete("/v1/backup").status_code == 401
+    assert client.delete("/v1/account").status_code == 401
+    assert client.delete("/v1/account", headers=auth("not-a-real-token")).status_code == 401

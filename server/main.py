@@ -23,7 +23,7 @@ from contextlib import closing
 from hashlib import pbkdf2_hmac
 from hmac import compare_digest
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -201,6 +201,45 @@ def get_backup(authorization: str | None = Header(default=None)):
     if row is None:
         raise HTTPException(status_code=404, detail="no backup yet")
     return JSONResponse(content=json.loads(row["payload"]))
+
+
+@app.delete("/v1/backup")
+def delete_backup(authorization: str | None = Header(default=None)):
+    """
+    Throws the backup away and keeps the account.
+
+    For somebody who wants the copy on the server gone but still wants to sign in. Answering
+    204 whether or not a backup was there is deliberate: "there was nothing to delete" and "it
+    is deleted" are the same thing to the person asking, and telling them apart would let
+    anybody with a token probe for whether a backup exists.
+    """
+    email = account_for(authorization)
+    with closing(db()) as connection:
+        with connection:
+            connection.execute("DELETE FROM backups WHERE email = ?", (email,))
+    return Response(status_code=204)
+
+
+@app.delete("/v1/account")
+def delete_account(authorization: str | None = Header(default=None)):
+    """
+    Deletes the account, its backup and every token it has.
+
+    Google Play requires an app that creates accounts to let people delete them, and a
+    rehabilitation app holding somebody's medical history had better honour that properly.
+    This is not a flag or a grace period: the rows go.
+
+    The tokens go last, so a crash halfway through cannot leave a usable token pointing at an
+    account whose data is gone. All three in one transaction, so a crash leaves the account
+    whole instead of in pieces.
+    """
+    email = account_for(authorization)
+    with closing(db()) as connection:
+        with connection:
+            connection.execute("DELETE FROM backups WHERE email = ?", (email,))
+            connection.execute("DELETE FROM accounts WHERE email = ?", (email,))
+            connection.execute("DELETE FROM tokens WHERE email = ?", (email,))
+    return Response(status_code=204)
 
 
 @app.get("/v1/health")

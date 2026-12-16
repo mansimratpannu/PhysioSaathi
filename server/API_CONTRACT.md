@@ -89,3 +89,29 @@ anything from the camera. A backup is not a way to sign in.
 - **Expire tokens.** The reference server uses 24 hours.
 - **Cap the body size.** The reference server allows 8 MB and answers `413` above that.
 - **Serve https.** The app will not send health records in the clear.
+
+## `DELETE /v1/backup`
+
+Deletes the backup and keeps the account.
+
+- **Headers:** `Authorization: Bearer <token>`
+- **204** with no body, whether or not a backup was there. "Nothing to delete" and "deleted" are
+  the same outcome to the person asking, and distinguishing them would let a token probe for
+  whether an account has a backup.
+- **401** without a valid token.
+
+## `DELETE /v1/account`
+
+Deletes the account, its backup and all of its tokens, in one transaction.
+
+- **Headers:** `Authorization: Bearer <token>`
+- **204** with no body.
+- **401** without a valid token, and for every later request made with a token that belonged to
+  the deleted account.
+
+No grace period and no soft-delete flag: the rows go. Google Play requires an app that creates
+accounts to offer this, and a server holding somebody's medical history should offer it anyway.
+
+A token issued before the deletion must stop working immediately. If it did not, it would be a
+key to whatever the next person to register the same email address stored
+(`test_deleting_an_account_invalidates_its_tokens`).

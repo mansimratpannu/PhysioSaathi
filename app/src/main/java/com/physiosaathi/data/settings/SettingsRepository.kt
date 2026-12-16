@@ -257,6 +257,16 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.LAST_SYNCED_AT] = millis }
     }
 
+    /**
+     * Forgets when the last backup happened, because there is no longer one to have happened.
+     *
+     * Removes the key rather than writing 0: `lastSyncedAt()` returns whatever is stored, and a
+     * stored 0 is a real time, so the screen would read "Last backed up: 1 January 1970".
+     */
+    suspend fun clearLastSyncedAt() {
+        dataStore.edit { it.remove(Keys.LAST_SYNCED_AT) }
+    }
+
     val serverAddressFlow: Flow<String> = dataStore.data.map { it[Keys.SERVER_ADDRESS].orEmpty() }
 
     val lastSyncedAtFlow: Flow<Long?> = dataStore.data.map { it[Keys.LAST_SYNCED_AT] }

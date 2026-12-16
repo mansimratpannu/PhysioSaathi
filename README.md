@@ -567,6 +567,14 @@ a test exists for that exactly because the first version of the check got it wro
 exercise history, and they would not find out until they went looking for a month that is no longer
 there. `domain`-level rules are in `sync/Backup.kt` with a test per case.
 
+**Deleting is part of the feature, not an afterthought.** Settings → Backup can delete the backup
+(keeping the account) or the account outright, both needing the password, both confirming first,
+and neither touching anything on the phone. Play requires account deletion of any app that lets
+people make an account, and a server holding somebody's medical history should offer it
+regardless. Deleting an account takes its tokens with it in the same transaction -- a token that
+outlived its account would be a key to whatever the next person registering that email stored,
+which is the one test in `server/test_server.py` worth reading first.
+
 **The server stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.
 
