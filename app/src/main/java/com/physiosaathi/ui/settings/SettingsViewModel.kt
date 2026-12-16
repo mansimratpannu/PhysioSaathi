@@ -146,6 +146,10 @@ class SettingsViewModel(
             ReportFiles.deleteAll(appContext)
         }
         repo.clear()
+        // The backup token too. clearAllTables() takes the account and repo.clear() takes the
+        // settings, but a token already in memory would outlive both, and the privacy policy
+        // says clearing removes everything the app holds. It should be true, not nearly true.
+        sync.forgetToken()
         onDone()
     }
 

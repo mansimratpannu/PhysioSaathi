@@ -3,6 +3,7 @@ package com.physiosaathi.sync
 import com.physiosaathi.data.db.BackupDao
 import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -127,9 +128,19 @@ class SyncRepository(
             walks = backupDao.walks(),
             daySteps = backupDao.daySteps(),
         )
+        val me = settings.settings.first()
+        val profile = BackupProfile(
+            patientName = me.patientName,
+            doctorName = me.doctorName,
+            nextVisitEpochDay = me.nextVisit?.toEpochDay(),
+            lastVisitEpochDay = me.lastVisit?.toEpochDay(),
+            profile = me.profile,
+            stepGoal = me.stepGoal,
+            strideCm = me.strideCm,
+        )
         val stamped = now()
         val api = apiFactory(settings.serverAddress())
-        return when (val result = api.upload(held, BackupJson.write(snapshot, stamped))) {
+        return when (val result = api.upload(held, BackupJson.write(snapshot, profile, stamped))) {
             is ApiResult.Ok -> {
                 settings.setLastSyncedAt(result.value)
                 SyncOutcome.UploadedAt(result.value)
@@ -146,6 +157,20 @@ class SyncRepository(
                     ?: return SyncOutcome.Failed(SyncErrorKind.BACKUP_TOO_NEW)
                 // One transaction: a restore that stops halfway leaves the phone as it was.
                 backupDao.replaceAll(snapshot)
+                // Then the patient themselves. A backup from before the profile was included
+                // has none, and that is fine: the plan and history come back and the details
+                // on this phone are left alone rather than blanked.
+                BackupJson.readProfile(result.value)?.let { p ->
+                    settings.restorePatientDetails(
+                        patientName = p.patientName,
+                        doctorName = p.doctorName,
+                        nextVisitEpochDay = p.nextVisitEpochDay,
+                        lastVisitEpochDay = p.lastVisitEpochDay,
+                        profile = p.profile,
+                        stepGoal = p.stepGoal,
+                        strideCm = p.strideCm,
+                    )
+                }
                 settings.setLastSyncedAt(result.value.optLong(Backup.Keys.UPDATED_AT, now()))
                 SyncOutcome.Restored
             }

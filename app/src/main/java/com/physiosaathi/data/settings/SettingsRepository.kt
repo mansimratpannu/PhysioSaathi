@@ -280,6 +280,39 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * Writes back the patient's own details from a backup, exactly as they were stored.
+     *
+     * Deliberately not [updatePatientDetails], which moves an appointment that has passed into
+     * "last visit" against today's date. That is right when somebody edits their details and
+     * wrong when restoring: a backup should come back as it was written, not be reinterpreted
+     * by the calendar of whatever day it happens to be restored on.
+     *
+     * Touches nothing about this phone -- not the language, the sounds, the camera or the
+     * reminders. Those belong to the handset, not to the person.
+     */
+    suspend fun restorePatientDetails(
+        patientName: String,
+        doctorName: String,
+        nextVisitEpochDay: Long?,
+        lastVisitEpochDay: Long?,
+        profile: PatientProfile,
+        stepGoal: Int,
+        strideCm: Float?,
+    ) {
+        dataStore.edit { p ->
+            p[Keys.PATIENT_NAME] = patientName
+            p[Keys.DOCTOR_NAME] = doctorName
+            if (nextVisitEpochDay == null) p.remove(Keys.NEXT_VISIT_EPOCH_DAY)
+            else p[Keys.NEXT_VISIT_EPOCH_DAY] = nextVisitEpochDay
+            if (lastVisitEpochDay == null) p.remove(Keys.LAST_VISIT_EPOCH_DAY)
+            else p[Keys.LAST_VISIT_EPOCH_DAY] = lastVisitEpochDay
+            p[Keys.STEP_GOAL] = stepGoal
+            if (strideCm == null) p.remove(Keys.STRIDE_CM) else p[Keys.STRIDE_CM] = strideCm
+            writeProfile(p, profile)
+        }
+    }
+
     suspend fun setBreathingCues(on: Boolean) {
         dataStore.edit { it[Keys.BREATHING_CUES] = on }
     }

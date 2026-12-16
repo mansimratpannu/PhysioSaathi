@@ -9,8 +9,15 @@ import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.db.WalkEntity
 import com.physiosaathi.domain.ActivityType
+import com.physiosaathi.domain.Goal
+import com.physiosaathi.domain.Mobility
+import com.physiosaathi.domain.PainAtRest
+import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.domain.RecoveryStage
+import com.physiosaathi.domain.Walking
 import com.physiosaathi.domain.Gait
 import com.physiosaathi.domain.StrideSource
+import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,9 +36,14 @@ import org.json.JSONObject
  */
 object BackupJson {
 
-    fun write(snapshot: BackupSnapshot, updatedAtMillis: Long): JSONObject = JSONObject().apply {
+    fun write(
+        snapshot: BackupSnapshot,
+        profile: BackupProfile,
+        updatedAtMillis: Long,
+    ): JSONObject = JSONObject().apply {
         put(Backup.Keys.FORMAT_VERSION, Backup.FORMAT)
         put(Backup.Keys.UPDATED_AT, updatedAtMillis)
+        put(Backup.Keys.PROFILE, profile.toJson())
         put(Backup.Keys.PLAN, array(snapshot.planExercises) { it.toJson() })
         put(Backup.Keys.MEDICINES, array(snapshot.medicines) { it.toJson() })
         put(Backup.Keys.SESSIONS, array(snapshot.sessions) { it.toJson() })
@@ -39,6 +51,15 @@ object BackupJson {
         put(Backup.Keys.WALKS, array(snapshot.walks) { it.toJson() })
         put(Backup.Keys.DAY_STEPS, array(snapshot.daySteps) { it.toJson() })
     }
+
+    /**
+     * The patient, or null if the backup has no profile in it.
+     *
+     * Null is the ordinary case for a backup made before the profile was included, not an
+     * error: those restore their plan and history and leave the details alone.
+     */
+    fun readProfile(json: JSONObject): BackupProfile? =
+        json.optJSONObject(Backup.Keys.PROFILE)?.let { runCatching { it.toProfile() }.getOrNull() }
 
     /** Null when the backup was written by a version of the app that this one cannot read. */
     fun read(json: JSONObject): BackupSnapshot? {
@@ -50,6 +71,55 @@ object BackupJson {
             doseLogs = list(json, Backup.Keys.DOSES) { toDoseLog() },
             walks = list(json, Backup.Keys.WALKS) { toWalk() },
             daySteps = list(json, Backup.Keys.DAY_STEPS) { toDaySteps() },
+        )
+    }
+
+    // ----- the patient ---------------------------------------------------------------------
+
+    private fun BackupProfile.toJson() = JSONObject()
+        .put("patientName", patientName)
+        .put("doctorName", doctorName)
+        .putOrNull("nextVisitEpochDay", nextVisitEpochDay)
+        .putOrNull("lastVisitEpochDay", lastVisitEpochDay)
+        .put("stepGoal", stepGoal)
+        .putOrNull("strideCm", strideCm?.toDouble())
+        .putOrNull("goal", profile.goal?.name)
+        .putOrNull("ageYears", profile.ageYears)
+        .putOrNull("heightCm", profile.heightCm)
+        .putOrNull("weightKg", profile.weightKg?.toDouble())
+        .put("affectedAreas", JSONArray().also { a -> profile.affectedAreas.forEach { a.put(it.name) } })
+        .put("affectedSide", profile.affectedSide.name)
+        .put("painAtRest", profile.painAtRest.name)
+        .put("stage", profile.stage.name)
+        .put("mobility", profile.mobility.name)
+        .put("unsteady", profile.unsteady)
+
+    private fun JSONObject.toProfile(): BackupProfile {
+        val areas = optJSONArray("affectedAreas")
+        return BackupProfile(
+            patientName = optString("patientName"),
+            doctorName = optString("doctorName"),
+            nextVisitEpochDay = longOrNull("nextVisitEpochDay"),
+            lastVisitEpochDay = longOrNull("lastVisitEpochDay"),
+            stepGoal = optInt("stepGoal", Walking.DEFAULT_STEP_GOAL),
+            strideCm = if (isNull("strideCm")) null else optDouble("strideCm").toFloat(),
+            profile = PatientProfile(
+                goal = if (isNull("goal")) null else enumOrNull<Goal>(optString("goal")),
+                ageYears = if (isNull("ageYears")) null else optInt("ageYears"),
+                heightCm = if (isNull("heightCm")) null else optInt("heightCm"),
+                weightKg = if (isNull("weightKg")) null else optDouble("weightKg").toFloat(),
+                affectedAreas = buildSet {
+                    for (i in 0 until (areas?.length() ?: 0)) {
+                        // An area added by a newer version is skipped, not fatal.
+                        enumOrNull<BodyPart>(areas!!.optString(i))?.let { add(it) }
+                    }
+                },
+                affectedSide = enum(optString("affectedSide"), Side.EITHER),
+                painAtRest = enum(optString("painAtRest"), PainAtRest.NONE),
+                stage = enum(optString("stage"), RecoveryStage.UNKNOWN),
+                mobility = enum(optString("mobility"), Mobility.STANDS_FREELY),
+                unsteady = optBoolean("unsteady", false),
+            ),
         )
     }
 
@@ -168,4 +238,7 @@ object BackupJson {
 
     private inline fun <reified E : Enum<E>> enum(name: String, fallback: E): E =
         runCatching { enumValueOf<E>(name) }.getOrDefault(fallback)
+
+    private inline fun <reified E : Enum<E>> enumOrNull(name: String): E? =
+        runCatching { enumValueOf<E>(name) }.getOrNull()
 }

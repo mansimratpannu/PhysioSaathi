@@ -1,5 +1,9 @@
 package com.physiosaathi.sync
 
+import com.physiosaathi.domain.Walking
+
+import com.physiosaathi.domain.PatientProfile
+
 /**
  * What a backup is, and what it is not.
  *
@@ -14,10 +18,17 @@ package com.physiosaathi.sync
  * done on Tuesday and the server says it was not, which is right? With whole snapshots there
  * is never a half-merged history.
  *
+ * It also carries [BackupProfile]: who the patient is and what the app knows about their body,
+ * without which a restored plan would be exercises with nobody to do them.
+ *
  * What a backup does NOT contain:
  * - The password, or its hash. A backup is not a way to sign in.
  * - The security answer, or its hash.
  * - Camera frames or anything derived from them beyond the angles already stored.
+ * - Anything about THIS PHONE rather than this patient: language, sound and voice, which
+ *   camera, reminder times, the server address. A backup restores a person, not a handset.
+ *   A new phone has its own volume, its own notification habits and possibly its own
+ *   language, and overwriting those would be the backup making decisions it was not asked to.
  *
  * The rule when both sides have changed is in [SyncDecision].
  */
@@ -148,3 +159,24 @@ object Sync {
         "[::1]",
     )
 }
+
+/**
+ * The patient themselves, as a backup carries them.
+ *
+ * Spelled out as its own type rather than reusing `UserSettings` precisely because
+ * `UserSettings` holds device preferences too. Naming the fields here makes the boundary
+ * visible: anything not in this class does not leave the phone, and adding a field is a
+ * decision somebody has to make on purpose.
+ *
+ * Dates are epoch days, which is how they are already stored.
+ */
+data class BackupProfile(
+    val patientName: String = "",
+    val doctorName: String = "",
+    val nextVisitEpochDay: Long? = null,
+    val lastVisitEpochDay: Long? = null,
+    val profile: PatientProfile = PatientProfile(),
+    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
+    /** A stride the patient measured themselves, which beats the one estimated from height. */
+    val strideCm: Float? = null,
+)

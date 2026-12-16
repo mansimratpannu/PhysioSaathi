@@ -539,15 +539,24 @@ sync-on-launch, and no sync-on-change: data leaving the phone is something a per
 something that happened to them.
 
 **What did change.** With a server address and a password, Settings → Backup sends one JSON
-snapshot of the plan and history to a server the patient chooses. That is a real copy of somebody's
-medical history leaving their phone.
+snapshot of the patient and their history to a server the patient chooses. That is a real copy of
+somebody's medical history, with their name on it, leaving their phone.
 
 | | |
 |---|---|
-| Sent | plan, medicines, finished sessions, dose logs, walks, daily step totals |
-| Not sent | the password, its hash, the security answer, anything from the camera |
+| Sent | the patient (name, doctor's name, appointments, age, height, weight, goal, affected part, side, pain, stage, mobility), plus plan, medicines, finished sessions, dose logs, walks, daily step totals and step goal |
+| Not sent | the password, its hash, the security answer, anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times, server address |
 | When | only on a button press |
 | Where | an address the patient types, which must be `https` |
+
+**The profile travels, and that was a decision.** It was left out at first, which made the restore
+useless in a quiet way: the plan came back but height did not, so steps no longer became a
+distance, and age, weight and the condition the advisor works from were empty. `BackupProfile`
+names every field that leaves, precisely so that adding one is a deliberate act and not a side
+effect of somebody editing `UserSettings`. Settings belonging to the phone stay on the phone: a
+new handset has its own volume and its own language, and a backup has no business overwriting
+them. A backup written before this reads as "no profile" and leaves the details alone rather than
+blanking them.
 
 **Plain `http` is refused outright**, not warned about. A warning tapped past once sends a medical
 history across a village wi-fi in the clear, and there is no taking it back. The host is matched
