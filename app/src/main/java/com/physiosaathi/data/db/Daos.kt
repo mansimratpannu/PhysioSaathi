@@ -59,6 +59,10 @@ interface SessionDao {
     suspend fun getBetween(fromDay: Long, toDay: Long): List<SessionEntity>
 
     /** Records the pain the patient reported after a session (asked on the summary screen). */
+    /** How many sessions the patient has finished, ever. Used to decide when to ask about weight. */
+    @Query("SELECT COUNT(*) FROM sessions")
+    suspend fun count(): Int
+
     @Query("UPDATE sessions SET painLevel = :level WHERE id = :id")
     suspend fun setPainLevel(id: Long, level: Int)
 }
@@ -248,3 +252,23 @@ data class BackupSnapshot(
     val walks: List<WalkEntity> = emptyList(),
     val daySteps: List<DayStepsEntity> = emptyList(),
 )
+
+@Dao
+interface WeightDao {
+
+    @Upsert
+    suspend fun upsert(entry: WeightEntity)
+
+    /** Newest first, because every question asked of this list starts at the recent end. */
+    @Query("SELECT * FROM weights ORDER BY day DESC")
+    suspend fun all(): List<WeightEntity>
+
+    @Query("SELECT * FROM weights ORDER BY day DESC")
+    fun watch(): Flow<List<WeightEntity>>
+
+    @Query("SELECT * FROM weights ORDER BY day DESC LIMIT 1")
+    suspend fun latest(): WeightEntity?
+
+    @Query("DELETE FROM weights WHERE day = :day")
+    suspend fun delete(day: Long)
+}

@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,22 +68,42 @@ fun HistoryScreen(
     val details by viewModel.selectedDetails.collectAsStateWithLifecycle()
     val streak by viewModel.streak.collectAsStateWithLifecycle()
     val trends by viewModel.trends.collectAsStateWithLifecycle()
+    val weeks by viewModel.weeks.collectAsStateWithLifecycle()
+    val activityCount by viewModel.activityCount.collectAsStateWithLifecycle()
 
     // The first day of the week depends on the chosen language, which only the screen knows.
     val weekStart = WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
     LaunchedEffect(weekStart) { viewModel.setWeekStartsOn(weekStart) }
 
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_history), onBack = onBack) }) { padding ->
+    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_progress), onBack = onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(pluralStringResource(R.plurals.home_streak, streak, streak), style = MaterialTheme.typography.headlineSmall, color = StatusColors.brand)
+            MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
+
+            // The two figures, side by side above the grid.
+            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Headline(
+                    label = stringResource(R.string.progress_your_streak),
+                    value = pluralStringResource(R.plurals.progress_streak_days, streak, streak),
+                )
+                Headline(
+                    label = stringResource(R.string.progress_activities),
+                    value = activityCount.toString(),
+                )
+            }
+
+            ProgressCalendar(
+                weeks = weeks,
+                streakDays = streak,
+                selected = LocalDate.ofEpochDay(selected),
+                onSelect = { viewModel.select(it.toEpochDay()) },
+            )
+
             if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
                 Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
             }
-            MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
-            CalendarGrid(month, statuses, today = viewModel.today, selected = selected, onSelect = viewModel::select)
             Legend()
             HorizontalDivider()
             details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
@@ -110,6 +131,15 @@ private fun MonthHeader(month: YearMonth, onPrevious: () -> Unit, onNext: () -> 
 }
 
 /** 7 columns (one per weekday). Each day is coloured by how much of the plan was done. */
+/** One figure with its label above it, as on the mock-up. */
+@Composable
+private fun Headline(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
 @Composable
 private fun CalendarGrid(month: YearMonth, statuses: Map<Long, DayStatus>, today: Long, selected: Long, onSelect: (Long) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]

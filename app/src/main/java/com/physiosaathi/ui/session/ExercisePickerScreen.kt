@@ -35,6 +35,8 @@ import com.physiosaathi.engine.CameraView
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.ui.theme.StatusColors
@@ -46,12 +48,16 @@ import com.physiosaathi.ui.theme.StatusColors
 @Composable
 fun ExercisePickerScreen(
     onBack: () -> Unit,
+    onTab: (String) -> Unit,
     onStart: (String) -> Unit,
     onSetUpPlan: () -> Unit,
     viewModel: ExercisePickerViewModel = viewModel(factory = ExercisePickerViewModel.Factory),
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.session_choose_exercise), onBack = onBack) }) { padding ->
+    Scaffold(
+        topBar = { PhysioTopBar(stringResource(R.string.session_choose_exercise), onBack = onBack) },
+        bottomBar = { PhysioTabBar(BottomTab.EXERCISES, onNavigate = onTab) },
+    ) { padding ->
         val planned = today ?: return@Scaffold   // still loading
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),

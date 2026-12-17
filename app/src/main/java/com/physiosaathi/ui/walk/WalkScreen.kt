@@ -106,7 +106,6 @@ fun WalkScreen(
                     WalkRow(walk) { viewModel.deleteWalk(walk.id) }
                 }
             }
-            item { Text(stringResource(R.string.walk_estimate_note), style = MaterialTheme.typography.bodySmall) }
             item { Text("", Modifier.padding(bottom = 16.dp)) }
         }
     }
@@ -161,7 +160,6 @@ private fun StepsTodayCard(stepsToday: Int, goal: Int, recorded: com.physiosaath
                 modifier = Modifier.fillMaxWidth(),
                 color = if (stepsToday >= goal) StatusColors.good else MaterialTheme.colorScheme.primary,
             )
-            Text(stringResource(R.string.walk_all_day_note), style = MaterialTheme.typography.bodySmall)
             if (!recorded.isEmpty) {
                 Text(stringResource(R.string.walk_all_day_includes), style = MaterialTheme.typography.bodySmall)
             }

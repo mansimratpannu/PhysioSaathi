@@ -54,7 +54,7 @@
     <!-- ===== Screen titles ===== -->
     <string name="nav_plan">My plan</string>
     <string name="nav_medicines">Medicines</string>
-    <string name="nav_history">Streak and history</string>
+    <string name="nav_progress">Progress</string>
     <string name="nav_report">Report for doctor</string>
     <string name="nav_settings">Settings</string>
 
@@ -417,7 +417,6 @@
     <string name="walk_no_sensor">This phone has no step counter, so walks cannot be measured here. Everything else in the app still works.</string>
     <string name="walk_needs_permission">To count your steps, the app needs permission to see your physical activity. Nothing is sent anywhere.</string>
     <string name="walk_allow_steps">Allow step counting</string>
-    <string name="walk_estimate_note">Steps are counted by the phone. Distance and calories are estimates worked out from your height and weight, not measurements. There is no GPS in this app.</string>
     <string name="settings_about_you">About you</string>
     <string name="settings_about_you_why">Your height sets how long your step is, and your weight is needed to work out calories. The exercise advisor uses all three.</string>
     <string name="settings_walking">Walking and running</string>
@@ -508,7 +507,6 @@
     <string name="walk_time_only_note">For these the phone can only record how long you went for. No steps, no distance.</string>
     <string name="walk_all_day_title">Today, all day</string>
     <string name="walk_all_day_steps">%1$d steps of %2$d</string>
-    <string name="walk_all_day_note">Counted by the phone itself, so walking you did without opening the app is included.</string>
     <string name="walk_all_day_includes">Your recorded activities below are part of this total, not extra to it.</string>
     <string name="walk_row_time_only">Went for %1$s</string>
     <string name="walk_row_calories">About %1$d kcal</string>
@@ -609,4 +607,126 @@
     <string name="backup_confirm_account_title">Delete the account?</string>
     <string name="backup_confirm_account_body">The account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
     <string name="action_delete">Delete</string>
+
+    <!-- Recovering an account on a new phone -->
+    <string name="auth_mode_create">Make a new account</string>
+    <string name="auth_mode_recover">I already have an account</string>
+    <string name="auth_recover_note">If you backed up on another phone, put the same address, email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
+    <string name="auth_recover_address">Backup address</string>
+    <string name="auth_recover_action">Bring my records back</string>
+    <string name="auth_recover_question_note">This phone still needs its own way to let you back in if you forget your password, so please pick a question and answer for it.</string>
+    <string name="backup_err_no_backup">That email and password worked, but nothing has been backed up under them yet.</string>
+
+    <!-- The plan page: your own plan, a step goal, or decide later -->
+    <string name="starter_later">Decide later</string>
+    <string name="starter_later_explain">Your plan stays empty for now. You can add exercises any time from My plan, or ask the advisor what suits you.</string>
+    <string name="starter_steps_title">Walking through the day</string>
+    <string name="starter_steps_value">%1$d steps a day</string>
+    <string name="starter_steps_none">No step target for now, because you told us you are not standing yet. The app will still count any steps you do take.</string>
+    <string name="starter_steps_note">General guidance, not a prescription. Change it here or later in Settings, and raise it whenever it starts feeling easy.</string>
+    <string name="step_reason_sitting">Set aside while you are not standing.</string>
+    <string name="step_reason_support">Lower, because you stand with support.</string>
+    <string name="step_reason_unsteady">Lower, because you said you feel unsteady.</string>
+    <string name="step_reason_pain">Lower, because of the pain you reported at rest.</string>
+    <string name="step_reason_fresh">Lower, because the injury is recent.</string>
+    <string name="step_reason_age">Adjusted for your age.</string>
+    <string name="step_reason_clear">Nothing you told us suggests holding back, so this is a steady everyday target.</string>
+
+    <!-- The advisor: about me, body weight, and how the weight is going -->
+    <string name="advisor_exercises_title">Exercises</string>
+    <string name="advisor_in_plan_none">Nothing yet. Add anything below that you want to work on.</string>
+    <string name="advisor_add_more">Add more</string>
+    <string name="advisor_add_more_none">Everything suitable is already in your plan.</string>
+    <string name="advisor_already_in_plan">In your plan.</string>
+    <string name="advisor_wait_on">Your answers suggest leaving this one for later. Ask your physiotherapist before adding it.</string>
+    <string name="advisor_weight_title">Your weight</string>
+    <string name="advisor_weight_unknown">Add your height and weight below and this will tell you where you stand.</string>
+    <string name="advisor_weight_under">Below a healthy weight for your height</string>
+    <string name="advisor_weight_healthy">A healthy weight for your height</string>
+    <string name="advisor_weight_over">Above a healthy weight for your height</string>
+    <string name="advisor_weight_high">Well above a healthy weight for your height</string>
+    <string name="advisor_weight_bmi">Body mass index %1$s</string>
+    <string name="advisor_weight_standard">Measured against the World Health Organization\'s cut-offs for South Asian people (23 and 27.5), which are lower than the ones you may have seen elsewhere.</string>
+    <string name="advisor_weight_caveat">A rough guide. It cannot tell muscle from fat, so a strong, heavy build reads the same as an unhealthy one. Your doctor can tell them apart.</string>
+    <string name="progress_weigh_title">Time to check your weight</string>
+    <string name="progress_weigh_why">You have been exercising for a while now. Weigh yourself and we can tell you whether it is working.</string>
+    <string name="progress_weigh_label">Weight in kilograms</string>
+    <string name="progress_weigh_odd">That does not look like a weight in kilograms.</string>
+    <string name="progress_weigh_save">Save this weighing</string>
+    <string name="progress_too_soon">Not enough weighings yet to say anything useful.</string>
+    <string name="progress_losing">Your weight is coming down steadily.</string>
+    <string name="progress_barely">Your weight has moved very little.</string>
+    <string name="progress_stuck">Your weight has not come down.</string>
+    <string name="progress_fast">Your weight is coming down quite fast.</string>
+    <string name="progress_lost">Down %1$s kg since you started weighing.</string>
+    <string name="progress_gained">Up %1$s kg since you started weighing.</string>
+    <string name="progress_keep_as_is">Your plan is working, so we are not changing anything.</string>
+    <string name="progress_offer">If you want, we can ask a little more of you.</string>
+    <string name="progress_offer_detail">One extra repetition on each set, and a step goal of %1$d a day.</string>
+    <string name="progress_offer_accept">Yes, ask more of me</string>
+    <string name="progress_offer_optional">Only if you want to. Your plan stays exactly as it is otherwise, and your physiotherapist\'s instructions come first.</string>
+    <string name="progress_not_safe">We would normally suggest doing a little more, but your answers about pain and movement say otherwise. Speak to your physiotherapist before adding anything.</string>
+    <string name="progress_see_somebody">That is faster than is usually comfortable. Worth mentioning to your doctor, and we are not adding anything to your plan.</string>
+
+    <!-- Shown inside the streak flame past 99 days; four digits will not fit. -->
+    <string name="home_streak_many">99+</string>
+
+    <!-- The progress calendar -->
+    <string name="progress_your_streak">Your streak</string>
+    <string name="progress_activities">Days active this month</string>
+    <string name="progress_week_kept">Week kept up</string>
+    <string name="progress_did_exercise">exercises done</string>
+    <string name="progress_did_walk">went walking</string>
+    <string name="progress_did_run">went running</string>
+    <string name="progress_did_cycle">went cycling</string>
+    <string name="progress_did_other">activity recorded</string>
+    <string name="progress_did_nothing">nothing recorded</string>
+    <string name="progress_day_description">Day %1$d, %2$s</string>
+    <string name="day_mon_short">M</string>
+    <string name="day_tue_short">T</string>
+    <string name="day_wed_short">W</string>
+    <string name="day_thu_short">T</string>
+    <string name="day_fri_short">F</string>
+    <string name="day_sat_short">S</string>
+    <string name="day_sun_short">S</string>
+    <plurals name="progress_streak_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+
+    <!-- The bottom navigation bar, the plus sheet, and the profile page -->
+    <string name="nav_home">Home</string>
+    <string name="nav_exercises">Exercises</string>
+    <string name="nav_my_plan">My plan</string>
+    <string name="nav_add">Add to my plan</string>
+    <string name="nav_profile">My details</string>
+    <string name="profile_who">You and your doctor</string>
+    <string name="profile_body">Your body</string>
+    <string name="profile_note">These are used to work out which exercises suit you and how much walking to aim for. They stay on this phone unless you turn on backup.</string>
+    <string name="add_sheet_title">Add to my plan</string>
+    <string name="add_sheet_subtitle">What would you like to add?</string>
+    <string name="add_sheet_exercise">An exercise</string>
+    <string name="add_sheet_medicine">A medicine</string>
+    <string name="add_sheet_advisor">Help me choose</string>
+
+    <!-- The line across the top of Home. Chosen from what was actually done today. -->
+    <string name="affirm_all_done">Great job today</string>
+    <string name="affirm_all_done_streak">You are on a roll</string>
+    <string name="affirm_part_done">Good start — keep going</string>
+    <string name="affirm_steps_done">You hit your steps today</string>
+    <string name="affirm_walking">Nice walking today</string>
+    <string name="affirm_streak_waiting">Welcome back</string>
+    <string name="affirm_welcome">Good to see you</string>
+    <string name="affirm_lets_go">Let\'s get going</string>
+    <string name="affirm_nearly">Almost there</string>
+
+    <!-- The home dashboard cards -->
+    <string name="home_steps_card">Steps today</string>
+    <string name="home_steps_of_goal">of %1$d</string>
+    <string name="home_steps_chart_description">Steps on each of the last %1$d days</string>
+    <string name="home_fig_today">Today\'s plan</string>
+    <string name="home_fig_steps">Steps</string>
+    <string name="home_fig_streak">Day streak</string>
+    <string name="home_fig_distance">Walked today</string>
+    <string name="home_fig_km">%1$s km</string>
 </resources>

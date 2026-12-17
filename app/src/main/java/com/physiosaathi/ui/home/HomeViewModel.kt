@@ -9,6 +9,7 @@ import com.physiosaathi.domain.DayKind
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.WalkTotals
+import com.physiosaathi.domain.Affirmations
 import com.physiosaathi.domain.Walking
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.ui.physioViewModelFactory
@@ -18,6 +19,7 @@ import com.physiosaathi.util.visitStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -34,8 +36,28 @@ data class HomeUiState(
     /** Everything the phone counted today, recorded activities and ordinary walking alike. */
     val stepsToday: Int = 0,
     val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
+    /** The last fortnight of daily step counts, oldest first, for the little chart. */
+    val recentSteps: List<Int> = emptyList(),
 ) {
     val hasPlan get() = exercises.isNotEmpty() || doses.isNotEmpty()
+
+    /** How many of today's planned things are finished, and how many there were. */
+    val doneToday get() = exercises.count { it.finished } + doses.count { it.taken }
+    val plannedToday get() = exercises.size + doses.size
+
+    /** How much of today's plan is finished, as a percentage. 100 when nothing was planned. */
+    val donePercent: Int
+        get() = if (plannedToday == 0) 100 else (doneToday * 100) / plannedToday
+
+    /** The line across the top, chosen from what has actually happened today. */
+    val affirmation
+        get() = Affirmations.forToday(
+            done = doneToday,
+            planned = plannedToday,
+            steps = stepsToday,
+            stepGoal = stepGoal,
+            streakDays = streakDays,
+        )
 }
 
 class HomeViewModel(
@@ -46,13 +68,36 @@ class HomeViewModel(
 ) : ViewModel() {
     private val today = todayEpochDay()
 
+    /**
+     * The last fortnight of steps, filled in for days the phone recorded nothing.
+     *
+     * A missing day is a real zero in the chart rather than a gap: the bars are dated, and
+     * silently closing up a gap would move every other bar to a day it does not belong to.
+     */
+    private val recentSteps = dailySteps.observeBetween(today - CHART_DAYS + 1, today)
+        .map { rows ->
+            val byDay = rows.associate { it.day to it.steps }
+            ((today - CHART_DAYS + 1)..today).map { byDay[it] ?: 0 }
+        }
+
     val state: StateFlow<HomeUiState> = combine(
         settings.settings,
         history.observeDay(today),
         history.observeStreak(today),
         walks.observeDayTotals(today),
         dailySteps.observe(today),
-    ) { s, day, streak, walked, stepsToday ->
+        recentSteps,
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val s = values[0] as com.physiosaathi.data.settings.UserSettings
+        @Suppress("UNCHECKED_CAST")
+        val day = values[1] as com.physiosaathi.data.DayDetails
+        val streak = values[2] as Int
+        @Suppress("UNCHECKED_CAST")
+        val walked = values[3] as com.physiosaathi.domain.WalkTotals
+        val stepsToday = values[4] as Int
+        @Suppress("UNCHECKED_CAST")
+        val recent = values[5] as List<Int>
         HomeUiState(
             loading = false,
             patientName = s.patientName,
@@ -64,6 +109,7 @@ class HomeViewModel(
             walkToday = walked,
             stepGoal = s.stepGoal,
             stepsToday = stepsToday,
+            recentSteps = recent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -73,6 +119,9 @@ class HomeViewModel(
     }
 
     companion object {
+        /** How many days of steps the little chart shows. A fortnight fits across a phone. */
+        const val CHART_DAYS = 14L
+
         val Factory = physioViewModelFactory {
             HomeViewModel(it.settingsRepository, it.historyRepository, it.walkRepository, it.dailySteps)
         }

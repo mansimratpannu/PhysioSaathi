@@ -5,6 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.DayDetails
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.TrendData
+import com.physiosaathi.data.WalkRepository
+import com.physiosaathi.domain.DayIcon
+import com.physiosaathi.domain.MonthProgress
+import com.physiosaathi.domain.ProgressWeek
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.todayEpochDay
@@ -20,7 +26,10 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class HistoryViewModel(history: HistoryRepository) : ViewModel() {
+class HistoryViewModel(
+    history: HistoryRepository,
+    walks: WalkRepository,
+) : ViewModel() {
     val today: Long = todayEpochDay()
 
     private val _month = MutableStateFlow(YearMonth.now())
@@ -33,6 +42,42 @@ class HistoryViewModel(history: HistoryRepository) : ViewModel() {
     val statuses: StateFlow<Map<Long, DayStatus>> = _month
         .flatMapLatest { m -> history.observeStatuses(m.atDay(1).toEpochDay(), m.atEndOfMonth().toEpochDay()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /**
+     * What kind of thing was recorded on each day of the shown month.
+     *
+     * Two sources, because they are two different records: a guided exercise session lives in
+     * the sessions table, a walk or a bicycle ride in the walks table. A day can hold both.
+     */
+    private val activities: StateFlow<Map<Long, Set<DayIcon>>> = _month
+        .flatMapLatest { m ->
+            combine(
+                history.observeStatuses(m.atDay(1).toEpochDay(), m.atEndOfMonth().toEpochDay()),
+                walks.observeBetween(m.atDay(1).toEpochDay(), m.atEndOfMonth().toEpochDay()),
+            ) { statuses, walkRows ->
+                val out = mutableMapOf<Long, MutableSet<DayIcon>>()
+                // Anything done counts as an exercise day, not only a finished plan: somebody
+                // who managed two of their three sets still exercised that day.
+                statuses.values.filter { it.done > 0 }.forEach {
+                    out.getOrPut(it.day) { mutableSetOf() } += DayIcon.EXERCISE
+                }
+                walkRows.forEach { walk ->
+                    out.getOrPut(walk.day) { mutableSetOf() } += MonthProgress.iconFor(walk.activity)
+                }
+                out.mapValues { (_, v) -> v.toSet() }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The month as a grid of weeks, ready to draw. */
+    val weeks: StateFlow<List<ProgressWeek>> = combine(_month, activities, statuses) { m, acts, st ->
+        MonthProgress.build(m, acts, st)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** How many days this month had something recorded on them. */
+    val activityCount: StateFlow<Int> = weeks
+        .map { MonthProgress.countActivities(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val selectedDetails: StateFlow<DayDetails?> = _selectedDay
         .flatMapLatest { history.observeDay(it) }
@@ -74,6 +119,6 @@ class HistoryViewModel(history: HistoryRepository) : ViewModel() {
         /** Three months of charts: long enough to show a trend, short enough to read on a phone. */
         const val CHART_DAYS = 90L
 
-        val Factory = physioViewModelFactory { HistoryViewModel(it.historyRepository) }
+        val Factory = physioViewModelFactory { HistoryViewModel(it.historyRepository, it.walkRepository) }
     }
 }

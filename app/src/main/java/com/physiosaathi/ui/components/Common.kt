@@ -34,6 +34,12 @@ fun PhysioTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
+    /**
+     * What sits in the left corner when there is nothing to go back to -- a tab at the root of
+     * the app, where a back arrow would be a lie. Ignored when [onBack] is given: the way back
+     * always wins that corner.
+     */
+    navigationIcon: @Composable () -> Unit = {},
 ) {
     TopAppBar(
         title = { Text(title) },
@@ -42,6 +48,8 @@ fun PhysioTopBar(
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.cd_navigate_back))
                 }
+            } else {
+                navigationIcon()
             }
         },
         actions = { actions() },

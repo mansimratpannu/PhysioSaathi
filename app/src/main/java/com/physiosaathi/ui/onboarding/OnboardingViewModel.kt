@@ -11,11 +11,18 @@ import com.physiosaathi.account.SecurityQuestions
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.Dose
 import com.physiosaathi.domain.PlannedExercise
+import com.physiosaathi.domain.StepGoalAdvice
+import com.physiosaathi.domain.StepGoalReason
+import com.physiosaathi.domain.Walking
 import com.physiosaathi.domain.Planner
 import com.physiosaathi.domain.StarterPlan
 import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.ui.physioViewModelFactory
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.sync.SyncOutcome
+import com.physiosaathi.sync.SyncRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,7 +55,17 @@ data class OnboardingUiState(
 }
 
 /** The account being created, while it is being typed. */
+/** Whether the account page is making a new account or fetching one that already exists. */
+enum class AccountMode { CREATE, RECOVER }
+
 data class AccountFields(
+    val mode: AccountMode = AccountMode.CREATE,
+    /** Only used when recovering: where the backup lives. */
+    val serverAddress: String = "",
+    /** Set once a recovery has actually landed, so [OnboardingViewModel.finish] knows. */
+    val recovered: Boolean = false,
+    /** Why a recovery failed, in the patient's words rather than the server's. */
+    val recoveryError: SyncErrorKind? = null,
     val email: String = "",
     val password: String = "",
     val repeatPassword: String = "",
@@ -59,6 +76,10 @@ data class AccountFields(
     val busy: Boolean = false,
 ) {
     /** Everything filled in. Checked here so the Next button can be disabled, not just scolded. */
+    /** Enough typed to ask the server. The password's strength is the server's business. */
+    val readyToRecover: Boolean
+        get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty() && answer.isNotBlank()
+
     val complete: Boolean
         get() = email.isNotBlank() && password.isNotBlank() &&
             repeatPassword.isNotBlank() && answer.isNotBlank()
@@ -82,6 +103,10 @@ data class StarterPlanState(
      * rebuilt only when the answers behind it actually changed.
      */
     val builtFrom: PatientProfile? = null,
+    /** The recommended daily step count, 0 when walking is not something to set a target for. */
+    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
+    /** Why the step goal came out as it did, so the patient can argue with the reasoning. */
+    val stepGoalReasons: List<StepGoalReason> = emptyList(),
 )
 
 /**
@@ -93,6 +118,7 @@ class OnboardingViewModel(
     private val settings: SettingsRepository,
     private val plan: PlanRepository,
     private val accounts: AccountRepository,
+    private val sync: SyncRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OnboardingUiState())
@@ -114,6 +140,77 @@ class OnboardingViewModel(
      * somebody who finds out on the last page that their password was rejected has to walk
      * back through every question to fix it.
      */
+    fun setAccountMode(mode: AccountMode) = updateAccount {
+        // Clearing the errors too: a problem reported about the other job is just noise here.
+        it.copy(mode = mode, problems = emptyList(), recoveryError = null)
+    }
+
+    fun setRecoveryServerAddress(value: String) = updateAccount {
+        it.copy(serverAddress = value, recoveryError = null)
+    }
+
+    /**
+     * Fetches an existing account's backup onto this phone, then makes a local account for it.
+     *
+     * Order matters. The server is asked first, so somebody who mistyped their password is told
+     * so instead of ending up with a local account and no records. Only once the backup is
+     * actually down does a local account get made, using the same email and password they have
+     * just proved against the server -- one password for the person, not one per device.
+     *
+     * The security question is asked for even here, because it unlocks this phone when there is
+     * no internet to ask a server anything.
+     */
+    fun recoverAccount() {
+        val fields = _state.value.account
+        if (fields.busy) return
+
+        // Only the shape of what they typed is checked here, not the strength of it. The
+        // password is an existing one being proved against a server, so judging it by today's
+        // rules would lock out somebody whose account predates them.
+        val problems = buildList {
+            Credentials.checkEmail(fields.email)?.let { add(it) }
+            if (fields.password.isEmpty()) add(CredentialProblem.PASSWORD_TOO_SHORT)
+        }
+        if (problems.isNotEmpty() || fields.serverAddress.isBlank() || fields.answer.isBlank()) {
+            updateAccount { it.copy(problems = problems) }
+            return
+        }
+
+        updateAccount { it.copy(busy = true, problems = emptyList(), recoveryError = null) }
+        viewModelScope.launch {
+            val outcome = sync.recoverOnThisDevice(
+                address = fields.serverAddress,
+                email = fields.email,
+                password = fields.password,
+            )
+            if (outcome is SyncOutcome.Failed) {
+                updateAccount { it.copy(busy = false, recoveryError = outcome.kind) }
+                return@launch
+            }
+
+            // The backup is down. Give this phone a local account so they can get back in
+            // without a server next time.
+            val result = accounts.signUp(
+                // The restored name, which is the one on their records, not the box on a page
+                // they skipped past.
+                name = settings.settings.first().patientName.ifBlank { _state.value.patientName },
+                email = fields.email,
+                password = fields.password,
+                repeatPassword = fields.password,
+                securityQuestion = fields.questionId,
+                securityAnswer = fields.answer,
+            )
+            if (result is AuthResult.Invalid) {
+                updateAccount { it.copy(busy = false, problems = result.problems) }
+                return@launch
+            }
+            updateAccount { it.copy(busy = false, recovered = true) }
+            // Their details, plan and history are already here, so the questions those pages ask
+            // have been answered. Straight to permissions.
+            _state.update { it.copy(step = OnboardingStep.PERMISSIONS) }
+        }
+    }
+
     fun createAccount() {
         val fields = _state.value.account
         if (fields.busy) return
@@ -173,7 +270,13 @@ class OnboardingViewModel(
             items = suggested.items,
             declined = false,
             builtFrom = profile,
+            stepGoal = StepGoalAdvice.recommend(profile),
+            stepGoalReasons = StepGoalAdvice.reasons(profile),
         )
+    }
+
+    fun setStepGoal(steps: Int) = _state.update { s ->
+        s.copy(plan = s.plan.copy(stepGoal = steps.coerceAtLeast(0)))
     }
 
     fun back() = _state.update { s ->
@@ -235,12 +338,27 @@ class OnboardingViewModel(
     /** Saves everything and finishes. Called from the last page, after the permissions. */
     fun finish(onDone: () -> Unit) {
         val s = _state.value
+
+        // A recovered phone already holds the real name, profile, plan and history. Running the
+        // ordinary finish would write the empty profile these pages collected straight over the
+        // restored one and staple a starter plan onto a plan that is already there.
+        if (s.account.recovered) {
+            viewModelScope.launch {
+                settings.markOnboardingDone()
+                onDone()
+            }
+            return
+        }
+
         if (s.patientName.isBlank()) {
             _state.update { it.copy(step = OnboardingStep.DETAILS, showNameError = true) }
             return
         }
         viewModelScope.launch {
             settings.completeOnboarding(s.patientName, s.doctorName, s.nextVisit, s.profile)
+            // Saved even when the plan is declined or deferred: a step goal is about walking,
+            // and refusing a set of exercises says nothing about how far somebody wants to walk.
+            if (s.plan.stepGoal > 0) settings.setStepGoal(s.plan.stepGoal)
             // Written one at a time through the ordinary repository, so a plan made here is
             // indistinguishable from one built by hand in the plan editor.
             val today = LocalDate.now().toEpochDay()
@@ -259,6 +377,8 @@ class OnboardingViewModel(
     }
 
     companion object {
-        val Factory = physioViewModelFactory { OnboardingViewModel(it.settingsRepository, it.planRepository, it.accountRepository) }
+        val Factory = physioViewModelFactory {
+            OnboardingViewModel(it.settingsRepository, it.planRepository, it.accountRepository, it.syncRepository)
+        }
     }
 }

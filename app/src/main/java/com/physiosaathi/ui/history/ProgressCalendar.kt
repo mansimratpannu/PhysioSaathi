@@ -1,0 +1,249 @@
+package com.physiosaathi.ui.history
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.physiosaathi.R
+import com.physiosaathi.domain.DayIcon
+import com.physiosaathi.domain.ProgressDay
+import com.physiosaathi.domain.ProgressWeek
+import com.physiosaathi.ui.theme.StatusColors
+import java.time.LocalDate
+
+/**
+ * The month, as circles.
+ *
+ * One circle a day. A day with something recorded wears a picture of it; a day without shows
+ * its number. Read down a column and you can see which day of the week keeps getting skipped,
+ * which is a thing a patient can actually act on.
+ *
+ * The strip down the right is the week: a tick for a week kept up, and the streak at the foot
+ * of it.
+ */
+@Composable
+fun ProgressCalendar(
+    weeks: List<ProgressWeek>,
+    streakDays: Int,
+    selected: LocalDate?,
+    onSelect: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            WeekdayHeadings()
+            weeks.forEach { week ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    week.days.forEach { day ->
+                        DayCircle(
+                            day = day,
+                            selected = day.date == selected,
+                            onClick = { onSelect(day.date) },
+                        )
+                    }
+                }
+            }
+        }
+
+        WeekStrip(weeks = weeks, streakDays = streakDays)
+    }
+}
+
+/** M T W T F S S. Fixed, because the grid below it is fixed. */
+@Composable
+private fun WeekdayHeadings() {
+    val headings = listOf(
+        R.string.day_mon_short, R.string.day_tue_short, R.string.day_wed_short,
+        R.string.day_thu_short, R.string.day_fri_short, R.string.day_sat_short,
+        R.string.day_sun_short,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        headings.forEach {
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(it),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One day.
+ *
+ * A day outside the month is dimmed rather than left blank, so the grid keeps its shape and
+ * the eye can still find the Monday column.
+ */
+@Composable
+private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) {
+    val description = dayDescription(day)
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(38.dp)
+            .semantics { contentDescription = description },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        day.icon != null -> Color.White
+                        !day.inMonth -> Color.Transparent
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    }
+                )
+                .then(
+                    if (selected) Modifier.border(2.dp, StatusColors.brand, CircleShape)
+                    else if (day.isToday) Modifier.border(1.dp, StatusColors.info, CircleShape)
+                    else Modifier
+                )
+                .clickable(enabled = day.inMonth, onClick = onClick),
+        ) {
+            if (day.icon != null) {
+                Icon(
+                    painterResource(iconFor(day.icon)),
+                    contentDescription = null,
+                    // Dark on the white circle: the picture is the point, and a white-on-white
+                    // icon would be a blank disc.
+                    tint = Color(0xFF1B1B1B),
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                Text(
+                    day.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+                    color = if (day.inMonth) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                )
+            }
+        }
+
+        // More than one kind of thing that day. A dot, not a number: the exact count is on the
+        // day's own page, and two numbers in one circle is a puzzle rather than a glance.
+        if (day.more) {
+            Box(
+                Modifier
+                    .size(9.dp)
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+            )
+        }
+    }
+}
+
+/** The weeks down the side: a tick for each week kept up, and the streak at the bottom. */
+@Composable
+private fun WeekStrip(weeks: List<ProgressWeek>, streakDays: Int) {
+    Column(
+        modifier = Modifier
+            .width(44.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(StatusColors.streak.copy(alpha = 0.18f))
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // The headings row has no week beside it, so the ticks line up with their rows.
+        Box(Modifier.size(38.dp))
+
+        weeks.forEach { week ->
+            Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                if (week.kept) {
+                    Box(
+                        Modifier.size(26.dp).clip(CircleShape).background(StatusColors.streak),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_check),
+                            contentDescription = stringResource(R.string.progress_week_kept),
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .border(1.5.dp, StatusColors.streak.copy(alpha = 0.5f), CircleShape)
+                    )
+                }
+            }
+        }
+
+        if (streakDays > 0) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_streak_flame),
+                    contentDescription = null,
+                    tint = StatusColors.streak,
+                    modifier = Modifier.size(44.dp),
+                )
+                Text(
+                    if (streakDays > 99) stringResource(R.string.home_streak_many) else streakDays.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = StatusColors.onStreak,
+                    modifier = Modifier.padding(top = 11.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun iconFor(icon: DayIcon): Int = when (icon) {
+    DayIcon.EXERCISE -> R.drawable.ic_activity_exercise
+    DayIcon.WALK -> R.drawable.ic_activity_walk
+    DayIcon.RUN -> R.drawable.ic_activity_run
+    DayIcon.CYCLE -> R.drawable.ic_activity_cycle
+    DayIcon.OTHER -> R.drawable.ic_activity_other
+}
+
+/** What a screen reader says for a day, since the picture alone says nothing aloud. */
+@Composable
+private fun dayDescription(day: ProgressDay): String {
+    val what = when (day.icon) {
+        DayIcon.EXERCISE -> stringResource(R.string.progress_did_exercise)
+        DayIcon.WALK -> stringResource(R.string.progress_did_walk)
+        DayIcon.RUN -> stringResource(R.string.progress_did_run)
+        DayIcon.CYCLE -> stringResource(R.string.progress_did_cycle)
+        DayIcon.OTHER -> stringResource(R.string.progress_did_other)
+        null -> stringResource(R.string.progress_did_nothing)
+    }
+    return stringResource(R.string.progress_day_description, day.dayOfMonth, what)
+}

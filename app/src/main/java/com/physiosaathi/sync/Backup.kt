@@ -83,6 +83,16 @@ enum class SyncErrorKind {
 
     /** The address is not https, and the app refuses to send health data in the clear. */
     INSECURE_ADDRESS,
+
+    /**
+     * The sign-in worked and there is no backup under that email.
+     *
+     * Worth its own case rather than folding into SERVER_PROBLEM: somebody recovering a lost
+     * phone needs to know the difference between "the server is broken", "your password is
+     * wrong" and "you are signed in, but nothing was ever backed up". The last one is not a
+     * fault and must not be reported as one.
+     */
+    NO_BACKUP_THERE,
 }
 
 /** What to do when the phone and the server disagree. */

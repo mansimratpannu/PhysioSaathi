@@ -15,6 +15,7 @@ object Routes {
     const val HISTORY = "history"
     const val REPORT = "report"
     const val SETTINGS = "settings"
+    const val PROFILE = "profile"
 
     // The session screen receives which exercise to do, on which side, and how many reps.
     const val ARG_EXERCISE = "exerciseId"

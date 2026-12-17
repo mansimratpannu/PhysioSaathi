@@ -84,7 +84,7 @@
     <!-- TODO: native speaker check -->
     <string name="nav_medicines">दवाइयाँ</string>
     <!-- TODO: native speaker check -->
-    <string name="nav_history">लगातार दिन और रिकॉर्ड</string>
+    <string name="nav_progress">प्रगति</string>
     <!-- TODO: native speaker check -->
     <string name="nav_report">डॉक्टर के लिए रिपोर्ट</string>
     <!-- TODO: native speaker check -->
@@ -740,8 +740,6 @@
     <!-- TODO: native speaker check -->
     <string name="walk_allow_steps">कदम गिनने की अनुमति दें</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_estimate_note">कदम फ़ोन गिनता है। दूरी और कैलोरी आपकी ऊँचाई और वज़न से लगाए अनुमान हैं, माप नहीं। इस ऐप में GPS नहीं है।</string>
-    <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="settings_about_you">आपके बारे में</string>
     <!-- TODO: native speaker check -->
@@ -913,8 +911,6 @@
     <string name="walk_all_day_title">आज, पूरे दिन</string>
     <!-- TODO: native speaker check -->
     <string name="walk_all_day_steps">%2$d में से %1$d कदम</string>
-    <!-- TODO: native speaker check -->
-    <string name="walk_all_day_note">फ़ोन ख़ुद गिनता है, इसलिए बिना ऐप खोले किया टहलना भी इसमें शामिल है।</string>
     <!-- TODO: native speaker check -->
     <string name="walk_all_day_includes">नीचे दर्ज गतिविधियाँ इसी कुल का हिस्सा हैं, अलग से नहीं।</string>
     <!-- TODO: native speaker check -->
@@ -1107,4 +1103,186 @@
     <!-- TODO: native speaker check -->
     <string name="action_delete">मिटाएँ</string>
     <!-- TODO: native speaker check -->
+
+    <!-- Recovering an account on a new phone -->
+    <string name="auth_mode_create">नया खाता बनाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_mode_recover">मेरा पहले से खाता है</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_note">अगर आपने किसी और फ़ोन पर बैकअप किया था, तो वही पता, ईमेल और पासवर्ड यहाँ डालें और आपका प्लान तथा इतिहास वापस आ जाएगा। आपको सवालों के जवाब दोबारा नहीं देने पड़ेंगे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_address">बैकअप का पता</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_action">मेरा रिकॉर्ड वापस लाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_question_note">अगर आप पासवर्ड भूल जाएँ तो इस फ़ोन को आपको वापस अंदर आने देने का अपना तरीका चाहिए, इसलिए एक सवाल और जवाब चुनें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_no_backup">वह ईमेल और पासवर्ड सही थे, पर उनके नीचे अभी कोई बैकअप नहीं है।</string>
+    <!-- TODO: native speaker check -->
+
+    <!-- The plan page: your own plan, a step goal, or decide later -->
+    <string name="starter_later">बाद में तय करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_later_explain">अभी आपका प्लान खाली रहेगा। आप कभी भी \'मेरा प्लान\' से व्यायाम जोड़ सकते हैं, या सलाहकार से पूछ सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_steps_title">दिन भर चलना</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_steps_value">दिन के %1$d कदम</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_steps_none">अभी कदमों का लक्ष्य नहीं, क्योंकि आपने बताया कि आप अभी खड़े नहीं होते। ऐप फिर भी आपके कदम गिनती रहेगी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="starter_steps_note">यह सामान्य सलाह है, नुस्खा नहीं। इसे यहाँ या बाद में सेटिंग्स में बदलें, और जब आसान लगने लगे तो बढ़ा दें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_sitting">जब तक आप खड़े नहीं होते, इसे अलग रखा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_support">कम, क्योंकि आप सहारे से खड़े होते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_unsteady">कम, क्योंकि आपने कहा कि आपको लड़खड़ाहट लगती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_pain">कम, आराम के समय बताए गए दर्द के कारण।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_fresh">कम, क्योंकि चोट नई है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_age">आपकी उम्र के अनुसार ठीक किया गया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="step_reason_clear">आपकी बताई किसी बात से रुकने की ज़रूरत नहीं लगती, इसलिए यह रोज़ का सामान्य लक्ष्य है।</string>
+    <!-- TODO: native speaker check -->
+
+    <!-- The advisor: about me, body weight, and how the weight is going -->
+    <string name="advisor_exercises_title">व्यायाम</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_in_plan_none">अभी कुछ नहीं। नीचे से जो करना चाहें, जोड़ लें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_add_more">और जोड़ें</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_add_more_none">जो भी ठीक था, सब आपके प्लान में है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_already_in_plan">आपके प्लान में है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_wait_on">आपके जवाबों के अनुसार इसे बाद के लिए छोड़ना ठीक रहेगा। जोड़ने से पहले अपने फ़िज़ियोथेरेपिस्ट से पूछें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_title">आपका वज़न</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_unknown">नीचे अपनी लंबाई और वज़न भरें, फिर यह बताएगा कि आप कहाँ खड़े हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_under">आपकी लंबाई के लिए स्वस्थ वज़न से कम</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_healthy">आपकी लंबाई के लिए स्वस्थ वज़न</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_over">आपकी लंबाई के लिए स्वस्थ वज़न से अधिक</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_high">आपकी लंबाई के लिए स्वस्थ वज़न से काफ़ी अधिक</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_bmi">बॉडी मास इंडेक्स %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_standard">यह विश्व स्वास्थ्य संगठन के दक्षिण एशियाई लोगों के मानकों (23 और 27.5) से मापा गया है, जो अन्यत्र दिखने वाले आँकड़ों से कम हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="advisor_weight_caveat">यह मोटा अनुमान है। यह माँसपेशी और चर्बी में फ़र्क़ नहीं कर सकता, इसलिए मज़बूत भारी शरीर भी वैसा ही पढ़ा जाता है। आपका डॉक्टर फ़र्क़ बता सकता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_weigh_title">वज़न देखने का समय</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_weigh_why">आप काफ़ी समय से व्यायाम कर रहे हैं। वज़न तोलें, फिर हम बता सकेंगे कि असर हो रहा है या नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_weigh_label">वज़न किलो में</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_weigh_odd">यह किलो में वज़न नहीं लगता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_weigh_save">यह वज़न सहेजें</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_too_soon">अभी इतने तोल नहीं हुए कि कुछ कहा जा सके।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_losing">आपका वज़न लगातार घट रहा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_barely">आपका वज़न बहुत थोड़ा ही बदला है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_stuck">आपका वज़न घटा नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_fast">आपका वज़न काफ़ी तेज़ी से घट रहा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_lost">तोलना शुरू करने के बाद %1$s किलो घटा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_gained">तोलना शुरू करने के बाद %1$s किलो बढ़ा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_keep_as_is">आपका प्लान काम कर रहा है, इसलिए हम कुछ नहीं बदल रहे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_offer">यदि आप चाहें, हम थोड़ा और करने को कह सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_offer_detail">हर सेट में एक अतिरिक्त बार, और दिन के %1$d कदमों का लक्ष्य।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_offer_accept">हाँ, मुझसे और करवाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_offer_optional">केवल यदि आप चाहें। अन्यथा आपका प्लान वैसा ही रहेगा, और आपके फ़िज़ियोथेरेपिस्ट की बात पहले है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_not_safe">सामान्यतः हम थोड़ा और करने को कहते, पर दर्द और चलने-फिरने के बारे में आपके जवाब मना करते हैं। कुछ जोड़ने से पहले अपने फ़िज़ियोथेरेपिस्ट से बात करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="progress_see_somebody">यह सामान्य से तेज़ है। अपने डॉक्टर को बताना अच्छा रहेगा, और हम आपके प्लान में कुछ नहीं जोड़ रहे।</string>
+    <!-- TODO: native speaker check -->
+
+    <!-- Shown inside the streak flame past 99 days; four digits will not fit. -->
+    <string name="home_streak_many">99+</string>
+
+    <!-- The progress calendar -->
+    <string name="progress_your_streak">आपकी लड़ी</string>
+    <string name="progress_activities">इस महीने सक्रिय दिन</string>
+    <string name="progress_week_kept">सप्ताह पूरा निभाया</string>
+    <string name="progress_did_exercise">व्यायाम किए</string>
+    <string name="progress_did_walk">सैर की</string>
+    <string name="progress_did_run">दौड़ लगाई</string>
+    <string name="progress_did_cycle">साइकिल चलाई</string>
+    <string name="progress_did_other">गतिविधि दर्ज हुई</string>
+    <string name="progress_did_nothing">कुछ दर्ज नहीं</string>
+    <string name="progress_day_description">दिन %1$d, %2$s</string>
+    <string name="day_mon_short">सो</string>
+    <string name="day_tue_short">मं</string>
+    <string name="day_wed_short">बु</string>
+    <string name="day_thu_short">गु</string>
+    <string name="day_fri_short">शु</string>
+    <string name="day_sat_short">श</string>
+    <string name="day_sun_short">र</string>
+    <plurals name="progress_streak_days">
+        <item quantity="one">%d दिन</item>
+        <item quantity="other">%d दिन</item>
+    </plurals>
+    <!-- TODO: native speaker check -->
+    <!-- TODO: native speaker check for the block above -->
+
+    <!-- The bottom navigation bar, the plus sheet, and the profile page -->
+    <string name="nav_home">होम</string>
+    <string name="nav_exercises">व्यायाम</string>
+    <string name="nav_my_plan">मेरा प्लान</string>
+    <string name="nav_add">मेरे प्लान में जोड़ें</string>
+    <string name="nav_profile">मेरी जानकारी</string>
+    <string name="profile_who">आप और आपके डॉक्टर</string>
+    <string name="profile_body">आपका शरीर</string>
+    <string name="profile_note">ये इसलिए उपयोग होते हैं कि कौन से व्यायाम आपके लिए ठीक हैं और कितना चलना चाहिए। जब तक आप बैकअप चालू नहीं करते, ये इसी फ़ोन पर रहते हैं।</string>
+    <string name="add_sheet_title">मेरे प्लान में जोड़ें</string>
+    <string name="add_sheet_subtitle">आप क्या जोड़ना चाहेंगे?</string>
+    <string name="add_sheet_exercise">एक व्यायाम</string>
+    <string name="add_sheet_medicine">एक दवा</string>
+    <string name="add_sheet_advisor">चुनने में मदद करें</string>
+    <!-- TODO: native speaker check for the block above -->
+
+    <!-- The line across the top of Home. Chosen from what was actually done today. -->
+    <string name="affirm_all_done">आज बहुत बढ़िया</string>
+    <string name="affirm_all_done_streak">आप लगातार अच्छा कर रहे हैं</string>
+    <string name="affirm_part_done">अच्छी शुरुआत — जारी रखें</string>
+    <string name="affirm_steps_done">आज आपके कदम पूरे हो गए</string>
+    <string name="affirm_walking">आज सैर अच्छी रही</string>
+    <string name="affirm_streak_waiting">आपका स्वागत है</string>
+    <string name="affirm_welcome">आपको देखकर अच्छा लगा</string>
+    <!-- TODO: native speaker check for the block above -->
+    <string name="affirm_lets_go">चलिए शुरू करते हैं</string>
+    <string name="affirm_nearly">बस थोड़ा और</string>
+    <!-- TODO: native speaker check -->
+
+    <!-- The home dashboard cards -->
+    <string name="home_steps_card">आज के कदम</string>
+    <string name="home_steps_of_goal">%1$d में से</string>
+    <string name="home_steps_chart_description">पिछले %1$d दिनों के कदम</string>
+    <string name="home_fig_today">आज का प्लान</string>
+    <string name="home_fig_steps">कदम</string>
+    <string name="home_fig_streak">दिनों की लड़ी</string>
+    <string name="home_fig_distance">आज चले</string>
+    <string name="home_fig_km">%1$s कि.मी.</string>
+    <!-- TODO: native speaker check for the block above -->
 </resources>

@@ -139,6 +139,38 @@ class MigrationTest {
         }
     }
 
+    /**
+     * Version 6 adds the weights table.
+     *
+     * The thing worth checking is that it arrives EMPTY. The migration could have seeded it from
+     * the profile's current weight, which has no date on it; every patient would then have a
+     * made-up first point and their first "are you losing weight?" answer would be measured
+     * against a guess.
+     */
+    @Test
+    @Throws(IOException::class)
+    fun migration5To6_addsAnEmptyWeightsTable() {
+        helper.createDatabase(TEST_DB, 5).use { db ->
+            db.execSQL(
+                "INSERT INTO plan_exercises (id, exerciseId, side, sets, repsPerSet, timesPerDay, startDay, endDay) " +
+                    "VALUES (1, 'ankle_pump', 'BOTH', 2, 10, 3, 20000, NULL)",
+            )
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 6, true, PhysioDatabase.MIGRATION_5_6)
+
+        assertTrue("weights should exist after the upgrade", hasTable(db, "weights"))
+        db.query("SELECT COUNT(*) FROM weights").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("a new weights table must start empty", 0, c.getInt(0))
+        }
+        db.query("SELECT exerciseId, repsPerSet FROM plan_exercises WHERE id = 1").use { c ->
+            assertTrue("the plan should survive the upgrade", c.moveToFirst())
+            assertEquals("ankle_pump", c.getString(0))
+            assertEquals(10, c.getInt(1))
+        }
+    }
+
     /** The whole way up, as a patient who has not updated in a long time would travel it. */
     @Test
     @Throws(IOException::class)

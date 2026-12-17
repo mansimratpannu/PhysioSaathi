@@ -108,7 +108,18 @@ enum class Mobility {
     STANDS_FREELY,
 }
 
-/** Weight for height, as the WHO bands. A rough guide only, and wrong for a muscular build. */
+/**
+ * Weight for height, in bands. A rough guide only, and wrong for a muscular build.
+ *
+ * These use the WHO's Asian cut-offs (23 and 27.5), not the familiar 25 and 30. The usual
+ * figures come from studies of mostly European populations, and South Asians carry more
+ * body fat and more risk of diabetes and heart disease at the same height and weight. This
+ * app is built for Punjab; using the European numbers here would tell a large share of its
+ * patients they were in the clear when the guidance written for them says otherwise.
+ *
+ * The band is shown with the number that produced it and the standard it came from, because
+ * a verdict a patient cannot check is one they can only accept or resent.
+ */
 enum class BmiBand { UNDERWEIGHT, HEALTHY, OVERWEIGHT, HIGH }
 
 /**
@@ -147,9 +158,9 @@ data class PatientProfile(
 
     val bmiBand: BmiBand? = bmi?.let { value ->
         when {
-            value < 18.5f -> BmiBand.UNDERWEIGHT
-            value < 25f -> BmiBand.HEALTHY
-            value < 30f -> BmiBand.OVERWEIGHT
+            value < UNDERWEIGHT_BELOW -> BmiBand.UNDERWEIGHT
+            value < OVERWEIGHT_FROM -> BmiBand.HEALTHY
+            value < HIGH_FROM -> BmiBand.OVERWEIGHT
             else -> BmiBand.HIGH
         }
     }
@@ -180,6 +191,16 @@ data class PatientProfile(
         const val MAX_WEIGHT_KG = 300f
         const val MIN_AGE = 1
         const val MAX_AGE = 120
+
+        /**
+         * The WHO's Asian BMI cut-offs. See [BmiBand] for why these and not 25 and 30.
+         *
+         * A physiotherapist should confirm these alongside the joint-angle thresholds; the
+         * app shows which standard it used so a clinician can disagree with it in the open.
+         */
+        const val UNDERWEIGHT_BELOW = 18.5f
+        const val OVERWEIGHT_FROM = 23f
+        const val HIGH_FROM = 27.5f
 
         /** Where the balance warnings start. Chosen for caution, not from a study. */
         const val OLDER_ADULT_AGE = 65

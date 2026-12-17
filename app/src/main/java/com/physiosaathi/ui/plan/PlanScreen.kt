@@ -36,6 +36,8 @@ import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.Stepper
@@ -49,6 +51,7 @@ import com.physiosaathi.ui.session.sideLabel
 @Composable
 fun PlanScreen(
     onBack: () -> Unit,
+    onTab: (String) -> Unit,
     onOpenAdvisor: () -> Unit,
     viewModel: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
 ) {
@@ -62,7 +65,10 @@ fun PlanScreen(
     var editingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
     var removingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
 
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_plan), onBack = onBack) }) { padding ->
+    Scaffold(
+        topBar = { PhysioTopBar(stringResource(R.string.nav_plan), onBack = onBack) },
+        bottomBar = { PhysioTabBar(BottomTab.PLAN, onNavigate = onTab) },
+    ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

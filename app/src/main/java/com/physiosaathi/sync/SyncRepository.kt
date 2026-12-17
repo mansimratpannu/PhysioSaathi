@@ -96,6 +96,24 @@ class SyncRepository(
     }
 
     /**
+     * Brings an account's backup down onto a phone that has never seen it.
+     *
+     * This is the lost-phone path. It signs in and never registers, because registering here
+     * would quietly manufacture an empty account for somebody who mistyped their email and then
+     * tell them their records are gone. A wrong email has to come back as a refused sign-in.
+     *
+     * Takes the address as an argument rather than reading it from settings: on a new phone
+     * there is nothing in settings yet, and the patient is typing it on the page that calls this.
+     */
+    suspend fun recoverOnThisDevice(address: String, email: String, password: String): SyncOutcome =
+        withContext(Dispatchers.IO) {
+            setServerAddress(address)
+            val auth = authenticateOnly(email, password)
+            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            restore((auth as ApiResult.Ok).value)
+        }
+
+    /**
      * Deletes the backup from the server and keeps the account.
      *
      * The data on this phone is not touched. Somebody deleting the copy on a server has said

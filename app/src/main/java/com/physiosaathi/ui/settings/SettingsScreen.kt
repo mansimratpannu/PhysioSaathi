@@ -55,6 +55,8 @@ import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.StandingFields
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
+import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.Stepper
@@ -67,13 +69,17 @@ import java.time.LocalDate
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onTab: (String) -> Unit,
     onDataCleared: () -> Unit,
     onSignedOut: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) }) { padding ->
+    Scaffold(
+        topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
+        bottomBar = { PhysioTabBar(BottomTab.SETTINGS, onNavigate = onTab) },
+    ) { padding ->
         val s = settings ?: return@Scaffold   // still loading
         Column(
             Modifier
@@ -131,9 +137,14 @@ fun SettingsScreen(
                     onSelect = { chosen -> chosen?.let { viewModel.setProfile(s.profile.copy(goal = it)) } },
                 )
 
-                // Asked of everyone here, not only during onboarding: the answer is the gate
-                // on every standing exercise, and a person's balance changes over time.
-                StandingFields(s.profile, viewModel::setProfile)
+                // Follows the goal, like every other place these are asked. Balance does change
+                // over time, which is why it is editable here at all -- but somebody whose goal is
+                // to stay active is not asked whether they feel dizzy on their feet. If their
+                // situation changes, the goal picker directly above is the honest place to say so,
+                // and these questions appear with it.
+                if (s.profile.goal?.asksAboutStanding == true) {
+                    StandingFields(s.profile, viewModel::setProfile)
+                }
             }
 
             Section(stringResource(R.string.settings_walking)) {
@@ -540,6 +551,7 @@ private fun backupErrorText(kind: SyncErrorKind): Int = when (kind) {
     SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
     SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
     SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
+    SyncErrorKind.NO_BACKUP_THERE -> R.string.backup_err_no_backup
 }
 
 @Composable

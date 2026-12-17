@@ -166,6 +166,12 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.LAST_STEP_RAW] = value }
     }
 
+    /** The profile as it stands, for code that needs it once rather than watching it. */
+    suspend fun currentProfile(): PatientProfile = settings.first().profile
+
+    /** The step goal as it stands. */
+    suspend fun currentStepGoal(): Int = settings.first().stepGoal
+
     suspend fun setStepGoal(steps: Int) {
         dataStore.edit { it[Keys.STEP_GOAL] = steps.coerceIn(Walking.MIN_STEP_GOAL, Walking.MAX_STEP_GOAL) }
     }
@@ -301,6 +307,17 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      * Touches nothing about this phone -- not the language, the sounds, the camera or the
      * reminders. Those belong to the handset, not to the person.
      */
+    /**
+     * Marks onboarding finished and changes nothing else.
+     *
+     * For the patient who recovered a backup instead of answering the questions.
+     * [completeOnboarding] would write the profile collected by the pages, which in that case is
+     * empty, straight over the one the restore just brought back.
+     */
+    suspend fun markOnboardingDone() {
+        dataStore.edit { it[Keys.ONBOARDING_DONE] = true }
+    }
+
     suspend fun restorePatientDetails(
         patientName: String,
         doctorName: String,

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A dumbbell. Stands for a guided exercise session in the progress calendar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@android:color/white"
+        android:pathData="M20.6,6.8l-1.4,-1.4 -1.4,1.4 -3.5,-3.5 -1.4,1.4 1.1,1.1 -6.4,6.4 -1.1,-1.1 -1.4,1.4 3.5,3.5 -1.4,1.4 1.4,1.4 1.4,-1.4 3.5,3.5 1.4,-1.4 -1.1,-1.1 6.4,-6.4 1.1,1.1 1.4,-1.4 -3.5,-3.5zM10.4,16.2l-2.6,-2.6 6.4,-6.4 2.6,2.6z"/>
+    <path android:fillColor="@android:color/white"
+        android:pathData="M3.4,17.2l1.4,1.4 -1.8,1.8 1.4,1.4 1.8,-1.8 1.4,1.4 1.1,-1.1 -4.2,-4.2z"/>
+</vector>

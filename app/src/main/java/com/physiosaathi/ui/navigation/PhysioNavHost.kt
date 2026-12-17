@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
+import com.physiosaathi.ui.profile.ProfileScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -75,18 +76,28 @@ fun PhysioNavHost() {
             LoginScreen(onSignedIn = { nav.navigateClearingBackStack(Routes.HOME) })
         }
         composable(Routes.HOME) {
-            HomeScreen(onNavigate = { route -> nav.navigate(route) })
+            HomeScreen(
+                onNavigate = { route ->
+                    // The four tabs switch; everything else is an ordinary push with a way back.
+                    if (route in TAB_ROUTES) nav.switchTab(route) else nav.navigate(route)
+                },
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
+                onTab = { route -> nav.switchTab(route) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
                 onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
             )
         }
+        composable(Routes.PROFILE) {
+            ProfileScreen(onBack = { nav.popBackStack() })
+        }
         composable(Routes.EXERCISE_PICKER) {
             ExercisePickerScreen(
                 onBack = { nav.popBackStack() },
+                onTab = { route -> nav.switchTab(route) },
                 onStart = { route -> nav.navigate(route) },
                 onSetUpPlan = { nav.navigate(Routes.PLAN) },
             )
@@ -106,6 +117,7 @@ fun PhysioNavHost() {
         composable(Routes.PLAN) {
             PlanScreen(
                 onBack = { nav.popBackStack() },
+                onTab = { route -> nav.switchTab(route) },
                 onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
             )
         }
@@ -128,6 +140,24 @@ fun PhysioNavHost() {
 }
 
 /** Go to [route] and forget every earlier screen (so Back closes the app instead of returning). */
+/**
+ * Moves between the four tabs.
+ *
+ * `launchSingleTop` plus popping back to the start means the back stack never fills with a
+ * trail of tabs. Without it, somebody tapping Home, Plan, Home, Plan would have to press Back
+ * four times to leave, which is how an app earns a reputation for being stuck.
+ */
+/** The four destinations the bottom bar switches between. */
+private val TAB_ROUTES = setOf(Routes.HOME, Routes.EXERCISE_PICKER, Routes.PLAN, Routes.SETTINGS)
+
+private fun NavHostController.switchTab(route: String) {
+    navigate(route) {
+        popUpTo(Routes.HOME) { inclusive = false; saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 private fun NavHostController.navigateClearingBackStack(route: String) {
     navigate(route) {
         popUpTo(graph.id) { inclusive = true }

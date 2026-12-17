@@ -91,6 +91,19 @@ object StatusColors {
 
     /** "Take care", not "stop". */
     val caution = Color(0xFFFFBA73)
+
+    /**
+     * The streak flame, and the number sitting inside it.
+     *
+     * A warm orange rather than the brand red: the flame is a small celebration, and the red
+     * in this app means stop. The dark text on it is for contrast at the size the flame is
+     * actually drawn, which is small.
+     */
+    /** The steps card. A warm block the big white figure sits on. */
+    val stepsCard = Color(0xFFD9593F)
+
+    val streak = Color(0xFFFF7043)
+    val onStreak = Color(0xFF3E1A0A)
     val info = Color(0xFFB0BEC5)
 }
 

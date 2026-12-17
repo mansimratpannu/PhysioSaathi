@@ -166,3 +166,20 @@ data class AccountEntity(
      */
     val lastSyncedAtMillis: Long? = null,
 )
+
+/**
+ * One weighing, on one day.
+ *
+ * The profile already holds a current weight, which is what the exercise rules need. This is the
+ * trail behind it, which is a different question: "are you getting lighter?" cannot be answered
+ * by a single number, however current it is.
+ *
+ * One row per day, keyed on the day, so somebody who steps on the scales three times before
+ * breakfast does not create a downward trend out of nothing.
+ */
+@Entity(tableName = "weights")
+data class WeightEntity(
+    @PrimaryKey val day: Long,
+    val kilograms: Float,
+    val recordedAtMillis: Long,
+)

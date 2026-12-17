@@ -13,6 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import com.physiosaathi.sync.SyncErrorKind
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.width
+import com.physiosaathi.domain.StepGoalAdvice
+import com.physiosaathi.domain.StepGoalReason
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +108,9 @@ fun OnboardingScreen(
                     onAnswer = viewModel::setSecurityAnswer,
                     onBack = viewModel::back,
                     onCreate = viewModel::createAccount,
+                    onMode = viewModel::setAccountMode,
+                    onServerAddress = viewModel::setRecoveryServerAddress,
+                    onRecover = viewModel::recoverAccount,
                 )
 
                 OnboardingStep.DETAILS -> {
@@ -137,6 +146,7 @@ fun OnboardingScreen(
                     onRemove = viewModel::removeFromPlan,
                     onDecline = { viewModel.declinePlan(); viewModel.next() },
                     onRestore = viewModel::restorePlan,
+                    onStepGoal = viewModel::setStepGoal,
                     onBack = viewModel::back,
                     onNext = viewModel::next,
                 )
@@ -174,9 +184,49 @@ private fun AccountPage(
     onAnswer: (String) -> Unit,
     onBack: () -> Unit,
     onCreate: () -> Unit,
+    onMode: (AccountMode) -> Unit,
+    onServerAddress: (String) -> Unit,
+    onRecover: () -> Unit,
 ) {
+    val recovering = fields.mode == AccountMode.RECOVER
+
     Text(stringResource(R.string.auth_create_title), style = MaterialTheme.typography.headlineSmall)
-    Text(stringResource(R.string.auth_why_password), style = MaterialTheme.typography.bodyMedium)
+
+    // Offered before anything is typed. Somebody replacing a lost phone should not have to fill
+    // in a new account and discover afterwards that their records could have come back.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AccountMode.entries.forEach { mode ->
+            FilterChip(
+                selected = fields.mode == mode,
+                onClick = { onMode(mode) },
+                enabled = !fields.busy,
+                label = {
+                    Text(
+                        stringResource(
+                            if (mode == AccountMode.CREATE) R.string.auth_mode_create
+                            else R.string.auth_mode_recover
+                        )
+                    )
+                },
+            )
+        }
+    }
+
+    Text(
+        stringResource(if (recovering) R.string.auth_recover_note else R.string.auth_why_password),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+
+    if (recovering) {
+        OutlinedTextField(
+            value = fields.serverAddress,
+            onValueChange = onServerAddress,
+            label = { Text(stringResource(R.string.auth_recover_address)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 
     OutlinedTextField(
         value = fields.email,
@@ -187,10 +237,19 @@ private fun AccountPage(
         modifier = Modifier.fillMaxWidth(),
     )
     PasswordField(fields.password, onPassword, R.string.auth_password)
-    PasswordField(fields.repeatPassword, onRepeat, R.string.auth_password_repeat)
+    // No repeat box when recovering: they are proving a password they already have, and asking
+    // somebody to type an existing password twice only invites a typo in the second box.
+    if (!recovering) {
+        PasswordField(fields.repeatPassword, onRepeat, R.string.auth_password_repeat)
+    }
 
     Text(stringResource(R.string.auth_security_question), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.auth_security_question_pick), style = MaterialTheme.typography.bodySmall)
+    Text(
+        stringResource(
+            if (recovering) R.string.auth_recover_question_note else R.string.auth_security_question_pick
+        ),
+        style = MaterialTheme.typography.bodySmall,
+    )
     // A chosen question rather than a typed one: left to themselves people write questions
     // with several possible answers, and then cannot get back in.
     SecurityQuestions.ALL.forEach { question ->
@@ -211,6 +270,13 @@ private fun AccountPage(
     )
 
     fields.problems.forEach { ProblemText(it) }
+    fields.recoveryError?.let { kind ->
+        Text(
+            stringResource(recoveryErrorText(kind)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = StatusColors.warning,
+        )
+    }
 
     Card {
         Text(
@@ -222,10 +288,24 @@ private fun AccountPage(
 
     NavButtons(
         onBack = onBack,
-        nextLabel = stringResource(R.string.action_next),
-        onNext = onCreate,
-        nextEnabled = fields.complete && !fields.busy,
+        nextLabel = stringResource(
+            if (recovering) R.string.auth_recover_action else R.string.action_next
+        ),
+        onNext = if (recovering) onRecover else onCreate,
+        nextEnabled = (if (recovering) fields.readyToRecover else fields.complete) && !fields.busy,
     )
+}
+
+/** Why a recovery did not work, said plainly rather than in the server's terms. */
+@StringRes
+private fun recoveryErrorText(kind: SyncErrorKind): Int = when (kind) {
+    SyncErrorKind.OFFLINE -> R.string.backup_err_offline
+    SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
+    SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
+    SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
+    SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
+    SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
+    SyncErrorKind.NO_BACKUP_THERE -> R.string.backup_err_no_backup
 }
 
 @Composable
@@ -310,11 +390,21 @@ private fun StarterPlanPage(
     onRemove: (Int) -> Unit,
     onDecline: () -> Unit,
     onRestore: () -> Unit,
+    onStepGoal: (Int) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
     Text(stringResource(R.string.starter_title), style = MaterialTheme.typography.headlineSmall)
     Text(stringResource(R.string.starter_subtitle), style = MaterialTheme.typography.bodyLarge)
+
+    // First on the page, before the suggestion. Somebody who already knows what their
+    // physiotherapist told them to do should not have to scroll past our guess to say so.
+    OutlinedButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Text(stringResource(R.string.starter_own))
+    }
+    Text(stringResource(R.string.starter_own_explain), style = MaterialTheme.typography.bodySmall)
+
+    HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
     if (plan.suggested.notes.isNotEmpty()) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
@@ -345,11 +435,20 @@ private fun StarterPlanPage(
         }
     }
 
-    // Refusing is a button of the same size as accepting, not a line of small grey text.
-    Text(stringResource(R.string.starter_own_explain), style = MaterialTheme.typography.bodyMedium)
+    StepGoalCard(
+        steps = plan.stepGoal,
+        reasons = plan.stepGoalReasons,
+        onSteps = onStepGoal,
+    )
+
+    // The same outcome as making your own plan, worded for somebody who does not want to decide
+    // anything today. Two doors to one room on purpose: "I have my own plan" and "not now" are
+    // different thoughts, and a person who is thinking the second will not press the first.
     OutlinedButton(onClick = onDecline, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-        Text(stringResource(R.string.starter_own))
+        Text(stringResource(R.string.starter_later))
     }
+    Text(stringResource(R.string.starter_later_explain), style = MaterialTheme.typography.bodySmall)
+
     NavButtons(
         onBack = onBack,
         nextLabel = stringResource(R.string.starter_use),
@@ -357,6 +456,63 @@ private fun StarterPlanPage(
         nextEnabled = plan.items.isNotEmpty(),
     )
 }
+
+/**
+ * The daily step target, with the reasoning behind it and a way to disagree.
+ *
+ * Shown on the plan page because it is the other half of the same question: the plan says what to
+ * do in a session, this says what to do with the rest of the day. It is adjustable in steps of
+ * 500 rather than a free number, because the figure is advice and false precision would dress it
+ * up as a measurement.
+ */
+@Composable
+private fun StepGoalCard(steps: Int, reasons: List<StepGoalReason>, onSteps: (Int) -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.starter_steps_title), style = MaterialTheme.typography.titleMedium)
+
+            if (steps <= 0) {
+                // Nothing to set, and saying so plainly beats showing a target of zero.
+                Text(stringResource(R.string.starter_steps_none), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(
+                    stringResource(R.string.starter_steps_value, steps),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = StatusColors.brand,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(
+                        onClick = { onSteps(steps - 500) },
+                        enabled = steps > StepGoalAdvice.LOWEST,
+                    ) { Text("-500") }
+                    Spacer(Modifier.width(12.dp))
+                    OutlinedButton(
+                        onClick = { onSteps(steps + 500) },
+                        enabled = steps < StepGoalAdvice.HIGHEST,
+                    ) { Text("+500") }
+                }
+            }
+
+            reasons.forEach {
+                Text(stepReasonText(it), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(R.string.starter_steps_note), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun stepReasonText(reason: StepGoalReason): String = stringResource(
+    when (reason) {
+        StepGoalReason.SITTING_ONLY -> R.string.step_reason_sitting
+        StepGoalReason.NEEDS_SUPPORT -> R.string.step_reason_support
+        StepGoalReason.UNSTEADY -> R.string.step_reason_unsteady
+        StepGoalReason.PAIN -> R.string.step_reason_pain
+        StepGoalReason.FRESH_INJURY -> R.string.step_reason_fresh
+        StepGoalReason.AGE -> R.string.step_reason_age
+        StepGoalReason.NOTHING_IN_THE_WAY -> R.string.step_reason_clear
+    }
+)
 
 @Composable
 private fun PlannedExerciseCard(

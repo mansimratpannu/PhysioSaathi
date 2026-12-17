@@ -19,9 +19,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         PlanExerciseEntity::class, MedicineEntity::class, SessionEntity::class,
         DoseLogEntity::class, WalkEntity::class, DayStepsEntity::class,
-        AccountEntity::class,
+        AccountEntity::class, WeightEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -34,6 +34,8 @@ abstract class PhysioDatabase : RoomDatabase() {
     abstract fun dayStepsDao(): DayStepsDao
 
     abstract fun accountDao(): AccountDao
+
+    abstract fun weightDao(): WeightDao
 
     abstract fun backupDao(): BackupDao
 
@@ -135,7 +137,25 @@ abstract class PhysioDatabase : RoomDatabase() {
          * been wrong across two releases. A list that exists twice is a list that will disagree
          * with itself.
          */
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `weights` (
+                        `day` INTEGER NOT NULL,
+                        `kilograms` REAL NOT NULL,
+                        `recordedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`day`)
+                    )
+                    """.trimIndent(),
+                )
+                // Nothing is seeded from the profile's current weight. It has no date attached,
+                // so inventing one would put a made-up point at the start of every patient's
+                // trend and the first comparison would be against a guess.
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         fun create(context: Context): PhysioDatabase =
             Room.databaseBuilder(context, PhysioDatabase::class.java, "physio_saathi.db")
