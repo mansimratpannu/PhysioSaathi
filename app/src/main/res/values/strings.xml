@@ -729,4 +729,7 @@
     <string name="home_fig_streak">Day streak</string>
     <string name="home_fig_distance">Walked today</string>
     <string name="home_fig_km">%1$s km</string>
+    <string name="auth_tab_create">New account</string>
+    <string name="auth_tab_login">Log in</string>
+    <string name="auth_recover_title">Welcome back</string>
 </resources>

@@ -1,6 +1,8 @@
 package com.physiosaathi.ui.onboarding
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,59 +12,62 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import com.physiosaathi.sync.SyncErrorKind
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.layout.width
-import com.physiosaathi.domain.StepGoalAdvice
-import com.physiosaathi.domain.StepGoalReason
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import com.physiosaathi.ui.account.ProblemText
-import com.physiosaathi.ui.account.PasswordField
-import com.physiosaathi.account.SecurityQuestions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
-import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.TextButton
-import com.physiosaathi.domain.PlannedExercise
-import com.physiosaathi.domain.Recommender
-import com.physiosaathi.ui.advisor.reasonText
-import com.physiosaathi.ui.components.Stepper
-import com.physiosaathi.ui.session.sideLabel
+import com.physiosaathi.account.SecurityQuestions
 import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.domain.PlannedExercise
+import com.physiosaathi.domain.Recommender
+import com.physiosaathi.domain.StepGoalAdvice
+import com.physiosaathi.domain.StepGoalReason
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.ui.account.PasswordField
+import com.physiosaathi.ui.account.ProblemText
+import com.physiosaathi.ui.advisor.reasonText
 import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.InjuryFields
-import com.physiosaathi.ui.components.PermissionState
-import com.physiosaathi.ui.components.StandingFields
-import com.physiosaathi.ui.components.rememberCameraPermission
-import com.physiosaathi.ui.components.rememberNotificationPermission
-import com.physiosaathi.ui.walk.rememberStepPermission
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
+import com.physiosaathi.ui.components.PermissionState
+import com.physiosaathi.ui.components.StandingFields
+import com.physiosaathi.ui.components.Stepper
+import com.physiosaathi.ui.components.rememberCameraPermission
+import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.theme.StatusColors
+import com.physiosaathi.ui.walk.rememberStepPermission
 
 /**
  * First-launch screens: 1) disclaimer, 2) language, 3) patient details.
@@ -101,6 +106,8 @@ fun OnboardingScreen(
 
                 OnboardingStep.ACCOUNT -> AccountPage(
                     fields = state.account,
+                    name = state.patientName,
+                    onName = viewModel::setPatientName,
                     onEmail = viewModel::setAccountEmail,
                     onPassword = viewModel::setAccountPassword,
                     onRepeat = viewModel::setAccountRepeat,
@@ -116,6 +123,7 @@ fun OnboardingScreen(
                 OnboardingStep.DETAILS -> {
                     Text(stringResource(R.string.details_title), style = MaterialTheme.typography.headlineSmall)
                     PatientDetailsForm(
+                        showName = false,
                         patientName = state.patientName,
                         onPatientNameChange = viewModel::setPatientName,
                         doctorName = state.doctorName,
@@ -177,6 +185,8 @@ fun OnboardingScreen(
 @Composable
 private fun AccountPage(
     fields: AccountFields,
+    name: String,
+    onName: (String) -> Unit,
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
     onRepeat: (String) -> Unit,
@@ -190,27 +200,14 @@ private fun AccountPage(
 ) {
     val recovering = fields.mode == AccountMode.RECOVER
 
-    Text(stringResource(R.string.auth_create_title), style = MaterialTheme.typography.headlineSmall)
+    Text(
+        stringResource(if (recovering) R.string.auth_recover_title else R.string.auth_create_title),
+        style = MaterialTheme.typography.headlineSmall,
+    )
 
     // Offered before anything is typed. Somebody replacing a lost phone should not have to fill
     // in a new account and discover afterwards that their records could have come back.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AccountMode.entries.forEach { mode ->
-            FilterChip(
-                selected = fields.mode == mode,
-                onClick = { onMode(mode) },
-                enabled = !fields.busy,
-                label = {
-                    Text(
-                        stringResource(
-                            if (mode == AccountMode.CREATE) R.string.auth_mode_create
-                            else R.string.auth_mode_recover
-                        )
-                    )
-                },
-            )
-        }
-    }
+    ModeToggle(selected = fields.mode, enabled = !fields.busy, onMode = onMode)
 
     Text(
         stringResource(if (recovering) R.string.auth_recover_note else R.string.auth_why_password),
@@ -224,6 +221,22 @@ private fun AccountPage(
             label = { Text(stringResource(R.string.auth_recover_address)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    // Asked here because this page now comes before the details page, and signing up needs a
+    // name. Recovering does not: the name comes back with the backup.
+    if (!recovering) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = onName,
+            label = { Text(stringResource(R.string.label_patient_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -292,8 +305,59 @@ private fun AccountPage(
             if (recovering) R.string.auth_recover_action else R.string.action_next
         ),
         onNext = if (recovering) onRecover else onCreate,
-        nextEnabled = (if (recovering) fields.readyToRecover else fields.complete) && !fields.busy,
+        nextEnabled = (
+            if (recovering) fields.readyToRecover else fields.complete && name.isNotBlank()
+        ) && !fields.busy,
     )
+}
+
+/**
+ * The two ways in, side by side, before anything is typed.
+ *
+ * A pill rather than two chips: chips read as filters that could both be off, and this is a
+ * choice that is always one or the other. The selected half is filled, so which one is live is
+ * legible at arm's length -- this app is used by people holding a phone further away than a
+ * designer tests at.
+ */
+@Composable
+private fun ModeToggle(selected: AccountMode, enabled: Boolean, onMode: (AccountMode) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(4.dp)) {
+            AccountMode.entries.forEach { mode ->
+                val chosen = mode == selected
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (chosen) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        Color.Transparent
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(enabled = enabled) { onMode(mode) },
+                ) {
+                    Text(
+                        stringResource(
+                            if (mode == AccountMode.CREATE) R.string.auth_tab_create
+                            else R.string.auth_tab_login
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        color = if (chosen) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** Why a recovery did not work, said plainly rather than in the server's terms. */

@@ -1285,4 +1285,7 @@
     <string name="home_fig_distance">आज चले</string>
     <string name="home_fig_km">%1$s कि.मी.</string>
     <!-- TODO: native speaker check for the block above -->
+    <string name="auth_tab_create">नया खाता</string> <!-- TODO: native speaker check -->
+    <string name="auth_tab_login">लॉग इन</string> <!-- TODO: native speaker check -->
+    <string name="auth_recover_title">वापसी पर स्वागत है</string> <!-- TODO: native speaker check -->
 </resources>

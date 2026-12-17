@@ -41,9 +41,14 @@ fun PatientDetailsForm(
     onNextVisitChange: (LocalDate?) -> Unit,
     showNameError: Boolean,
     modifier: Modifier = Modifier,
+    /**
+     * False where the name has already been asked for. Onboarding collects it on the account
+     * page now, and asking again two pages later reads as the app having lost it.
+     */
+    showName: Boolean = true,
 ) {
     Column(modifier, verticalArrangement = FormSpacing) {
-        OutlinedTextField(
+        if (showName) OutlinedTextField(
             value = patientName,
             onValueChange = onPatientNameChange,
             label = { Text(stringResource(R.string.label_patient_name)) },

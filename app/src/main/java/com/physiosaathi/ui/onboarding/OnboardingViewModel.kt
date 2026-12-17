@@ -37,7 +37,16 @@ import java.time.LocalDate
  * is worth asking at all: somebody here to lose weight is not asked which knee is injured, and
  * is not asked for the camera until they first open a guided session.
  */
-enum class OnboardingStep { DISCLAIMER, LANGUAGE, GOAL, DETAILS, ACCOUNT, ABOUT_YOU, PLAN, PERMISSIONS }
+/**
+ * The order of these entries IS the order of the pages: [next] and [back] walk the ordinals.
+ *
+ * ACCOUNT sits third, straight after the two pages it cannot do without. Somebody replacing a
+ * lost phone should not answer a page of questions about their injury and only then be told
+ * their old answers could have come back -- recovery overwrites everything they just typed.
+ * It cannot go first: DISCLAIMER has to be the first thing anybody sees, and LANGUAGE has to
+ * come before any page worth reading, or the account page is in a language they may not read.
+ */
+enum class OnboardingStep { DISCLAIMER, LANGUAGE, ACCOUNT, GOAL, DETAILS, ABOUT_YOU, PLAN, PERMISSIONS }
 
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.DISCLAIMER,
@@ -280,7 +289,18 @@ class OnboardingViewModel(
     }
 
     fun back() = _state.update { s ->
-        s.copy(step = OnboardingStep.entries.getOrElse(s.step.ordinal - 1) { s.step })
+        val previous = OnboardingStep.entries.getOrElse(s.step.ordinal - 1) { s.step }
+        // Step back over the account page once there is an account. The page would come up
+        // filled in and still offering to make one, and pressing the button again would be
+        // refused for an email already in use -- their own. Nothing on it can be changed by
+        // then either: the account is made, and changing the password lives in Settings.
+        val settled = s.account.created || s.account.recovered
+        val step = if (previous == OnboardingStep.ACCOUNT && settled) {
+            OnboardingStep.entries.getOrElse(previous.ordinal - 1) { previous }
+        } else {
+            previous
+        }
+        s.copy(step = step)
     }
 
     fun setGoal(goal: Goal) = _state.update { it.copy(profile = it.profile.copy(goal = goal)) }
