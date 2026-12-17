@@ -188,7 +188,9 @@ class MigrationTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = Room.databaseBuilder(context, PhysioDatabase::class.java, TEST_DB)
-            .addMigrations(PhysioDatabase.MIGRATION_1_2, PhysioDatabase.MIGRATION_2_3)
+            // The app's own list, not a copy. This test used to name two migrations by hand and
+            // fell two versions behind, which no PC test could catch because none of them ran.
+            .addMigrations(*PhysioDatabase.ALL_MIGRATIONS)
             .build()
         try {
             // Reading through the real DAO proves the generated code and the migrated tables

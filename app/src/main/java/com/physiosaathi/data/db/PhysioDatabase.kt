@@ -126,9 +126,20 @@ abstract class PhysioDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Every migration, in one place.
+         *
+         * The app and the migration tests both take the list from here. They used to keep their
+         * own copies, and the test's copy fell two versions behind without anybody noticing -- it
+         * only came to light the first time the tests were run on a phone, by which point it had
+         * been wrong across two releases. A list that exists twice is a list that will disagree
+         * with itself.
+         */
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+
         fun create(context: Context): PhysioDatabase =
             Room.databaseBuilder(context, PhysioDatabase::class.java, "physio_saathi.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(*ALL_MIGRATIONS)
                 .build()
     }
 }

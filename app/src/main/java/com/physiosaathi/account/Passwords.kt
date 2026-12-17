@@ -58,6 +58,16 @@ object Passwords {
      * leaks, through its own timing, how much of a guess was right.
      */
     fun matches(password: String, stored: Hashed): Boolean {
+        // Android's PBKDF2 provider throws on an empty password where the JVM's quietly accepts
+        // one, so hashing "" here crashed on a phone and passed every test on a PC. Signing in
+        // hands this whatever is in the field, so an empty box used to take the app down.
+        //
+        // Refusing it outright is also correct rather than merely safe: sign-up requires at
+        // least MIN_PASSWORD characters, so no stored hash was ever made from an empty
+        // password and no empty password can match one. Returning early leaks nothing that
+        // the length rule does not already make public.
+        if (password.isEmpty()) return false
+
         val candidate = hash(password, stored.salt, stored.iterations)
         return MessageDigest.isEqual(decode(candidate.hash), decode(stored.hash))
     }
