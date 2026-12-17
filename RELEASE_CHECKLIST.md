@@ -1,6 +1,6 @@
 # What stands between Physio Saathi and the Play Store
 
-Written 2026-12-16 against commit `7b77b4e`. Everything here was checked against the repository
+Written 2026-12-16 against commit `7b77b4e`, updated 2026-12-17 after the first run on a phone. Everything here was checked against the repository
 rather than remembered, and each item says where to look so you can disagree with it.
 
 Ordered by what would hurt most if it were skipped — not by effort.
@@ -22,22 +22,37 @@ against each exercise.
 
 Everything else on this page is paperwork or plumbing. This one is the app being wrong.
 
-### ☐ Nothing has run on a phone since M12
+### ☑ Instrumented tests — done, 2026-12-17
 
-Four milestones of instrumented tests have compiled and never executed:
+Run on an SM-S938B (Android 16, API 36, arm64-v8a) over wireless adb. **27 of 27 pass.** The
+first run was 25 of 27, and both failures were real:
 
-| Test | What goes unverified without it |
-|---|---|
-| `MigrationTest` | Whether an existing install survives the upgrade to database v5 |
-| `PasswordsTest` | PBKDF2 at 120,000 iterations on a mid-range phone — if it takes 4 seconds, sign-in feels broken |
-| `BackupProfileTest` | The backup round-trip, on the real `org.json` rather than the JVM stub |
-| Deletion flow | The confirmation dialogs, and the "1 January 1970" fix |
+- **An empty password crashed the app.** Android's PBKDF2 provider throws on an empty password
+  where the JVM's accepts one, and `signIn` passed the field's contents straight through — so
+  tapping Sign in with an empty box took the app down on every phone while 283 PC tests passed.
+- **A migration test had been wrong since M13**, naming two migrations by hand while the database
+  moved to v4 and then v5. It had never run, so nothing noticed.
 
-`connectedDebugAndroidTest` uninstalls the app first, so reinstall afterwards.
+Both fixed in `65004b2`. The migration list now lives in one place (`PhysioDatabase.ALL_MIGRATIONS`)
+so the test cannot fall behind again.
 
-Also unverified by any test, because no test can: whether all-day step counting survives a
-reboot, and whether the breathing cue arrives at a helpful moment or an annoying one. Both need
-somebody using the app for a day.
+**Better than the tests:** the phone already held a real schema-v3 database from 11 December. The
+new build was installed *over* it rather than replacing it, and migrated 3 → 4 → 5 on real
+hardware, creating `day_steps` and `account` without crashing. That is the upgrade path a real
+patient takes, against a real old database.
+
+**PBKDF2 timing, now measured:** roughly 0.3–0.5s per hash at 120,000 iterations. Fine — but that
+is a flagship phone. A budget device of the kind this app is actually for could be three to five
+times slower, so 1.5–2.5s. Watch this if sign-in is ever called sluggish.
+
+### ☐ Still needs a person, not a test suite
+
+Neither of these can be automated:
+
+- Whether all-day step counting survives a reboot
+- Whether the breathing cue arrives helpfully or becomes something people switch off
+
+Both need somebody using the app for a day. It is installed on the phone now.
 
 ### ☐ MediaPipe's telemetry
 
@@ -151,7 +166,11 @@ So the list above is not mistaken for the whole picture:
 - Accounts, with PBKDF2 hashing, lockout, and recovery by security question
 - Backup, restore, conflict handling that asks rather than guesses, and deletion of both backup
   and account
-- 283 unit tests and 24 server tests passing; lint clean with 0 errors
-- Database at v5 with migration tests covering every step 1→5
-- A privacy policy and a Data Safety sheet, both written from the code rather than from memory —
-  and each of which turned up a real bug while being written
+- 283 unit tests, 24 server tests and 27 instrumented tests passing; lint clean with 0 errors
+- Database at v5, with the 3→5 upgrade proven on a real phone against a real old database
+- A privacy policy and a Data Safety sheet, both written from the code rather than from memory
+
+A pattern worth naming: writing the policy turned up two bugs, writing the Data Safety sheet
+turned up a third, and the first run on a phone turned up two more. Five defects, every one in
+something that had been asserted confidently and never checked. The MediaPipe item above is the
+last claim on this page resting on reading rather than running.
