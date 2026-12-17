@@ -34,9 +34,11 @@ sealed interface AuthResult {
 /**
  * The account: creating it, signing in and out, changing and recovering the password.
  *
- * Everything here happens on the phone. There is no server to talk to -- the app has no
- * internet permission at all -- so this is a real login over local storage, not a client for a
- * remote one. [AccountEntity.lastSyncedAtMillis] is where that would attach.
+ * Everything here happens on the phone. There IS a server now (M14), but this is not a client
+ * for it: the account is created and checked against local storage, so a patient can unlock
+ * the app on a bus with no signal. Talking to the server is [com.physiosaathi.sync.SyncRepository]'s
+ * job, and it keeps its own credentials -- the two are deliberately separate, which is why
+ * recovering an account on a new phone has to create the local one as well.
  *
  * Hashing runs on the IO dispatcher. 120,000 PBKDF2 rounds on a slow phone is long enough to
  * drop a frame, and a sign-in button that freezes the screen reads as a crash.

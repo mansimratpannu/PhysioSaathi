@@ -142,8 +142,10 @@ data class DayStepsEntity(
  * (see account/Passwords.kt), which is not enough to sign in with.
  *
  * Recovery is a security question rather than an email, and its answer is hashed the same way
- * as the password. An emailed reset link cannot work in an app with no internet permission,
- * and a recovery route that silently does nothing is worse than one that is plainly local.
+ * as the password. It was chosen when the app had no internet permission at all; it stays the
+ * choice now that it has one, because the server sends no mail and the patient who needs this
+ * most is the one locked out on a bus with no signal. A reset link that needs a connection is
+ * no use at the moment somebody is standing in front of a screen they cannot get past.
  */
 @Entity(tableName = "account")
 data class AccountEntity(
@@ -160,9 +162,17 @@ data class AccountEntity(
     val securityAnswerSalt: String,
     val createdAtMillis: Long,
     /**
-     * When this account last had its data sent to a server. Always null today: there is no
-     * server yet. It is here so the column exists before there is data to lose, rather than
-     * arriving as another migration on a phone that already holds somebody's history.
+     * Unused. Always null.
+     *
+     * Added in M13 against a server that did not exist yet, so the column would already be
+     * there when it did. The server arrived in M14 and did not use it: the real last-synced
+     * time is a DataStore key (`SettingsRepository.lastSyncedAt`), because sign-out and
+     * "delete my backup" both have to clear it, and clearing a preference is a line where
+     * clearing a column inside the database somebody is signed out of is not.
+     *
+     * Left in place rather than dropped. Removing a column means another migration on every
+     * patient's phone to delete a field that has never held anything, which is more risk than
+     * an unused column costs.
      */
     val lastSyncedAtMillis: Long? = null,
 )
