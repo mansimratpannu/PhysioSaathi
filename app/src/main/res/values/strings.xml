@@ -38,18 +38,13 @@
         <item quantity="one">Next doctor visit in %d day</item>
         <item quantity="other">Next doctor visit in %d days</item>
     </plurals>
-    <string name="home_visit_today">Your doctor visit is today</string>
-    <string name="home_visit_passed">The visit date has passed. Update it in Settings.</string>
-    <string name="home_visit_not_set">Add your next visit date in Settings.</string>
     <plurals name="home_streak">
         <item quantity="one">%d-day streak</item>
         <item quantity="other">%d-day streak</item>
     </plurals>
-    <string name="home_today_exercises">Today\'s exercises</string>
     <string name="home_today_medicines">Today\'s medicines</string>
     <string name="home_no_plan">No plan yet. Add the exercises and medicines from your doctor\'s sheet.</string>
     <string name="action_set_up_plan">Set up plan</string>
-    <string name="action_start_exercise">Start exercise</string>
 
     <!-- ===== Screen titles ===== -->
     <string name="nav_plan">My plan</string>
@@ -63,16 +58,11 @@
     <string name="settings_camera">Camera</string>
     <string name="settings_camera_front">Front camera (selfie)</string>
     <string name="settings_camera_back">Back camera</string>
-    <string name="settings_report_language">Report language</string>
-    <string name="settings_report_english">Always English (for the doctor)</string>
-    <string name="settings_report_app_language">Same as app language</string>
     <string name="settings_reminders">Reminder times</string>
     <string name="settings_clear_data">Clear all data</string>
     <string name="settings_clear_confirm_title">Clear all data?</string>
     <string name="settings_clear_confirm_text">This deletes the plan, history and settings from this phone. It cannot be undone.</string>
     <string name="action_clear">Clear</string>
-    <string name="settings_about">About</string>
-    <string name="settings_version">Version %1$s</string>
 
     <!-- ===== Exercise session: camera ===== -->
     <string name="session_camera_permission_title">Camera needed</string>
@@ -167,7 +157,6 @@
 
     <!-- ===== Today and exercise picker ===== -->
     <string name="session_today_plan">Today\'s plan</string>
-    <string name="session_practice">Practice (not counted in the plan)</string>
     <string name="session_done_today">%1$d of %2$d done today</string>
     <string name="session_set_progress">Set %1$d of %2$d</string>
     <string name="home_all_done">All done for today!</string>
@@ -327,7 +316,6 @@
     <string name="nav_advisor">Which exercises suit me?</string>
     <string name="advisor_title">Exercise advisor</string>
     <string name="advisor_about_you">About you</string>
-    <string name="advisor_results">Suggestions</string>
     <string name="label_age">Age (years)</string>
     <string name="label_height">Height (cm)</string>
     <string name="label_weight">Weight (kg)</string>
@@ -339,9 +327,6 @@
     <string name="advisor_unsteady">I feel dizzy or unsteady on my feet</string>
     <string name="advisor_empty">Tick the part of the body being treated, just above, and the suggestions appear here. Your age, height and weight make them more exact.</string>
     <string name="advisor_bad_number">Please check this number.</string>
-    <string name="advisor_recommended">Start with these</string>
-    <string name="advisor_optional">Safe, but not what you came for</string>
-    <string name="advisor_not_now">Leave these for now</string>
     <string name="advisor_dose">Suggested start: %1$d sets of %2$d, %3$d times a day</string>
     <string name="advisor_add">Add to my plan</string>
     <string name="advisor_in_plan">Already in your plan</string>
@@ -417,8 +402,6 @@
     <string name="walk_no_sensor">This phone has no step counter, so walks cannot be measured here. Everything else in the app still works.</string>
     <string name="walk_needs_permission">To count your steps, the app needs permission to see your physical activity. Nothing is sent anywhere.</string>
     <string name="walk_allow_steps">Allow step counting</string>
-    <string name="settings_about_you">About you</string>
-    <string name="settings_about_you_why">Your height sets how long your step is, and your weight is needed to work out calories. The exercise advisor uses all three.</string>
     <string name="settings_walking">Walking and running</string>
     <string name="settings_step_goal">Daily step goal</string>
     <string name="settings_step_goal_value">%1$d steps</string>
@@ -609,8 +592,6 @@
     <string name="action_delete">Delete</string>
 
     <!-- Recovering an account on a new phone -->
-    <string name="auth_mode_create">Make a new account</string>
-    <string name="auth_mode_recover">I already have an account</string>
     <string name="auth_recover_note">If you backed up on another phone, put the same address, email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
     <string name="auth_recover_address">Backup address</string>
     <string name="auth_recover_action">Bring my records back</string>
@@ -732,4 +713,19 @@
     <string name="auth_tab_create">New account</string>
     <string name="auth_tab_login">Log in</string>
     <string name="auth_recover_title">Welcome back</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_permissions_all_set">The app has everything it needs from the phone.</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Follow the phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_hint">Dark is how the app was designed. Choose light if the screen is hard to read in bright sunlight.</string>
+    <string name="backup_needs_account">Make an account first, and your records can be backed up to a server you choose.</string>
+    <string name="profile_no_name">Your profile</string>
+    <string name="profile_member_since">With us since %1$s</string>
+    <string name="profile_personal">Personal information</string>
+    <string name="profile_not_set">Not set</string>
+    <string name="profile_years">%1$d years</string>
+    <string name="profile_cm">%1$d cm</string>
+    <string name="profile_kg">%1$.0f kg</string>
 </resources>

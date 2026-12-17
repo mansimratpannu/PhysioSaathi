@@ -17,6 +17,7 @@ import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.UserSettings
 import com.physiosaathi.report.ReportFiles
 import com.physiosaathi.ui.physioViewModelFactory
+import com.physiosaathi.ui.theme.ThemeChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -120,6 +121,8 @@ class SettingsViewModel(
     fun saveDetails(name: String, doctor: String, visit: LocalDate?) = viewModelScope.launch {
         repo.updatePatientDetails(name, doctor, visit)
     }
+
+    fun setTheme(choice: ThemeChoice) = viewModelScope.launch { repo.setTheme(choice) }
 
     fun setUseFrontCamera(front: Boolean) = viewModelScope.launch { repo.setUseFrontCamera(front) }
 

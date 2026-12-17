@@ -1,5 +1,8 @@
 package com.physiosaathi.ui.settings
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,8 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -17,29 +20,24 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import com.physiosaathi.ui.account.ProblemText
-import com.physiosaathi.ui.account.PasswordField
 import androidx.compose.material3.TextButton
-import androidx.annotation.StringRes
-import com.physiosaathi.sync.SyncErrorKind
-import com.physiosaathi.sync.SyncOutcome
-import java.text.DateFormat
-import java.util.Date
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -49,36 +47,168 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.settings.UserSettings
-import com.physiosaathi.domain.Walking
 import com.physiosaathi.domain.Goal
+import com.physiosaathi.domain.Walking
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.sync.SyncOutcome
+import com.physiosaathi.ui.account.PasswordField
+import com.physiosaathi.ui.account.ProblemText
 import com.physiosaathi.ui.components.BodyMeasurementFields
-import com.physiosaathi.ui.components.StandingFields
+import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
-import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
+import com.physiosaathi.ui.components.StandingFields
 import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
 import com.physiosaathi.ui.components.rememberNotificationPermission
 import com.physiosaathi.ui.theme.StatusColors
+import com.physiosaathi.ui.theme.ThemeChoice
+import java.text.DateFormat
 import java.time.LocalDate
+import java.util.Date
 
+/**
+ * What each row of the settings list opens.
+ *
+ * One screen with an argument rather than eight routes: every one of these is the same shape
+ * -- a title and a handful of controls -- and eight near-identical nav entries would drift.
+ */
+enum class SettingsSection { LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, SOUNDS }
+
+/**
+ * Settings: a list of rows, each opening one thing.
+ *
+ * It used to be every control on one scrolling page, which meant the step goal and the
+ * medical disclaimer sat the same distance from the patient's eye. A list says what the app
+ * can be told without making anybody read it all.
+ *
+ * What is NOT here is as deliberate as what is. Who the patient is, their measurements and
+ * their account live in Profile; the step goal lives with the plan it belongs to. Settings is
+ * for the app's own behaviour.
+ */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onTab: (String) -> Unit,
+    onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
-    onSignedOut: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
         bottomBar = { PhysioTabBar(BottomTab.SETTINGS, onNavigate = onTab) },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 8.dp),
+        ) {
+            SettingsRow(R.drawable.ic_set_language, R.string.settings_language) { onOpen(SettingsSection.LANGUAGE) }
+            SettingsRow(R.drawable.ic_set_permissions, R.string.settings_permissions) { onOpen(SettingsSection.PERMISSIONS) }
+            SettingsRow(R.drawable.ic_notification, R.string.settings_reminders) { onOpen(SettingsSection.NOTIFICATIONS) }
+            SettingsRow(R.drawable.ic_set_theme, R.string.settings_theme) { onOpen(SettingsSection.THEME) }
+            SettingsRow(R.drawable.ic_set_backup, R.string.backup_title) { onOpen(SettingsSection.BACKUP) }
+            SettingsRow(R.drawable.ic_set_sounds, R.string.settings_sounds) { onOpen(SettingsSection.SOUNDS) }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+            // Last, and the only row that is not a door to another page: it ends in a dialog,
+            // because erasing everything should not be one tap away from changing the volume.
+            ClearDataRow(onConfirm = { viewModel.clearAll(onDataCleared) })
+        }
+    }
+}
+
+/**
+ * One row: icon, what it is, and a chevron saying it opens.
+ *
+ * Tall (56dp of content plus padding) on purpose. These are tapped by people whose hands
+ * shake, and a cramped list is the first thing that fails them.
+ */
+@Composable
+private fun SettingsRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,   // the label beside it already says this
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+        )
+    }
+}
+
+/** The clear-data row, red and behind a confirmation. */
+@Composable
+private fun ClearDataRow(onConfirm: () -> Unit) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { showDialog = true }
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_set_clear),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+        )
+        Text(
+            stringResource(R.string.settings_clear_data),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text(stringResource(R.string.settings_clear_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_clear_confirm_text)) },
+            confirmButton = {
+                Button(
+                    onClick = { showDialog = false; onConfirm() },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.action_clear)) }
+            },
+            dismissButton = { TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+/** One settings section, opened from the list. */
+@Composable
+fun SettingsDetailScreen(
+    section: SettingsSection,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
+) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    Scaffold(
+        topBar = { PhysioTopBar(stringResource(sectionTitle(section)), onBack = onBack) },
     ) { padding ->
         val s = settings ?: return@Scaffold   // still loading
         Column(
@@ -90,99 +220,95 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Section(stringResource(R.string.settings_language)) { LanguagePicker() }
+            when (section) {
+                SettingsSection.LANGUAGE -> LanguagePicker()
 
-            AccountSection(viewModel, onSignedOut)
+                SettingsSection.PERMISSIONS -> PermissionsSettings(s, viewModel)
 
-            Section(stringResource(R.string.details_title)) { DetailsEditor(s, viewModel::saveDetails) }
+                SettingsSection.NOTIFICATIONS -> RemindersSettings(s, viewModel)
 
-            Section(stringResource(R.string.settings_camera)) {
-                RadioOptions(
-                    options = listOf(true, false),
-                    selected = s.useFrontCamera,
-                    label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
-                    onSelect = viewModel::setUseFrontCamera,
-                )
-            }
+                SettingsSection.THEME -> ThemeSettings(s, viewModel)
 
-            Section(stringResource(R.string.settings_sounds)) {
-                SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
-                SwitchRow(stringResource(R.string.settings_voice_on), s.voiceOn, viewModel::setVoiceOn)
-                SwitchRow(
-                    stringResource(R.string.settings_breathing),
-                    s.breathingCues,
-                    viewModel::setBreathingCues,
-                )
-                Text(
-                    stringResource(R.string.settings_breathing_detail),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (s.voiceOn) {
-                    Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
+                SettingsSection.BACKUP -> BackupOnlySection(viewModel)
+
+                SettingsSection.SOUNDS -> {
+                    SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
+                    SwitchRow(stringResource(R.string.settings_voice_on), s.voiceOn, viewModel::setVoiceOn)
+                    SwitchRow(
+                        stringResource(R.string.settings_breathing),
+                        s.breathingCues,
+                        viewModel::setBreathingCues,
+                    )
+                    Text(
+                        stringResource(R.string.settings_breathing_detail),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (s.voiceOn) {
+                        Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
-            }
-
-            Section(stringResource(R.string.settings_about_you)) {
-                Text(stringResource(R.string.settings_about_you_why), style = MaterialTheme.typography.bodyMedium)
-                BodyMeasurementFields(s.profile, viewModel::setProfile)
-
-                // Onboarding promises the goal can be changed here, so it has to be here.
-                Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.titleSmall)
-                // Goal? on purpose: somebody who onboarded before this question existed has
-                // no goal, and none of the buttons should look chosen for them.
-                RadioOptions<Goal?>(
-                    options = Goal.entries,
-                    selected = s.profile.goal,
-                    label = { stringResource(goalLabel(it ?: Goal.RECOVER)) },
-                    onSelect = { chosen -> chosen?.let { viewModel.setProfile(s.profile.copy(goal = it)) } },
-                )
-
-                // Follows the goal, like every other place these are asked. Balance does change
-                // over time, which is why it is editable here at all -- but somebody whose goal is
-                // to stay active is not asked whether they feel dizzy on their feet. If their
-                // situation changes, the goal picker directly above is the honest place to say so,
-                // and these questions appear with it.
-                if (s.profile.goal?.asksAboutStanding == true) {
-                    StandingFields(s.profile, viewModel::setProfile)
-                }
-            }
-
-            Section(stringResource(R.string.settings_walking)) {
-                Text(stringResource(R.string.settings_step_goal), style = MaterialTheme.typography.bodyLarge)
-                Stepper(
-                    label = stringResource(R.string.settings_step_goal_value, s.stepGoal),
-                    value = s.stepGoal / STEP_GOAL_STEP,
-                    range = (Walking.MIN_STEP_GOAL / STEP_GOAL_STEP)..(Walking.MAX_STEP_GOAL / STEP_GOAL_STEP),
-                    onValueChange = { viewModel.setStepGoal(it * STEP_GOAL_STEP) },
-                )
-                Text(stringResource(R.string.settings_step_goal_hint), style = MaterialTheme.typography.bodyMedium)
-                StrideField(s.strideCm, viewModel::setStrideCm)
-            }
-
-            Section(stringResource(R.string.settings_report_language)) {
-                RadioOptions(
-                    options = listOf(true, false),
-                    selected = s.reportInEnglish,
-                    label = { english -> stringResource(if (english) R.string.settings_report_english else R.string.settings_report_app_language) },
-                    onSelect = viewModel::setReportInEnglish,
-                )
-            }
-
-            Section(stringResource(R.string.settings_reminders)) {
-                RemindersSettings(s, viewModel)
-            }
-
-            Section(stringResource(R.string.settings_clear_data)) {
-                ClearDataButton(onConfirm = { viewModel.clearAll(onDataCleared) })
-            }
-
-            Section(stringResource(R.string.settings_about)) {
-                Text(stringResource(R.string.settings_version, appVersion()))
-                Text(stringResource(R.string.disclaimer_text))
-                Text(stringResource(R.string.disclaimer_privacy))
             }
         }
     }
+}
+
+@StringRes
+private fun sectionTitle(section: SettingsSection): Int = when (section) {
+    SettingsSection.LANGUAGE -> R.string.settings_language
+    SettingsSection.PERMISSIONS -> R.string.settings_permissions
+    SettingsSection.NOTIFICATIONS -> R.string.settings_reminders
+    SettingsSection.THEME -> R.string.settings_theme
+    SettingsSection.BACKUP -> R.string.backup_title
+    SettingsSection.SOUNDS -> R.string.settings_sounds
+}
+
+/**
+ * The camera choice, and whatever the phone has not granted yet.
+ *
+ * The warnings live here rather than beside the switches they affect: a patient who turned
+ * reminders on and heard nothing needs one place to find out why.
+ */
+@Composable
+private fun PermissionsSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    val notifications = rememberNotificationPermission()
+    val exactAlarms = rememberExactAlarmPermission()
+
+    Text(stringResource(R.string.settings_camera), style = MaterialTheme.typography.titleMedium)
+    RadioOptions(
+        options = listOf(true, false),
+        selected = s.useFrontCamera,
+        label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
+        onSelect = viewModel::setUseFrontCamera,
+    )
+
+    if (!notifications.granted) {
+        WarningCard(stringResource(R.string.settings_notifications_off), stringResource(R.string.action_allow_notifications), notifications.request)
+    }
+    if (!exactAlarms.granted) {
+        WarningCard(stringResource(R.string.settings_exact_off), stringResource(R.string.action_allow_exact), exactAlarms.request)
+    }
+    if (notifications.granted && exactAlarms.granted) {
+        Text(stringResource(R.string.settings_permissions_all_set), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Light, dark, or whatever the phone is doing. */
+@Composable
+private fun ThemeSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    RadioOptions(
+        options = ThemeChoice.entries,
+        selected = s.theme,
+        label = { stringResource(themeLabel(it)) },
+        onSelect = viewModel::setTheme,
+    )
+    Text(stringResource(R.string.settings_theme_hint), style = MaterialTheme.typography.bodyMedium)
+}
+
+@StringRes
+private fun themeLabel(choice: ThemeChoice): Int = when (choice) {
+    ThemeChoice.SYSTEM -> R.string.settings_theme_system
+    ThemeChoice.LIGHT -> R.string.settings_theme_light
+    ThemeChoice.DARK -> R.string.settings_theme_dark
 }
 
 /** Reminder switches, exercise reminder times, and permission warnings. */
@@ -229,163 +355,26 @@ fun WarningCard(text: String, action: String, onAction: () -> Unit) {
     }
 }
 
-/** Editable copy of the patient details; saved only when "Save" is pressed. */
-@Composable
-private fun DetailsEditor(s: UserSettings, onSave: (String, String, LocalDate?) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(s.patientName) }
-    var doctor by rememberSaveable { mutableStateOf(s.doctorName) }
-    var visitEpochDay by rememberSaveable { mutableStateOf(s.nextVisit?.toEpochDay()) }
-    var nameError by rememberSaveable { mutableStateOf(false) }
 
-    PatientDetailsForm(
-        patientName = name,
-        onPatientNameChange = { name = it; nameError = false },
-        doctorName = doctor,
-        onDoctorNameChange = { doctor = it },
-        nextVisit = visitEpochDay?.let(LocalDate::ofEpochDay),
-        onNextVisitChange = { visitEpochDay = it?.toEpochDay() },
-        showNameError = nameError,
-    )
-    Button(
-        onClick = {
-            if (name.isBlank()) nameError = true
-            else onSave(name, doctor, visitEpochDay?.let(LocalDate::ofEpochDay))
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.action_save)) }
-}
 
-@Composable
-private fun ClearDataButton(onConfirm: () -> Unit) {
-    var showDialog by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { showDialog = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.settings_clear_data), color = MaterialTheme.colorScheme.error)
-    }
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text(stringResource(R.string.settings_clear_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_clear_confirm_text)) },
-            confirmButton = {
-                Button(
-                    onClick = { showDialog = false; onConfirm() },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.action_clear)) }
-            },
-            dismissButton = { TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
-}
+
+
 
 /**
- * The patient's own measured step length, if they paced one out: ten steps along a known
- * length, divided by ten, is more accurate than anything we can work out from a height.
- * Left empty, distances come from the height instead.
- */
-@Composable
-private fun StrideField(stride: Float?, onChange: (Float?) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(stride?.toInt()?.toString() ?: "") }
-    val parsed = text.trim().replace(',', '.').toFloatOrNull()
-    val bad = text.isNotBlank() && (parsed == null || parsed !in Walking.MIN_STRIDE_CM..Walking.MAX_STRIDE_CM)
-    OutlinedTextField(
-        value = text,
-        onValueChange = { typed ->
-            text = typed
-            val now = typed.trim().replace(',', '.').toFloatOrNull()
-            when {
-                typed.isBlank() -> onChange(null)
-                now != null && now in Walking.MIN_STRIDE_CM..Walking.MAX_STRIDE_CM -> onChange(now)
-                else -> Unit
-            }
-        },
-        label = { Text(stringResource(R.string.settings_stride)) },
-        isError = bad,
-        supportingText = {
-            Text(stringResource(if (bad) R.string.advisor_bad_number else R.string.settings_stride_hint))
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-/** The goal moves in hundreds of steps: one tap per step would be unusable. */
-private const val STEP_GOAL_STEP = 100
-
-/**
- * The account: who is signed in, changing the password, signing out.
+ * The backup row's page.
  *
- * Shown only when an account exists. An app upgraded from a version before accounts is not
- * nagged into making one: somebody halfway through a course of treatment should not meet a
- * sign-up form where their exercises used to be.
+ * Backup needs the signed-in email, which used to arrive because backup was drawn underneath
+ * the account section. It is its own row now, so it fetches the account itself -- and shows
+ * nothing at all when there is no account, because there is nowhere to back up to.
  */
 @Composable
-private fun AccountSection(viewModel: SettingsViewModel, onSignedOut: () -> Unit) {
+private fun BackupOnlySection(viewModel: SettingsViewModel) {
     val account by viewModel.account.collectAsStateWithLifecycle()
-    val change by viewModel.passwordChange.collectAsStateWithLifecycle()
-    val signedInAs = account ?: return
-    var changing by remember { mutableStateOf(false) }
-    var current by remember { mutableStateOf("") }
-    var fresh by remember { mutableStateOf("") }
-    var repeat by remember { mutableStateOf("") }
-
-    Section(stringResource(R.string.auth_account)) {
-        Text(
-            stringResource(R.string.auth_signed_in_as, signedInAs.email),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-
-        if (!changing) {
-            OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.auth_change_password))
-            }
-        } else {
-            PasswordField(current, { current = it }, R.string.auth_password_current)
-            PasswordField(fresh, { fresh = it }, R.string.auth_password_new)
-            PasswordField(repeat, { repeat = it }, R.string.auth_password_repeat)
-            when (val c = change) {
-                is PasswordChangeState.Problems -> c.problems.forEach { ProblemText(it) }
-                PasswordChangeState.WrongPassword -> Text(
-                    stringResource(R.string.err_wrong_credentials),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StatusColors.warning,
-                )
-                PasswordChangeState.Changed -> Text(
-                    stringResource(R.string.auth_password_changed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StatusColors.good,
-                )
-                else -> Unit
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        changing = false
-                        current = ""
-                        fresh = ""
-                        repeat = ""
-                        viewModel.dismissPasswordChange()
-                    },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.action_cancel)) }
-                Button(
-                    onClick = { viewModel.changePassword(current, fresh, repeat) },
-                    enabled = change != PasswordChangeState.Busy &&
-                        current.isNotBlank() && fresh.isNotBlank() && repeat.isNotBlank(),
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.action_save)) }
-            }
-        }
-
-        OutlinedButton(
-            onClick = { viewModel.signOut(onSignedOut) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.auth_sign_out)) }
-        // Said plainly, because "sign out" sounds like "delete my things" to anybody who has
-        // ever lost a photo album to an app.
-        Text(stringResource(R.string.auth_sign_out_detail), style = MaterialTheme.typography.bodySmall)
+    val signedInAs = account
+    if (signedInAs == null) {
+        Text(stringResource(R.string.backup_needs_account), style = MaterialTheme.typography.bodyMedium)
+        return
     }
-
     BackupSection(viewModel, signedInAs.email)
 }
 
@@ -565,7 +554,7 @@ private fun Bad(@StringRes res: Int) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = StatusColors.brand)
         content()
@@ -573,17 +562,4 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-private fun appVersion(): String {
-    val context = LocalContext.current
-    return context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
-}
 
-/** The same wording as the onboarding question, so the two screens cannot drift apart. */
-private fun goalLabel(goal: Goal): Int = when (goal) {
-    Goal.RECOVER -> R.string.goal_recover
-    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight
-    Goal.GET_STRONGER -> R.string.goal_get_stronger
-    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy
-    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition
-}

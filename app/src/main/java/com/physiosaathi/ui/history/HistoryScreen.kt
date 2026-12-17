@@ -58,8 +58,7 @@ private val MissedColor = Color(0xFFE57373)
 
 /** Calendar of completed days, the streak, and details of the selected day. */
 @Composable
-fun HistoryScreen(
-    onBack: () -> Unit,
+fun ProgressContent(
     viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
@@ -75,41 +74,42 @@ fun HistoryScreen(
     val weekStart = WeekFields.of(LocalConfiguration.current.locales[0]).firstDayOfWeek
     LaunchedEffect(weekStart) { viewModel.setWeekStartsOn(weekStart) }
 
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_progress), onBack = onBack) }) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
+    // No Scaffold and no scrolling of its own: this is drawn inside whatever is already
+    // scrolling, which is Home. Nesting a second scroller inside one would make the calendar
+    // impossible to drag past.
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
 
-            // The two figures, side by side above the grid.
-            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Headline(
-                    label = stringResource(R.string.progress_your_streak),
-                    value = pluralStringResource(R.plurals.progress_streak_days, streak, streak),
-                )
-                Headline(
-                    label = stringResource(R.string.progress_activities),
-                    value = activityCount.toString(),
-                )
-            }
-
-            ProgressCalendar(
-                weeks = weeks,
-                streakDays = streak,
-                selected = LocalDate.ofEpochDay(selected),
-                onSelect = { viewModel.select(it.toEpochDay()) },
+        // The two figures, side by side above the grid.
+        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Headline(
+                label = stringResource(R.string.progress_your_streak),
+                value = pluralStringResource(R.plurals.progress_streak_days, streak, streak),
             )
-
-            if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
-                Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
-            }
-            Legend()
-            HorizontalDivider()
-            details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
-            HorizontalDivider(Modifier.padding(top = 8.dp))
-            ProgressSection(trends)
+            Headline(
+                label = stringResource(R.string.progress_activities),
+                value = activityCount.toString(),
+            )
         }
+
+        ProgressCalendar(
+            weeks = weeks,
+            streakDays = streak,
+            selected = LocalDate.ofEpochDay(selected),
+            onSelect = { viewModel.select(it.toEpochDay()) },
+        )
+
+        if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
+            Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
+        }
+        Legend()
+        HorizontalDivider()
+        details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        ProgressSection(trends)
     }
 }
 

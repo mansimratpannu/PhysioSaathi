@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,12 +29,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.BottomTab
@@ -44,6 +48,7 @@ import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.session.sideLabel
+import com.physiosaathi.ui.settings.SettingsViewModel
 
 /**
  * Plan setup: the exercises and medicines from the doctor's sheet. Editable at any time.
@@ -108,6 +113,12 @@ fun PlanScreen(
             Button(onClick = { editingMedicine = null; medicineEditorOpen = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("+ " + stringResource(R.string.plan_add_medicine))
             }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            // Walking and running belong with the plan, not in Settings: how far somebody
+            // should walk in a day is part of what they have been asked to do, the same as
+            // how many repetitions of an exercise.
+            WalkingPlan()
         }
     }
 
@@ -287,5 +298,63 @@ private fun ExerciseEditorDialog(
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/**
+ * The daily step goal and the patient's own measured step length.
+ *
+ * This used to live in Settings, beside the camera and the volume. It is not a setting: it is
+ * part of the plan, and a patient looking for "how far am I meant to walk" looks here.
+ */
+@Composable
+private fun WalkingPlan(settingsViewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val s = settings ?: return
+
+    Text(stringResource(R.string.settings_walking), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.settings_step_goal), style = MaterialTheme.typography.bodyLarge)
+    Stepper(
+        label = stringResource(R.string.settings_step_goal_value, s.stepGoal),
+        value = s.stepGoal / STEP_GOAL_STEP,
+        range = (Walking.MIN_STEP_GOAL / STEP_GOAL_STEP)..(Walking.MAX_STEP_GOAL / STEP_GOAL_STEP),
+        onValueChange = { settingsViewModel.setStepGoal(it * STEP_GOAL_STEP) },
+    )
+    Text(stringResource(R.string.settings_step_goal_hint), style = MaterialTheme.typography.bodyMedium)
+    StrideField(s.strideCm, settingsViewModel::setStrideCm)
+}
+
+/** The goal moves in hundreds of steps: one tap per step would be unusable. */
+private const val STEP_GOAL_STEP = 100
+
+/**
+ * The patient's own measured step length, if they paced one out: ten steps along a known
+ * length, divided by ten, is more accurate than anything we can work out from a height.
+ * Left empty, distances come from the height instead.
+ */
+@Composable
+private fun StrideField(stride: Float?, onChange: (Float?) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(stride?.toInt()?.toString() ?: "") }
+    val parsed = text.trim().replace(',', '.').toFloatOrNull()
+    val bad = text.isNotBlank() && (parsed == null || parsed !in Walking.MIN_STRIDE_CM..Walking.MAX_STRIDE_CM)
+    OutlinedTextField(
+        value = text,
+        onValueChange = { typed ->
+            text = typed
+            val now = typed.trim().replace(',', '.').toFloatOrNull()
+            when {
+                typed.isBlank() -> onChange(null)
+                now != null && now in Walking.MIN_STRIDE_CM..Walking.MAX_STRIDE_CM -> onChange(now)
+                else -> Unit
+            }
+        },
+        label = { Text(stringResource(R.string.settings_stride)) },
+        isError = bad,
+        supportingText = {
+            Text(stringResource(if (bad) R.string.advisor_bad_number else R.string.settings_stride_hint))
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth(),
     )
 }

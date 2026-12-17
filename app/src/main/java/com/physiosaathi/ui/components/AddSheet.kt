@@ -19,8 +19,12 @@ import com.physiosaathi.R
 /**
  * What the plus button opens: the short list of things a patient can add to their plan.
  *
- * A sheet rather than jumping straight to one screen, because "add" means three different
- * things here and guessing which one would be wrong two times in three.
+ * A sheet rather than jumping straight to one screen, because "add" means two different
+ * things here and guessing which one would be wrong half the time.
+ *
+ * "Help me choose" is deliberately NOT here. It does not add anything -- it is how somebody
+ * works out what to add -- and it lives on the Exercises tab, where a patient who does not
+ * know what to do is already looking.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,7 +32,6 @@ fun AddSheet(
     onDismiss: () -> Unit,
     onAddExercise: () -> Unit,
     onAddMedicine: () -> Unit,
-    onAskAdvisor: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -47,11 +50,6 @@ fun AddSheet(
                 onClick = onAddMedicine,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(R.string.add_sheet_medicine)) }
-
-            OutlinedButton(
-                onClick = onAskAdvisor,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(R.string.add_sheet_advisor)) }
         }
     }
 }

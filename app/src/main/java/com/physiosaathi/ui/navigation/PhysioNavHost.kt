@@ -17,7 +17,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
 import com.physiosaathi.ui.advisor.AdvisorScreen
-import com.physiosaathi.ui.history.HistoryScreen
 import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
@@ -30,7 +29,9 @@ import androidx.compose.runtime.setValue
 import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
+import com.physiosaathi.ui.settings.SettingsDetailScreen
 import com.physiosaathi.ui.settings.SettingsScreen
+import com.physiosaathi.ui.settings.SettingsSection
 import com.physiosaathi.ui.walk.WalkScreen
 
 /**
@@ -87,12 +88,26 @@ fun PhysioNavHost() {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
+                onOpen = { section -> nav.navigate(Routes.settingsSection(section.name)) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
-                onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
             )
         }
+        composable(
+            Routes.SETTINGS_SECTION,
+            arguments = listOf(navArgument(Routes.ARG_SECTION) { type = NavType.StringType }),
+        ) { entry ->
+            // An unknown name sends them back rather than crashing: the only way to get one is
+            // a stale link into a build that has moved on.
+            val name = entry.arguments?.getString(Routes.ARG_SECTION)
+            val section = SettingsSection.entries.firstOrNull { it.name == name }
+            if (section == null) nav.popBackStack()
+            else SettingsDetailScreen(section = section, onBack = { nav.popBackStack() })
+        }
         composable(Routes.PROFILE) {
-            ProfileScreen(onBack = { nav.popBackStack() })
+            ProfileScreen(
+                onBack = { nav.popBackStack() },
+                onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
+            )
         }
         composable(Routes.EXERCISE_PICKER) {
             ExercisePickerScreen(
@@ -100,6 +115,8 @@ fun PhysioNavHost() {
                 onTab = { route -> nav.switchTab(route) },
                 onStart = { route -> nav.navigate(route) },
                 onSetUpPlan = { nav.navigate(Routes.PLAN) },
+                onAskAdvisor = { nav.navigate(Routes.ADVISOR) },
+                onWalkOrRun = { nav.navigate(Routes.WALK) },
             )
         }
         composable(
@@ -126,9 +143,6 @@ fun PhysioNavHost() {
         }
         composable(Routes.WALK) {
             WalkScreen(onBack = { nav.popBackStack() })
-        }
-        composable(Routes.HISTORY) {
-            HistoryScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.MEDICINES) {
             MedicinesScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate(Routes.PLAN) })

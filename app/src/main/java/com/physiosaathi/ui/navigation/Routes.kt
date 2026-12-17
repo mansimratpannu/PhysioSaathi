@@ -15,6 +15,12 @@ object Routes {
     const val HISTORY = "history"
     const val REPORT = "report"
     const val SETTINGS = "settings"
+
+    /** One settings section. The argument is a [com.physiosaathi.ui.settings.SettingsSection] name. */
+    const val SETTINGS_SECTION = "settings/{section}"
+    const val ARG_SECTION = "section"
+
+    fun settingsSection(section: String) = "settings/$section"
     const val PROFILE = "profile"
 
     // The session screen receives which exercise to do, on which side, and how many reps.

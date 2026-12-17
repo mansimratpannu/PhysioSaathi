@@ -15,6 +15,7 @@ import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
 import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.ui.theme.ThemeChoice
 import com.physiosaathi.domain.RecoveryStage
 import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.BodyPart
@@ -48,6 +49,12 @@ data class UserSettings(
     val voiceOn: Boolean = true,
     /** Reminders during an exercise not to hold the breath. */
     val breathingCues: Boolean = true,
+    /**
+     * Which colours to show. Dark by default: it is the scheme the app was drawn for and the
+     * one the icon comes from. A patient can choose otherwise -- a bright ward or sunlight
+     * outdoors beats any palette chosen for them.
+     */
+    val theme: ThemeChoice = ThemeChoice.DARK,
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
     val medicineRemindersOn: Boolean = true,
@@ -87,6 +94,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val SOUND_ON = booleanPreferencesKey("sound_on")
         val VOICE_ON = booleanPreferencesKey("voice_on")
         val BREATHING_CUES = booleanPreferencesKey("breathing_cues")
+        val THEME = stringPreferencesKey("theme_choice")
 
         /** Whether somebody is signed in. Here, not in memory, so it survives a restart. */
         val SIGNED_IN = booleanPreferencesKey("signed_in")
@@ -129,6 +137,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             nextVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             lastVisit = p[Keys.LAST_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
+            // Unknown or missing falls back to dark rather than throwing: a preferences file
+            // written by a newer build, or hand-edited, must not stop the app from opening.
+            theme = p[Keys.THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } }
+                ?: ThemeChoice.DARK,
             soundOn = p[Keys.SOUND_ON] ?: true,
             voiceOn = p[Keys.VOICE_ON] ?: true,
             breathingCues = p[Keys.BREATHING_CUES] ?: true,
@@ -236,6 +248,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             p[Keys.DOCTOR_NAME] = doctorName.trim()
             setVisit(p, nextVisit)
         }
+    }
+
+    suspend fun setTheme(choice: ThemeChoice) {
+        dataStore.edit { it[Keys.THEME] = choice.name }
     }
 
     suspend fun setUseFrontCamera(front: Boolean) {

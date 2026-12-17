@@ -1,23 +1,21 @@
 package com.physiosaathi.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +41,7 @@ import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.history.ProgressContent
 import com.physiosaathi.ui.medicines.DoseRow
 import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.ui.settings.WarningCard
@@ -141,17 +143,9 @@ fun HomeScreen(
                     if (state.allDone) {
                         Text(stringResource(R.string.home_all_done), style = MaterialTheme.typography.titleMedium, color = StatusColors.good)
                     }
-                    if (state.exercises.isNotEmpty()) {
-                        Text(stringResource(R.string.home_today_exercises), style = MaterialTheme.typography.titleMedium)
-                        state.exercises.forEach { p ->
-                            val def = Exercises.byId(p.item.exerciseId)
-                            CheckRow(
-                                text = def?.let { stringResource(it.nameRes) }.orEmpty(),
-                                detail = stringResource(R.string.session_done_today, p.done, p.item.timesPerDay),
-                                done = p.finished,
-                            )
-                        }
-                    }
+                    // Today's exercises are NOT listed here. They are the Exercises tab's
+                    // whole job, and the headline above already says how the day is going.
+                    // Two lists of the same thing meant two places to keep in step.
                     // Shown every day, not only on days something was recorded: the phone has
                     // been counting anyway, and a total that appears only sometimes reads as
                     // though the app had stopped working.
@@ -176,22 +170,22 @@ fun HomeScreen(
                 }
             }
 
-            Button(onClick = { onNavigate(Routes.EXERCISE_PICKER) }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Text(stringResource(R.string.action_start_exercise), style = MaterialTheme.typography.titleMedium)
-            }
-
-            // Shortcuts to the other screens.
+            // Shortcuts to what is NOT already a tab or shown on this page. My plan and
+            // Exercises are in the bottom bar, walking and running moved to Exercises, and
+            // progress is drawn below rather than linked to.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NavTile(stringResource(R.string.nav_medicines), Modifier.weight(1f)) { onNavigate(Routes.MEDICINES) }
-                NavTile(stringResource(R.string.nav_plan), Modifier.weight(1f)) { onNavigate(Routes.PLAN) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                NavTile(stringResource(R.string.nav_progress), Modifier.weight(1f)) { onNavigate(Routes.HISTORY) }
                 NavTile(stringResource(R.string.nav_report), Modifier.weight(1f)) { onNavigate(Routes.REPORT) }
             }
-            NavTile(stringResource(R.string.nav_walk), Modifier.fillMaxWidth()) { onNavigate(Routes.WALK) }
             // Full width because the label is a question, and it wraps to three lines in Punjabi.
             NavTile(stringResource(R.string.nav_advisor), Modifier.fillMaxWidth()) { onNavigate(Routes.ADVISOR) }
+
+            // Progress used to be a button to its own screen. It is the page itself now: the
+            // calendar, the streak and the charts, drawn here. Home already scrolls, so this
+            // adds length rather than a tap.
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Text(stringResource(R.string.nav_progress), style = MaterialTheme.typography.titleLarge)
+            ProgressContent()
         }
     }
 }

@@ -29,7 +29,6 @@ fun PhysioTabBar(current: BottomTab, onNavigate: (String) -> Unit) {
             onDismiss = { adding = false },
             onAddExercise = { adding = false; onNavigate(Routes.PLAN) },
             onAddMedicine = { adding = false; onNavigate(Routes.MEDICINES) },
-            onAskAdvisor = { adding = false; onNavigate(Routes.ADVISOR) },
         )
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,14 @@ import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.ui.theme.StatusColors
 
 /**
- * "Start exercise": today's planned exercises first, then a practice list of all exercises.
+ * The Exercises tab: what the patient is meant to do today, and a way to work out what that
+ * should be if they do not know.
+ *
+ * It used to end with a practice list of every exercise in the app, startable with one tap
+ * and counted towards nothing. That is gone. A patient opening this tab is looking for what
+ * they have been asked to do, and a second list of everything else only made it harder to
+ * find -- anything worth repeating belongs in the plan, where it is counted.
+ *
  * [onStart] receives the session route to open.
  */
 @Composable
@@ -51,6 +59,8 @@ fun ExercisePickerScreen(
     onTab: (String) -> Unit,
     onStart: (String) -> Unit,
     onSetUpPlan: () -> Unit,
+    onAskAdvisor: () -> Unit,
+    onWalkOrRun: () -> Unit,
     viewModel: ExercisePickerViewModel = viewModel(factory = ExercisePickerViewModel.Factory),
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
@@ -78,13 +88,23 @@ fun ExercisePickerScreen(
                     onStart(Routes.session(p.exerciseId, p.side, p.repsPerSet, p.sets, p.id))
                 }
             }
-            item { Text(stringResource(R.string.session_practice), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp)) }
-            items(Exercises.ALL, key = { it.id }) { exercise ->
-                PracticeCard(exercise) { side ->
-                    onStart(Routes.session(exercise.id, side, SessionViewModel.DEFAULT_REPS, sets = 1))
-                }
+            // Walking and running are exercise too, and this is where somebody comes to do
+            // some. It was a tile on Home, which is where people looked for it last.
+            item {
+                FilledTonalButton(
+                    onClick = onWalkOrRun,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                ) { Text(stringResource(R.string.nav_walk)) }
             }
-            item { Text("", Modifier.padding(bottom = 16.dp)) }
+
+            // For the patient who does not know what they should be doing. It sits under the
+            // plan rather than above it: somebody with exercises waiting should see those first.
+            item {
+                OutlinedButton(
+                    onClick = onAskAdvisor,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+                ) { Text(stringResource(R.string.add_sheet_advisor)) }
+            }
         }
     }
 }
@@ -110,20 +130,3 @@ private fun PlannedCard(progress: ExerciseProgress, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun PracticeCard(exercise: ExerciseDefinition, onStart: (Side) -> Unit) {
-    var side by rememberSaveable { mutableStateOf(if (exercise.oneSided) Side.LEFT else Side.EITHER) }
-    Card(Modifier.fillMaxWidth().clickable { onStart(side) }) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(exercise.nameRes), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(if (exercise.cameraView == CameraView.SIDE) R.string.camera_hint_side else R.string.camera_hint_front))
-            if (exercise.oneSided) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Side.LEFT, Side.RIGHT).forEach { s ->
-                        FilterChip(selected = side == s, onClick = { side = s }, label = { Text(stringResource(sideLabel(s))) })
-                    }
-                }
-            }
-        }
-    }
-}

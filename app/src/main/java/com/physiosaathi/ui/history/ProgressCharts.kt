@@ -151,6 +151,9 @@ private fun RangeOfMotionCard(trends: List<RomTrend>) {
 @Composable
 private fun RomChart(trend: RomTrend) {
     val lineColor = MaterialTheme.colorScheme.primary
+    // Read here, not inside the Canvas: a draw block is not composable, and these colours now
+    // come from the theme rather than being constants.
+    val painColor = StatusColors.warning
     val targetColor = MaterialTheme.colorScheme.outline
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val label = stringResource(R.string.cd_rom_chart)
@@ -208,7 +211,7 @@ private fun RomChart(trend: RomTrend) {
                 drawCircle(lineColor, radius = 5.dp.toPx(), center = centre)
                 // Pain is marked on the day it happened, so a dip has its explanation beside it.
                 when (point.painLevel) {
-                    2 -> drawCircle(StatusColors.warning, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
+                    2 -> drawCircle(painColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
                     1 -> drawCircle(SomeColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
                 }
             }
@@ -235,7 +238,7 @@ private fun RomChart(trend: RomTrend) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.size(10.dp).padding(1.dp)) {
                     Canvas(Modifier.fillMaxSize()) {
-                        drawCircle(StatusColors.warning, style = Stroke(width = 2.dp.toPx()))
+                        drawCircle(painColor, style = Stroke(width = 2.dp.toPx()))
                     }
                 }
                 Text(stringResource(R.string.progress_pain_title), style = MaterialTheme.typography.labelMedium)

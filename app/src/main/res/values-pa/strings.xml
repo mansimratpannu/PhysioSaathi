@@ -57,18 +57,14 @@
         <item quantity="other">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨਾਂ ਵਿੱਚ</item>
     </plurals>
     <!-- TODO: native speaker check -->
-    <string name="home_visit_today">ਡਾਕਟਰ ਨਾਲ ਮੁਲਾਕਾਤ ਅੱਜ ਹੈ</string>
     <!-- TODO: native speaker check -->
-    <string name="home_visit_passed">ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼ ਲੰਘ ਗਈ ਹੈ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਨਵੀਂ ਤਾਰੀਖ਼ ਭਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="home_visit_not_set">ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਅਗਲੀ ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼ ਭਰੋ।</string>
     <!-- TODO: native speaker check -->
     <plurals name="home_streak">
         <item quantity="one">ਲਗਾਤਾਰ %d ਦਿਨ</item>
         <item quantity="other">ਲਗਾਤਾਰ %d ਦਿਨ</item>
     </plurals>
     <!-- TODO: native speaker check -->
-    <string name="home_today_exercises">ਅੱਜ ਦੀਆਂ ਕਸਰਤਾਂ</string>
     <!-- TODO: native speaker check -->
     <string name="home_today_medicines">ਅੱਜ ਦੀਆਂ ਦਵਾਈਆਂ</string>
     <!-- TODO: native speaker check -->
@@ -76,7 +72,6 @@
     <!-- TODO: native speaker check -->
     <string name="action_set_up_plan">ਯੋਜਨਾ ਬਣਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="action_start_exercise">ਕਸਰਤ ਸ਼ੁਰੂ ਕਰੋ</string>
 
     <!-- ===== Screen titles ===== -->
     <!-- TODO: native speaker check -->
@@ -100,11 +95,8 @@
     <!-- TODO: native speaker check -->
     <string name="settings_camera_back">ਪਿੱਛੇ ਵਾਲਾ ਕੈਮਰਾ</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_report_language">ਰਿਪੋਰਟ ਦੀ ਭਾਸ਼ਾ</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_report_english">ਹਮੇਸ਼ਾ ਅੰਗਰੇਜ਼ੀ (ਡਾਕਟਰ ਲਈ)</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_report_app_language">ਐਪ ਵਾਲੀ ਭਾਸ਼ਾ</string>
     <!-- TODO: native speaker check -->
     <string name="settings_reminders">ਯਾਦ ਕਰਾਉਣ ਦੇ ਸਮੇਂ</string>
     <!-- TODO: native speaker check -->
@@ -116,9 +108,7 @@
     <!-- TODO: native speaker check -->
     <string name="action_clear">ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_about">ਐਪ ਬਾਰੇ</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_version">ਵਰਜ਼ਨ %1$s</string>
 
     <!-- ===== Exercise session: camera ===== -->
     <!-- TODO: native speaker check -->
@@ -291,7 +281,6 @@
     <!-- TODO: native speaker check -->
     <string name="session_today_plan">ਅੱਜ ਦੀ ਯੋਜਨਾ</string>
     <!-- TODO: native speaker check -->
-    <string name="session_practice">ਅਭਿਆਸ (ਯੋਜਨਾ ਵਿੱਚ ਨਹੀਂ ਗਿਣਿਆ ਜਾਂਦਾ)</string>
     <!-- TODO: native speaker check -->
     <string name="session_done_today">ਅੱਜ %2$d ਵਿੱਚੋਂ %1$d ਪੂਰੇ</string>
     <!-- TODO: native speaker check -->
@@ -562,7 +551,6 @@
     <!-- TODO: native speaker check -->
     <string name="advisor_about_you">ਤੁਹਾਡੇ ਬਾਰੇ</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_results">ਸੁਝਾਅ</string>
     <!-- TODO: native speaker check -->
     <string name="label_age">ਉਮਰ (ਸਾਲ)</string>
     <!-- TODO: native speaker check -->
@@ -586,11 +574,8 @@
     <!-- TODO: native speaker check -->
     <string name="advisor_bad_number">ਇਹ ਅੰਕ ਦੁਬਾਰਾ ਵੇਖੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_recommended">ਇਨ੍ਹਾਂ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_optional">ਸੁਰੱਖਿਅਤ ਹਨ, ਪਰ ਤੁਹਾਡੀ ਮੁੱਖ ਲੋੜ ਨਹੀਂ</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_not_now">ਇਨ੍ਹਾਂ ਨੂੰ ਹੁਣ ਛੱਡ ਦਿਓ</string>
     <!-- TODO: native speaker check -->
     <string name="advisor_dose">ਸੁਝਾਈ ਸ਼ੁਰੂਆਤ: %2$d ਦੇ %1$d ਸੈੱਟ, ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</string>
     <!-- TODO: native speaker check -->
@@ -741,9 +726,7 @@
     <string name="walk_allow_steps">ਕਦਮ ਗਿਣਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="settings_about_you">ਤੁਹਾਡੇ ਬਾਰੇ</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_about_you_why">ਤੁਹਾਡੇ ਕੱਦ ਤੋਂ ਕਦਮ ਦੀ ਲੰਬਾਈ ਪਤਾ ਲੱਗਦੀ ਹੈ, ਅਤੇ ਕੈਲਰੀ ਕੱਢਣ ਲਈ ਭਾਰ ਚਾਹੀਦਾ ਹੈ। ਕਸਰਤ ਸਲਾਹਕਾਰ ਤਿੰਨੇ ਵਰਤਦਾ ਹੈ।</string>
     <string name="settings_walking">ਸੈਰ ਅਤੇ ਦੌੜ</string>
     <!-- TODO: native speaker check -->
     <string name="settings_step_goal">ਰੋਜ਼ਾਨਾ ਕਦਮਾਂ ਦਾ ਨਿਸ਼ਾਨਾ</string>
@@ -1105,9 +1088,7 @@
     <!-- TODO: native speaker check -->
 
     <!-- Recovering an account on a new phone -->
-    <string name="auth_mode_create">ਨਵਾਂ ਖਾਤਾ ਬਣਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_mode_recover">ਮੇਰਾ ਪਹਿਲਾਂ ਤੋਂ ਖਾਤਾ ਹੈ</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_note">ਜੇ ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ ਉੱਤੇ ਬੈਕਅੱਪ ਕੀਤਾ ਸੀ, ਤਾਂ ਉਹੀ ਪਤਾ, ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਇੱਥੇ ਪਾਓ ਅਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਤੇ ਇਤਿਹਾਸ ਵਾਪਸ ਆ ਜਾਵੇਗਾ। ਤੁਹਾਨੂੰ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦੁਬਾਰਾ ਨਹੀਂ ਦੇਣੇ ਪੈਣਗੇ।</string>
     <!-- TODO: native speaker check -->
@@ -1288,4 +1269,19 @@
     <string name="auth_tab_create">ਨਵਾਂ ਖਾਤਾ</string> <!-- TODO: native speaker check -->
     <string name="auth_tab_login">ਲੌਗ ਇਨ</string> <!-- TODO: native speaker check -->
     <string name="auth_recover_title">ਜੀ ਆਇਆਂ ਨੂੰ</string> <!-- TODO: native speaker check -->
+    <string name="settings_permissions">ਇਜਾਜ਼ਤਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="settings_permissions_all_set">ਐਪ ਕੋਲ ਫ਼ੋਨ ਤੋਂ ਸਭ ਕੁਝ ਹੈ ਜੋ ਚਾਹੀਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme">ਥੀਮ</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme_system">ਫ਼ੋਨ ਦੇ ਮੁਤਾਬਕ</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme_light">ਹਲਕਾ</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme_dark">ਗੂੜ੍ਹਾ</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme_hint">ਐਪ ਗੂੜ੍ਹੇ ਰੰਗ ਲਈ ਬਣਾਈ ਗਈ ਹੈ। ਜੇ ਤੇਜ਼ ਧੁੱਪ ਵਿੱਚ ਪੜ੍ਹਨਾ ਔਖਾ ਲੱਗੇ ਤਾਂ ਹਲਕਾ ਚੁਣੋ।</string> <!-- TODO: native speaker check -->
+    <string name="backup_needs_account">ਪਹਿਲਾਂ ਖਾਤਾ ਬਣਾਓ, ਫਿਰ ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਤੁਹਾਡੇ ਚੁਣੇ ਸਰਵਰ ਉੱਤੇ ਸੰਭਾਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="profile_no_name">ਤੁਹਾਡੀ ਪ੍ਰੋਫ਼ਾਈਲ</string> <!-- TODO: native speaker check -->
+    <string name="profile_member_since">%1$s ਤੋਂ ਸਾਡੇ ਨਾਲ</string> <!-- TODO: native speaker check -->
+    <string name="profile_personal">ਨਿੱਜੀ ਜਾਣਕਾਰੀ</string> <!-- TODO: native speaker check -->
+    <string name="profile_not_set">ਨਹੀਂ ਭਰਿਆ</string> <!-- TODO: native speaker check -->
+    <string name="profile_years">%1$d ਸਾਲ</string> <!-- TODO: native speaker check -->
+    <string name="profile_cm">%1$d ਸੈਂਟੀਮੀਟਰ</string> <!-- TODO: native speaker check -->
+    <string name="profile_kg">%1$.0f ਕਿਲੋ</string> <!-- TODO: native speaker check -->
 </resources>
