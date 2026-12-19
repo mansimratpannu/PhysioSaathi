@@ -25,10 +25,10 @@
     <group
         android:pivotX="108.42"
         android:pivotY="107.05"
-        android:scaleX="0.603"
-        android:scaleY="0.603"
-        android:translateX="-54.42"
-        android:translateY="-53.05">
+        android:scaleX="0.5805"
+        android:scaleY="0.5805"
+        android:translateX="-52.08"
+        android:translateY="-54.21">
         <!-- The open arc sweeping above the figure -->
         <path
             android:fillColor="#FF000000"

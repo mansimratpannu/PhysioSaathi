@@ -1,10 +1,13 @@
 package com.physiosaathi.ui.account
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.AuthResult
 import com.physiosaathi.account.CredentialProblem
+import com.physiosaathi.account.GoogleAccounts
+import com.physiosaathi.account.GoogleSignInResult
 import com.physiosaathi.ui.physioViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,8 +18,12 @@ import kotlinx.coroutines.launch
 /** Signing in, or recovering a forgotten password. */
 enum class LoginMode { SIGN_IN, FORGOTTEN }
 
+/** What went wrong with the Google sheet, when something did. */
+enum class GoogleProblem { NO_ACCOUNT, FAILED }
+
 data class LoginUiState(
     val mode: LoginMode = LoginMode.SIGN_IN,
+    val googleProblem: GoogleProblem? = null,
     val email: String = "",
     val password: String = "",
     val answer: String = "",
@@ -37,7 +44,37 @@ data class LoginUiState(
  *
  * Nothing here talks to a network, because there is none: see [AccountRepository].
  */
-class LoginViewModel(private val accounts: AccountRepository) : ViewModel() {
+class LoginViewModel(
+    private val accounts: AccountRepository,
+    private val google: GoogleAccounts,
+) : ViewModel() {
+
+    /** Whether to draw the Google button: only when this build has a client id. */
+    val googleOffered: Boolean get() = google.isConfigured()
+
+    /**
+     * Opens the Google sheet and signs in with what comes back.
+     *
+     * Takes the Activity context from the screen, because the sheet needs something to show
+     * itself over and the application context will not do.
+     */
+    fun signInWithGoogle(activityContext: Context) {
+        _state.update { it.copy(busy = true, wrongCredentials = false, problems = emptyList()) }
+        viewModelScope.launch {
+            when (val result = google.signIn(activityContext)) {
+                is GoogleSignInResult.Ok -> apply(accounts.signInWithGoogle(result.identity))
+                // Closing the sheet is a decision, not a failure. Nothing is said about it.
+                GoogleSignInResult.Cancelled -> _state.update { it.copy(busy = false) }
+                GoogleSignInResult.NoAccountOnPhone ->
+                    _state.update { it.copy(busy = false, googleProblem = GoogleProblem.NO_ACCOUNT) }
+                is GoogleSignInResult.Failed ->
+                    _state.update { it.copy(busy = false, googleProblem = GoogleProblem.FAILED) }
+            }
+        }
+    }
+
+    fun dismissGoogleProblem() = _state.update { it.copy(googleProblem = null) }
+
 
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
@@ -106,6 +143,6 @@ class LoginViewModel(private val accounts: AccountRepository) : ViewModel() {
     }
 
     companion object {
-        val Factory = physioViewModelFactory { LoginViewModel(it.accountRepository) }
+        val Factory = physioViewModelFactory { LoginViewModel(it.accountRepository, it.googleAccounts) }
     }
 }

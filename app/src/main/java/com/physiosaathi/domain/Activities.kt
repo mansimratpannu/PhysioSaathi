@@ -21,8 +21,6 @@ enum class ActivityType(
     val fixedMet: Float?,
 ) {
     WALK(countsSteps = true, fixedMet = null),
-    BRISK_WALK(countsSteps = true, fixedMet = null),
-    JOG(countsSteps = true, fixedMet = null),
     RUN(countsSteps = true, fixedMet = null),
 
     /** Steps are real, but speed understates it: rough ground and slopes cost more. */
@@ -31,13 +29,32 @@ enum class ActivityType(
     /** Each step climbs. The hardest thing a pedometer can honestly measure. */
     STAIRS(countsSteps = true, fixedMet = 8.0f),
 
+    /**
+     * The one activity here the step counter cannot measure.
+     *
+     * Swimming, the gym, yoga, dancing, sport and "other" used to sit alongside it and were
+     * removed: every one of them was a stopwatch with a guessed effort attached, which is not
+     * worth a row in a list. Cycling stays because the rider can say how far they went, and
+     * with a distance and a time the figures stop being guesses. See [entersDistance].
+     *
+     * A ride recorded before those were removed still opens -- see Converters.textToActivity.
+     */
     CYCLE(countsSteps = false, fixedMet = 6.8f),
-    SWIM(countsSteps = false, fixedMet = 5.8f),
-    GYM(countsSteps = false, fixedMet = 5.0f),
-    YOGA(countsSteps = false, fixedMet = 2.5f),
-    DANCE(countsSteps = false, fixedMet = 5.5f),
-    SPORT(countsSteps = false, fixedMet = 7.0f),
-    OTHER(countsSteps = false, fixedMet = 4.0f),
+
+    /**
+     * Sitting still on purpose.
+     *
+     * The odd one out, and deliberately so. Everything else here was removed or kept on the
+     * question "can this be measured, or is it a stopwatch with a guess attached" -- and by
+     * that test meditation should have gone with yoga and the gym. It stays because the
+     * question does not apply: nobody sits down to meditate wanting to know how far they
+     * went. The minutes ARE the thing being recorded, not a stand-in for something the phone
+     * could not reach, so the figure on the screen is the whole truth rather than part of it.
+     *
+     * The MET is the published figure for sitting quietly. It is barely above resting, which
+     * is correct and worth not inflating: this is not here to earn anybody calories.
+     */
+    MEDITATE(countsSteps = false, fixedMet = 1.3f),
     ;
 
     /**
@@ -46,7 +63,17 @@ enum class ActivityType(
      * Only steps give us a distance. For a bicycle the app records the time and estimates the
      * energy, and shows no kilometres at all rather than an invented figure.
      */
-    val hasDistance: Boolean get() = countsSteps
+    val hasDistance: Boolean get() = countsSteps || entersDistance
+
+    /**
+     * True when the person can type the distance in themselves.
+     *
+     * A cyclist usually knows their route or has it on a bike computer, and a figure they
+     * supply is a real measurement of something -- unlike a pedometer reading taken while
+     * their legs went round and their body did not bob at all. Nothing is assumed: leave the
+     * box empty and no distance is shown, exactly as before.
+     */
+    val entersDistance: Boolean get() = this == CYCLE
 
     /** True when the figures shown are measured rather than estimated from the clock alone. */
     val isMeasured: Boolean get() = countsSteps

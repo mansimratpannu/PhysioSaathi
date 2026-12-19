@@ -46,10 +46,10 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 - **No images are stored.** Camera frames are processed in memory and thrown away. Only numbers are
   saved: reps, form warnings, times, pain stops and medicines taken.
 - **No cloud backup.** `allowBackup="false"` and `data_extraction_rules.xml` keep the data on the phone.
-- **No GPS, no location permission.** Walks are measured with the phone's own step counter, and the
-  distance is worked out from the steps (see section 8). A map would have meant a location permission,
-  which is a new way to break the promise above, so the app does without one and says on the screen
-  that its distances are estimates.
+- **Location only while recording, and no route is kept.** The app asks for `ACCESS_FINE_LOCATION` so
+  it can measure distance, listens only between Start and Stop with a notification showing, and keeps
+  the total in metres and nothing else -- no coordinates, no route, no map, no background permission.
+  It is optional: refuse it and walks fall back to the step counter as before (see section 8).
 - **The app never prescribes.** Exercises can only be chosen from the built-in list, with the sets,
   reps and times per day that the patient copies from the doctor's sheet. The app never changes them.
 - **Disclaimer on first launch**, repeated in Settings → About and at the bottom of the PDF report.
@@ -118,7 +118,8 @@ app/src/main/
    │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
    ├─ pose/          CameraX + MediaPipe: PoseCamera (camera setup), PoseAnalyzer (frames),
    │                 PoseDetector (MediaPipe Pose Landmarker, live-stream mode)
-   ├─ steps/         StepSensor: the phone's pedometer, and nothing else (no GPS, no network)
+   ├─ steps/         StepSensor: the phone's pedometer (no network)
+   ├─ location/      RideTracker and its service: distance while recording, no route kept
    ├─ domain/        pure rules (unit-tested): Progress (day status, streak), Reminders, Report
    │                 Trends.kt: range of motion over time, weekly adherence
    │                 Profile.kt: what the patient told us about themselves, and their BMI
@@ -485,15 +486,36 @@ Gait is decided **before** the step length, from cadence, which needs no step le
 other way round would be circular: the step length depends on whether they are running, and the speed
 used to tell depends on the step length.
 
-### Why cadence, and why no GPS
+### Why cadence, and how distance is arrived at
 
 Cadence rather than speed, because a short patient and a tall one run at very different speeds but turn
 their legs over at a similar rate.
 
-No GPS. A rehabilitation patient walking around their own street does not need a map of it, and a
-location permission would be a second, far more invasive thing leaving the phone -- where a backup is one
-snapshot a person asked to send, a location history is a record of everywhere they have been. The cost is that the distance is an estimate,
-and the app says so on the walk screen, in the history and under the figures.
+**This section used to say "no GPS", and the reasoning is kept here because it still shapes what was
+built.** The worry was never the measuring -- it was that a location history is a record of everywhere
+somebody has been, which is a far heavier thing to hold than the one snapshot a backup sends. What
+forced the change was cycling: the pedals turn, the torso does not bob, the step counter sees nothing,
+and `steps x stride` produces no distance at all. The choice was between a figure nobody could rely on
+and asking for location.
+
+So location is asked for, and the old worry is answered by what is kept rather than by going without:
+
+- Listening happens **only between Start and Stop**, in a foreground service with a visible
+  notification. There is no `ACCESS_BACKGROUND_LOCATION`, and nothing starts at boot.
+- **No coordinates are stored anywhere.** `RideTally` holds one previous fix in memory to measure the
+  next hop against, and keeps a running total. `WalkEntity` has no latitude or longitude column, and
+  the sync payload has none either. The route does not exist to be leaked.
+- It is optional. Refused, a walk falls back to steps and height exactly as before, and a ride falls
+  back to a distance the rider types in.
+
+`domain/Walking.kt` records which of the four it used in `DistanceSource`, so the screen can say
+whether a figure was measured, worked out from steps, typed in, or absent -- the app never shows an
+estimate as though it were a measurement.
+
+GPS is noisy in a way a pedometer is not, and `location/RideDistance.kt` is where that is handled: a
+fix the phone says could be out by more than 25 m is discarded, movement under 6 m is treated as a
+still phone wandering, and a hop over 250 m is a bad fix rather than a sprint. Those thresholds are
+placeholders like every other threshold in this app.
 
 ### The step counter
 

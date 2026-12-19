@@ -92,9 +92,24 @@ With your permission, the app reads the step counter built into your phone, so y
 includes walking you did without opening the app. It reads that counter when you open the app,
 while you are recording an activity, and about every half hour.
 
-**The app does not use GPS and does not ask for location permission.** It cannot tell where you
-walked, only how many steps the phone counted. Distance is estimated from your step count and
-your height.
+## Where you went
+
+**The app asks for location permission so it can measure how far you walked or rode.** You do not
+have to give it. Everything else in the app works without it.
+
+If you allow it:
+
+- The app listens to the satellites **only while you are recording an activity** -- from the moment
+  you tap Start until you tap Stop. A notification shows on your phone for the whole of that time,
+  so you can always see when it is listening.
+- It stops the moment the activity ends. The app has no background location permission at all, so it
+  cannot listen when you are not recording, and nothing starts it when your phone switches on.
+- **Your coordinates are never written down.** The app adds up the distance as you go and keeps only
+  the total in metres, stored with that activity like the time and the step count. There is no route,
+  no map and no history of places. Nobody, including us, can tell from your records where you were.
+
+If you do not allow it, nothing is lost that you had before: a walk or a run is measured with the step
+counter and your height, as it always was, and for a bicycle you can type the distance in yourself.
 
 ## Your account and your password
 
@@ -185,7 +200,8 @@ Nothing else in the app contacts any other company.
 - No advertising, and no advertising identifiers
 - No analytics about how you use the app
 - No selling, renting or sharing of your information with anybody for marketing
-- No location or GPS
+- No location history, no route and no map: only a total distance, and only while recording
+- No background location: the app cannot find you when you are not recording an activity
 - No contacts, photo library, microphone or call records
 - No account created for you anywhere without you doing it
 - No tracking of you across other apps or websites

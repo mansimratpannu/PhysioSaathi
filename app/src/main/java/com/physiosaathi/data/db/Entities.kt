@@ -162,6 +162,19 @@ data class AccountEntity(
     val securityAnswerSalt: String,
     val createdAtMillis: Long,
     /**
+     * Google's own id for this person ("sub" in the id token), or null for an account made
+     * with an email and a password here.
+     *
+     * The subject rather than the email, because Google's subject never changes and an email
+     * address can. Somebody who changes their Gmail address should still find their own plan
+     * on this phone.
+     *
+     * When this is set, the password columns hold a value nobody can produce on purpose, and
+     * the password and security-question screens are hidden: there is no password to change
+     * and no question to answer, because Google is doing the asking.
+     */
+    val googleSubject: String? = null,
+    /**
      * Unused. Always null.
      *
      * Added in M13 against a server that did not exist yet, so the column would already be

@@ -57,16 +57,20 @@ import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PatientDetailsForm
+import com.physiosaathi.ui.components.PermissionState
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.StandingFields
 import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
+import com.physiosaathi.ui.components.rememberCameraPermission
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
 import com.physiosaathi.ui.components.rememberNotificationPermission
 import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.ui.theme.ThemeChoice
+import com.physiosaathi.ui.walk.rememberLocationPermission
+import com.physiosaathi.ui.walk.rememberStepPermission
 import java.text.DateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -77,7 +81,7 @@ import java.util.Date
  * One screen with an argument rather than eight routes: every one of these is the same shape
  * -- a title and a handful of controls -- and eight near-identical nav entries would drift.
  */
-enum class SettingsSection { LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, SOUNDS }
+enum class SettingsSection { ACCOUNT, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, SOUNDS, CAMERA }
 
 /**
  * Settings: a list of rows, each opening one thing.
@@ -109,12 +113,14 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp),
         ) {
+            SettingsRow(R.drawable.ic_set_account, R.string.auth_account) { onOpen(SettingsSection.ACCOUNT) }
             SettingsRow(R.drawable.ic_set_language, R.string.settings_language) { onOpen(SettingsSection.LANGUAGE) }
             SettingsRow(R.drawable.ic_set_permissions, R.string.settings_permissions) { onOpen(SettingsSection.PERMISSIONS) }
             SettingsRow(R.drawable.ic_notification, R.string.settings_reminders) { onOpen(SettingsSection.NOTIFICATIONS) }
             SettingsRow(R.drawable.ic_set_theme, R.string.settings_theme) { onOpen(SettingsSection.THEME) }
             SettingsRow(R.drawable.ic_set_backup, R.string.backup_title) { onOpen(SettingsSection.BACKUP) }
             SettingsRow(R.drawable.ic_set_sounds, R.string.settings_sounds) { onOpen(SettingsSection.SOUNDS) }
+            SettingsRow(R.drawable.ic_set_camera, R.string.settings_camera) { onOpen(SettingsSection.CAMERA) }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
@@ -204,6 +210,7 @@ private fun ClearDataRow(onConfirm: () -> Unit) {
 fun SettingsDetailScreen(
     section: SettingsSection,
     onBack: () -> Unit,
+    onSignedOut: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -221,6 +228,7 @@ fun SettingsDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (section) {
+                SettingsSection.ACCOUNT -> AccountSettings(viewModel, onSignedOut)
                 SettingsSection.LANGUAGE -> LanguagePicker()
 
                 SettingsSection.PERMISSIONS -> PermissionsSettings(s, viewModel)
@@ -229,7 +237,8 @@ fun SettingsDetailScreen(
 
                 SettingsSection.THEME -> ThemeSettings(s, viewModel)
 
-                SettingsSection.BACKUP -> BackupOnlySection(viewModel)
+                SettingsSection.CAMERA -> CameraSettings(s, viewModel)
+                SettingsSection.BACKUP -> BackupOnlySection(s, viewModel)
 
                 SettingsSection.SOUNDS -> {
                     SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
@@ -254,10 +263,12 @@ fun SettingsDetailScreen(
 
 @StringRes
 private fun sectionTitle(section: SettingsSection): Int = when (section) {
+    SettingsSection.ACCOUNT -> R.string.auth_account
     SettingsSection.LANGUAGE -> R.string.settings_language
     SettingsSection.PERMISSIONS -> R.string.settings_permissions
     SettingsSection.NOTIFICATIONS -> R.string.settings_reminders
     SettingsSection.THEME -> R.string.settings_theme
+    SettingsSection.CAMERA -> R.string.settings_camera
     SettingsSection.BACKUP -> R.string.backup_title
     SettingsSection.SOUNDS -> R.string.settings_sounds
 }
@@ -270,25 +281,56 @@ private fun sectionTitle(section: SettingsSection): Int = when (section) {
  */
 @Composable
 private fun PermissionsSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    val camera = rememberCameraPermission()
+    val steps = rememberStepPermission()
     val notifications = rememberNotificationPermission()
     val exactAlarms = rememberExactAlarmPermission()
+    val location = rememberLocationPermission()
 
-    Text(stringResource(R.string.settings_camera), style = MaterialTheme.typography.titleMedium)
-    RadioOptions(
-        options = listOf(true, false),
-        selected = s.useFrontCamera,
-        label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
-        onSelect = viewModel::setUseFrontCamera,
-    )
+    // Every permission the patient can actually grant or refuse, each saying plainly what it
+    // is for and whether it is on. The install-time ones (internet, network state, starting
+    // at boot) are deliberately not listed: nobody can change them, and a row that cannot be
+    // acted on only makes the ones that can harder to find.
+    PermissionRow(R.string.perm_camera, R.string.perm_camera_why, camera)
+    PermissionRow(R.string.perm_steps, R.string.perm_steps_why, steps)
+    PermissionRow(R.string.perm_location, R.string.perm_location_why, location)
+    PermissionRow(R.string.perm_notifications, R.string.perm_notifications_why, notifications)
+    PermissionRow(R.string.perm_exact, R.string.perm_exact_why, exactAlarms)
 
-    if (!notifications.granted) {
-        WarningCard(stringResource(R.string.settings_notifications_off), stringResource(R.string.action_allow_notifications), notifications.request)
-    }
-    if (!exactAlarms.granted) {
-        WarningCard(stringResource(R.string.settings_exact_off), stringResource(R.string.action_allow_exact), exactAlarms.request)
-    }
-    if (notifications.granted && exactAlarms.granted) {
+    if (camera.granted && steps.granted && notifications.granted && exactAlarms.granted && location.granted) {
         Text(stringResource(R.string.settings_permissions_all_set), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/**
+ * One permission: what it is, what it is for, and whether it is on.
+ *
+ * Refused ones are not hidden or pushed to the bottom. Somebody who said no to the camera six
+ * weeks ago and cannot work out why the exercise screen is blank needs to find that here.
+ */
+@Composable
+private fun PermissionRow(
+    @StringRes name: Int,
+    @StringRes why: Int,
+    state: PermissionState,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(if (state.granted) R.string.perm_allowed else R.string.perm_denied),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (state.granted) StatusColors.good else StatusColors.warning,
+                )
+            }
+            Text(stringResource(why), style = MaterialTheme.typography.bodySmall)
+            if (!state.granted) {
+                OutlinedButton(onClick = state.request, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.perm_allow))
+                }
+            }
+        }
     }
 }
 
@@ -315,13 +357,12 @@ private fun themeLabel(choice: ThemeChoice): Int = when (choice) {
 @Composable
 private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
     val notifications = rememberNotificationPermission()
-    val exactAlarms = rememberExactAlarmPermission()
 
+    // Only the notification warning stays. Exact alarms are asked for on the Permissions page
+    // with every other permission; a reminder that will arrive a few minutes late is still a
+    // reminder, so it does not belong here beside the switches that decide whether to send one.
     if (!notifications.granted) {
         WarningCard(stringResource(R.string.settings_notifications_off), stringResource(R.string.action_allow_notifications), notifications.request)
-    }
-    if (!exactAlarms.granted) {
-        WarningCard(stringResource(R.string.settings_exact_off), stringResource(R.string.action_allow_exact), exactAlarms.request)
     }
 
     SwitchRow(stringResource(R.string.settings_exercise_reminders), s.exerciseRemindersOn, viewModel::setExerciseRemindersOn)
@@ -361,197 +402,28 @@ fun WarningCard(text: String, action: String, onAction: () -> Unit) {
 
 
 /**
- * The backup row's page.
+ * One decision: whether a copy of the patient's records may leave this phone at all.
  *
- * Backup needs the signed-in email, which used to arrive because backup was drawn underneath
- * the account section. It is its own row now, so it fetches the account itself -- and shows
- * nothing at all when there is no account, because there is nowhere to back up to.
+ * Everything else that was on this page -- the server address, the sync button, the last-synced
+ * line, the restore and delete controls -- is gone at the user's request. What remains is an
+ * opt-out, and it is a real one: SyncRepository refuses to upload, download or delete anything
+ * while this is off, so the switch cannot quietly mean nothing.
+ *
+ * Consequence worth stating: with the address field gone, backup now uses only the server
+ * entered when the account was made or recovered. Somebody whose server moves has no way to
+ * point the app at the new one, and somebody who never entered one cannot start backing up
+ * from here.
  */
 @Composable
-private fun BackupOnlySection(viewModel: SettingsViewModel) {
-    val account by viewModel.account.collectAsStateWithLifecycle()
-    val signedInAs = account
-    if (signedInAs == null) {
-        Text(stringResource(R.string.backup_needs_account), style = MaterialTheme.typography.bodyMedium)
-        return
-    }
-    BackupSection(viewModel, signedInAs.email)
-}
-
-/**
- * Backing the patient's records up to a server of their choosing.
- *
- * Nothing here happens by itself. There is no automatic sync: data leaves the phone when
- * somebody presses the button, and at no other time.
- */
-@Composable
-private fun BackupSection(viewModel: SettingsViewModel, email: String) {
-    val backup by viewModel.backup.collectAsStateWithLifecycle()
-
-    Section(stringResource(R.string.backup_title)) {
-        Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium)
-
-        OutlinedTextField(
-            value = backup.serverAddress,
-            onValueChange = viewModel::setServerAddress,
-            label = { Text(stringResource(R.string.backup_address)) },
-            placeholder = { Text(stringResource(R.string.backup_address_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Text(stringResource(R.string.backup_password_prompt), style = MaterialTheme.typography.bodySmall)
-        PasswordField(backup.password, viewModel::setBackupPassword, R.string.auth_password)
-
-        Button(
-            onClick = { viewModel.backUpNow(email) },
-            enabled = backup.ready,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.backup_now)) }
-
-        Text(
-            backup.lastSyncedAt?.let {
-                stringResource(R.string.backup_last, DateFormat.getDateTimeInstance().format(Date(it)))
-            } ?: stringResource(R.string.backup_never),
-            style = MaterialTheme.typography.bodySmall,
-        )
-
-        when (val outcome = backup.outcome) {
-            is SyncOutcome.UploadedAt -> Good(R.string.backup_uploaded)
-            SyncOutcome.Restored -> Good(R.string.backup_restored)
-            SyncOutcome.AlreadyUpToDate -> Good(R.string.backup_up_to_date)
-            SyncOutcome.BackupDeleted -> Good(R.string.backup_deleted)
-            SyncOutcome.AccountDeleted -> Good(R.string.backup_account_deleted)
-            is SyncOutcome.Failed -> Bad(backupErrorText(outcome.kind))
-            // Never resolved for them: picking a side here means silently deleting somebody's
-            // exercise history, and they would not find out until they went looking for it.
-            is SyncOutcome.BothChanged -> {
-                Bad(R.string.backup_both_changed)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
-                        onClick = { viewModel.keepThisPhone(email) },
-                        enabled = !backup.busy,
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.backup_keep_phone)) }
-                    OutlinedButton(
-                        onClick = { viewModel.useTheBackup(email) },
-                        enabled = !backup.busy,
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.backup_use_backup)) }
-                }
-            }
-            null -> Unit
-        }
-
-        DeleteFromServer(
-            enabled = backup.ready,
-            onDeleteBackup = { viewModel.deleteBackup(email) },
-            onDeleteAccount = { viewModel.deleteAccount(email) },
-        )
-    }
-}
-
-/**
- * Deleting what is on the server.
- *
- * Google Play requires an app that lets people create an account to let them delete it, and a
- * rehabilitation app holding somebody's history should honour that whether or not a store asked.
- *
- * Both buttons need the password already typed above, which is the same thing a backup needs:
- * deleting is a thing the server does, and the server only listens to somebody who can sign in.
- * Both confirm first, and the confirmation says what is NOT deleted, because the fear worth
- * answering here is "will this wipe my exercises?" -- it will not.
- */
-@Composable
-private fun DeleteFromServer(
-    enabled: Boolean,
-    onDeleteBackup: () -> Unit,
-    onDeleteAccount: () -> Unit,
-) {
-    var confirming by remember { mutableStateOf<DeleteWhat?>(null) }
-
+private fun BackupOnlySection(s: UserSettings, viewModel: SettingsViewModel) {
+    SwitchRow(stringResource(R.string.backup_allowed), s.backupAllowed, viewModel::setBackupAllowed)
     Text(
-        stringResource(R.string.backup_delete_title),
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(top = 8.dp),
+        stringResource(if (s.backupAllowed) R.string.backup_allowed_on else R.string.backup_allowed_off),
+        style = MaterialTheme.typography.bodyMedium,
     )
-    Text(
-        stringResource(R.string.backup_delete_detail),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(
-            onClick = { confirming = DeleteWhat.BACKUP },
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-        ) { Text(stringResource(R.string.backup_delete_backup)) }
-        OutlinedButton(
-            onClick = { confirming = DeleteWhat.ACCOUNT },
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-        ) { Text(stringResource(R.string.backup_delete_account)) }
-    }
-
-    confirming?.let { what ->
-        AlertDialog(
-            onDismissRequest = { confirming = null },
-            title = {
-                Text(
-                    stringResource(
-                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_title
-                        else R.string.backup_confirm_account_title
-                    )
-                )
-            },
-            text = {
-                Text(
-                    stringResource(
-                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_body
-                        else R.string.backup_confirm_account_body
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = null
-                    if (what == DeleteWhat.BACKUP) onDeleteBackup() else onDeleteAccount()
-                }) {
-                    // Warning-coloured, because this is the button that cannot be undone.
-                    Text(stringResource(R.string.action_delete), color = StatusColors.warning)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
-    }
 }
 
 private enum class DeleteWhat { BACKUP, ACCOUNT }
-
-@StringRes
-private fun backupErrorText(kind: SyncErrorKind): Int = when (kind) {
-    SyncErrorKind.OFFLINE -> R.string.backup_err_offline
-    SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
-    SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
-    SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
-    SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
-    SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
-    SyncErrorKind.NO_BACKUP_THERE -> R.string.backup_err_no_backup
-}
-
-@Composable
-private fun Good(@StringRes res: Int) {
-    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, color = StatusColors.good)
-}
-
-@Composable
-private fun Bad(@StringRes res: Int) {
-    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, color = StatusColors.warning)
-}
 
 @Composable
 internal fun Section(title: String, content: @Composable () -> Unit) {
@@ -562,4 +434,94 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * The account: who is signed in, changing the password, signing out.
+ *
+ * Shown only when an account exists. An app upgraded from a version before accounts is not
+ * nagged into making one: somebody halfway through a course of treatment should not meet a
+ * sign-up form where their exercises used to be.
+ */
+@Composable
+private fun AccountSettings(viewModel: SettingsViewModel, onSignedOut: () -> Unit) {
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val change by viewModel.passwordChange.collectAsStateWithLifecycle()
+    val signedInAs = account ?: return
+    var changing by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf("") }
+    var fresh by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
 
+    Section(stringResource(R.string.auth_account)) {
+        Text(
+            stringResource(R.string.auth_signed_in_as, signedInAs.email),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+
+        if (!changing) {
+            OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.auth_change_password))
+            }
+        } else {
+            PasswordField(current, { current = it }, R.string.auth_password_current)
+            PasswordField(fresh, { fresh = it }, R.string.auth_password_new)
+            PasswordField(repeat, { repeat = it }, R.string.auth_password_repeat)
+            when (val c = change) {
+                is PasswordChangeState.Problems -> c.problems.forEach { ProblemText(it) }
+                PasswordChangeState.WrongPassword -> Text(
+                    stringResource(R.string.err_wrong_credentials),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusColors.warning,
+                )
+                PasswordChangeState.Changed -> Text(
+                    stringResource(R.string.auth_password_changed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusColors.good,
+                )
+                else -> Unit
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        changing = false
+                        current = ""
+                        fresh = ""
+                        repeat = ""
+                        viewModel.dismissPasswordChange()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.action_cancel)) }
+                Button(
+                    onClick = { viewModel.changePassword(current, fresh, repeat) },
+                    enabled = change != PasswordChangeState.Busy &&
+                        current.isNotBlank() && fresh.isNotBlank() && repeat.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.action_save)) }
+            }
+        }
+
+        OutlinedButton(
+            onClick = { viewModel.signOut(onSignedOut) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.auth_sign_out)) }
+        // Said plainly, because "sign out" sounds like "delete my things" to anybody who has
+        // ever lost a photo album to an app.
+        Text(stringResource(R.string.auth_sign_out_detail), style = MaterialTheme.typography.bodySmall)
+    }
+
+}
+
+/**
+ * Which camera watches the exercise.
+ *
+ * This used to sit on the permissions page because it was camera-shaped, which made the
+ * permissions page a place where two unrelated kinds of thing lived.
+ */
+@Composable
+private fun CameraSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    RadioOptions(
+        options = listOf(true, false),
+        selected = s.useFrontCamera,
+        label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
+        onSelect = viewModel::setUseFrontCamera,
+    )
+}

@@ -85,7 +85,7 @@
 |---|---|
 | **Personal info → User IDs** | No identifier is issued. The email is the account; the token is short-lived and never stored on disk (`SyncRepository.token`). |
 | **Personal info → Address, phone, race, beliefs, orientation** | Never asked for. |
-| **Location (approximate or precise)** | **No location permission is declared at all.** Distance is estimated from step count and height. Verified: zero matches for `ACCESS_*_LOCATION` in the manifest. |
+| **Location (precise)** | **Collected, not shared.** Declared as `ACCESS_FINE_LOCATION`. Used only while an activity is being recorded, to measure distance. Purpose: **App functionality**. **Not** stored: coordinates are never written to the database or sent anywhere -- only the running total in metres is kept, with the activity. Optional: the app works without it. No `ACCESS_BACKGROUND_LOCATION`. Verified: `RideTracker` holds no position beyond the previous fix, and `WalkEntity` has no latitude or longitude column. |
 | **Photos and videos** | The camera is used for pose detection only. Frames are examined in memory and discarded; nothing is written and nothing is sent. No image file is ever created — verified across the whole source tree. |
 | **Audio** | Text-to-speech only *outputs*. No microphone permission. |
 | **Files and docs** | The PDF report is created on the phone. Sending it is a share *the user performs*, to an app they pick; Google does not count a user-initiated share as collection by you. |

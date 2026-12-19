@@ -15,7 +15,7 @@ import com.physiosaathi.ui.navigation.Routes
  * and everybody feels.
  */
 @Composable
-fun PhysioTabBar(current: BottomTab, onNavigate: (String) -> Unit) {
+fun PhysioTabBar(current: BottomTab?, onNavigate: (String) -> Unit) {
     var adding by remember { mutableStateOf(false) }
 
     PhysioBottomBar(

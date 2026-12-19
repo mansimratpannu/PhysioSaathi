@@ -1,3 +1,6 @@
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 pydantic==2.10.4
+# Verifies Google id tokens: fetches and caches Google's signing keys and
+# checks the signature, the issuer and the audience.
+google-auth==2.37.0

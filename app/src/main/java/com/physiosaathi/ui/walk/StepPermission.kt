@@ -55,3 +55,41 @@ fun rememberStepPermission(onChanged: () -> Unit = {}): PermissionState {
         }
     }
 }
+
+/**
+ * Permission to measure where the patient went, while they are recording.
+ *
+ * Built the same way as the step one, and asked for at the same moment: when somebody is
+ * about to start an activity that covers ground. It is never asked for at launch -- a
+ * rehabilitation app that wants your location before showing you anything has not earned it.
+ */
+@Composable
+fun rememberLocationPermission(onChanged: () -> Unit = {}): PermissionState {
+    val context = LocalContext.current
+    val tracker = (context.applicationContext as PhysioApp).container.rideTracker
+    var granted by remember { mutableStateOf(tracker.hasPermission()) }
+    var askedOnce by rememberSaveable { mutableStateOf(false) }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        askedOnce = true
+        granted = tracker.hasPermission()
+        onChanged()
+    }
+    LifecycleResumeEffect(Unit) {
+        granted = tracker.hasPermission()
+        onChanged()
+        onPauseOrDispose { }
+    }
+    return PermissionState(granted) {
+        // Android stops showing the dialog after a refusal, and a button that then appears to
+        // do nothing is worse than one that takes them where the switch actually is.
+        if (!askedOnce) {
+            launcher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        } else {
+            context.startActivitySafely(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+}

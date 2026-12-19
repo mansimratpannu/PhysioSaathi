@@ -6,6 +6,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.physiosaathi.ui.components.SplashOverlay
 import com.physiosaathi.ui.navigation.PhysioNavHost
 import com.physiosaathi.ui.theme.PhysioTheme
 import com.physiosaathi.ui.theme.ThemeChoice
@@ -28,7 +32,14 @@ class MainActivity : AppCompatActivity() {
             // light here would flash white on every launch for everybody who never changed it.
             val choice by themeChoice.collectAsState(initial = ThemeChoice.DARK)
             PhysioTheme(choice) {
+                // The app builds underneath the name rather than behind a blank wait: the
+                // nav host is composed straight away and the splash sits over it, so the
+                // 1.1 seconds are spent loading rather than spent waiting.
+                var showSplash by rememberSaveable { mutableStateOf(true) }
                 PhysioNavHost()
+                if (showSplash) {
+                    SplashOverlay(onDone = { showSplash = false })
+                }
             }
         }
     }

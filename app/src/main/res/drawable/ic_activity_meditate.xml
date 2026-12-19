@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Somebody sitting cross-legged: head, torso, arms resting on the knees, legs folded.
+
+  Built from simple shapes rather than traced, so it holds together at 24dp next to the
+  walking and cycling figures, which are the same weight.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Head -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,4.6m-2.4,0a2.4,2.4 0,1 1,4.8 0a2.4,2.4 0,1 1,-4.8 0" />
+    <!-- Torso, tapering down to where the legs cross -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,8.4c1.3,0 2.4,0.9 2.7,2.1l1.3,5.1H8L9.3,10.5C9.6,9.3 10.7,8.4 12,8.4z" />
+    <!-- Arms, out to the knees -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M9.6,10.6 L10.6,12 5.9,15.1 4.9,13.7z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M14.4,10.6 L13.4,12 18.1,15.1 19.1,13.7z" />
+    <!-- Folded legs -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4.4,16.4h15.2c0.9,0 1.7,0.8 1.7,1.7s-0.8,1.7 -1.7,1.7H4.4c-0.9,0 -1.7,-0.8 -1.7,-1.7S3.5,16.4 4.4,16.4z" />
+</vector>

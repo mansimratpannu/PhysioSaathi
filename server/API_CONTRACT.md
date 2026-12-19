@@ -21,6 +21,25 @@ have accounts.
 Same body. → `200 { "token": "..." }` or `401`. A wrong password and an unknown account must
 be indistinguishable.
 
+## POST /v1/signin/google
+
+Signs in with a Google id token, creating the account if there is none.
+
+```
+{ "id_token": "<the JWT from Credential Manager on the phone>" }
+```
+
+Returns `{ "token": "..." }`, the same bearer token `/v1/signin` returns. Everything after
+this point is identical for a Google account and a password one.
+
+The server verifies the token's signature, issuer and audience against Google's published
+keys, and requires `email_verified`. It needs `GOOGLE_CLIENT_ID` in the environment -- the
+same "Web application" client id the app is built with -- and returns 503 without it rather
+than skipping the audience check.
+
+401 covers a bad or expired token, an unverified email, and an address whose Google subject
+does not match the one already stored for it. The phone is not told which.
+
 ## GET /v1/backup/meta
 
 `Authorization: Bearer <token>`.

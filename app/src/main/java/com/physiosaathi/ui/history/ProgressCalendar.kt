@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import com.physiosaathi.domain.DayIcon
+import com.physiosaathi.domain.DayKind
 import com.physiosaathi.domain.ProgressDay
 import com.physiosaathi.domain.ProgressWeek
 import com.physiosaathi.ui.theme.StatusColors
@@ -112,18 +113,32 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
             .size(38.dp)
             .semantics { contentDescription = description },
     ) {
+        // Coloured by how much of the plan was done, which is what the legend under the
+        // calendar has always said it means: green finished, yellow partly, pink missed.
+        // Before this the circle was white with an activity picture in it and no colour at
+        // all, so the legend described a grid that was never drawn.
+        val fill = when {
+            !day.inMonth -> Color.Transparent
+            // A day still ahead has not been missed, and neither has today.
+            day.date.isAfter(LocalDate.now()) -> Color.Transparent
+            day.kind == DayKind.COMPLETE -> StatusColors.goodFill
+            day.kind == DayKind.PARTIAL -> PartialColor
+            day.kind == DayKind.MISSED && !day.isToday -> MissedColor
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        }
+        val onFill = when (fill) {
+            Color.Transparent, MaterialTheme.colorScheme.surfaceVariant ->
+                if (day.inMonth) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            else -> Color.White
+        }
+
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(
-                    when {
-                        day.icon != null -> Color.White
-                        !day.inMonth -> Color.Transparent
-                        else -> MaterialTheme.colorScheme.surfaceVariant
-                    }
-                )
+                .background(fill)
                 .then(
                     if (selected) Modifier.border(2.dp, StatusColors.brand, CircleShape)
                     else if (day.isToday) Modifier.border(1.dp, StatusColors.info, CircleShape)
@@ -131,35 +146,26 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
                 )
                 .clickable(enabled = day.inMonth, onClick = onClick),
         ) {
-            if (day.icon != null) {
-                Icon(
-                    painterResource(iconFor(day.icon)),
-                    contentDescription = null,
-                    // Dark on the white circle: the picture is the point, and a white-on-white
-                    // icon would be a blank disc.
-                    tint = Color(0xFF1B1B1B),
-                    modifier = Modifier.size(20.dp),
-                )
-            } else {
-                Text(
-                    day.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
-                    color = if (day.inMonth) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                )
-            }
+            // Always the date. The activity used to replace it with a little figure, and
+            // at 20dp none of those pictures was recognisable -- a calendar whose squares do
+            // not show dates is a worse calendar for whatever the pictures were worth.
+            Text(
+                day.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+                color = onFill,
+            )
         }
 
-        // More than one kind of thing that day. A dot, not a number: the exact count is on the
-        // day's own page, and two numbers in one circle is a puzzle rather than a glance.
-        if (day.more) {
+        // Something was recorded that day. A dot rather than a picture of what: the day's
+        // own page below lists it, and at this size a picture said less than this does.
+        if (day.icon != null) {
             Box(
                 Modifier
                     .size(9.dp)
                     .align(Alignment.TopEnd)
                     .clip(CircleShape)
-                    .background(Color.White)
+                    .background(StatusColors.brand)
                     .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
             )
         }

@@ -9,7 +9,7 @@ enum class DayIcon {
     /** A guided exercise session. */
     EXERCISE,
 
-    /** Walking, a brisk walk, a hike, stairs. */
+    /** Walking, a hike, stairs. */
     WALK,
 
     /** Jogging or running. */
@@ -17,7 +17,7 @@ enum class DayIcon {
 
     CYCLE,
 
-    /** Swimming, gym, yoga, dancing, sport, anything else recorded. */
+    /** Meditation, and anything else recorded that is neither walking nor wheels. */
     OTHER,
 }
 
@@ -35,9 +35,17 @@ data class ProgressDay(
     val icon: DayIcon?,
     /** True when more than one kind of thing was recorded. Drawn as a small dot. */
     val more: Boolean,
-    /** True when everything planned for that day was finished. */
-    val planComplete: Boolean,
+    /**
+     * How much of that day's plan was finished, or null when nothing was planned.
+     *
+     * The calendar colours the day from this. It used to carry only "complete or not",
+     * which is why the grid could not draw the three colours its own legend promised.
+     */
+    val kind: DayKind?,
 ) {
+    /** True when everything planned for that day was finished. */
+    val planComplete: Boolean get() = kind == DayKind.COMPLETE
+
     val dayOfMonth: Int get() = date.dayOfMonth
     val isToday: Boolean get() = date == LocalDate.now()
 }
@@ -95,7 +103,7 @@ object MonthProgress {
                     inMonth = YearMonth.from(date) == month,
                     icon = pick(kinds),
                     more = kinds.size > 1,
-                    planComplete = statuses[epochDay]?.kind == DayKind.COMPLETE,
+                    kind = statuses[epochDay]?.kind,
                 )
             }
             weeks += ProgressWeek(
@@ -127,8 +135,8 @@ object MonthProgress {
 
     /** Which icon an activity belongs under. */
     fun iconFor(activity: ActivityType): DayIcon = when (activity) {
-        ActivityType.WALK, ActivityType.BRISK_WALK, ActivityType.HIKE, ActivityType.STAIRS -> DayIcon.WALK
-        ActivityType.JOG, ActivityType.RUN -> DayIcon.RUN
+        ActivityType.WALK, ActivityType.HIKE, ActivityType.STAIRS -> DayIcon.WALK
+        ActivityType.RUN -> DayIcon.RUN
         ActivityType.CYCLE -> DayIcon.CYCLE
         else -> DayIcon.OTHER
     }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A mountain range with the sun over it.
+
+  No walking figure. Several versions with one were tried: a walker holding a staff on its
+  own was taken for ordinary walking, and putting the walker in front of a mountain left two
+  detailed shapes fighting for the same 24dp, where neither read cleanly.
+
+  A mountain says "hike" at a glance and at any size, and it is the one icon in this set that
+  does not need to be told apart from the other figures, because it is not a figure at all.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- The range: a tall peak, a shoulder, and a second summit -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M1,21.5L7.4,10.2l4.1,6.6l2.6,-3.6l7.9,8.3z" />
+    <!-- Sun -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M18.4,3.2a2.4,2.4 0 1 1 0,4.8a2.4,2.4 0 1 1 0,-4.8z" />
+</vector>

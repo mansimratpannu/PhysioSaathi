@@ -6,16 +6,27 @@
   have no <circle> element and no viewBox: the head is written out as a path, and the whole
   drawing is placed with a <group> transform instead.
 
-  Adaptive icons are 108x108 dp and every launcher crops them to its own shape, so only the
-  middle 66x66 is certain to be shown — a round launcher shows the circle inside that, radius 33
-  from the centre. In the original the figure is off-centre and nearly fills its square, so a
-  round launcher would cut its corners off.
+  Adaptive icons are 108x108 dp. Every launcher crops them to its own shape, and what survives
+  is the middle 72x72: a round launcher shows the circle inscribed in that, radius 36 from the
+  centre.
 
-  The numbers below are not eyeballed. The paths were flattened to points, the centre that
-  minimises the enclosing circle was searched for (108.42, 107.05 in the original, where the
-  enclosing radius is 54.65), and the scale is the largest that still fits: 33 / 54.65 = 0.603.
-  The furthest point then sits 32.95 from the centre, just inside the safe circle, so nothing is
-  clipped whatever shape the launcher uses. Changing the artwork means redoing that sum.
+  Two things were wrong before, and both are worth writing down because the numbers look
+  authoritative either way.
+
+  CENTRING. The group used to place the centre of the artwork's smallest ENCLOSING CIRCLE
+  (108.42, 107.05 in the original 195-unit drawing) at the middle of the canvas. That is the
+  right centre for asking "does it fit", and the wrong one for asking "does it look centred":
+  for a shape like this the two are 4 units apart horizontally, and the icon sat visibly to one
+  side. The bounding box, measured with getBBox rather than estimated, is x 65.6, y 64.4, w
+  77.58, h 89.3, so its centre is (104.39, 109.05). That is what is centred now.
+
+  SIZE. The scale was 0.603, which left the artwork filling 91% of the width a launcher
+  actually shows: on a home screen it read as a logo pressed against the glass. 0.5805 gives a
+  half-size of 25.92 against the 36 available, so it takes about 72% and has the margin an app
+  icon is supposed to have.
+
+  translate = (54, 54) - pivot - scale * (bboxCentre - pivot), which is where -52.08 and -54.21
+  come from. Changing the artwork means measuring again and redoing that line.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -25,10 +36,10 @@
     <group
         android:pivotX="108.42"
         android:pivotY="107.05"
-        android:scaleX="0.603"
-        android:scaleY="0.603"
-        android:translateX="-54.42"
-        android:translateY="-53.05">
+        android:scaleX="0.5805"
+        android:scaleY="0.5805"
+        android:translateX="-52.08"
+        android:translateY="-54.21">
         <!-- The open arc sweeping above the figure -->
         <path
             android:fillColor="#FFE53935"

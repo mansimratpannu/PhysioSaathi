@@ -17,3 +17,6 @@ __pycache__/
 # committed, not even from a test run on somebody's own machine.
 server/*.db
 server/.venv/
+# The server's own configuration: the Google client id, the database path. Not secret in the
+# way a password is, but it is per-deployment and belongs on the host, not in the repository.
+server/.env

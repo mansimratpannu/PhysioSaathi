@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.walk
 
+import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,8 @@ import com.physiosaathi.domain.StepTally
 import com.physiosaathi.domain.WalkResult
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.domain.Walking
+import com.physiosaathi.location.RideService
+import com.physiosaathi.location.RideTracker
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
 import com.physiosaathi.ui.physioViewModelFactory
@@ -42,6 +45,12 @@ data class WalkUiState(
     val saved: Boolean = false,
     /** What the person chose to record. Decides whether steps and distance mean anything. */
     val activity: ActivityType = ActivityType.WALK,
+    /** What the rider typed in, so the field can show it back to them. */
+    val enteredMetres: Int? = null,
+    /** True while the satellites are being listened to for this recording. */
+    val gpsMeasuring: Boolean = false,
+    /** True once a usable fix has arrived, so the screen stops saying it is searching. */
+    val gpsHasFix: Boolean = false,
     /** Steps the phone counted today on its own, recorded activities included. */
     val stepsToday: Int = 0,
 )
@@ -58,6 +67,8 @@ class WalkViewModel(
     private val walks: WalkRepository,
     private val settings: SettingsRepository,
     private val dailySteps: DailyStepRecorder,
+    private val rides: RideTracker,
+    private val appContext: Context,
 ) : ViewModel() {
 
     private val day = todayEpochDay()
@@ -67,6 +78,14 @@ class WalkViewModel(
     private val availability = MutableStateFlow(sensor.availability())
     private val steps = MutableStateFlow(0)
     private val activity = MutableStateFlow(ActivityType.WALK)
+
+    /**
+     * How far the rider says they went, in metres. Null until they say.
+     *
+     * Kept apart from the step count on purpose: one is a measurement the phone made and the
+     * other is a figure a person typed, and the screen says which is which.
+     */
+    private val enteredMetres = MutableStateFlow<Int?>(null)
     private val elapsedMs = MutableStateFlow(0L)
     private val saved = MutableStateFlow(false)
 
@@ -78,11 +97,18 @@ class WalkViewModel(
 
     val ui: StateFlow<WalkUiState> = combine(
         combine(state, availability, saved, activity) { s, a, saved, act -> Quad(s, a, saved, act) },
-        combine(steps, elapsedMs) { steps, ms -> steps to ms },
+        combine(
+            steps, elapsedMs, enteredMetres, rides.metres, rides.hasFix,
+        ) { steps, ms, entered, gpsMetres, hasFix -> Live(steps, ms, entered, gpsMetres, hasFix) },
         settings.settings,
         walks.observeDay(day),
         dailySteps.observe(day),
-    ) { (state, availability, saved, activity), (steps, ms), settings, todayWalks, stepsToday ->
+    ) { (state, availability, saved, activity), live, settings, todayWalks, stepsToday ->
+        val (steps, ms, entered, gpsMetres, hasFix) = live
+        // A measurement beats both of the alternatives. Where the satellites are working, the
+        // distance is theirs; where they are not, a step activity still has its steps and a
+        // ride still has whatever the rider typed, exactly as before.
+        val measured = if (hasFix && gpsMetres > 0) gpsMetres else null
         val live = if (state == WalkState.IDLE) {
             null
         } else {
@@ -93,6 +119,8 @@ class WalkViewModel(
                 weightKg = settings.profile.weightKg,
                 measuredStrideCm = settings.strideCm,
                 activity = activity,
+                enteredMetres = measured ?: entered,
+                measuredMetres = measured,
             )
         }
         WalkUiState(
@@ -105,6 +133,9 @@ class WalkViewModel(
             saved = saved,
             activity = activity,
             stepsToday = stepsToday,
+            enteredMetres = entered,
+            gpsMeasuring = state == WalkState.TRACKING && rides.hasPermission() && rides.isAvailable(),
+            gpsHasFix = hasFix,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WalkUiState())
 
@@ -115,7 +146,18 @@ class WalkViewModel(
 
     /** Pick what is about to be recorded. Only allowed before it starts. */
     fun setActivity(type: ActivityType) {
-        if (state.value != WalkState.TRACKING) activity.value = type
+        if (state.value != WalkState.TRACKING) {
+            activity.value = type
+            // A distance typed for a ride must not follow them to a walk, where the steps
+            // decide it. Clearing is the only safe thing to do with it.
+            enteredMetres.value = null
+        }
+    }
+
+    /** The distance the rider gives, in kilometres. Blank or nonsense clears it. */
+    fun setEnteredKilometres(text: String) {
+        val km = text.replace(',', '.').trim().toFloatOrNull()
+        enteredMetres.value = if (km == null || km <= 0f || km > MAX_ENTERED_KM) null else (km * 1000).toInt()
     }
 
     fun start() {
@@ -133,6 +175,12 @@ class WalkViewModel(
         startedElapsedRealtime = SystemClock.elapsedRealtime()
         startedWallClock = System.currentTimeMillis()
         state.value = WalkState.TRACKING
+
+        // Satellites for anything that covers ground. Without permission this does nothing at
+        // all, and the recording carries on with steps or a typed distance as before.
+        if (activity.value.hasDistance && rides.hasPermission()) {
+            RideService.start(appContext)
+        }
 
         if (activity.value.countsSteps) {
             sensorJob = viewModelScope.launch {
@@ -154,8 +202,13 @@ class WalkViewModel(
         if (state.value != WalkState.TRACKING) return
         sensorJob?.cancel()
         tickJob?.cancel()
+        RideService.stop(appContext)
         sensorJob = null
         tickJob = null
+        // Read the total before the service is told to stop, or the figure that gets saved is
+        // whatever happened to be there after it reset.
+        val satelliteMetres = if (rides.measuring.value) rides.finalMetres() else 0
+        RideService.stop(appContext)
         elapsedMs.value = SystemClock.elapsedRealtime() - startedElapsedRealtime
         state.value = WalkState.FINISHED
 
@@ -164,7 +217,9 @@ class WalkViewModel(
         val type = activity.value
         // A tap on Start and then Stop is not an activity. Steps are the test where there are
         // steps; for a bicycle, the only thing that happened is the time.
-        val worthKeeping = if (type.countsSteps) {
+        val worthKeeping = if (satelliteMetres > 0) {
+            true
+        } else if (type.countsSteps) {
             walkedSteps >= MIN_SAVEABLE_STEPS
         } else {
             duration >= MIN_SAVEABLE_MS
@@ -180,6 +235,8 @@ class WalkViewModel(
                 weightKg = s.profile.weightKg,
                 measuredStrideCm = s.strideCm,
                 activity = type,
+                enteredMetres = satelliteMetres.takeIf { it > 0 } ?: enteredMetres.value,
+                measuredMetres = satelliteMetres.takeIf { it > 0 },
             )
             walks.save(result, day, startedWallClock)
             saved.value = true
@@ -192,6 +249,8 @@ class WalkViewModel(
         steps.value = 0
         elapsedMs.value = 0L
         saved.value = false
+        enteredMetres.value = null
+        RideService.stop(appContext)
         tally.reset()
     }
 
@@ -212,10 +271,25 @@ class WalkViewModel(
         const val MIN_SAVEABLE_MS = 60_000L
 
         val Factory = physioViewModelFactory {
-            WalkViewModel(it.stepSensor, it.walkRepository, it.settingsRepository, it.dailySteps)
+            WalkViewModel(
+                it.stepSensor, it.walkRepository, it.settingsRepository, it.dailySteps,
+                it.rideTracker, it.appContext,
+            )
         }
     }
 }
 
 /** combine() has no four-value tuple of its own. */
 private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+
+/** The figures that change second by second during a recording. */
+private data class Live(
+    val steps: Int,
+    val elapsedMs: Long,
+    val enteredMetres: Int?,
+    val gpsMetres: Int,
+    val hasFix: Boolean,
+)
+
+/** The longest ride the app will accept as typed rather than mistyped. */
+private const val MAX_ENTERED_KM = 500f

@@ -78,6 +78,10 @@ class HistoryRepository(private val db: PhysioDatabase) {
     }
 
     /** Full details of one day. */
+    /** Raw sessions over a range. Used for the accuracy figure, which needs the rep counts. */
+    fun observeSessions(fromDay: Long, toDay: Long): Flow<List<SessionEntity>> =
+        sessionDao.observeBetween(fromDay, toDay)
+
     fun observeDay(day: Long): Flow<DayDetails> = combine(
         planDao.observeExercises(),
         planDao.observeMedicines(),

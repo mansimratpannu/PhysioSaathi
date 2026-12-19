@@ -1,18 +1,20 @@
 package com.physiosaathi
 
 import android.content.Context
+import com.physiosaathi.account.AccountRepository
+import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.PlanRepository
+import com.physiosaathi.data.WalkRepository
+import com.physiosaathi.data.WeightRepository
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.settingsDataStore
-import com.physiosaathi.data.WalkRepository
-import com.physiosaathi.data.WeightRepository
+import com.physiosaathi.location.RideTracker
 import com.physiosaathi.reminders.ReminderScheduler
-import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.steps.DailyStepRecorder
-import com.physiosaathi.sync.SyncRepository
 import com.physiosaathi.steps.StepSensor
+import com.physiosaathi.sync.SyncRepository
 
 /**
  * Creates every repository exactly once and hands them to ViewModels.
@@ -38,6 +40,16 @@ class AppContainer(context: Context) {
     val stepSensor: StepSensor by lazy { StepSensor(appContext) }
 
     val walkRepository: WalkRepository by lazy { WalkRepository(database) }
+
+    /**
+     * The distance of whatever is being recorded right now.
+     *
+     * One for the whole app, because the service does the measuring and a screen does the
+     * showing, and they must not each have their own idea of how far somebody has gone.
+     */
+    val rideTracker: RideTracker by lazy { RideTracker(appContext) }
+
+    val googleAccounts: GoogleAccounts by lazy { GoogleAccounts(appContext) }
 
     val weightRepository: WeightRepository by lazy {
         WeightRepository(database, settingsRepository)

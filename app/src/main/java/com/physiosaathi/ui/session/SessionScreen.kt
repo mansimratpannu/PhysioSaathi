@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.physiosaathi.domain.Exercising
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -305,7 +308,24 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
 
     val gauge = gaugeFor(viewModel.exercise, state)
 
+    val weightKg by viewModel.weightKg.collectAsStateWithLifecycle()
+
     Column(Modifier.fillMaxSize()) {
+        // The figures, over the camera at the top: time, reps, how cleanly they were done,
+        // and the calorie estimate. Everything here is measured as the session runs; see
+        // SessionUiState.accuracy and domain/Exercising for what each one does and does not
+        // claim.
+        LiveStats(
+            state = state,
+            setLabel = viewModel.setProgress(state.reps).let { (set, _) ->
+                if (viewModel.sets > 1) stringResource(R.string.session_set_progress, set, viewModel.sets) else null
+            },
+            repsPerSet = viewModel.repsPerSet,
+            repsInSet = viewModel.setProgress(state.reps).second,
+            kilocalories = Exercising.kilocalories(viewModel.exercise.effort, weightKg, state.elapsedMs),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+
         // Camera area (takes all the space above the buttons).
         Box(Modifier.weight(1f).fillMaxWidth()) {
             CameraPermissionGate {
@@ -360,16 +380,30 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
         }
 
         // Buttons: always visible, even without camera permission.
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        //
+        // STOP-PAIN keeps the full width and the only red on the screen. The mockup this
+        // layout came from puts a red "End Session" beside a dark "Pause"; that is not done
+        // here, because red in this app means one thing only and a second red button beside
+        // the first would cost a patient in pain the half second it takes to tell them
+        // apart. Pause and End session are ordinary buttons underneath.
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { viewModel.finish(stoppedForPain = true) },
                 colors = ButtonDefaults.buttonColors(containerColor = StatusColors.stopFill, contentColor = Color.White),
-                modifier = Modifier.weight(2f).height(72.dp),
+                modifier = Modifier.fillMaxWidth().height(72.dp),
             ) { Text(stringResource(R.string.action_stop_pain), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-            FilledTonalButton(
-                onClick = { viewModel.finish(stoppedForPain = false) },
-                modifier = Modifier.weight(1f).height(72.dp),
-            ) { Text(stringResource(R.string.action_finish)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = viewModel::togglePause,
+                    modifier = Modifier.weight(1f).height(56.dp),
+                ) {
+                    Text(stringResource(if (state.paused) R.string.session_resume else R.string.session_pause))
+                }
+                OutlinedButton(
+                    onClick = { viewModel.finish(stoppedForPain = false) },
+                    modifier = Modifier.weight(1f).height(56.dp),
+                ) { Text(stringResource(R.string.action_end_session)) }
+            }
         }
     }
 }
@@ -557,3 +591,74 @@ private fun BreathingCue(text: String, modifier: Modifier = Modifier) {
 
 /** Long enough to read without covering the picture for the rest of the set. */
 private const val BREATHING_CUE_ON_SCREEN_MS = 4_000L
+
+/**
+ * The figures across the top of a running session.
+ *
+ * Four things, all measured rather than guessed, and each one says what it is worth:
+ *  - time: the clock in the view model, which stops when the session is paused
+ *  - reps: counted by the camera, shown against the target for the current set
+ *  - accuracy: the share of those reps with no form warning, blank until the first rep
+ *  - calories: an estimate from body weight and effort, blank when no weight is known
+ */
+@Composable
+private fun LiveStats(
+    state: SessionUiState,
+    setLabel: String?,
+    repsPerSet: Int,
+    repsInSet: Int,
+    kilocalories: Int,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            if (setLabel != null || state.paused) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    setLabel?.let {
+                        Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    if (state.paused) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.session_paused),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Stat(R.string.session_stat_time, clockText(state.elapsedMs))
+                Stat(R.string.session_stat_reps, "$repsInSet/$repsPerSet")
+                Stat(
+                    R.string.session_stat_accuracy,
+                    state.accuracy?.let { stringResource(R.string.home_accuracy_value, it) }
+                        ?: stringResource(R.string.session_stat_pending),
+                )
+                Stat(
+                    R.string.session_stat_calories,
+                    if (kilocalories > 0) "$kilocalories" else stringResource(R.string.session_stat_pending),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(labelRes: Int, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** mm:ss, counting past an hour rather than wrapping round to zero. */
+private fun clockText(ms: Long): String {
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    return "%d:%02d".format(total / 60, total % 60)
+}

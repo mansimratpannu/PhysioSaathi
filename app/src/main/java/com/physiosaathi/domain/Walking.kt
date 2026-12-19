@@ -33,6 +33,27 @@ enum class StrideSource {
 /** A stride length and where it came from. */
 data class Stride(val centimetres: Float, val source: StrideSource)
 
+/**
+ * How a distance was arrived at.
+ *
+ * The app shows all four the same way -- as kilometres -- so it has to be able to say which
+ * one it is holding. A patient reading their history deserves to know that Tuesday's ride was
+ * measured and Wednesday's walk was worked out from the length of their legs.
+ */
+enum class DistanceSource {
+    /** Satellites, while the activity was being recorded. */
+    MEASURED,
+
+    /** Steps multiplied by a stride, which is an estimate however good the stride is. */
+    STEPS,
+
+    /** The person said so. */
+    ENTERED,
+
+    /** There is no distance, and none is shown. */
+    NONE,
+}
+
 /** What one walk or run came to. Everything bar [steps] and [durationMs] is an estimate. */
 data class WalkResult(
     val steps: Int,
@@ -45,6 +66,8 @@ data class WalkResult(
     val cadenceSpm: Float,
     val speedKmh: Float,
     val activity: ActivityType = ActivityType.WALK,
+    /** Where the distance came from, so the screen never passes a guess off as a measurement. */
+    val distanceSource: DistanceSource = DistanceSource.NONE,
 ) {
     val kilometres: Float get() = metres / 1000f
 
@@ -76,15 +99,32 @@ object Walking {
         weightKg: Float? = null,
         measuredStrideCm: Float? = null,
         activity: ActivityType = ActivityType.WALK,
+        enteredMetres: Int? = null,
+        measuredMetres: Int? = null,
     ): WalkResult {
         val safeSteps = max(0, if (activity.countsSteps) steps else 0)
         val safeMs = max(0L, durationMs)
         val cadence = cadence(safeSteps, safeMs)
         val gait = gaitFrom(cadence)
         val stride = stride(heightCm, gait, measuredStrideCm)
-        // No steps, no distance. A bicycle ride gets its time and its energy, and no invented
-        // kilometres: the phone has no idea how far the wheels went.
-        val metres = if (activity.hasDistance) (safeSteps * stride.centimetres / 100f).roundToInt() else 0
+        // Four cases, in order of how much they can be trusted, and no invented kilometres
+        // in any of them. A satellite measurement wins outright, including over steps: a
+        // stride worked out from somebody's height is a decent guess and this is not a guess
+        // at all. Failing that, steps where there are steps, then whatever the rider typed,
+        // and then nothing -- and when it is nothing the screen shows no distance rather than
+        // a zero, which would read as "you went nowhere".
+        val source = when {
+            measuredMetres != null && measuredMetres > 0 -> DistanceSource.MEASURED
+            activity.countsSteps -> DistanceSource.STEPS
+            activity.entersDistance && enteredMetres != null && enteredMetres > 0 -> DistanceSource.ENTERED
+            else -> DistanceSource.NONE
+        }
+        val metres = when (source) {
+            DistanceSource.MEASURED -> measuredMetres!!
+            DistanceSource.STEPS -> (safeSteps * stride.centimetres / 100f).roundToInt()
+            DistanceSource.ENTERED -> max(0, enteredMetres!!)
+            DistanceSource.NONE -> 0
+        }
         val speed = speedKmh(metres, safeMs)
         return WalkResult(
             steps = safeSteps,
@@ -92,7 +132,11 @@ object Walking {
             gait = gait,
             stride = stride,
             metres = metres,
-            kilocalories = kilocalories(speed, weightKg, safeMs, activity),
+            // A speed is passed only when it means something. On a ride with no distance
+            // typed in the speed is zero, which is not slowness but ignorance, and the energy
+            // falls back to the activity's own figure rather than crediting them with a rest.
+            kilocalories = kilocalories(speed, weightKg, safeMs, activity, hasRealSpeed = metres > 0),
+            distanceSource = source,
             cadenceSpm = cadence,
             speedKmh = speed,
             activity = activity,
@@ -146,14 +190,38 @@ object Walking {
         weightKg: Float?,
         durationMs: Long,
         activity: ActivityType = ActivityType.WALK,
+        hasRealSpeed: Boolean = activity.countsSteps,
     ): Int? {
         if (weightKg == null || weightKg < PatientProfile.MIN_WEIGHT_KG || weightKg > PatientProfile.MAX_WEIGHT_KG) return null
         if (durationMs <= 0L) return 0
         val hours = durationMs / 3_600_000f
-        // A measured speed beats a table, so walking and running use theirs. Everything else
-        // has no speed we can trust, and falls back to the activity's own figure.
-        val met = activity.fixedMet ?: met(speedKmh)
+        // A measured speed beats a table every time. Walking and running always have one;
+        // cycling has one as soon as a distance is typed in, and then uses the cycling ladder
+        // rather than a single average that treats a gentle potter and a hard ride alike.
+        val met = when {
+            activity.countsSteps -> activity.fixedMet ?: met(speedKmh)
+            activity.entersDistance && hasRealSpeed -> cyclingMet(speedKmh)
+            else -> activity.fixedMet ?: met(speedKmh)
+        }
         return (met * weightKg * hours).roundToInt()
+    }
+
+    /**
+     * Effort on a bicycle, from speed.
+     *
+     * The usual published bands. They are a ladder rather than a formula for the same reason
+     * the walking one is: somebody pottering to the shops should not be credited with a hard
+     * ride because an average said so. PLACEHOLDER, like every other threshold in this app,
+     * until a physiotherapist has looked at them.
+     */
+    fun cyclingMet(speedKmh: Float): Float = when {
+        speedKmh <= 0f -> REST_MET
+        speedKmh < 16f -> 4.0f     // a gentle potter
+        speedKmh < 19f -> 6.8f     // an ordinary ride
+        speedKmh < 22f -> 8.0f
+        speedKmh < 26f -> 10.0f
+        speedKmh < 30f -> 12.0f
+        else -> 15.8f              // racing
     }
 
     /**

@@ -18,15 +18,17 @@ class ActivitiesTest {
     // ----- What each activity can honestly claim ---------------------------------------------
 
     @Test
-    fun `only step activities claim a distance`() {
+    fun `step activities claim a distance, and cycling only once it is given one`() {
         assertTrue(ActivityType.WALK.hasDistance)
         assertTrue(ActivityType.RUN.hasDistance)
         assertTrue(ActivityType.HIKE.hasDistance)
         assertTrue(ActivityType.STAIRS.hasDistance)
-        // A pedometer cannot measure a bicycle, and saying otherwise would be an invention.
-        assertFalse(ActivityType.CYCLE.hasDistance)
-        assertFalse(ActivityType.SWIM.hasDistance)
-        assertFalse(ActivityType.YOGA.hasDistance)
+        // A pedometer still cannot measure a bicycle. Cycling claims a distance now only
+        // because the rider can type one in; with nothing typed it shows none, which the
+        // test below checks.
+        assertTrue(ActivityType.CYCLE.hasDistance)
+        assertFalse(ActivityType.CYCLE.countsSteps)
+        assertEquals(0, Walking.summarise(0, 3_600_000L, activity = ActivityType.CYCLE).metres)
     }
 
     @Test
@@ -57,10 +59,13 @@ class ActivitiesTest {
     }
 
     @Test
-    fun `yoga is counted as gentler than running`() {
-        val yoga = Walking.summarise(0, 3_600_000L, weightKg = 70f, activity = ActivityType.YOGA)
-        val stairs = Walking.summarise(0, 3_600_000L, weightKg = 70f, activity = ActivityType.STAIRS)
-        assertTrue(yoga.kilocalories!! < stairs.kilocalories!!)
+    fun `a ride with no distance is counted as gentler than climbing stairs`() {
+        // Yoga used to stand here. It and the other stopwatch-only activities were removed,
+        // so the comparison is now between the two kinds of figure the app still produces:
+        // an activity's fixed estimate, and one measured from steps.
+        val ride = Walking.summarise(0, 3_600_000L, weightKg = 70f, activity = ActivityType.CYCLE)
+        val stairs = Walking.summarise(6000, 3_600_000L, weightKg = 70f, heightCm = 170, activity = ActivityType.STAIRS)
+        assertTrue(ride.kilocalories!! < stairs.kilocalories!!)
     }
 
     @Test

@@ -71,9 +71,15 @@ fun HomeScreen(
                     }
                 },
                 actions = {
-                    // The streak, as a flame with the count inside it. A glance, not a thing
-                    // to read, so it lives in the bar rather than in a card of its own.
-                    StreakFlame(days = state.streakDays)
+                    // The bell, where the reminders are listed. It took the flame's place:
+                    // the streak has a card of its own on this screen now, and the same
+                    // number twice on one screen is one of them too many.
+                    IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
+                        Icon(
+                            painterResource(R.drawable.ic_notifications),
+                            contentDescription = stringResource(R.string.nav_notifications),
+                        )
+                    }
                 },
             )
         },
@@ -106,62 +112,57 @@ fun HomeScreen(
                 WarningCard(stringResource(R.string.home_reminders_off), stringResource(R.string.action_allow_notifications), notifications.request)
             }
 
+            // Streak, then accuracy, then the one button that starts an exercise. This
+            // order is the one asked for, and it reads as a sentence: how you have been
+            // doing, how well you have been doing it, and what to do next.
+            StreakCard(state.streakDays, state.week)
+
+            // Hidden entirely until the camera has watched something. A patient who has
+            // never switched it on has not been measured, and a card saying so would only
+            // be an empty box on the busiest screen in the app.
+            state.accuracy?.let { AccuracyCard(it) }
+
+            ResumeCard(
+                next = state.nextExercise,
+                hasPlan = state.hasPlan,
+                // "Resume" once some of today's plan is behind them, "Start" before that.
+                started = state.doneToday > 0,
+                onStart = { progress ->
+                    onNavigate(
+                        Routes.session(
+                            exerciseId = progress.item.exerciseId,
+                            side = progress.item.side,
+                            repsPerSet = progress.item.repsPerSet,
+                            sets = progress.item.sets,
+                            planItemId = progress.item.id,
+                        ),
+                    )
+                },
+                onSetUpPlan = { onNavigate(Routes.PLAN) },
+            )
+
             // The steps card: the figure most people open the app to see.
             StepsCard(
                 stepsToday = state.stepsToday,
                 stepGoal = state.stepGoal,
-                recent = state.recentSteps,
             )
 
-            // Two small cards side by side, as on the dashboard the design came from.
-            Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-                FigureCard(
-                    label = stringResource(R.string.home_fig_distance),
-                    value = stringResource(R.string.home_fig_km, String.format("%.1f", state.walkToday.kilometres)),
-                    modifier = Modifier.weight(1f),
-                )
-                FigureCard(
-                    label = stringResource(R.string.home_fig_today),
-                    value = "${'$'}{state.donePercent}%",
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            ProgressSummaryCard(
-                donePercent = state.donePercent,
-                stepsToday = state.stepsToday,
-                streakDays = state.streakDays,
-            )
+            // Nothing between the steps card and the day's list. The distance, the day's
+            // percentage and the three progress bars all restated what the steps card and
+            // the calendar below already say, and a column of near-identical figures is
+            // harder to read than any one of them alone.
 
             // Today's plan with check marks.
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!state.loading && !state.hasPlan) {
-                        Text(stringResource(R.string.home_no_plan))
-                        FilledTonalButton(onClick = { onNavigate(Routes.PLAN) }) { Text(stringResource(R.string.action_set_up_plan)) }
-                    }
-                    if (state.allDone) {
-                        Text(stringResource(R.string.home_all_done), style = MaterialTheme.typography.titleMedium, color = StatusColors.good)
-                    }
+                    // No "set up a plan" prompt and no "all done" line here any more: the
+                    // card above says both, and two of each on one screen is one too many.
                     // Today's exercises are NOT listed here. They are the Exercises tab's
                     // whole job, and the headline above already says how the day is going.
                     // Two lists of the same thing meant two places to keep in step.
-                    // Shown every day, not only on days something was recorded: the phone has
-                    // been counting anyway, and a total that appears only sometimes reads as
-                    // though the app had stopped working.
-                    Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
-                    CheckRow(
-                        text = stringResource(R.string.walk_all_day_title),
-                        detail = stringResource(R.string.walk_all_day_steps, state.stepsToday, state.stepGoal),
-                        done = state.stepsToday >= state.stepGoal,
-                    )
-                    if (!state.walkToday.isEmpty) {
-                        CheckRow(
-                            text = stringResource(R.string.nav_walk),
-                            detail = stringResource(R.string.walk_goal_progress, state.walkToday.steps, state.stepGoal),
-                            done = state.walkToday.goalMet(state.stepGoal),
-                        )
-                    }
+                    // No walking rows here. The steps card at the top of this page already
+                    // says how far they have walked today against the goal, and saying it
+                    // twice on one screen only invites the two to disagree.
                     if (state.doses.isNotEmpty()) {
                         Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.med_tap_hint), style = MaterialTheme.typography.bodyMedium)
@@ -170,22 +171,15 @@ fun HomeScreen(
                 }
             }
 
-            // Shortcuts to what is NOT already a tab or shown on this page. My plan and
-            // Exercises are in the bottom bar, walking and running moved to Exercises, and
-            // progress is drawn below rather than linked to.
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                NavTile(stringResource(R.string.nav_medicines), Modifier.weight(1f)) { onNavigate(Routes.MEDICINES) }
-                NavTile(stringResource(R.string.nav_report), Modifier.weight(1f)) { onNavigate(Routes.REPORT) }
-            }
-            // Full width because the label is a question, and it wraps to three lines in Punjabi.
-            NavTile(stringResource(R.string.nav_advisor), Modifier.fillMaxWidth()) { onNavigate(Routes.ADVISOR) }
+            // No shortcut tiles. Exercises and My plan are in the bottom bar, walking and
+            // running moved to Exercises, and progress is drawn below rather than linked to.
+            // NOTE: the doctor's report has no entry point anywhere in the app after this --
+            // the screen still exists and nothing reaches it. It needs a home.
 
             // Progress used to be a button to its own screen. It is the page itself now: the
             // calendar, the streak and the charts, drawn here. Home already scrolls, so this
             // adds length rather than a tap.
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(stringResource(R.string.nav_progress), style = MaterialTheme.typography.titleLarge)
-            ProgressContent()
+            // Progress lives in its own tab, not here.
         }
     }
 }
@@ -202,12 +196,6 @@ private fun CheckRow(text: String, detail: String, done: Boolean) {
     }
 }
 
-@Composable
-private fun NavTile(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = modifier.height(72.dp)) {
-        Text(label, textAlign = TextAlign.Center)
-    }
-}
 
 /**
  * The streak: a flame with the number of days inside it.
