@@ -280,6 +280,7 @@ class SessionViewModelTest {
         vm.togglePause()
         ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
         advanceTimeBy(SessionViewModel.CLOCK_TICK_MS)
+        runCurrent()   // the tick due at exactly this moment
         val onScreen = vm.state.value.elapsedMs
         vm.finish(stoppedForPain = false)
 
