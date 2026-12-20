@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -118,6 +119,8 @@ fun OnboardingScreen(
                     onMode = viewModel::setAccountMode,
                     onServerAddress = viewModel::setRecoveryServerAddress,
                     onRecover = viewModel::recoverAccount,
+                    googleOffered = viewModel.googleOffered,
+                    onRecoverWithGoogle = viewModel::recoverWithGoogle,
                 )
 
                 OnboardingStep.DETAILS -> {
@@ -197,6 +200,8 @@ private fun AccountPage(
     onMode: (AccountMode) -> Unit,
     onServerAddress: (String) -> Unit,
     onRecover: () -> Unit,
+    googleOffered: Boolean,
+    onRecoverWithGoogle: (android.content.Context) -> Unit,
 ) {
     val recovering = fields.mode == AccountMode.RECOVER
 
@@ -223,6 +228,43 @@ private fun AccountPage(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        // Right under the address, before the email and password: somebody who backed up with
+        // Google has neither a password nor a security question to type, and should not have to
+        // read past boxes that do not apply to them to find their way in.
+        if (googleOffered) {
+            val context = LocalContext.current
+            Text(stringResource(R.string.auth_recover_google_note), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { onRecoverWithGoogle(context) },
+                enabled = fields.readyToRecoverWithGoogle && !fields.busy,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) {
+                Text(stringResource(R.string.auth_recover_google), style = MaterialTheme.typography.titleMedium)
+            }
+            fields.googleProblem?.let { problem ->
+                Text(
+                    stringResource(
+                        when (problem) {
+                            com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
+                            com.physiosaathi.ui.account.GoogleProblem.FAILED -> R.string.backup_google_sheet_failed
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusColors.warning,
+                )
+            }
+            if (fields.recoveringWithGoogle) {
+                fields.recoveryError?.let { kind ->
+                    Text(
+                        stringResource(recoveryErrorText(kind, google = true)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StatusColors.warning,
+                    )
+                }
+            }
+            HorizontalDivider()
+        }
     }
 
     // Asked here because this page now comes before the details page, and signing up needs a
@@ -283,9 +325,10 @@ private fun AccountPage(
     )
 
     fields.problems.forEach { ProblemText(it) }
-    fields.recoveryError?.let { kind ->
+    // A Google recovery's error is shown by the Google button above, where they pressed.
+    fields.recoveryError?.takeIf { !fields.recoveringWithGoogle }?.let { kind ->
         Text(
-            stringResource(recoveryErrorText(kind)),
+            stringResource(recoveryErrorText(kind, google = false)),
             style = MaterialTheme.typography.bodyMedium,
             color = StatusColors.warning,
         )
@@ -362,7 +405,7 @@ private fun ModeToggle(selected: AccountMode, enabled: Boolean, onMode: (Account
 
 /** Why a recovery did not work, said plainly rather than in the server's terms. */
 @StringRes
-private fun recoveryErrorText(kind: SyncErrorKind): Int = when (kind) {
+private fun recoveryErrorText(kind: SyncErrorKind, google: Boolean): Int = when (kind) {
     SyncErrorKind.OFFLINE -> R.string.backup_err_offline
     SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
     SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
@@ -370,7 +413,14 @@ private fun recoveryErrorText(kind: SyncErrorKind): Int = when (kind) {
     SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
     SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
     SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
-    SyncErrorKind.NO_BACKUP_THERE -> R.string.backup_err_no_backup
+    SyncErrorKind.NO_BACKUP_THERE ->
+        if (google) R.string.backup_err_no_backup_google else R.string.backup_err_no_backup
+    // Recovering, the older password account is joined by typing its password in the box
+    // below and pressing the Google button again -- said so, rather than the Settings wording.
+    SyncErrorKind.PASSWORD_ACCOUNT_EXISTS -> R.string.auth_recover_google_password_account
+    SyncErrorKind.GOOGLE_REFUSED -> R.string.backup_err_google_refused
+    SyncErrorKind.GOOGLE_NOT_SET_UP -> R.string.backup_err_google_not_set_up
+    SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT -> R.string.backup_err_different_google
 }
 
 @Composable

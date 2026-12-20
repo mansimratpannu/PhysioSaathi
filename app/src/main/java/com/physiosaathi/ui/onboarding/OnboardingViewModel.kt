@@ -22,6 +22,11 @@ import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncOutcome
 import com.physiosaathi.sync.SyncRepository
+import com.physiosaathi.sync.GoogleBackup
+import com.physiosaathi.sync.GoogleBackupStep
+import com.physiosaathi.account.GoogleAccounts
+import com.physiosaathi.ui.account.GoogleProblem
+import android.content.Context
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,6 +80,10 @@ data class AccountFields(
     val recovered: Boolean = false,
     /** Why a recovery failed, in the patient's words rather than the server's. */
     val recoveryError: SyncErrorKind? = null,
+    /** Whether the last recovery tried was with Google, which changes how some errors read. */
+    val recoveringWithGoogle: Boolean = false,
+    /** The Google sheet itself failed, before anything reached the server. */
+    val googleProblem: GoogleProblem? = null,
     val email: String = "",
     val password: String = "",
     val repeatPassword: String = "",
@@ -85,6 +94,9 @@ data class AccountFields(
     val busy: Boolean = false,
 ) {
     /** Everything filled in. Checked here so the Next button can be disabled, not just scolded. */
+    /** A Google recovery needs only the address: Google proves who they are. */
+    val readyToRecoverWithGoogle: Boolean get() = serverAddress.isNotBlank()
+
     /** Enough typed to ask the server. The password's strength is the server's business. */
     val readyToRecover: Boolean
         get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty() && answer.isNotBlank()
@@ -128,7 +140,13 @@ class OnboardingViewModel(
     private val plan: PlanRepository,
     private val accounts: AccountRepository,
     private val sync: SyncRepository,
+    private val google: GoogleAccounts,
 ) : ViewModel() {
+
+    /** Whether to offer restoring with Google at all: only when this build has a client id. */
+    val googleOffered: Boolean get() = google.isConfigured()
+
+    private val googleBackup = GoogleBackup(sync::hasSession)
 
     private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
@@ -151,7 +169,7 @@ class OnboardingViewModel(
      */
     fun setAccountMode(mode: AccountMode) = updateAccount {
         // Clearing the errors too: a problem reported about the other job is just noise here.
-        it.copy(mode = mode, problems = emptyList(), recoveryError = null)
+        it.copy(mode = mode, problems = emptyList(), recoveryError = null, googleProblem = null)
     }
 
     fun setRecoveryServerAddress(value: String) = updateAccount {
@@ -185,7 +203,10 @@ class OnboardingViewModel(
             return
         }
 
-        updateAccount { it.copy(busy = true, problems = emptyList(), recoveryError = null) }
+        updateAccount {
+            it.copy(busy = true, problems = emptyList(), recoveryError = null, googleProblem = null, recoveringWithGoogle = false)
+        }
+        googleBackup.cancel()
         viewModelScope.launch {
             val outcome = sync.recoverOnThisDevice(
                 address = fields.serverAddress,
@@ -219,6 +240,62 @@ class OnboardingViewModel(
             _state.update { it.copy(step = OnboardingStep.PERMISSIONS) }
         }
     }
+
+    /**
+     * Brings a Google account's backup down onto this phone, then makes the local account for it.
+     *
+     * No password and no security question: Google proves who they are, and a Google account
+     * on the phone is unlocked by Google too. The same order as [recoverAccount] -- the server
+     * first, the local account only once the records are actually here.
+     *
+     * If the server says this email has an older account made with a password, the patient is
+     * told to type that password in the box above and press again, which joins the two and
+     * keeps that backup. Starting fresh is not offered here: it deletes the very backup they
+     * came to get back.
+     */
+    fun recoverWithGoogle(activityContext: Context) {
+        val fields = _state.value.account
+        if (fields.busy || !fields.readyToRecoverWithGoogle) return
+        updateAccount {
+            it.copy(busy = true, problems = emptyList(), recoveryError = null, googleProblem = null, recoveringWithGoogle = true)
+        }
+        viewModelScope.launch {
+            val restore: suspend (com.physiosaathi.sync.ServerCredential) -> SyncOutcome =
+                { sync.recoverOnThisDevice(fields.serverAddress, it) }
+            val step = if (googleBackup.waitingForChoice && fields.password.isNotEmpty()) {
+                googleBackup.joinWithPassword(fields.password)
+            } else {
+                // A token left from an earlier try that found nothing would skip the sheet, and the
+                // sheet is what says who this person is. Without it there is no local account to make.
+                sync.forgetToken()
+                googleBackup.start(expectedSubject = null, signIn = { google.signIn(activityContext) }, action = restore)
+            }
+            when (step) {
+                GoogleBackupStep.Cancelled -> updateAccount { it.copy(busy = false) }
+                is GoogleBackupStep.SheetFailed -> updateAccount {
+                    it.copy(busy = false, googleProblem = if (step.noAccountOnPhone) GoogleProblem.NO_ACCOUNT else GoogleProblem.FAILED)
+                }
+                is GoogleBackupStep.NeedsAccountPassword -> updateAccount {
+                    it.copy(busy = false, recoveryError = step.error ?: SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
+                }
+                is GoogleBackupStep.Done -> {
+                    val outcome = step.outcome
+                    val identity = step.identity
+                    if (outcome is SyncOutcome.Failed || identity == null) {
+                        val kind = (outcome as? SyncOutcome.Failed)?.kind ?: SyncErrorKind.GOOGLE_REFUSED
+                        updateAccount { it.copy(busy = false, recoveryError = kind) }
+                        return@launch
+                    }
+                    // The backup is down. The local account is a Google one, opened by Google.
+                    accounts.signInWithGoogle(identity)
+                    updateAccount { it.copy(busy = false, recovered = true, password = "") }
+                    _state.update { it.copy(step = OnboardingStep.PERMISSIONS) }
+                }
+            }
+        }
+    }
+
+    fun dismissGoogleProblem() = updateAccount { it.copy(googleProblem = null) }
 
     fun createAccount() {
         val fields = _state.value.account
@@ -398,7 +475,7 @@ class OnboardingViewModel(
 
     companion object {
         val Factory = physioViewModelFactory {
-            OnboardingViewModel(it.settingsRepository, it.planRepository, it.accountRepository, it.syncRepository)
+            OnboardingViewModel(it.settingsRepository, it.planRepository, it.accountRepository, it.syncRepository, it.googleAccounts)
         }
     }
 }

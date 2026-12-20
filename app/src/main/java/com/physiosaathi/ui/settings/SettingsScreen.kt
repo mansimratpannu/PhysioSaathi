@@ -238,7 +238,7 @@ fun SettingsDetailScreen(
                 SettingsSection.THEME -> ThemeSettings(s, viewModel)
 
                 SettingsSection.CAMERA -> CameraSettings(s, viewModel)
-                SettingsSection.BACKUP -> BackupOnlySection(s, viewModel)
+                SettingsSection.BACKUP -> BackupSection(s, viewModel)
 
                 SettingsSection.SOUNDS -> {
                     SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
@@ -402,25 +402,274 @@ fun WarningCard(text: String, action: String, onAction: () -> Unit) {
 
 
 /**
- * One decision: whether a copy of the patient's records may leave this phone at all.
+ * Backing the patient's records up to a server of their choosing.
  *
- * Everything else that was on this page -- the server address, the sync button, the last-synced
- * line, the restore and delete controls -- is gone at the user's request. What remains is an
- * opt-out, and it is a real one: SyncRepository refuses to upload, download or delete anything
- * while this is off, so the switch cannot quietly mean nothing.
+ * First the one decision -- whether a copy may leave this phone at all -- and only when that is
+ * on, the controls that act on it. The switch is a real opt-out: SyncRepository refuses to
+ * upload, download or delete anything while it is off, so it cannot quietly mean nothing.
  *
- * Consequence worth stating: with the address field gone, backup now uses only the server
- * entered when the account was made or recovered. Somebody whose server moves has no way to
- * point the app at the new one, and somebody who never entered one cannot start backing up
- * from here.
+ * Nothing here happens by itself. Data leaves the phone when somebody presses a button.
+ *
+ * An account made with a password types that password here; one signed in with Google has none,
+ * so each button opens the Google sheet instead, which proves the backup is theirs.
  */
 @Composable
-private fun BackupOnlySection(s: UserSettings, viewModel: SettingsViewModel) {
+private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
     SwitchRow(stringResource(R.string.backup_allowed), s.backupAllowed, viewModel::setBackupAllowed)
     Text(
         stringResource(if (s.backupAllowed) R.string.backup_allowed_on else R.string.backup_allowed_off),
         style = MaterialTheme.typography.bodyMedium,
     )
+    // An app set up before accounts existed has nobody to back up as.
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    if (!s.backupAllowed || account == null) return
+
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium)
+
+    OutlinedTextField(
+        value = backup.serverAddress,
+        onValueChange = viewModel::setServerAddress,
+        label = { Text(stringResource(R.string.backup_address)) },
+        placeholder = { Text(stringResource(R.string.backup_address_hint)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    if (backup.googleAccount) {
+        Text(stringResource(R.string.backup_google_prompt), style = MaterialTheme.typography.bodySmall)
+    } else {
+        Text(stringResource(R.string.backup_password_prompt), style = MaterialTheme.typography.bodySmall)
+        PasswordField(backup.password, viewModel::setBackupPassword, R.string.auth_password)
+    }
+
+    Button(
+        onClick = { viewModel.backUpNow(context) },
+        enabled = backup.ready && !backup.choosingAccount,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.backup_now)) }
+
+    Text(
+        backup.lastSyncedAt?.let {
+            stringResource(R.string.backup_last, DateFormat.getDateTimeInstance().format(Date(it)))
+        } ?: stringResource(R.string.backup_never),
+        style = MaterialTheme.typography.bodySmall,
+    )
+
+    backup.googleProblem?.let { problem ->
+        BackupBad(
+            when (problem) {
+                com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
+                com.physiosaathi.ui.account.GoogleProblem.FAILED -> R.string.backup_google_sheet_failed
+            },
+        )
+    }
+
+    if (backup.choosingAccount) {
+        JoinOrStartFresh(backup, viewModel)
+    }
+
+    when (val outcome = backup.outcome) {
+        is SyncOutcome.UploadedAt -> BackupGood(R.string.backup_uploaded)
+        SyncOutcome.Restored -> BackupGood(R.string.backup_restored)
+        SyncOutcome.AlreadyUpToDate -> BackupGood(R.string.backup_up_to_date)
+        SyncOutcome.BackupDeleted -> BackupGood(R.string.backup_deleted)
+        SyncOutcome.AccountDeleted -> BackupGood(R.string.backup_account_deleted)
+        SyncOutcome.NotAllowed -> BackupBad(R.string.backup_allowed_off)
+        is SyncOutcome.Failed -> BackupBad(backupErrorText(outcome.kind, backup.googleAccount))
+        // Never resolved for them: picking a side here means silently deleting somebody's
+        // exercise history, and they would not find out until they went looking for it.
+        is SyncOutcome.BothChanged -> {
+            BackupBad(R.string.backup_both_changed)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { viewModel.keepThisPhone(context) },
+                    enabled = !backup.busy,
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.backup_keep_phone)) }
+                OutlinedButton(
+                    onClick = { viewModel.useTheBackup(context) },
+                    enabled = !backup.busy,
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.backup_use_backup)) }
+            }
+        }
+        null -> Unit
+    }
+
+    DeleteFromServer(
+        enabled = backup.ready && !backup.choosingAccount,
+        onDeleteBackup = { viewModel.deleteBackup(context) },
+        onDeleteAccount = { viewModel.deleteAccount(context) },
+    )
+}
+
+/**
+ * The server already has an account made with a password under this Google email.
+ *
+ * The server will not join the two on the email alone, because typing an email when making an
+ * account never proved it was yours. So the patient chooses: that account's password (its backup
+ * is kept), or start fresh (its backup is deleted -- confirmed first, because it cannot be undone).
+ */
+@Composable
+private fun JoinOrStartFresh(backup: BackupUiState, viewModel: SettingsViewModel) {
+    var confirmingFresh by remember { mutableStateOf(false) }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.backup_join_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.backup_err_password_account_exists), style = MaterialTheme.typography.bodyMedium)
+            PasswordField(backup.accountPassword, viewModel::setAccountPassword, R.string.auth_password)
+            backup.accountPasswordError?.let { BackupBad(backupErrorText(it, google = false)) }
+            Button(
+                onClick = viewModel::joinWithPassword,
+                enabled = !backup.busy && backup.accountPassword.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.backup_join_action)) }
+            OutlinedButton(
+                onClick = { confirmingFresh = true },
+                enabled = !backup.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.backup_start_fresh)) }
+            TextButton(onClick = viewModel::cancelGoogleChoice, enabled = !backup.busy) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    }
+
+    if (confirmingFresh) {
+        AlertDialog(
+            onDismissRequest = { confirmingFresh = false },
+            title = { Text(stringResource(R.string.backup_start_fresh_confirm_title)) },
+            text = { Text(stringResource(R.string.backup_start_fresh_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingFresh = false
+                    viewModel.startFresh()
+                }) {
+                    // Warning-coloured, because this is the button that cannot be undone.
+                    Text(stringResource(R.string.backup_start_fresh), color = StatusColors.warning)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingFresh = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Deleting what is on the server.
+ *
+ * Google Play requires an app that lets people create an account to let them delete it, and a
+ * rehabilitation app holding somebody's history should honour that whether or not a store asked.
+ *
+ * Both buttons need the same proof a backup needs -- the password above, or Google -- because
+ * deleting is a thing the server does, and the server only listens to somebody who can sign in.
+ * Both confirm first, and the confirmation says what is NOT deleted, because the fear worth
+ * answering here is "will this wipe my exercises?" -- it will not.
+ */
+@Composable
+private fun DeleteFromServer(
+    enabled: Boolean,
+    onDeleteBackup: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
+    var confirming by remember { mutableStateOf<DeleteWhat?>(null) }
+
+    Text(
+        stringResource(R.string.backup_delete_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Text(
+        stringResource(R.string.backup_delete_detail),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(
+            onClick = { confirming = DeleteWhat.BACKUP },
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { Text(stringResource(R.string.backup_delete_backup)) }
+        OutlinedButton(
+            onClick = { confirming = DeleteWhat.ACCOUNT },
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { Text(stringResource(R.string.backup_delete_account)) }
+    }
+
+    confirming?.let { what ->
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_title
+                        else R.string.backup_confirm_account_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_body
+                        else R.string.backup_confirm_account_body
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = null
+                    if (what == DeleteWhat.BACKUP) onDeleteBackup() else onDeleteAccount()
+                }) {
+                    Text(stringResource(R.string.action_delete), color = StatusColors.warning)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@StringRes
+internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (kind) {
+    SyncErrorKind.OFFLINE -> R.string.backup_err_offline
+    SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
+    SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
+    SyncErrorKind.TOO_MANY_TRIES -> R.string.backup_err_too_many_tries
+    SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
+    SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
+    SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
+    SyncErrorKind.NO_BACKUP_THERE ->
+        if (google) R.string.backup_err_no_backup_google else R.string.backup_err_no_backup
+    SyncErrorKind.PASSWORD_ACCOUNT_EXISTS -> R.string.backup_err_password_account_exists
+    SyncErrorKind.GOOGLE_REFUSED -> R.string.backup_err_google_refused
+    SyncErrorKind.GOOGLE_NOT_SET_UP -> R.string.backup_err_google_not_set_up
+    SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT -> R.string.backup_err_different_google
+}
+
+@Composable
+private fun BackupGood(@StringRes res: Int) {
+    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, color = StatusColors.good)
+}
+
+@Composable
+private fun BackupBad(@StringRes res: Int) {
+    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium, color = StatusColors.warning)
 }
 
 private enum class DeleteWhat { BACKUP, ACCOUNT }

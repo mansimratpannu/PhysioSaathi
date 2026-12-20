@@ -22,7 +22,7 @@ pip install pytest
 python -m pytest test_server.py -q
 ```
 
-36 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup` and
+38 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup` and
 `test_somebody_who_registered_your_email_first_does_not_get_your_backups`.
 
 ## Putting it online

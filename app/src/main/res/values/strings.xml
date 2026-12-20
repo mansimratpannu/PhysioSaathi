@@ -561,6 +561,47 @@
     <string name="auth_recover_action">Bring my records back</string>
     <string name="auth_recover_question_note">This phone still needs its own way to let you back in if you forget your password, so please pick a question and answer for it.</string>
     <string name="backup_err_no_backup">That email and password worked, but nothing has been backed up under them yet.</string>
+    <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
+    <string name="backup_explain">Keep a copy of your plan and history, so a lost or broken phone does not take your records with it. Everything in the app works without this.</string>
+    <string name="backup_address">Server address</string>
+    <string name="backup_address_hint">For example https://backup.example.com</string>
+    <string name="backup_password_prompt">Your password, to prove the backup is yours. It is not saved.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_never">Not backed up yet.</string>
+    <string name="backup_last">Last backed up %1$s</string>
+    <string name="backup_uploaded">Backed up.</string>
+    <string name="backup_restored">Your records have been brought back.</string>
+    <string name="backup_up_to_date">Already up to date.</string>
+    <string name="backup_both_changed">This phone and the backup have both changed since they last matched. Only one can be kept — the other is lost. Which is right?</string>
+    <string name="backup_keep_phone">Keep this phone</string>
+    <string name="backup_use_backup">Use the backup</string>
+    <string name="backup_delete_title">Delete what is on the server</string>
+    <string name="backup_delete_backup">Delete the backup</string>
+    <string name="backup_delete_account">Delete the account</string>
+    <string name="backup_delete_detail">This removes the copy on the server. Everything on this phone stays exactly as it is.</string>
+    <string name="backup_deleted">The backup on the server has been deleted.</string>
+    <string name="backup_account_deleted">The account and its backup have been deleted from the server.</string>
+    <string name="backup_confirm_backup_title">Delete the backup?</string>
+    <string name="backup_confirm_backup_body">The copy on the server will be deleted and cannot be brought back. Your plan and history on this phone are not touched, and you can back up again whenever you like.</string>
+    <string name="backup_confirm_account_title">Delete the account?</string>
+    <string name="backup_confirm_account_body">The account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
+    <string name="action_delete">Delete</string>
+    <!-- Backing up and restoring with Google (Dec 2026). -->
+    <string name="backup_google_prompt">You signed in with Google, so there is no password to type. Each button below opens Google to prove the backup is yours.</string>
+    <string name="backup_google_sheet_failed">Google sign-in did not work. Check the internet connection and try again.</string>
+    <string name="backup_err_password_account_exists">This email already has a backup made with a password. Type that password to join it to your Google account and keep that backup, or start fresh.</string>
+    <string name="backup_err_google_refused">The backup server did not accept this Google sign-in. Try again.</string>
+    <string name="backup_err_google_not_set_up">This backup server is not set up for Google sign-in yet.</string>
+    <string name="backup_err_different_google">That is a different Google account from the one you signed in to this app with. Pick that one.</string>
+    <string name="backup_err_no_backup_google">Google sign-in worked, but nothing has been backed up under this account yet.</string>
+    <string name="backup_join_title">An older account has this email</string>
+    <string name="backup_join_action">Join with this password</string>
+    <string name="backup_start_fresh">Start fresh</string>
+    <string name="backup_start_fresh_confirm_title">Start fresh?</string>
+    <string name="backup_start_fresh_confirm_body">The older account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and they are backed up under your Google account instead.</string>
+    <string name="auth_recover_google">Restore with Google</string>
+    <string name="auth_recover_google_note">Backed up with Google before? Type the server address, then pick your Google account. No password or security question is needed.</string>
+    <string name="auth_recover_google_password_account">This email has a backup made with a password. Type that password in the password box below, then press Restore with Google again.</string>
 
     <!-- The plan page: your own plan, a step goal, or decide later -->
     <string name="starter_later">Decide later</string>

@@ -28,38 +28,61 @@ sealed interface ApiResult<out T> {
  * The contract these calls expect is written out in `server/API_CONTRACT.md`, so a server can
  * be built against it without reading this file.
  */
-class SyncApi(private val baseUrl: String) {
+class SyncApi(private val baseUrl: String) : BackupServer {
 
     /** Registers the account on the server. The password is sent once, over https, and hashed there. */
-    suspend fun register(email: String, password: String): ApiResult<String> =
+    override suspend fun register(email: String, password: String): ApiResult<String> =
         post("/v1/register", JSONObject().put("email", email).put("password", password)) {
             it.getString("token")
         }
 
     /** Exchanges the password for a token. Only this call and [register] ever send it. */
-    suspend fun signIn(email: String, password: String): ApiResult<String> =
+    override suspend fun signIn(email: String, password: String): ApiResult<String> =
         post("/v1/signin", JSONObject().put("email", email).put("password", password)) {
             it.getString("token")
         }
 
+    /**
+     * Exchanges a Google id token for the same kind of token [signIn] returns.
+     *
+     * The server checks Google's signature on it; nothing the phone read out of it is taken on
+     * trust there. Creates the account on the server the first time, so there is no register
+     * step for Google. See `server/API_CONTRACT.md` for [accountPassword] and [replaceExisting].
+     */
+    override suspend fun signInWithGoogle(
+        idToken: String,
+        accountPassword: String?,
+        replaceExisting: Boolean,
+    ): ApiResult<String> {
+        val body = JSONObject().put("id_token", idToken)
+        if (accountPassword != null) body.put("password", accountPassword)
+        if (replaceExisting) body.put("replace_existing", true)
+        return call(
+            "/v1/signin/google",
+            body,
+            token = null,
+            errorFor = { code, detail -> Sync.googleSignInErrorFor(code, detail, accountPassword != null) },
+        ) { it.getString("token") }
+    }
+
     /** When the stored backup was last written, or null if the account has none yet. */
-    suspend fun backupUpdatedAt(token: String): ApiResult<Long?> =
+    override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> =
         get("/v1/backup/meta", token) {
             if (it.isNull("updatedAt")) null else it.getLong("updatedAt")
         }
 
-    suspend fun upload(token: String, snapshot: JSONObject): ApiResult<Long> =
+    override suspend fun upload(token: String, snapshot: JSONObject): ApiResult<Long> =
         post("/v1/backup", snapshot, token) { it.getLong("updatedAt") }
 
-    suspend fun download(token: String): ApiResult<JSONObject> =
+    override suspend fun download(token: String): ApiResult<JSONObject> =
         get("/v1/backup", token) { it }
 
     /** Throws the backup away and leaves the account. */
-    suspend fun deleteBackup(token: String): ApiResult<Unit> =
+    override suspend fun deleteBackup(token: String): ApiResult<Unit> =
         call("/v1/backup", null, token, method = "DELETE") { }
 
     /** Deletes the account, its backup and its tokens. Nothing of it is left on the server. */
-    suspend fun deleteAccount(token: String): ApiResult<Unit> =
+    override suspend fun deleteAccount(token: String): ApiResult<Unit> =
         call("/v1/account", null, token, method = "DELETE") { }
 
     // ----- the plumbing ------------------------------------------------------------------
@@ -79,6 +102,7 @@ class SyncApi(private val baseUrl: String) {
         body: JSONObject?,
         token: String?,
         method: String? = null,
+        errorFor: (code: Int, detail: String?) -> SyncErrorKind = { code, _ -> Sync.errorFor(code) },
         read: (JSONObject) -> T,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
         if (!Sync.isAddressSafe(baseUrl)) return@withContext ApiResult.Failed(SyncErrorKind.INSECURE_ADDRESS)
@@ -118,14 +142,19 @@ class SyncApi(private val baseUrl: String) {
                         connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                     ApiResult.Ok(read(if (text.isBlank()) JSONObject() else JSONObject(text)))
                 }
-                401, 403 -> ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-                409 -> ApiResult.Failed(SyncErrorKind.BACKUP_TOO_NEW)
-                429 -> ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
-                // "No backup yet" is an answer, not a failure of the server.
-                404 -> ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
                 else -> {
-                    Log.w(TAG, "Server answered $code for $path")
-                    ApiResult.Failed(SyncErrorKind.SERVER_PROBLEM)
+                    // The body only matters for its "detail", which tells two meanings of one
+                    // status apart. Never logged: it is the server's words, not the app's.
+                    val detail = Sync.errorDetail(
+                        try {
+                            connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        } catch (e: IOException) {
+                            null
+                        },
+                    )
+                    val kind = errorFor(code, detail)
+                    if (kind == SyncErrorKind.SERVER_PROBLEM) Log.w(TAG, "Server answered $code for $path")
+                    ApiResult.Failed(kind)
                 }
             }
         } catch (e: UnknownHostException) {

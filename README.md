@@ -560,7 +560,8 @@ is sent unless somebody presses a button in Settings. There is no background syn
 sync-on-launch, and no sync-on-change: data leaving the phone is something a person did, not
 something that happened to them.
 
-**What did change.** With a server address and a password, Settings → Backup sends one JSON
+**What did change.** With a server address and a password -- or, for an account signed in with
+Google, the Google account sheet instead of a password -- Settings → Backup sends one JSON
 snapshot of the patient and their history to a server the patient chooses. That is a real copy of
 somebody's medical history, with their name on it, leaving their phone.
 
@@ -590,12 +591,25 @@ exercise history, and they would not find out until they went looking for a mont
 there. `domain`-level rules are in `sync/Backup.kt` with a test per case.
 
 **Deleting is part of the feature, not an afterthought.** Settings → Backup can delete the backup
-(keeping the account) or the account outright, both needing the password, both confirming first,
+(keeping the account) or the account outright, both needing the password (or Google), both confirming first,
 and neither touching anything on the phone. Play requires account deletion of any app that lets
 people make an account, and a server holding somebody's medical history should offer it
 regardless. Deleting an account takes its tokens with it in the same transaction -- a token that
 outlived its account would be a key to whatever the next person registering that email stored,
 which is the one test in `server/test_server.py` worth reading first.
+
+**Google accounts back up too.** An account signed in with Google has no password to type, so each
+backup button opens the Google sheet for a fresh id token (they last about an hour, so one kept
+from sign-in would not do) and sends it to `/v1/signin/google`, where the server checks Google's
+signature. The server token that comes back is held in memory exactly like a password user's, so
+the sheet opens once per app session. A Google account other than the one the phone's account
+belongs to is refused on the phone before anything is sent. If the server already has an account
+made with a password under that email, it will not join the two on the email alone; the app asks:
+type that account's password to join it and keep its backup, or start fresh, which deletes it
+(confirmed first). On a new phone, the "I already have an account" page has **Restore with
+Google**, which needs only the server address. All of this lives in `sync/GoogleBackup.kt`, with
+tests in `app/src/test/.../sync/`. It needs a Google Cloud client id in both the app and the
+server: see `GOOGLE_SIGNIN_SETUP.md`.
 
 **The server stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.
