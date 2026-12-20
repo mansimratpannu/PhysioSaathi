@@ -30,7 +30,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -265,16 +264,11 @@ class SessionViewModelTest {
     }
 
     /**
-     * KNOWN BUG, left failing on purpose (see the PR).
-     *
-     * The clock on screen leaves paused time out, as [SessionViewModel.togglePause] promises,
-     * but the duration saved with the session is worked out from [SessionViewModel.start] to
-     * [SessionViewModel.finish], pauses included. A patient who pauses for ten minutes to
-     * answer the door gets ten minutes of exercise in their history and their doctor's report.
+     * The clock on screen leaves paused time out, and so must the duration saved with the
+     * session, which is what the history and the doctor's report show.
      */
-    @Ignore("Known bug: the saved duration includes paused time. Remove @Ignore once fixed.")
     @Test
-    fun `the saved duration leaves out the time spent paused`() = sessionTest {
+    fun `the saved duration leaves out the time spent paused, as the clock on screen does`() = sessionTest {
         val vm = viewModel(reps = 10)
         vm.start()
         runCurrent()
@@ -285,9 +279,29 @@ class SessionViewModelTest {
         ShadowSystemClock.advanceBy(Duration.ofMinutes(10))
         vm.togglePause()
         ShadowSystemClock.advanceBy(Duration.ofMinutes(1))
+        advanceTimeBy(SessionViewModel.CLOCK_TICK_MS)
+        runCurrent()   // the tick due at exactly this moment
+        val onScreen = vm.state.value.elapsedMs
         vm.finish(stoppedForPain = false)
 
+        assertEquals(Duration.ofMinutes(3).toMillis(), vm.state.value.result!!.durationMs)
         assertEquals(Duration.ofMinutes(3).toMillis(), savedSessions().single().durationMs)
+        assertEquals("the summary agrees with the clock", onScreen, vm.state.value.result!!.durationMs)
+    }
+
+    @Test
+    fun `finishing while paused saves only the time before the pause`() = sessionTest {
+        val vm = viewModel(reps = 10)
+        vm.start()
+        runCurrent()
+        vm.skipCountdown()
+
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(4))
+        vm.togglePause()
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(20))
+        vm.finish(stoppedForPain = true)
+
+        assertEquals(Duration.ofMinutes(4).toMillis(), savedSessions().single().durationMs)
     }
 
     @Test
