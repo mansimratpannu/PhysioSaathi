@@ -142,7 +142,7 @@ class HomeViewModel(
             walkToday = walked,
             stepGoal = s.stepGoal,
             stepsToday = stepsToday,
-            caloriesToday = caloriesToday(sessions, walked, s.profile.weightKg, today),
+            caloriesToday = caloriesToday(sessions, walked, stepsToday, s.profile, today),
             recentSteps = recent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
@@ -174,15 +174,32 @@ class HomeViewModel(
 private fun caloriesToday(
     sessions: List<com.physiosaathi.data.db.SessionEntity>,
     walked: WalkTotals,
-    weightKg: Float?,
+    stepsToday: Int,
+    profile: com.physiosaathi.domain.PatientProfile,
     today: Long,
 ): Int? {
+    val weightKg = profile.weightKg
     if (weightKg == null || weightKg <= 0f) return null
+
+    // [sessions] arrives as a wider window than today -- the accuracy figure needs several
+    // weeks of it -- so it is filtered here rather than fetched a second time.
     val fromExercise = sessions
         .filter { it.day == today }
         .sumOf { session ->
             val effort = Exercises.byId(session.exerciseId)?.effort ?: return@sumOf 0
             Exercising.kilocalories(effort, weightKg, session.durationMs)
         }
-    return fromExercise + (walked.kilocalories ?: 0)
+
+    // Walking is counted in two parts on purpose. A recorded walk has a real distance and a
+    // real duration, so it gets the proper figure. Everything else the phone counted today --
+    // the steps around a house, to a shop, between rooms -- has no duration at all, and is
+    // estimated at an everyday pace instead.
+    //
+    // The subtraction is what keeps a recorded walk from being counted twice: its steps are
+    // already inside the day's total, because the counter does not know or care that a walk
+    // was being recorded while they were taken.
+    val ambientSteps = (stepsToday - walked.steps).coerceAtLeast(0)
+    val fromAmbient = Walking.kilocaloriesFromSteps(ambientSteps, weightKg, profile.heightCm)
+
+    return fromExercise + (walked.kilocalories ?: 0) + fromAmbient
 }

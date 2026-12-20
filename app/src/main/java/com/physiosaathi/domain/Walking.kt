@@ -174,6 +174,41 @@ object Walking {
         return Stride(average, StrideSource.AVERAGE)
     }
 
+    /**
+     * The pace ordinary, unrecorded walking is assumed to happen at, kilometres an hour.
+     *
+     * Deliberately an unhurried everyday pace rather than a brisk one. These are the steps
+     * somebody took around a house, an office or a shop, and guessing high would quietly
+     * inflate the day's calorie total for doing nothing in particular.
+     */
+    const val AMBIENT_PACE_KMH = 3.5f
+
+    /**
+     * Energy used by [steps] of ordinary walking that belong to no recorded walk.
+     *
+     * The step counter reports a running total, not a stretch of time, so there is no duration
+     * to hand to [kilocalories] directly. This turns the steps into a distance using the
+     * patient's own stride and then into a duration at [AMBIENT_PACE_KMH], so the figure still
+     * comes out of the same MET method as every other calorie number in the app rather than a
+     * second, parallel rule of thumb.
+     *
+     * Zero without a body weight, as everywhere else: the caller decides whether that means
+     * "nothing" or "cannot say".
+     */
+    fun kilocaloriesFromSteps(steps: Int, weightKg: Float?, heightCm: Int?): Int {
+        if (steps <= 0) return 0
+        val strideCm = stride(heightCm, Gait.WALK).centimetres
+        val metres = steps * strideCm / 100f
+        val hours = (metres / 1000f) / AMBIENT_PACE_KMH
+        return kilocalories(
+            speedKmh = AMBIENT_PACE_KMH,
+            weightKg = weightKg,
+            durationMs = (hours * 3_600_000f).toLong(),
+            activity = ActivityType.WALK,
+            hasRealSpeed = true,
+        ) ?: 0
+    }
+
     /** Average speed over the whole walk, kilometres an hour. */
     fun speedKmh(metres: Int, durationMs: Long): Float =
         if (durationMs <= 0L) 0f else (metres / 1000f) / (durationMs / 3_600_000f)

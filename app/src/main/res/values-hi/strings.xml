@@ -1384,4 +1384,5 @@
     <string name="detail_when_today">Today</string> <!-- TODO: native speaker check -->
     <string name="detail_when_yesterday">Yesterday</string> <!-- TODO: native speaker check -->
     <string name="detail_when_days">%1$d days ago</string> <!-- TODO: native speaker check -->
+    <string name="home_meds_none">Tap to add a medicine</string> <!-- TODO: native speaker check -->
 </resources>

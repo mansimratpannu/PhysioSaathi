@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A clock face. Stroked to match the other bar and strip icons.
+
+  The hands point at ten past ten rather than straight up: at strip size a vertical pair of
+  hands disappears into the rim and the icon reads as a plain circle.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:pathData="M12,3.6a8.4,8.4 0 1 0 0,16.8a8.4,8.4 0 1 0 0,-16.8z"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FF000000" />
+    <path
+        android:pathData="M12,7.3V12l3.4,2"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

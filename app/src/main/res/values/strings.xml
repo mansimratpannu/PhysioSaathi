@@ -829,4 +829,5 @@
     <string name="detail_when_today">Today</string>
     <string name="detail_when_yesterday">Yesterday</string>
     <string name="detail_when_days">%1$d days ago</string>
+    <string name="home_meds_none">Tap to add a medicine</string>
 </resources>

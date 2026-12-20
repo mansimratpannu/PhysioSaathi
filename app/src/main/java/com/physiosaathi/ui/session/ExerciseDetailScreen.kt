@@ -277,8 +277,14 @@ private fun StatStrip(sets: Int, repsPerSet: Int, kilocalories: Int?, estimatedM
                 tint = StatusColors.streak,
             )
             StatCell(
-                icon = R.drawable.ic_activity_meditate,
-                value = stringResource(R.string.detail_stat_minutes, estimatedMs / 60_000L),
+                // Rounded to the nearest minute, not truncated: two sets of ten comes to a
+                // minute and fifty seconds, and "~1 min" would be further from the truth than
+                // "~2 min" by a wide margin. Never below one, since "~0 min" says nothing.
+                icon = R.drawable.ic_clock,
+                value = stringResource(
+                    R.string.detail_stat_minutes,
+                    ((estimatedMs + 30_000L) / 60_000L).coerceAtLeast(1L),
+                ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

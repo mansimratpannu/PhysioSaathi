@@ -156,15 +156,16 @@ fun HomeScreen(
                 // than nothing.
                 state.accuracy?.let { accuracy -> add { m -> AccuracyCard(accuracy, m) } }
                 add { m -> CaloriesCard(state.caloriesToday, m) }
-                if (state.doses.isNotEmpty()) {
-                    add { m ->
-                        MedsCard(
-                            taken = state.doses.count { it.taken },
-                            total = state.doses.size,
-                            onOpen = { onNavigate(Routes.MEDICINES) },
-                            modifier = m,
-                        )
-                    }
+                // Always present, unlike accuracy. Accuracy with nothing behind it is a
+                // measurement that was never taken; medicines with nothing behind them is a
+                // list nobody has filled in yet, and hiding it hides the way to fill it.
+                add { m ->
+                    MedsCard(
+                        taken = state.doses.count { it.taken },
+                        total = state.doses.size,
+                        onOpen = { onNavigate(Routes.MEDICINES) },
+                        modifier = m,
+                    )
                 }
             }
 

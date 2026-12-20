@@ -360,7 +360,19 @@ private fun DialTile(
                     .semantics { contentDescription = spoken },
                 contentAlignment = Alignment.Center,
             ) {
-                if (fraction != null) StepDial(fraction, Modifier.size(112.dp))
+                if (fraction != null) {
+                    StepDial(fraction, Modifier.size(112.dp))
+                } else {
+                    // A bare number alone in a 112dp box reads as a rendering fault. The tile's
+                    // own icon, large and very faint, fills the space without drawing a ring
+                    // against a target nobody has set.
+                    Icon(
+                        painterResource(icon),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f),
+                        modifier = Modifier.size(92.dp),
+                    )
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         value,
@@ -498,14 +510,24 @@ fun CaloriesCard(kilocalories: Int?, modifier: Modifier = Modifier) {
  */
 @Composable
 fun MedsCard(taken: Int, total: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    // Nothing scheduled is not the same as nothing taken. With no doses today the tile stops
+    // being a count and becomes the way in to add one, rather than showing "0 of 0" or
+    // disappearing and taking the feature with it.
+    val empty = total <= 0
     DialTile(
         title = stringResource(R.string.home_meds_title),
         icon = R.drawable.ic_medicine,
-        fraction = if (total > 0) taken.toFloat() / total else 0f,
-        value = "$taken",
-        unit = stringResource(R.string.home_meds_of, total),
-        caption = stringResource(R.string.home_meds_hint),
-        spoken = stringResource(R.string.home_meds_spoken, taken, total),
+        fraction = if (empty) null else taken.toFloat() / total,
+        value = if (empty) stringResource(R.string.session_stat_pending) else "$taken",
+        unit = if (empty) null else stringResource(R.string.home_meds_of, total),
+        caption = stringResource(
+            if (empty) R.string.home_meds_none else R.string.home_meds_hint,
+        ),
+        spoken = if (empty) {
+            stringResource(R.string.home_meds_none)
+        } else {
+            stringResource(R.string.home_meds_spoken, taken, total)
+        },
         art = CardArt.MEDS,
         modifier = modifier,
         onClick = onOpen,
