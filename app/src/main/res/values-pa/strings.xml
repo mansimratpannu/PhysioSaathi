@@ -1030,6 +1030,8 @@
     <!-- TODO: native speaker check -->
     <string name="backup_err_refused">ਸਰਵਰ ਨੇ ਇਹ ਈਮੇਲ ਤੇ ਪਾਸਵਰਡ ਨਹੀਂ ਮੰਨਿਆ।</string>
     <!-- TODO: native speaker check -->
+    <string name="backup_err_too_many_tries">ਇਸ ਈਮੇਲ ਲਈ ਬਹੁਤ ਵਾਰ ਗਲਤ ਪਾਸਵਰਡ ਪਾਇਆ ਗਿਆ। 15 ਮਿੰਟ ਰੁਕ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
     <string name="backup_err_problem">ਸਰਵਰ ਉੱਤੇ ਕੁਝ ਗੜਬੜ ਹੋਈ। ਕੁਝ ਵੀ ਨਹੀਂ ਬਦਲਿਆ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">ਇਹ ਬੈਕਅੱਪ ਐਪ ਦੇ ਨਵੇਂ ਰੂਪ ਨੇ ਬਣਾਇਆ ਸੀ। ਪਹਿਲਾਂ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।</string>

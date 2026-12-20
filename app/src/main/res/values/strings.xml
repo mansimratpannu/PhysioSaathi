@@ -548,6 +548,7 @@
     <string name="backup_err_offline">No internet connection.</string>
     <string name="backup_err_server">Could not reach that address. Check it and try again.</string>
     <string name="backup_err_refused">The server did not accept that email and password.</string>
+    <string name="backup_err_too_many_tries">Too many wrong passwords for this email. Wait 15 minutes and try again.</string>
     <string name="backup_err_problem">Something went wrong on the server. Nothing was changed.</string>
     <string name="backup_err_too_new">That backup was made by a newer version of the app. Update first.</string>
     <string name="backup_err_insecure">The address must start with https. The app will not send health records over an unprotected connection.</string>

@@ -65,6 +65,20 @@ TOKEN_BYTES = 32
 # short enough that a token taken off a phone stops being useful.
 TOKEN_LIFETIME_SECONDS = 24 * 60 * 60
 
+# Wrong sign-in tries. Counted per email address and per client address, over a sliding window.
+#
+# Per account is the one that matters: ten guesses every fifteen minutes is about a thousand a
+# day, which gets nowhere against even an ordinary password, while a patient who mistypes a few
+# times is never stopped. The count is kept for any address that is tried, registered or not,
+# so being stopped says nothing about whether an account exists.
+#
+# Per client stops one source from walking through many accounts a few guesses each. It is set
+# much higher than the per-account limit because mobile networks in India put a great many
+# phones behind one public address, and a whole village should not share ten tries.
+SIGNIN_WINDOW_SECONDS = 15 * 60
+MAX_FAILURES_PER_ACCOUNT = 10
+MAX_FAILURES_PER_CLIENT = 50
+
 # A snapshot of one person's plan and history. Generous, because a patient with three years of
 # daily sessions should never be told their history is too big to keep.
 MAX_BACKUP_BYTES = 8 * 1024 * 1024
@@ -102,6 +116,11 @@ def setup():
                 email TEXT NOT NULL REFERENCES accounts(email),
                 expires_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS signin_failures (
+                key TEXT NOT NULL,
+                at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS signin_failures_key ON signin_failures (key, at);
             """
         )
         # For a server that was already running before Google sign-in existed. SQLite has no
@@ -122,11 +141,85 @@ def hash_password(password: str, salt: bytes, iterations: int = ITERATIONS) -> b
     return pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
 
 
+# Hashed against when nobody has the address that was tried. Without it, an unknown address
+# answers in a millisecond and a real one only after the full PBKDF2 cost, and the difference
+# in time says which addresses have accounts just as plainly as a different message would.
+_NOBODY_SALT = os.urandom(SALT_BYTES)
+
+
 def check_password(password: str, row) -> bool:
+    if row is None:
+        hash_password(password, _NOBODY_SALT)
+        return False
     candidate = hash_password(password, row["password_salt"], row["iterations"])
     # Constant time: a comparison that stops at the first wrong byte tells an attacker,
     # through its own timing, how much of their guess was right.
     return compare_digest(candidate, row["password_hash"])
+
+
+# ----- the limit on wrong tries -----------------------------------------------------------
+
+def now() -> int:
+    """Seconds since the epoch. One place, so the tests can move the clock."""
+    return int(time.time())
+
+
+def client_address(request: Request) -> str:
+    # Behind a proxy this is the proxy unless uvicorn is told to trust its forwarded header;
+    # server/README.md says how.
+    return request.client.host if request.client else "unknown"
+
+
+def _failure_keys(email: str, client: str) -> list[tuple[str, int]]:
+    return [
+        (f"account:{email}", MAX_FAILURES_PER_ACCOUNT),
+        (f"client:{client}", MAX_FAILURES_PER_CLIENT),
+    ]
+
+
+def refuse_if_too_many_tries(email: str, client: str) -> None:
+    """
+    429 with Retry-After when this address or this client has used up its wrong tries.
+
+    Checked before the password is, and a right password is refused too while the limit
+    stands: otherwise the limit only slows down wrong guesses and lets the right one through,
+    which is no limit at all.
+    """
+    current = now()
+    with closing(db()) as connection, connection:
+        connection.execute(
+            "DELETE FROM signin_failures WHERE at <= ?", (current - SIGNIN_WINDOW_SECONDS,)
+        )
+        for key, limit in _failure_keys(email, client):
+            # The limit-th most recent failure. Once it leaves the window, the count is under
+            # the limit again, so that is exactly how long to wait.
+            row = connection.execute(
+                "SELECT at FROM signin_failures WHERE key = ? ORDER BY at DESC LIMIT 1 OFFSET ?",
+                (key, limit - 1),
+            ).fetchone()
+            if row is not None:
+                wait = max(1, row["at"] + SIGNIN_WINDOW_SECONDS - current)
+                raise HTTPException(
+                    status_code=429,
+                    detail="too many tries, wait and try again",
+                    headers={"Retry-After": str(wait)},
+                )
+
+
+def record_failure(email: str, client: str) -> None:
+    current = now()
+    with closing(db()) as connection, connection:
+        connection.executemany(
+            "INSERT INTO signin_failures (key, at) VALUES (?, ?)",
+            [(key, current) for key, _ in _failure_keys(email, client)],
+        )
+
+
+def clear_failures(email: str) -> None:
+    # Only the account's count. The client's stays: one success between many failures on
+    # other accounts should not reset the count for whoever is doing that.
+    with closing(db()) as connection, connection:
+        connection.execute("DELETE FROM signin_failures WHERE key = ?", (f"account:{email}",))
 
 
 def issue_token(email: str) -> str:
@@ -182,21 +275,38 @@ def register(credentials: Credentials):
 
 
 @app.post("/v1/signin")
-def signin(credentials: Credentials):
+def signin(credentials: Credentials, request: Request):
     email = credentials.email.strip().lower()
+    client = client_address(request)
+    refuse_if_too_many_tries(email, client)
     with closing(db()) as connection:
         row = connection.execute("SELECT * FROM accounts WHERE email = ?", (email,)).fetchone()
-    if row is None or not check_password(credentials.password, row):
+    if not check_password(credentials.password, row):
+        record_failure(email, client)
         raise HTTPException(status_code=401, detail="email or password is wrong")
+    clear_failures(email)
     return {"token": issue_token(email)}
 
 
 class GoogleToken(BaseModel):
     id_token: str = Field(min_length=16, max_length=8192)
+    # Only for an address that already has a password account here; see below.
+    password: str | None = Field(default=None, max_length=1024)
+    replace_existing: bool = False
+
+
+def _create_google_account(connection, email: str, subject: str) -> None:
+    # No password column to fill: a Google account has none here. The columns are NOT NULL, so
+    # they get random bytes that no password can ever hash to.
+    connection.execute(
+        "INSERT INTO accounts (email, password_hash, password_salt, iterations,"
+        " created_at, google_subject) VALUES (?, ?, ?, ?, ?, ?)",
+        (email, os.urandom(32), os.urandom(SALT_BYTES), ITERATIONS, int(time.time()), subject),
+    )
 
 
 @app.post("/v1/signin/google")
-def signin_google(body: GoogleToken):
+def signin_google(body: GoogleToken, request: Request):
     """
     Signs in with a Google id token.
 
@@ -239,35 +349,57 @@ def signin_google(body: GoogleToken):
     if not email or not subject:
         raise HTTPException(status_code=401, detail="could not sign in with google")
 
-    with closing(db()) as connection, connection:
-        row = connection.execute(
-            "SELECT email, google_subject FROM accounts WHERE email = ?", (email,)
-        ).fetchone()
-        if row is None:
-            # No password column to fill: a Google account has none here either. The columns
-            # are NOT NULL, so they get random bytes that no password can ever hash to.
-            connection.execute(
-                "INSERT INTO accounts (email, password_hash, password_salt, iterations,"
-                " created_at, google_subject) VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    email,
-                    os.urandom(32),
-                    os.urandom(SALT_BYTES),
-                    ITERATIONS,
-                    int(time.time()),
-                    subject,
-                ),
-            )
-        elif row["google_subject"] is None:
-            # An account registered here with the same address, now signing in with Google.
-            connection.execute(
-                "UPDATE accounts SET google_subject = ? WHERE email = ?", (subject, email)
-            )
-        elif row["google_subject"] != subject:
+    with closing(db()) as connection:
+        row = connection.execute("SELECT * FROM accounts WHERE email = ?", (email,)).fetchone()
+
+    if row is None:
+        try:
+            with closing(db()) as connection, connection:
+                _create_google_account(connection, email, subject)
+        except sqlite3.IntegrityError:
+            # Somebody registered the same address in the moment between the look and the
+            # insert. Refuse rather than guess whose it is; trying again takes the path below.
+            raise HTTPException(status_code=401, detail="could not sign in with google")
+        return {"token": issue_token(email)}
+
+    if row["google_subject"] is not None:
+        if row["google_subject"] != subject:
             # Same address, different Google account. Google does reuse addresses after a
             # deletion, and handing the backup to the new owner would be the wrong answer.
             raise HTTPException(status_code=401, detail="could not sign in with google")
+        return {"token": issue_token(email)}
 
+    # An account made here with a password, under the address Google has just proved belongs
+    # to this person. Registering never proved the address -- anybody can type anybody's
+    # email -- so the account may be theirs from before, or somebody else's set up in their
+    # name to collect whatever they back up later. Joining the two silently would hand the
+    # second case a key to this person's medical history. So the account is joined only when
+    # this person shows they hold its password too; otherwise they may throw it away and start
+    # fresh, which Google's proof of the address entitles them to.
+    if body.replace_existing:
+        with closing(db()) as connection, connection:
+            connection.execute("DELETE FROM backups WHERE email = ?", (email,))
+            connection.execute("DELETE FROM tokens WHERE email = ?", (email,))
+            connection.execute("DELETE FROM accounts WHERE email = ?", (email,))
+            _create_google_account(connection, email, subject)
+        clear_failures(email)
+        return {"token": issue_token(email)}
+
+    if body.password is None:
+        # Not 401: the phone needs to know to ask for the password. Telling it is safe here,
+        # because only the owner of the address can have got this far.
+        raise HTTPException(status_code=409, detail="password_account_exists")
+
+    client = client_address(request)
+    refuse_if_too_many_tries(email, client)
+    if not check_password(body.password, row):
+        record_failure(email, client)
+        raise HTTPException(status_code=401, detail="could not sign in with google")
+    clear_failures(email)
+    with closing(db()) as connection, connection:
+        connection.execute(
+            "UPDATE accounts SET google_subject = ? WHERE email = ?", (subject, email)
+        )
     return {"token": issue_token(email)}
 
 

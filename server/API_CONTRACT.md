@@ -19,14 +19,24 @@ have accounts.
 ## POST /v1/signin
 
 Same body. → `200 { "token": "..." }` or `401`. A wrong password and an unknown account must
-be indistinguishable.
+be indistinguishable, in the answer and in how long the answer takes.
+
+→ `429` with a `Retry-After` header (seconds) once there have been too many wrong tries. The
+reference server allows 10 wrong passwords per email address and 50 per client address in any
+15 minutes. While the limit stands, the right password is refused too. The count is kept for
+any address that is tried, so an unknown address is stopped exactly like a real one. A right
+password clears that address's count.
 
 ## POST /v1/signin/google
 
 Signs in with a Google id token, creating the account if there is none.
 
 ```
-{ "id_token": "<the JWT from Credential Manager on the phone>" }
+{
+  "id_token": "<the JWT from Credential Manager on the phone>",
+  "password": "...",            // optional, see below
+  "replace_existing": false     // optional, see below
+}
 ```
 
 Returns `{ "token": "..." }`, the same bearer token `/v1/signin` returns. Everything after
@@ -39,6 +49,25 @@ than skipping the audience check.
 
 401 covers a bad or expired token, an unverified email, and an address whose Google subject
 does not match the one already stored for it. The phone is not told which.
+
+**When the address already has a password account.** `/v1/register` never proves that the
+address belongs to whoever typed it, so a password account under someone's email may be theirs
+from before, or may have been set up by somebody else to collect whatever they back up later.
+The server never joins the two on its own:
+
+- Without `password` or `replace_existing` → `409 { "detail": "password_account_exists" }`.
+  (Here 409 means this, not "backup too new": the phone reads the detail.) Saying so is safe,
+  because only the owner of the address can get a verified Google token for it.
+- With that account's `password` → the Google account is joined to it, its backup is kept,
+  and Google alone signs in from then on. A wrong password is `401` and counts towards the
+  same limit as `/v1/signin`, so `429` can come back here too.
+- With `"replace_existing": true` → the password account, its backup and all of its tokens are
+  deleted and a fresh Google account takes the address. For the person who does not know that
+  password. Nothing stored under the old account reaches their phone, and whoever held the old
+  password or tokens is shut out.
+
+The phone should ask the patient which one they want; it should never send
+`replace_existing` without asking, because it deletes a backup.
 
 ## GET /v1/backup/meta
 
@@ -73,7 +102,8 @@ a backup that was really made later.
 |---|---|
 | 200–299 | Success |
 | 401, 403 | "The server did not accept that email and password" |
-| 409 | "That backup was made by a newer version of the app" |
+| 409 | "That backup was made by a newer version of the app" (on `/v1/signin/google`, see above) |
+| 429 | "Too many wrong passwords for this email. Wait 15 minutes and try again." |
 | anything else | "Something went wrong on the server. Nothing was changed." |
 
 A connection that cannot be made at all becomes "no internet connection" or "could not reach
@@ -103,6 +133,10 @@ anything from the camera. A backup is not a way to sign in.
 
 - **Hash passwords.** PBKDF2-HMAC-SHA256, a per-account random salt, and a constant-time
   comparison. Never store the password.
+- **Limit wrong sign-in tries,** per email address whether or not it has an account, and per
+  client. See `/v1/signin`.
+- **Never join a Google sign-in to a password account by email alone.** See
+  `/v1/signin/google`.
 - **Scope every backup to its token's account.** The test that matters is
   `test_one_account_cannot_read_another_persons_backup`.
 - **Expire tokens.** The reference server uses 24 hours.

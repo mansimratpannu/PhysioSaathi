@@ -366,6 +366,7 @@ private fun recoveryErrorText(kind: SyncErrorKind): Int = when (kind) {
     SyncErrorKind.OFFLINE -> R.string.backup_err_offline
     SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
     SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
+    SyncErrorKind.TOO_MANY_TRIES -> R.string.backup_err_too_many_tries
     SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
     SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
     SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure

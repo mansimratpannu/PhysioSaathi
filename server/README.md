@@ -22,7 +22,8 @@ pip install pytest
 python -m pytest test_server.py -q
 ```
 
-17 tests. The one to care about is `test_one_account_cannot_read_another_persons_backup`.
+36 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup` and
+`test_somebody_who_registered_your_email_first_does_not_get_your_backups`.
 
 ## Putting it online
 
@@ -37,6 +38,25 @@ Any host that runs Python will do. Two things to get right:
    believe something else is.
 
 Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+
+Behind a host's proxy, every request seems to come from the proxy unless uvicorn is told to
+read the forwarded address, and then the limit of 50 wrong sign-ins per client is shared by
+every patient at once. On a host whose proxy sets `X-Forwarded-For` (Render, Railway, Fly.io),
+add `--proxy-headers --forwarded-allow-ips='*'` to the start command. Only do that behind such
+a proxy: exposed directly, it lets a client claim any address it likes. The limit of 10 per
+email address does not depend on this and holds either way.
+
+## Sign-in limits
+
+- 10 wrong passwords per email address, and 50 per client address, in any 15 minutes. Then
+  `429` with `Retry-After` until enough of them are old enough. The right password is refused
+  too while the limit stands. The counts live in the database, so a restart does not reset
+  them.
+- Somebody else can use this to keep one person out for 15 minutes at a time by guessing at
+  their address. That is the price of the limit, and it is much smaller than letting the
+  guessing run.
+- A Google sign-in is never joined to a password account just because the address matches. See
+  `API_CONTRACT.md`.
 
 ## What this server does not do
 
