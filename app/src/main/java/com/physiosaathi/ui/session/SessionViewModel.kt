@@ -283,12 +283,21 @@ class SessionViewModel(
         val result = SessionResult(
             summary = summary,
             targetReps = targetReps,
-            durationMs = SystemClock.elapsedRealtime() - startedAt,
+            durationMs = exercisedMs(),
             stoppedForPain = stoppedForPain,
         )
         _state.update { it.copy(phase = SessionPhase.SUMMARY, result = result, activeWarning = null) }
         save(result)
     }
+
+    /**
+     * How long the session ran, paused time left out: the same figure as the clock on screen.
+     *
+     * Saved with the session, so it is what the history and the doctor's report show. A patient
+     * who paused for ten minutes to answer the door did not exercise for those ten minutes.
+     */
+    private fun exercisedMs(): Long =
+        elapsedBeforePause + if (_state.value.paused) 0L else SystemClock.elapsedRealtime() - runningSince
 
     /** Saves the numbers (never any images) to the database. */
     private fun save(result: SessionResult) {
