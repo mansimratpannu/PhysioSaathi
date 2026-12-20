@@ -5,6 +5,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -26,9 +27,13 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      # Installs the Android SDK and accepts its licences, so the build can fetch
-      # the SDK platform it needs (compileSdk 37) by itself.
+      # Sets up the Android SDK and accepts its licences, so the build can fetch
+      # the SDK platform it needs (compileSdk 37) by itself. The action's default
+      # package list includes "tools", which the SDK no longer ships, so only
+      # platform-tools is asked for here.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - uses: gradle/actions/setup-gradle@v4
 
