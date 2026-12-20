@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A capsule, lying at an angle, with the seam across the middle.
+
+  Stroked rather than filled, like the rest of the bar and tile icons, so it keeps the same
+  weight beside them. The seam is what makes it read as a medicine rather than a lozenge or a
+  button at tile size, so it is drawn even though it costs a second path.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="-45">
+        <path
+            android:pathData="M5.5,8.5h13a3.5,3.5 0 0 1 0,7h-13a3.5,3.5 0 0 1 0,-7z"
+            android:strokeWidth="1.9"
+            android:strokeColor="#FF000000"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M12,8.6V15.4"
+            android:strokeWidth="1.9"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

@@ -3,6 +3,7 @@ package com.physiosaathi.ui.home
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
+import com.physiosaathi.ui.components.CardArt
+import com.physiosaathi.ui.components.cardArt
 import com.physiosaathi.ui.theme.StatusColors
 import kotlin.math.cos
 import kotlin.math.sin
@@ -89,6 +92,7 @@ fun StepsCard(
         value = thousands(stepsToday),
         unit = stringResource(R.string.home_steps_unit),
         caption = if (stepGoal > 0) stringResource(R.string.home_steps_of_goal, stepGoal) else null,
+        art = CardArt.STEPS,
         spoken = if (stepGoal > 0) {
             stringResource(R.string.home_steps_of_goal_spoken, stepsToday, stepGoal)
         } else {
@@ -186,7 +190,10 @@ private val unusedWidth = 0.dp.let { Modifier.width(it) }
 @Composable
 fun StreakCard(days: Int, week: List<DayStatus>, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.cardArt(CardArt.STREAK).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
@@ -283,6 +290,7 @@ fun AccuracyCard(percent: Int, modifier: Modifier = Modifier) {
         value = stringResource(R.string.home_accuracy_value, percent),
         unit = null,
         caption = stringResource(R.string.home_accuracy_hint, Accuracy.WINDOW_DAYS),
+        art = CardArt.ACCURACY,
         spoken = stringResource(R.string.home_accuracy_spoken, percent, Accuracy.WINDOW_DAYS),
         modifier = modifier,
     )
@@ -303,16 +311,29 @@ fun AccuracyCard(percent: Int, modifier: Modifier = Modifier) {
 private fun DialTile(
     title: String,
     @DrawableRes icon: Int,
-    fraction: Float,
+    /**
+     * How far round the ring goes, or null for a figure with no goal behind it.
+     *
+     * Calories are the case this exists for: nobody has set a calorie target, so a ring would
+     * have to be drawn against an invented one. Null keeps the 112dp box, so the tile is still
+     * exactly the size of its neighbours in the grid, and simply leaves the ring off.
+     */
+    fraction: Float?,
     value: String,
     unit: String?,
     caption: String?,
     spoken: String,
+    art: CardArt,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     Card(modifier) {
         Column(
-            Modifier.padding(14.dp).fillMaxWidth(),
+            Modifier
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .cardArt(art)
+                .padding(14.dp)
+                .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -339,7 +360,7 @@ private fun DialTile(
                     .semantics { contentDescription = spoken },
                 contentAlignment = Alignment.Center,
             ) {
-                StepDial(fraction, Modifier.size(112.dp))
+                if (fraction != null) StepDial(fraction, Modifier.size(112.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         value,
@@ -387,7 +408,10 @@ fun ResumeCard(
     modifier: Modifier = Modifier,
 ) {
     Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.cardArt(CardArt.RESUME).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             when {
                 !hasPlan -> {
                     Text(stringResource(R.string.home_no_plan), style = MaterialTheme.typography.titleMedium)
@@ -433,4 +457,57 @@ fun ResumeCard(
             }
         }
     }
+}
+
+/**
+ * What today's work is likely to have burnt.
+ *
+ * Adds up two sources the app already keeps: the walks and runs it recorded, and the exercise
+ * sessions it watched. Both come from a MET value against body weight and elapsed time, which
+ * is why there is no figure at all without a weight -- the tile shows a dash then, exactly as
+ * the session screen does, rather than a number that would be the same for everybody.
+ *
+ * No ring: nobody has been given a calorie target and the app does not invent one.
+ */
+@Composable
+fun CaloriesCard(kilocalories: Int?, modifier: Modifier = Modifier) {
+    DialTile(
+        title = stringResource(R.string.home_calories_title),
+        icon = R.drawable.ic_streak_flame,
+        fraction = null,
+        value = kilocalories?.toString() ?: stringResource(R.string.session_stat_pending),
+        unit = stringResource(R.string.home_calories_unit),
+        caption = if (kilocalories == null) {
+            stringResource(R.string.home_calories_no_weight)
+        } else {
+            stringResource(R.string.home_calories_hint)
+        },
+        spoken = kilocalories?.let { stringResource(R.string.home_calories_spoken, it) }
+            ?: stringResource(R.string.home_calories_no_weight),
+        art = CardArt.CALORIES,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Today's doses, and the way in to tick them off.
+ *
+ * Tapping it opens the medicines list, because a patient looking at "1 of 3" is usually about
+ * to record the other two. Counts only what is scheduled for today, so it empties and refills
+ * with the day rather than growing forever.
+ */
+@Composable
+fun MedsCard(taken: Int, total: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    DialTile(
+        title = stringResource(R.string.home_meds_title),
+        icon = R.drawable.ic_medicine,
+        fraction = if (total > 0) taken.toFloat() / total else 0f,
+        value = "$taken",
+        unit = stringResource(R.string.home_meds_of, total),
+        caption = stringResource(R.string.home_meds_hint),
+        spoken = stringResource(R.string.home_meds_spoken, taken, total),
+        art = CardArt.MEDS,
+        modifier = modifier,
+        onClick = onOpen,
+    )
 }

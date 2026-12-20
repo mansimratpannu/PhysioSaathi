@@ -297,7 +297,7 @@ fun ExerciseListScreen(
             items(planned, key = { it.item.id }) { progress ->
                 PlannedCard(progress) {
                     val p = progress.item
-                    onStart(Routes.session(p.exerciseId, p.side, p.repsPerSet, p.sets, p.id))
+                    onStart(Routes.exerciseDetail(p.exerciseId, p.side, p.repsPerSet, p.sets, p.id))
                 }
             }
             item { Spacer(Modifier.padding(bottom = 24.dp)) }

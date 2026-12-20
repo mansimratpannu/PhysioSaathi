@@ -58,6 +58,13 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE day BETWEEN :fromDay AND :toDay ORDER BY startedAtMillis")
     suspend fun getBetween(fromDay: Long, toDay: Long): List<SessionEntity>
 
+    /** The most recent sessions of ONE exercise, newest first, for its own page. */
+    @Query(
+        "SELECT * FROM sessions WHERE exerciseId = :exerciseId " +
+            "ORDER BY startedAtMillis DESC LIMIT :limit"
+    )
+    fun observeForExercise(exerciseId: String, limit: Int): Flow<List<SessionEntity>>
+
     /** Records the pain the patient reported after a session (asked on the summary screen). */
     /** How many sessions the patient has finished, ever. Used to decide when to ask about weight. */
     @Query("SELECT COUNT(*) FROM sessions")

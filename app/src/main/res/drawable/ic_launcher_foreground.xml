@@ -1,32 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  App icon foreground: a figure in motion, red on black.
+  App icon foreground: red on black.
 
-  Converted from the supplied SVG (195x195 viewBox) by hand, because Android vector drawables
-  have no <circle> element and no viewBox: the head is written out as a path, and the whole
-  drawing is placed with a <group> transform instead.
+  A figure in motion. Drawn as STROKED paths, not filled outlines: the arms are one circular
+  arc and the lower body one curve, each given a width, with the head the only filled shape.
+  The original was three filled outlines that traced both sides of every limb, so changing the
+  weight of a limb meant redrawing both of its edges and hoping they stayed parallel. Here the
+  weight is one number per limb.
+
+  Flat ends, not round. Round caps were drawn and rejected: they read as softer than this mark
+  is meant to be, and the original's square cuts are part of its character. strokeLineCap is
+  set explicitly rather than left to the default, so nobody has to know what the default is.
+
+  Centrelines, measured off the original filled artwork rather than guessed: the arms are an
+  arc about (106.5, 73.1) of radius 31.15 sweeping 195 degrees through the bottom; the head is
+  the circle the supplied SVG always had. Limb weights went from 13.1 and 14.1 to 11 and 12.
 
   Adaptive icons are 108x108 dp. Every launcher crops them to its own shape, and what survives
   is the middle 72x72: a round launcher shows the circle inscribed in that, radius 36 from the
   centre.
 
-  Two things were wrong before, and both are worth writing down because the numbers look
-  authoritative either way.
+  CENTRING. What is centred is the centre of the PAINTED bounding box, which for stroked
+  artwork is not the box the path data describes: the stroke sticks out half its width on each
+  side. Both getBBox and getBoundingClientRect report the centreline box in Chrome, and
+  getBBox({stroke:true}) is ignored rather than refused, so it answers confidently and wrongly.
+  The box below was measured by rasterising the artwork at 8x and scanning for painted pixels:
+  x 69.75, y 63.75, w 73.5, h 90, centre (106.5, 108.75).
 
-  CENTRING. The group used to place the centre of the artwork's smallest ENCLOSING CIRCLE
-  (108.42, 107.05 in the original 195-unit drawing) at the middle of the canvas. That is the
-  right centre for asking "does it fit", and the wrong one for asking "does it look centred":
-  for a shape like this the two are 4 units apart horizontally, and the icon sat visibly to one
-  side. The bounding box, measured with getBBox rather than estimated, is x 65.6, y 64.4, w
-  77.58, h 89.3, so its centre is (104.39, 109.05). That is what is centred now.
+  SIZE. scale = 51.84 / max(w, h) keeps the artwork at the same 72% of the circle a launcher
+  shows as before, which is the margin an app icon is supposed to have: 51.84 / 90 = 0.576.
 
-  SIZE. The scale was 0.603, which left the artwork filling 91% of the width a launcher
-  actually shows: on a home screen it read as a logo pressed against the glass. 0.5805 gives a
-  half-size of 25.92 against the 36 available, so it takes about 72% and has the margin an app
-  icon is supposed to have.
-
-  translate = (54, 54) - pivot - scale * (bboxCentre - pivot), which is where -52.08 and -54.21
-  come from. Changing the artwork means measuring again and redoing that line.
+  translate = (54, 54) - pivot - scale * (paintedCentre - pivot), which is where -53.31 and
+  -54.03 come from. Changing the artwork, or any stroke width, means measuring again and
+  redoing that line.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -36,21 +42,27 @@
     <group
         android:pivotX="108.42"
         android:pivotY="107.05"
-        android:scaleX="0.5805"
-        android:scaleY="0.5805"
-        android:translateX="-52.08"
-        android:translateY="-54.21">
-        <!-- The open arc sweeping above the figure -->
+        android:scaleX="0.576"
+        android:scaleY="0.576"
+        android:translateX="-53.31"
+        android:translateY="-54.03">
+        <!-- Arms: one arc, swept through the bottom -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFE53935"
+            android:strokeWidth="11"
+            android:strokeLineCap="butt"
+            android:pathData="M75.35,72.83A31.15,31.15 0 1 0 136.63,65.2" />
+        <!-- Head (the SVG's circle cx=106.5 cy=84.8, now r=8) -->
         <path
             android:fillColor="#FFE53935"
-            android:pathData="M68.7,73.1c4.3,-0.1 8.7,-0.4 13.2,-0.6 1.1,15.2 9.3,25.2 24.6,25.2 16.1,0 25.4,-12.2 22.5,-31.2 4.5,-0.7 8.9,-1.4 13.3,-2.1 4.5,26.2 -8.4,46.4 -35.8,46.4 -25.2,0 -38.8,-16 -40.9,-37.7z" />
-        <!-- Head (the SVG's circle cx=106.5 cy=84.8 r=8.4) -->
+            android:pathData="M106.5,84.8m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+        <!-- The flowing lower body, rising left to right then turning down -->
         <path
-            android:fillColor="#FFE53935"
-            android:pathData="M106.5,84.8m-8.4,0a8.4,8.4 0,1 1,16.8 0a8.4,8.4 0,1 1,-16.8 0" />
-        <!-- The flowing lower body -->
-        <path
-            android:fillColor="#FFE53935"
-            android:pathData="M72.1,146.5c9.3,-12.7 18.8,-21.7 27.5,-26.5 5.1,-2.8 10,-4.2 14.5,-4.2 14.2,0 23.1,10.8 23.1,27.5v10.2h-14.1v-10.2c0,-8.8 -3.1,-13.4 -9,-13.4 -2.3,0 -5,0.8 -8.1,2.5 -6.9,3.8 -14.8,11.5 -22,21.3z" />
+            android:fillColor="#00000000"
+            android:strokeColor="#FFE53935"
+            android:strokeWidth="12"
+            android:strokeLineCap="butt"
+            android:pathData="M78.05,150.3C88,135.5 101,122.8 114.1,122.8C125.4,122.8 130.15,131.5 130.15,153.5" />
     </group>
 </vector>

@@ -29,6 +29,34 @@ object Exercising {
         Effort.STRENGTHENING -> 3.5f
     }
 
+    /**
+     * Seconds a single repetition takes, counting both halves of it.
+     *
+     * Four is not measured from anybody: it is the pace the app's own coaching asks for, a
+     * slow count out and a slow count back, which is what the rep counter and the form checks
+     * are tuned to. Somebody rushing will finish sooner and the clock on the session screen
+     * will say so; this figure is only ever used to tell a patient roughly what they are
+     * about to commit to before they start.
+     */
+    const val SECONDS_PER_REP = 4
+
+    /** Seconds of rest between sets, as the plan intends them to be taken. */
+    const val REST_SECONDS = 30
+
+    /**
+     * Roughly how long [sets] sets of [repsPerSet] will take, in milliseconds.
+     *
+     * Rest counts between sets but not after the last one, which is why this is sets - 1.
+     * Deliberately an ESTIMATE and labelled as one wherever it is shown: a patient who is
+     * told six minutes and takes nine has not failed at anything.
+     */
+    fun estimatedMs(sets: Int, repsPerSet: Int): Long {
+        if (sets <= 0 || repsPerSet <= 0) return 0L
+        val working = sets.toLong() * repsPerSet * SECONDS_PER_REP
+        val resting = (sets - 1).coerceAtLeast(0).toLong() * REST_SECONDS
+        return (working + resting) * 1000L
+    }
+
     fun kilocalories(effort: Effort, weightKg: Float?, durationMs: Long): Int {
         if (weightKg == null || weightKg <= 0f || durationMs <= 0L) return 0
         val hours = durationMs / 3_600_000f

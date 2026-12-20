@@ -33,6 +33,8 @@ import com.physiosaathi.ui.report.ReportScreen
 import com.physiosaathi.ui.session.ExerciseListScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
+import com.physiosaathi.ui.session.ExerciseDetailScreen
+import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.session.SessionViewModel
 import com.physiosaathi.ui.settings.SettingsDetailScreen
 import com.physiosaathi.ui.settings.SettingsScreen
@@ -137,6 +139,33 @@ fun PhysioNavHost() {
             ),
         ) {
             SessionScreen(onClose = { nav.popBackStack() })
+        }
+        composable(
+            route = Routes.EXERCISE_DETAIL,
+            arguments = listOf(
+                navArgument(Routes.ARG_EXERCISE) { type = NavType.StringType },
+                navArgument(Routes.ARG_SIDE) { type = NavType.StringType; defaultValue = "EITHER" },
+                navArgument(Routes.ARG_REPS) { type = NavType.IntType; defaultValue = SessionViewModel.DEFAULT_REPS },
+                navArgument(Routes.ARG_SETS) { type = NavType.IntType; defaultValue = 1 },
+                navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) { entry ->
+            val args = entry.arguments
+            val exerciseId = args?.getString(Routes.ARG_EXERCISE).orEmpty()
+            val side = runCatching { Side.valueOf(args?.getString(Routes.ARG_SIDE) ?: "EITHER") }
+                .getOrDefault(Side.EITHER)
+            val reps = args?.getInt(Routes.ARG_REPS) ?: SessionViewModel.DEFAULT_REPS
+            val sets = args?.getInt(Routes.ARG_SETS) ?: 1
+            val planItemId = args?.getLong(Routes.ARG_PLAN_ITEM) ?: 0L
+            ExerciseDetailScreen(
+                exerciseId = exerciseId,
+                side = side,
+                repsPerSet = reps,
+                sets = sets,
+                onStart = { nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId)) },
+                onEditPlan = { nav.navigate(Routes.PLAN) },
+                onBack = { nav.popBackStack() },
+            )
         }
         composable(Routes.PLAN) {
             PlanScreen(

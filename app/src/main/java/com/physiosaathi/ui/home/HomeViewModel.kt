@@ -10,9 +10,11 @@ import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.Accuracy
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
+import com.physiosaathi.domain.Exercising
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.domain.Affirmations
 import com.physiosaathi.domain.Walking
+import com.physiosaathi.engine.Exercises
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.VisitStatus
@@ -30,6 +32,11 @@ data class HomeUiState(
     val loading: Boolean = true,
     val patientName: String = "",
     val visit: VisitStatus = VisitStatus.NotSet,
+    /**
+     * The appointment itself, for printing the date. Null until the patient enters one, and
+     * the header simply has nothing on its right-hand side in that case.
+     */
+    val nextVisit: LocalDate? = null,
     val streakDays: Int = 0,
     val exercises: List<ExerciseProgress> = emptyList(),
     val doses: List<DoseSlot> = emptyList(),
@@ -38,6 +45,14 @@ data class HomeUiState(
     /** Everything the phone counted today, recorded activities and ordinary walking alike. */
     val stepsToday: Int = 0,
     val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
+    /**
+     * Energy used today across everything recorded, or null when it cannot be worked out.
+     *
+     * Null means no body weight has been given: every calorie figure in the app comes from a
+     * MET value times weight times time, so without a weight there is no number to show. The
+     * tile prints a dash in that case instead of guessing an average body.
+     */
+    val caloriesToday: Int? = null,
     /** The last fortnight of daily step counts, oldest first, for the little chart. */
     val recentSteps: List<Int> = emptyList(),
     /** The last seven days ending today, oldest first, for the streak row. */
@@ -117,6 +132,7 @@ class HomeViewModel(
             loading = false,
             patientName = s.patientName,
             visit = visitStatus(LocalDate.ofEpochDay(today), s.nextVisit),
+            nextVisit = s.nextVisit,
             streakDays = streak,
             week = ((today - 6)..today).map { statuses[it] ?: DayStatus(it, 0, 0) },
             accuracy = Accuracy.percent(sessions),
@@ -126,6 +142,7 @@ class HomeViewModel(
             walkToday = walked,
             stepGoal = s.stepGoal,
             stepsToday = stepsToday,
+            caloriesToday = caloriesToday(sessions, walked, s.profile.weightKg, today),
             recentSteps = recent,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
@@ -143,4 +160,29 @@ class HomeViewModel(
             HomeViewModel(it.settingsRepository, it.historyRepository, it.walkRepository, it.dailySteps)
         }
     }
+}
+
+/**
+ * Today's calories: the recorded walks plus the watched exercise sessions.
+ *
+ * [sessions] arrives as a wider window than today (the accuracy figure needs several weeks of
+ * it), so it is filtered here rather than fetched twice.
+ *
+ * Returns null without a body weight, and only then. A day with a weight but no activity is a
+ * real zero and says so.
+ */
+private fun caloriesToday(
+    sessions: List<com.physiosaathi.data.db.SessionEntity>,
+    walked: WalkTotals,
+    weightKg: Float?,
+    today: Long,
+): Int? {
+    if (weightKg == null || weightKg <= 0f) return null
+    val fromExercise = sessions
+        .filter { it.day == today }
+        .sumOf { session ->
+            val effort = Exercises.byId(session.exerciseId)?.effort ?: return@sumOf 0
+            Exercising.kilocalories(effort, weightKg, session.durationMs)
+        }
+    return fromExercise + (walked.kilocalories ?: 0)
 }

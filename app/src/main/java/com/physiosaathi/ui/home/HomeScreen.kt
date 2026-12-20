@@ -37,6 +37,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import com.physiosaathi.R
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.BottomTab
@@ -45,6 +50,8 @@ import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.rememberNotificationPermission
 import com.physiosaathi.ui.history.ProgressContent
 import com.physiosaathi.ui.medicines.DoseRow
+import com.physiosaathi.ui.components.CardArt
+import com.physiosaathi.ui.components.cardArt
 import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.ui.settings.WarningCard
 import com.physiosaathi.ui.theme.StatusColors
@@ -126,29 +133,57 @@ fun HomeScreen(
                 WarningCard(stringResource(R.string.home_reminders_off), stringResource(R.string.action_allow_notifications), notifications.request)
             }
 
-            // Today's two figures as a pair of tiles, then the one button that starts an
-            // exercise, then the streak. Today first, because that is what somebody opens
-            // the app to see; the streak is the week behind them and can wait for the
-            // bottom. The flame in the bar above carries the same number for a glance.
+            // Everything measured about today, in one titled block of equal tiles.
             //
-            // IntrinsicSize.Min so the two tiles are the height of the taller one. Without
-            // it a goal caption that wraps on one and not the other leaves two boxes of
-            // visibly different heights sitting side by side.
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                StepsCard(
-                    stepsToday = state.stepsToday,
-                    stepGoal = state.stepGoal,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
+            // Grouped rather than listed one per row because they are the same KIND of thing:
+            // four readings taken today, which belong together under one heading and can be
+            // compared at a glance. Anything that asks the patient to DO something -- start an
+            // exercise, look at the week -- stays below, in cards of its own size.
+            //
+            // The tiles are built as a list and chunked two to a row, so a tile that has
+            // nothing to show (accuracy before the camera has ever watched, medicines on a day
+            // with no doses) drops out and the rest close up, instead of leaving a hole.
+            val tiles = buildList<@Composable (Modifier) -> Unit> {
+                add { m ->
+                    StepsCard(
+                        stepsToday = state.stepsToday,
+                        stepGoal = state.stepGoal,
+                        modifier = m,
+                    )
+                }
                 // Hidden entirely until the camera has watched something: a patient who has
-                // never switched it on has not been measured, and an empty box would say
-                // less than nothing. The steps tile then has the row to itself, which is
-                // why it is weighted rather than given a fixed half.
-                state.accuracy?.let {
-                    AccuracyCard(it, Modifier.weight(1f).fillMaxHeight())
+                // never switched it on has not been measured, and an empty box would say less
+                // than nothing.
+                state.accuracy?.let { accuracy -> add { m -> AccuracyCard(accuracy, m) } }
+                add { m -> CaloriesCard(state.caloriesToday, m) }
+                if (state.doses.isNotEmpty()) {
+                    add { m ->
+                        MedsCard(
+                            taken = state.doses.count { it.taken },
+                            total = state.doses.size,
+                            onOpen = { onNavigate(Routes.MEDICINES) },
+                            modifier = m,
+                        )
+                    }
+                }
+            }
+
+            HealthOverviewHeader(nextVisit = state.nextVisit)
+
+            // IntrinsicSize.Min so tiles in a row are the height of the taller one. Without it
+            // a caption that wraps on one and not the other leaves two boxes of visibly
+            // different heights sitting side by side.
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                tiles.chunked(2).forEach { row ->
+                    Row(
+                        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        row.forEach { tile -> tile(Modifier.weight(1f).fillMaxHeight()) }
+                        // An odd one out keeps its half of the row rather than stretching to
+                        // twice the width of the tiles above it.
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
             }
 
@@ -181,7 +216,10 @@ fun HomeScreen(
 
             // Today's plan with check marks.
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.cardArt(CardArt.PLAN).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     // No "set up a plan" prompt and no "all done" line here any more: the
                     // card above says both, and two of each on one screen is one too many.
                     // Today's exercises are NOT listed here. They are the Exercises tab's
@@ -262,5 +300,47 @@ private fun StreakFlame(days: Int) {
             color = StatusColors.onStreak,
             modifier = Modifier.padding(top = 10.dp),
         )
+    }
+}
+
+/**
+ * "Health overview" on the left, the next appointment on the right.
+ *
+ * The appointment was taken off the home screen as a card of its own, because a whole card
+ * for one date pushed everything else down. A date in the corner of a heading is the same
+ * fact at the size it deserves, and it disappears when there is no appointment entered rather
+ * than sitting there saying "not set".
+ *
+ * Shown as the date rather than "in 5 days": somebody checking this is usually deciding
+ * whether today's exercises still matter before a visit, and a date answers that without
+ * arithmetic.
+ */
+@Composable
+private fun HealthOverviewHeader(nextVisit: LocalDate?) {
+    // LocalConfiguration, not Locale.getDefault(): the latter is not observed by composition,
+    // so the date would keep the old language until the screen was rebuilt.
+    val locale = LocalConfiguration.current.locales[0]
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.home_overview_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        if (nextVisit != null) {
+            Text(
+                stringResource(
+                    R.string.home_overview_visit,
+                    nextVisit.format(
+                        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
+                    ),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

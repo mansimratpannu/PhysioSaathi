@@ -51,4 +51,17 @@ object Routes {
      */
     fun session(exerciseId: String, side: Side, repsPerSet: Int, sets: Int, planItemId: Long = 0L) =
         "session/$exerciseId?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
+
+    /**
+     * The page one exercise opens on: what it is, why, how long, and a Start button.
+     *
+     * Carries exactly the arguments [session] does, so starting from here is a handover
+     * rather than a second lookup, and backing out of the camera lands here rather than all
+     * the way out to the list.
+     */
+    const val EXERCISE_DETAIL =
+        "exercise/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}"
+
+    fun exerciseDetail(exerciseId: String, side: Side, repsPerSet: Int, sets: Int, planItemId: Long = 0L) =
+        "exercise/$exerciseId?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
 }
