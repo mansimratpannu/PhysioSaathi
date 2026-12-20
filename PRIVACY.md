@@ -122,6 +122,13 @@ answer to your security question.
 
 Signing in needs no internet connection. It is checked against what is on your phone.
 
+**Signing in with Google instead.** If you choose *Sign in with Google*, Google's own account
+screen confirms who you are and gives the app your email address, your name and Google's id
+for your account. The name is kept on your phone to greet you. If you also use backup, the
+server receives your email address and Google's id for your account (so it can find your backup
+again even if your Gmail address changes), checks with Google that they are genuine, and keeps
+both. A Google account has no password with Physio Saathi; Google handles that.
+
 ## Backup — the only time anything leaves your phone
 
 Backup is **switched off until you set it up**, and it never runs by itself. There is no
@@ -165,8 +172,8 @@ ARE KEPT. IF USERS RUN THEIR OWN, SAY THAT INSTEAD.]
 **The connection must be encrypted.** The app refuses any address that is not `https`, so your
 records are not sent across a shared or public network in a readable form.
 
-**What the server keeps:** your email address, a scrambled form of your password, and your most
-recent backup. Each new backup replaces the one before it, so only the latest is held. The
+**What the server keeps:** your email address, a scrambled form of your password (or, if you
+signed in with Google, Google's id for your account), and your most recent backup. Each new backup replaces the one before it, so only the latest is held. The
 server does not read inside your backup and has no idea what an exercise is.
 
 [IF YOU RUN THE SERVER: SAY WHETHER THE DISK IS ENCRYPTED, AND WHO CAN REACH IT.]

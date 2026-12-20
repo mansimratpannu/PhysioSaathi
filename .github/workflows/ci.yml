@@ -1,4 +1,5 @@
-# Runs on every push and pull request: the app's unit tests, lint and a debug build,
+# Runs on every push and pull request: the app's unit tests, lint and a debug build, a
+# shrunk (R8) release bundle,
 # and the backup server's tests, both in plain Python and inside its Docker image. Instrumented
 # tests (app/src/androidTest) need a phone or emulator, so they are not run here.
 name: CI
@@ -54,6 +55,70 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
+  release:
+    name: Release build (R8 on, unsigned)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # No signing secrets here on purpose, so the bundle comes out unsigned. This job proves
+      # that R8 and resource shrinking still produce a bundle; it cannot prove pose detection
+      # survives them -- that needs a phone (see RELEASE_CHECKLIST.md).
+      - name: Build the release bundle (what Play takes)
+        run: ./gradlew bundleRelease --stacktrace
+
+      - name: Build a release APK (to inspect the native libraries)
+        run: ./gradlew assembleRelease
+
+      - name: Sizes
+        run: |
+          ls -l app/build/outputs/bundle/release/ app/build/outputs/apk/release/
+          echo "Mapping file: $(wc -l < app/build/outputs/mapping/release/mapping.txt) lines"
+
+      # Play rejects app updates whose 64-bit native libraries are not built for 16 KB memory
+      # pages (required for apps targeting Android 15 and up). Two things have to hold: each
+      # .so's LOAD segments are aligned to 16 KB, and the .so sits uncompressed at a 16 KB
+      # boundary inside the APK. 32-bit ABIs are not affected.
+      - name: Check native libraries support 16 KB pages
+        run: |
+          set -euo pipefail
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          mkdir -p /tmp/apk && unzip -q -o "$apk" 'lib/*' -d /tmp/apk
+          bad=0
+          for so in /tmp/apk/lib/arm64-v8a/*.so /tmp/apk/lib/x86_64/*.so; do
+            [ -e "$so" ] || continue
+            align=$(readelf -lW "$so" | awk '$1=="LOAD"{print $NF}' | sort -u | head -1)
+            if [ $((align)) -lt 16384 ]; then
+              echo "::error::$(basename "$(dirname "$so")")/$(basename "$so") LOAD alignment is $align, needs 0x4000"
+              bad=1
+            else
+              echo "ok  $(basename "$(dirname "$so")")/$(basename "$so") ($align)"
+            fi
+          done
+          zipalign=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)zipalign
+          "$zipalign" -c -P 16 -v 4 "$apk" | tail -3
+          exit $bad
+
+      - name: Upload the R8 mapping file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mapping
+          path: app/build/outputs/mapping/release/
           if-no-files-found: ignore
 
   server:

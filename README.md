@@ -897,6 +897,9 @@ message and the disclaimer).
 
 ## 13. Open-source libraries and licences
 
+Physio Saathi itself is licensed under the **Apache License 2.0** — see [LICENSE](LICENSE) and
+[NOTICE](NOTICE). The libraries it uses keep their own licences:
+
 | Library | Used for | Licence |
 |---|---|---|
 | Kotlin, kotlinx.coroutines | language, background work | Apache 2.0 |
