@@ -245,3 +245,180 @@ def test_deleting_without_a_token_is_refused(client):
     assert client.delete("/v1/backup").status_code == 401
     assert client.delete("/v1/account").status_code == 401
     assert client.delete("/v1/account", headers=auth("not-a-real-token")).status_code == 401
+
+
+# ----- the limit on wrong sign-in tries ---------------------------------------------------
+
+def wrong(email=GOOD["email"]):
+    return {"email": email, "password": "notmypassword"}
+
+
+def test_too_many_wrong_passwords_stop_the_account_for_a_while(client, monkeypatch):
+    # Without a limit, anybody can guess a patient's password as fast as the server answers.
+    import main
+    clock = [1_800_000_000]
+    monkeypatch.setattr(main, "now", lambda: clock[0])
+    token_for(client)
+
+    for _ in range(main.MAX_FAILURES_PER_ACCOUNT):
+        assert client.post("/v1/signin", json=wrong()).status_code == 401
+
+    stopped = client.post("/v1/signin", json=wrong())
+    assert stopped.status_code == 429
+    assert 0 < int(stopped.headers["Retry-After"]) <= main.SIGNIN_WINDOW_SECONDS
+
+    # The right password is refused too while the limit stands, or the limit would only slow
+    # wrong guesses down and wave the right one through.
+    assert client.post("/v1/signin", json=GOOD).status_code == 429
+
+    clock[0] += main.SIGNIN_WINDOW_SECONDS + 1
+    assert client.post("/v1/signin", json=GOOD).status_code == 200
+
+
+def test_an_unknown_address_is_stopped_the_same_way(client):
+    # If only real accounts were ever stopped, being stopped would say the account exists.
+    import main
+    for _ in range(main.MAX_FAILURES_PER_ACCOUNT):
+        assert client.post("/v1/signin", json=wrong("nobody@example.com")).status_code == 401
+    assert client.post("/v1/signin", json=wrong("nobody@example.com")).status_code == 429
+
+
+def test_a_right_password_clears_the_accounts_count(client):
+    # A patient who mistypes a few times on each of several days is never stopped.
+    import main
+    token_for(client)
+    for _ in range(2):
+        for _ in range(main.MAX_FAILURES_PER_ACCOUNT - 1):
+            assert client.post("/v1/signin", json=wrong()).status_code == 401
+        assert client.post("/v1/signin", json=GOOD).status_code == 200
+
+
+def test_stopping_one_account_leaves_the_others_alone(client):
+    import main
+    token_for(client)
+    other = {"email": "other@example.com", "password": "chardikala7"}
+    token_for(client, other)
+    for _ in range(main.MAX_FAILURES_PER_ACCOUNT + 1):
+        client.post("/v1/signin", json=wrong())
+    assert client.post("/v1/signin", json=other).status_code == 200
+
+
+def test_one_client_cannot_walk_through_many_accounts(client, monkeypatch):
+    # A few guesses at each of many accounts stays under every per-account limit.
+    import main
+    monkeypatch.setattr(main, "MAX_FAILURES_PER_CLIENT", 5)
+    for n in range(5):
+        assert client.post("/v1/signin", json=wrong(f"patient{n}@example.com")).status_code == 401
+    assert client.post("/v1/signin", json=wrong("patient99@example.com")).status_code == 429
+
+
+def test_an_unknown_address_takes_as_long_to_refuse_as_a_real_one(client, monkeypatch):
+    # A quick "no" for unknown addresses and a slow one for real ones says which are real.
+    import main
+    token_for(client)
+    calls = []
+    real = main.hash_password
+    monkeypatch.setattr(main, "hash_password", lambda *a, **k: calls.append(1) or real(*a, **k))
+    client.post("/v1/signin", json=wrong("nobody@example.com"))
+    client.post("/v1/signin", json=wrong())
+    assert len(calls) == 2
+
+
+# ----- Google sign-in ---------------------------------------------------------------------
+
+@pytest.fixture()
+def google(monkeypatch):
+    """Stands in for Google: an id token is just a key into this table of claims."""
+    import google.oauth2.id_token
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client.apps.googleusercontent.com")
+    claims = {}
+
+    def verify(token, request, audience):
+        if token not in claims:
+            raise ValueError("bad token")
+        return claims[token]
+
+    monkeypatch.setattr(google.oauth2.id_token, "verify_oauth2_token", verify)
+    return claims
+
+
+VICTIM_GOOGLE = "victim-google-token-0001"
+
+
+def google_signin(client, token=VICTIM_GOOGLE, **extra):
+    return client.post("/v1/signin/google", json={"id_token": token, **extra})
+
+
+def test_google_sign_in_makes_an_account_the_first_time(client, google):
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+    first = google_signin(client)
+    assert first.status_code == 200
+    assert client.get("/v1/backup/meta", headers=auth(first.json()["token"])).status_code == 200
+    assert google_signin(client).status_code == 200
+
+
+def test_an_unverified_google_email_is_refused(client, google):
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": False, "sub": "g-1"}
+    assert google_signin(client).status_code == 401
+
+
+def test_somebody_who_registered_your_email_first_does_not_get_your_backups(client, google):
+    # The hole this guards: register a patient's email with a password of your choosing, wait
+    # for them to sign in with Google, then read everything they back up. Registering never
+    # proved the address was the registrant's; Google's sign-in does.
+    attacker_token = token_for(client)  # GOOD is the patient's email, the password the attacker's
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["planted"]},
+                headers=auth(attacker_token))
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-victim"}
+
+    # Not joined silently: the phone is told a password account is already there.
+    refused = google_signin(client)
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == "password_account_exists"
+
+    # The patient, who does not know that password, starts fresh instead.
+    fresh = google_signin(client, replace_existing=True)
+    assert fresh.status_code == 200
+    patient = auth(fresh.json()["token"])
+
+    # Nothing the attacker planted comes back to the patient's phone ...
+    assert client.get("/v1/backup", headers=patient).status_code == 404
+    # ... and the attacker's way in is gone: the old token and the old password.
+    assert client.get("/v1/backup/meta", headers=auth(attacker_token)).status_code == 401
+    assert client.post("/v1/signin", json=GOOD).status_code == 401
+
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["real"]}, headers=patient)
+    assert client.post("/v1/register", json=GOOD).status_code == 401
+
+
+def test_the_owner_can_join_google_to_their_own_password_account(client, google):
+    token = token_for(client)
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["mine"]}, headers=auth(token))
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-owner"}
+
+    joined = google_signin(client, password=GOOD["password"])
+    assert joined.status_code == 200
+    kept = client.get("/v1/backup", headers=auth(joined.json()["token"])).json()
+    assert kept["plan"] == ["mine"]
+
+    # Joined once, Google alone is enough after that, and the password still works.
+    assert google_signin(client).status_code == 200
+    assert client.post("/v1/signin", json=GOOD).status_code == 200
+
+
+def test_a_wrong_password_while_joining_is_refused_and_counted(client, google):
+    import main
+    token_for(client)
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+    for _ in range(main.MAX_FAILURES_PER_ACCOUNT):
+        assert google_signin(client, password="notmypassword").status_code == 401
+    assert google_signin(client, password=GOOD["password"]).status_code == 429
+    assert client.post("/v1/signin", json=GOOD).status_code == 429
+
+
+def test_a_different_google_account_on_a_reused_address_is_refused(client, google):
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-first"}
+    assert google_signin(client).status_code == 200
+    google["second-owner-token-01"] = {"email": GOOD["email"], "email_verified": True, "sub": "g-second"}
+    assert google_signin(client, token="second-owner-token-01").status_code == 401
+    assert google_signin(client, token="second-owner-token-01", replace_existing=True).status_code == 401

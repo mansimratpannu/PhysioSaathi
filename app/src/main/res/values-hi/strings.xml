@@ -1030,6 +1030,8 @@
     <!-- TODO: native speaker check -->
     <string name="backup_err_refused">सर्वर ने यह ईमेल और पासवर्ड स्वीकार नहीं किया।</string>
     <!-- TODO: native speaker check -->
+    <string name="backup_err_too_many_tries">इस ईमेल के लिए बहुत बार गलत पासवर्ड डाला गया। 15 मिनट रुककर दोबारा कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
     <string name="backup_err_problem">सर्वर पर कुछ गड़बड़ हुई। कुछ भी नहीं बदला।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">यह बैकअप ऐप के नए रूप ने बनाया था। पहले ऐप अपडेट करें।</string>

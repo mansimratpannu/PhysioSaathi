@@ -75,6 +75,13 @@ enum class SyncErrorKind {
     /** The email or password was refused by the server. */
     SIGN_IN_REFUSED,
 
+    /**
+     * Too many wrong passwords for this email lately, so the server is refusing sign-ins for a
+     * while, the right password included. Its own case so the patient is told to wait rather
+     * than that their password is wrong or that the server is broken.
+     */
+    TOO_MANY_TRIES,
+
     /** The server is there but something went wrong on it. */
     SERVER_PROBLEM,
 

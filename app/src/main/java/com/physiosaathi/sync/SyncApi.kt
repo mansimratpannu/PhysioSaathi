@@ -120,6 +120,7 @@ class SyncApi(private val baseUrl: String) {
                 }
                 401, 403 -> ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
                 409 -> ApiResult.Failed(SyncErrorKind.BACKUP_TOO_NEW)
+                429 -> ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
                 // "No backup yet" is an answer, not a failure of the server.
                 404 -> ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
                 else -> {

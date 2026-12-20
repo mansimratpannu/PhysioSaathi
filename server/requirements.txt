@@ -2,5 +2,7 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 pydantic==2.10.4
 # Verifies Google id tokens: fetches and caches Google's signing keys and
-# checks the signature, the issuer and the audience.
-google-auth==2.37.0
+# checks the signature, the issuer and the audience. The [requests] extra is needed:
+# google-auth fetches Google's keys through the requests library but does not install it,
+# and without it every Google sign-in answers 503.
+google-auth[requests]==2.37.0
