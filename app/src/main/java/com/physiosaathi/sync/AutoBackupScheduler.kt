@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.physiosaathi.PhysioApp
-import com.physiosaathi.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,16 +23,13 @@ object AutoBackupScheduler {
     private const val TAG = "AutoBackup"
     private const val REQUEST_CODE = 7101
 
-    /**
-     * Sets the next run about a day after the last attempt, or cancels if it is off.
-     *
-     * The settings are passed in rather than fetched from the application object. Reaching for
-     * [PhysioApp.container] here made this unusable anywhere the application is not the real
-     * one -- a unit test, most of all -- and a view model calling it would hang instead of
-     * fail, which is the worst way for a dependency to announce itself. Every caller already
-     * holds the repository.
-     */
-    suspend fun reschedule(context: Context, settings: SettingsRepository) {
+    /** Sets the next run about a day after the last attempt, or cancels if it is off. */
+    suspend fun reschedule(context: Context) {
+        // Safe cast: in unit tests (and any embedding that is not the real app) the
+        // application is not PhysioApp; there is no container to schedule from, and
+        // crashing here must never wedge a caller that just finished a backup.
+        val container = (context.applicationContext as? PhysioApp)?.container ?: return
+        val settings = container.settingsRepository
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val pending = pendingIntent(context)
         val shouldRun = AutoBackup.shouldRun(
@@ -75,7 +71,7 @@ object AutoBackupScheduler {
 /** Fires about once a day: backs up quietly, then sets the next alarm. No notification. */
 class AutoBackupReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val container = (context.applicationContext as PhysioApp).container
+        val container = (context.applicationContext as? PhysioApp)?.container ?: return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
@@ -85,7 +81,7 @@ class AutoBackupReceiver : BroadcastReceiver() {
                 Log.e("AutoBackup", "Automatic backup failed", e)
             } finally {
                 try {
-                    AutoBackupScheduler.reschedule(context, container.settingsRepository)
+                    AutoBackupScheduler.reschedule(context)
                 } finally {
                     pending.finish()
                 }

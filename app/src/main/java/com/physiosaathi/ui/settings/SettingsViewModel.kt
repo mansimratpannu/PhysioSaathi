@@ -210,7 +210,8 @@ class SettingsViewModel(
         if (outcome is SyncOutcome.UploadedAt || outcome == SyncOutcome.AlreadyUpToDate ||
             outcome == SyncOutcome.Restored
         ) {
-            com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext, repo)
+            // Scheduling must never wedge the screen in its busy state.
+            runCatching { com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext) }
         }
         val last = repo.lastSyncedAt()
         _backup.update {
@@ -272,7 +273,7 @@ class SettingsViewModel(
 
     fun setAutoBackupOn(on: Boolean) = viewModelScope.launch {
         sync.setAutoBackupOn(on)
-        if (on) com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext, repo)
+        if (on) com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext)
         else com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
     }
 
