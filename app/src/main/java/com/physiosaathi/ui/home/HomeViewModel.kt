@@ -14,8 +14,11 @@ import com.physiosaathi.domain.Exercising
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.domain.Affirmations
 import com.physiosaathi.domain.Walking
+import com.physiosaathi.domain.BarBadges
+import com.physiosaathi.domain.Level
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.steps.DailyStepRecorder
+import com.physiosaathi.ui.history.observeAwards
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.VisitStatus
 import com.physiosaathi.util.todayEpochDay
@@ -59,7 +62,15 @@ data class HomeUiState(
     val week: List<DayStatus> = emptyList(),
     /** Share of camera-watched reps done without a form warning. Null = never measured. */
     val accuracy: Int? = null,
+    /**
+     * How many awards have been earned, counted the same way as on the progress screens, so
+     * the badge in the bar and the level card there always agree.
+     */
+    val awardsEarned: Int = 0,
 ) {
+    /** The level shown beside the bell. Everybody starts on the first one, never on none. */
+    val level: Level get() = BarBadges.level(awardsEarned)
+
     val hasPlan get() = exercises.isNotEmpty() || doses.isNotEmpty()
 
     /** The next exercise to do today, or null when there is nothing left (or no plan). */
@@ -104,6 +115,10 @@ class HomeViewModel(
             ((today - CHART_DAYS + 1)..today).map { byDay[it] ?: 0 }
         }
 
+    /** How many awards are earned, for the level badge in the bar. */
+    private val awardsEarned = observeAwards(history, walks, settings, today)
+        .map { it.earned.size }
+
     val state: StateFlow<HomeUiState> = combine(
         settings.settings,
         history.observeDay(today),
@@ -145,7 +160,8 @@ class HomeViewModel(
             caloriesToday = caloriesToday(sessions, walked, stepsToday, s.profile, today),
             recentSteps = recent,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }.combine(awardsEarned) { home, awards -> home.copy(awardsEarned = awards) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Tap on a medicine on the Home screen: taken ↔ not taken. */
     fun toggleDose(slot: DoseSlot) = viewModelScope.launch {

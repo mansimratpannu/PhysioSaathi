@@ -104,14 +104,6 @@ class HistoryViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
-     * The awards won, and how far along the rest are.
-     *
-     * Two sources, unioned. The figures are recomputed from the last [AWARD_YEARS] years of
-     * records, and anything that comes out earned is written down; the written-down set is
-     * then added back in. That way an award survives both a bad month and a patient who has
-     * been using this app for longer than the window.
-     */
-    /**
      * Whether this patient's goal is one the joint-range chart is for. Unknown goal shows it:
      * the app was built for recovery, and hiding something somebody needs is the worse of the
      * two mistakes.
@@ -120,26 +112,9 @@ class HistoryViewModel(
         .map { it.profile.goal?.showsJointRange != false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
-    val awards: StateFlow<AwardsState> = combine(
-        history.observeStatuses(today - AWARD_YEARS * 365L, today),
-        walks.observeBetween(today - AWARD_YEARS * 365L, today),
-        walks.observeStepsBetween(today - AWARD_YEARS * 365L, today),
-        settings.settings,
-        settings.earnedAwards,
-    ) { statuses, walkRows, steps, prefs, remembered ->
-        val stats = AwardStats.from(
-            statuses = statuses.values,
-            // Every finished exercise on every day. The sessions table is the same source the
-            // calendar uses, so the two can never disagree about what was done.
-            totalSessions = statuses.values.sumOf { it.done },
-            totalActivities = walkRows.size,
-            stepsByDay = steps,
-            stepGoal = prefs.stepGoal,
-        )
-        val earnedNow = Award.earnedBy(stats)
-        val everEarned = Award.entries.filter { it in earnedNow || it.name in remembered }
-        AwardsState(earned = everEarned, stats = stats)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AwardsState())
+    /** The awards won, and how far along the rest are. See [observeAwards]. */
+    val awards: StateFlow<AwardsState> = observeAwards(history, walks, settings, today)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AwardsState())
 
     init {
         // Writing happens here rather than inside the combine above, so that merely looking
