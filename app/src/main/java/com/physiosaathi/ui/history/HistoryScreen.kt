@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -117,34 +116,43 @@ fun ProgressContent(
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
+        // The month, its two figures, the grid and the key to it: one box, because they are
+        // one thing. Loose on the background they read as four separate items that happen to
+        // be stacked, next to a details card and charts that ARE in boxes.
+        Card(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
 
-        // The two figures, side by side above the grid.
-        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-            Headline(
-                label = stringResource(R.string.progress_your_streak),
-                value = pluralStringResource(R.plurals.progress_streak_days, streak, streak),
-            )
-            Headline(
-                label = stringResource(R.string.progress_activities),
-                value = activityCount.toString(),
-            )
+                // The two figures, side by side above the grid.
+                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    Headline(
+                        label = stringResource(R.string.progress_your_streak),
+                        value = pluralStringResource(R.plurals.progress_streak_days, streak, streak),
+                    )
+                    Headline(
+                        label = stringResource(R.string.progress_activities),
+                        value = activityCount.toString(),
+                    )
+                }
+
+                ProgressCalendar(
+                    weeks = weeks,
+                    streakDays = streak,
+                    selected = LocalDate.ofEpochDay(selected),
+                    onSelect = { viewModel.select(it.toEpochDay()) },
+                )
+
+                if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
+                    Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
+                }
+                Legend()
+            }
         }
 
-        ProgressCalendar(
-            weeks = weeks,
-            streakDays = streak,
-            selected = LocalDate.ofEpochDay(selected),
-            onSelect = { viewModel.select(it.toEpochDay()) },
-        )
-
-        if (statuses.values.all { it.planned == 0 } && details?.sessions.isNullOrEmpty()) {
-            Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge)
-        }
-        Legend()
-        HorizontalDivider()
         details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
-        HorizontalDivider(Modifier.padding(top = 8.dp))
         ProgressSection(trends, showJointRange = showJointRange)
         // The awards used to end this screen. They live on the profile now: this page is
         // about the last few weeks, and what somebody has earned altogether belongs with who

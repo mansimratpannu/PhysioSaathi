@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +71,9 @@ import kotlin.math.sin
  * The fortnight of bars that used to sit under this is gone. It was answering a different
  * question -- how have the last two weeks gone -- which the Progress tab now asks properly,
  * with the week-by-week charts and a calendar.
+ *
+ * Half the width of the screen now, beside accuracy: the two are today's figures and are
+ * read in one glance, so they sit as a pair. See [DialTile], which draws both.
  */
 @Composable
 fun StepsCard(
@@ -77,63 +81,21 @@ fun StepsCard(
     stepGoal: Int,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.home_steps_card),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    painterResource(R.drawable.ic_activity_walk),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            val fraction = if (stepGoal > 0) (stepsToday.toFloat() / stepGoal).coerceIn(0f, 1f) else 0f
-            val reading = if (stepGoal > 0) {
-                stringResource(R.string.home_steps_of_goal_spoken, stepsToday, stepGoal)
-            } else {
-                stringResource(R.string.home_steps_spoken, stepsToday)
-            }
-
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp)
-                    .height(188.dp)
-                    .semantics { contentDescription = reading },
-                contentAlignment = Alignment.Center,
-            ) {
-                StepDial(fraction, Modifier.size(180.dp))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        thousands(stepsToday),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        stringResource(R.string.home_steps_unit),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            if (stepGoal > 0) {
-                Text(
-                    stringResource(R.string.home_steps_of_goal, stepGoal),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
+    val fraction = if (stepGoal > 0) (stepsToday.toFloat() / stepGoal).coerceIn(0f, 1f) else 0f
+    DialTile(
+        title = stringResource(R.string.home_steps_card),
+        icon = R.drawable.ic_activity_walk,
+        fraction = fraction,
+        value = thousands(stepsToday),
+        unit = stringResource(R.string.home_steps_unit),
+        caption = if (stepGoal > 0) stringResource(R.string.home_steps_of_goal, stepGoal) else null,
+        spoken = if (stepGoal > 0) {
+            stringResource(R.string.home_steps_of_goal_spoken, stepsToday, stepGoal)
+        } else {
+            stringResource(R.string.home_steps_spoken, stepsToday)
+        },
+        modifier = modifier,
+    )
 }
 
 /**
@@ -309,34 +271,99 @@ private fun DayPill(status: DayStatus) {
  *
  * Shows nothing at all when the camera has never watched a session: see [Accuracy.percent]
  * for why that is null rather than a hopeful 100%.
+ *
+ * The twin of the steps tile beside it, drawn by the same [DialTile].
  */
 @Composable
 fun AccuracyCard(percent: Int, modifier: Modifier = Modifier) {
-    Card(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    DialTile(
+        title = stringResource(R.string.home_accuracy),
+        icon = R.drawable.ic_check,
+        fraction = percent / 100f,
+        value = stringResource(R.string.home_accuracy_value, percent),
+        unit = null,
+        caption = stringResource(R.string.home_accuracy_hint, Accuracy.WINDOW_DAYS),
+        spoken = stringResource(R.string.home_accuracy_spoken, percent, Accuracy.WINDOW_DAYS),
+        modifier = modifier,
+    )
+}
+
+/**
+ * One of the two tiles at the top of Home.
+ *
+ * Steps and accuracy are built from the same composable on purpose. They are read as a
+ * pair, in one glance, and two tiles laid out differently would look like two unrelated
+ * things that happened to end up next to each other. Sharing the shape also means neither
+ * can drift out of step with the other later.
+ *
+ * Everything is sized for half the width of a phone, which is why the dial is 112dp rather
+ * than the 180dp it was when the steps card had the screen to itself.
+ */
+@Composable
+private fun DialTile(
+    title: String,
+    @DrawableRes icon: Int,
+    fraction: Float,
+    value: String,
+    unit: String?,
+    caption: String?,
+    spoken: String,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier) {
+        Column(
+            Modifier.padding(14.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.home_accuracy),
-                    style = MaterialTheme.typography.titleMedium,
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.home_accuracy_hint, Accuracy.WINDOW_DAYS),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-                StepDial(percent / 100f, Modifier.size(92.dp))
+
+            // One description for the whole dial. Read out piece by piece it would be a
+            // number, then a word, then a second number, with nothing tying them together.
+            Box(
+                Modifier
+                    .padding(top = 12.dp)
+                    .size(112.dp)
+                    .semantics { contentDescription = spoken },
+                contentAlignment = Alignment.Center,
+            ) {
+                StepDial(fraction, Modifier.size(112.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    // No word under a percentage: "82%" has already said what it is.
+                    if (unit != null) {
+                        Text(
+                            unit,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (caption != null) {
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    stringResource(R.string.home_accuracy_value, percent),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    caption,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

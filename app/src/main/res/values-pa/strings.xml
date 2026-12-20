@@ -50,8 +50,6 @@
 
     <!-- ===== Home ===== -->
     <!-- TODO: native speaker check -->
-    <string name="home_greeting">ਸਤ ਸ੍ਰੀ ਅਕਾਲ, %1$s</string>
-    <!-- TODO: native speaker check -->
     <plurals name="home_visit_in_days">
         <item quantity="one">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨ ਵਿੱਚ</item>
         <item quantity="other">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨਾਂ ਵਿੱਚ</item>
@@ -1317,7 +1315,7 @@
     <string name="home_streak_none">ਅਜੇ ਕੋਈ ਲੜੀ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
     <string name="home_streak_hint">ਲਗਾਤਾਰ ਦਿਨ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy">ਸਹੀਪਣ</string> <!-- TODO: native speaker check -->
-    <string name="home_accuracy_hint">ਪਿਛਲੇ %1$d ਦਿਨਾਂ ਵਿਚ ਕੈਮਰੇ ਨੇ ਠੀਕ ਵੇਖੀਆਂ ਗਿਣਤੀਆਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_hint">Clean reps, last %1$d days</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_value">%1$d%%</string> <!-- TODO: native speaker check -->
     <string name="home_next_exercise">ਅਗਲੀ</string> <!-- TODO: native speaker check -->
     <string name="home_next_detail">%2$d ਦੇ %1$d ਸੈਟ</string> <!-- TODO: native speaker check -->
@@ -1347,4 +1345,7 @@
     <string name="notif_exercises_left_title">ਅੱਜ ਅਜੇ ਕਰਨੀਆਂ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="notif_exercises_left">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="notif_nothing">ਕੁਝ ਬਾਕੀ ਨਹੀਂ। ਸੈਟਿੰਗਾਂ ਵਿਚ ਲਾਈਆਂ ਯਾਦਾਂ ਇੱਥੇ ਦਿਖਣਗੀਆਂ।</string> <!-- TODO: native speaker check -->
+    <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
+    <string name="home_affirmation_named">%1$s, %2$s</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string> <!-- TODO: native speaker check -->
 </resources>

@@ -157,18 +157,12 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
             )
         }
 
-        // Something was recorded that day. A dot rather than a picture of what: the day's
-        // own page below lists it, and at this size a picture said less than this does.
-        if (day.icon != null) {
-            Box(
-                Modifier
-                    .size(9.dp)
-                    .align(Alignment.TopEnd)
-                    .clip(CircleShape)
-                    .background(StatusColors.brand)
-                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
-            )
-        }
+        // No marker dot. There was one, saying "something was recorded that day", and it
+        // earned nothing: it appeared on very nearly every coloured day, so it separated
+        // almost no day from any other, and it was drawn in the brand red on a grid where
+        // pink already means a missed day. The colour of the circle says how the day went
+        // and the details card below says what was done; a third mark competing with those
+        // two only made the grid harder to read.
     }
 }
 
