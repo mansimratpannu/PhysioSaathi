@@ -77,6 +77,14 @@ Terminal commands. Use Android Studio's **Terminal** tab, which already knows wh
 .\gradlew.bat installDebug         # install on the running emulator / phone
 ```
 
+**Just want to try the latest build on a phone, without Android Studio?** CI publishes a debug APK
+after every push to `main` that passes its tests, always at the same link:
+<https://github.com/mansimratpannu/PhysioSaathi/releases/download/latest-debug/PhysioSaathi-debug.apk>.
+Open that link on the phone, open the downloaded file, allow installs from that app when Android asks,
+and tap **Install**. Each new build installs over the last one and keeps the app's data. It will not
+install over a build from Android Studio or Play (they are signed with a different key): uninstall that
+first, or see `.github/ci/README.md` to make Android Studio sign with the same key.
+
 **Slow or blocked internet during the first sync?** Gradle downloads itself once from
 `services.gradle.org`. If that times out, download `gradle-9.8.2-bin.zip` in a browser, put it in
 `C:\Gradle\`, and in `gradle\wrapper\gradle-wrapper.properties` change the `distributionUrl` line to

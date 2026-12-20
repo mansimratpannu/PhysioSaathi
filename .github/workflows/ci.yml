@@ -3,6 +3,7 @@
 # shrunk (R8) release bundle,
 # and the backup server's tests, both in plain Python and inside its Docker image. Instrumented
 # tests (app/src/androidTest) need a phone or emulator, so they are not run here.
+# On pushes to main it also publishes the debug APK for side-loading (publish-debug-apk).
 name: CI
 
 on:
@@ -39,6 +40,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Sign debug builds with the same throwaway key on every run, so each new APK installs over
+      # the last one on a phone. Without this, every runner makes its own random debug key and
+      # Android refuses the update. See .github/ci/README.md.
+      - name: Use the fixed CI debug key
+        run: mkdir -p ~/.android && cp .github/ci/debug.keystore ~/.android/debug.keystore
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
@@ -47,6 +54,13 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
+
+      - name: Keep the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhysioSaathi-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
       # The phone tests (database upgrades on real SQLite) cannot run here, but they can be
       # compiled, so a change that breaks them is caught now rather than the next time somebody
@@ -63,6 +77,54 @@ jobs:
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
+
+  # After every push to main whose app job passes, put the debug APK on a "latest-debug" GitHub
+  # pre-release, replacing the APK from the push before. The download link never changes:
+  # https://github.com/mansimratpannu/PhysioSaathi/releases/download/latest-debug/PhysioSaathi-debug.apk
+  publish-debug-apk:
+    name: Publish the debug APK (latest-debug)
+    needs: app
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # Two pushes close together must not both edit the release at once.
+    concurrency:
+      group: publish-debug-apk
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: latest-debug
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PhysioSaathi-debug-apk
+          path: apk
+
+      - name: Update the latest-debug release
+        run: |
+          set -euo pipefail
+          cp "$(ls apk/*.apk | head -1)" PhysioSaathi-debug.apk
+          short=${GITHUB_SHA::7}
+          notes="Debug build of main at ${short}, built $(date -u '+%Y-%m-%d %H:%M UTC').
+
+          Install: open the APK on the phone, allow installs from this source when asked, then Install.
+          Each new build installs over the last one and keeps the app's data. It cannot install over
+          a Play Store build or a build from Android Studio (different signing key): uninstall that first.
+
+          Not for patients: debug builds are slower and signed with a public test key."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Move the tag to this commit, then swap the APK.
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release upload "$TAG" PhysioSaathi-debug.apk --clobber
+            gh release edit "$TAG" --prerelease --title "Latest debug build ($short)" --notes "$notes"
+          else
+            gh release create "$TAG" PhysioSaathi-debug.apk --prerelease --target "$GITHUB_SHA" \
+              --title "Latest debug build ($short)" --notes "$notes"
+          fi
+          echo "Published: https://github.com/$GH_REPO/releases/download/$TAG/PhysioSaathi-debug.apk"
 
   release:
     name: Release build (R8 on, unsigned)
