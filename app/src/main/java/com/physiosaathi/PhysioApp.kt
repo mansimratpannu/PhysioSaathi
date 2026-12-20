@@ -37,7 +37,9 @@ class PhysioApp : Application() {
 
         // The daily automatic backup, if a connection exists. Re-setting it on every
         // start also covers a restore or a manual backup that just connected one.
-        appScope.launch { com.physiosaathi.sync.AutoBackupScheduler.reschedule(this@PhysioApp) }
+        appScope.launch {
+            com.physiosaathi.sync.AutoBackupScheduler.reschedule(this@PhysioApp, container.settingsRepository)
+        }
 
         // Whenever the plan or the reminder settings change, set the next reminder again.
         appScope.launch {

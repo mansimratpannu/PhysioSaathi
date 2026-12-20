@@ -236,8 +236,11 @@ class LoginViewModelTest {
         val state = vm.settled()
 
         assertFalse(state.signedIn)
-        // Shown as "that email or password is not right" for now; see the note in the PR.
-        assertTrue(state.wrongCredentials)
+        // Not "that email or password is not right": nothing was typed, so blaming a password
+        // would send them hunting for a mistake they did not make. The message names the real
+        // problem -- this phone already belongs to a different account.
+        assertFalse(state.wrongCredentials)
+        assertEquals(GoogleProblem.DIFFERENT_ACCOUNT, state.googleProblem)
         assertNull("the account is left exactly as it was", dao.get()!!.googleSubject)
         assertEquals("mansi@example.com", dao.get()!!.email)
     }

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,10 +24,16 @@ object AutoBackupScheduler {
     private const val TAG = "AutoBackup"
     private const val REQUEST_CODE = 7101
 
-    /** Sets the next run about a day after the last attempt, or cancels if it is off. */
-    suspend fun reschedule(context: Context) {
-        val container = (context.applicationContext as PhysioApp).container
-        val settings = container.settingsRepository
+    /**
+     * Sets the next run about a day after the last attempt, or cancels if it is off.
+     *
+     * The settings are passed in rather than fetched from the application object. Reaching for
+     * [PhysioApp.container] here made this unusable anywhere the application is not the real
+     * one -- a unit test, most of all -- and a view model calling it would hang instead of
+     * fail, which is the worst way for a dependency to announce itself. Every caller already
+     * holds the repository.
+     */
+    suspend fun reschedule(context: Context, settings: SettingsRepository) {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val pending = pendingIntent(context)
         val shouldRun = AutoBackup.shouldRun(
@@ -78,7 +85,7 @@ class AutoBackupReceiver : BroadcastReceiver() {
                 Log.e("AutoBackup", "Automatic backup failed", e)
             } finally {
                 try {
-                    AutoBackupScheduler.reschedule(context)
+                    AutoBackupScheduler.reschedule(context, container.settingsRepository)
                 } finally {
                     pending.finish()
                 }

@@ -114,7 +114,7 @@ class RescheduleReceiver : BroadcastReceiver() {
         runAsync {
             container.reminderScheduler.reschedule()
             // The automatic-backup alarm is forgotten on a restart too.
-            com.physiosaathi.sync.AutoBackupScheduler.reschedule(context)
+            com.physiosaathi.sync.AutoBackupScheduler.reschedule(context, container.settingsRepository)
             // The counter restarted with the phone, so take a reading now to set the baseline.
             container.dailySteps.sample()
         }
