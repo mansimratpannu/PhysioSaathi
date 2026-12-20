@@ -45,16 +45,15 @@ import java.time.LocalDate
 /**
  * The order of these entries IS the order of the pages: [next] and [back] walk the ordinals.
  *
- * ACCOUNT sits third, straight after the two pages it cannot do without. Somebody replacing a
+ * ACCOUNT follows LANGUAGE. Somebody replacing a
  * lost phone should not answer a page of questions about their injury and only then be told
  * their old answers could have come back -- recovery overwrites everything they just typed.
- * It cannot go first: DISCLAIMER has to be the first thing anybody sees, and LANGUAGE has to
- * come before any page worth reading, or the account page is in a language they may not read.
+ * LANGUAGE comes first so the account page uses the selected language.
  */
-enum class OnboardingStep { DISCLAIMER, LANGUAGE, ACCOUNT, GOAL, DETAILS, ABOUT_YOU, PLAN, PERMISSIONS }
+enum class OnboardingStep { LANGUAGE, ACCOUNT, GOAL, DETAILS, ABOUT_YOU, PLAN, PERMISSIONS }
 
 data class OnboardingUiState(
-    val step: OnboardingStep = OnboardingStep.DISCLAIMER,
+    val step: OnboardingStep = OnboardingStep.LANGUAGE,
     val patientName: String = "",
     val doctorName: String = "",
     val nextVisit: LocalDate? = null,
@@ -89,6 +88,7 @@ data class AccountFields(
     val repeatPassword: String = "",
     val questionId: String = SecurityQuestions.DEFAULT.id,
     val answer: String = "",
+    val recoveryEnabled: Boolean = false,
     val problems: List<CredentialProblem> = emptyList(),
     val created: Boolean = false,
     val busy: Boolean = false,
@@ -99,11 +99,12 @@ data class AccountFields(
 
     /** Enough typed to ask the server. The password's strength is the server's business. */
     val readyToRecover: Boolean
-        get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty() && answer.isNotBlank()
+        get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty() &&
+            (!recoveryEnabled || answer.isNotBlank())
 
     val complete: Boolean
         get() = email.isNotBlank() && password.isNotBlank() &&
-            repeatPassword.isNotBlank() && answer.isNotBlank()
+            repeatPassword.isNotBlank() && (!recoveryEnabled || answer.isNotBlank())
 }
 
 /**
@@ -156,6 +157,9 @@ class OnboardingViewModel(
     fun setAccountRepeat(value: String) = updateAccount { it.copy(repeatPassword = value, problems = emptyList()) }
     fun setSecurityQuestion(id: String) = updateAccount { it.copy(questionId = id) }
     fun setSecurityAnswer(value: String) = updateAccount { it.copy(answer = value) }
+    fun setRecoveryEnabled(enabled: Boolean) = updateAccount {
+        it.copy(recoveryEnabled = enabled, answer = if (enabled) it.answer else "")
+    }
 
     private fun updateAccount(block: (AccountFields) -> AccountFields) =
         _state.update { it.copy(account = block(it.account)) }
@@ -198,7 +202,9 @@ class OnboardingViewModel(
             Credentials.checkEmail(fields.email)?.let { add(it) }
             if (fields.password.isEmpty()) add(CredentialProblem.PASSWORD_TOO_SHORT)
         }
-        if (problems.isNotEmpty() || fields.serverAddress.isBlank() || fields.answer.isBlank()) {
+        if (problems.isNotEmpty() || fields.serverAddress.isBlank() ||
+            (fields.recoveryEnabled && fields.answer.isBlank())
+        ) {
             updateAccount { it.copy(problems = problems) }
             return
         }
@@ -227,8 +233,8 @@ class OnboardingViewModel(
                 email = fields.email,
                 password = fields.password,
                 repeatPassword = fields.password,
-                securityQuestion = fields.questionId,
-                securityAnswer = fields.answer,
+                securityQuestion = if (fields.recoveryEnabled) fields.questionId else "",
+                securityAnswer = if (fields.recoveryEnabled) fields.answer else "",
             )
             if (result is AuthResult.Invalid) {
                 updateAccount { it.copy(busy = false, problems = result.problems) }
@@ -317,8 +323,8 @@ class OnboardingViewModel(
                 email = fields.email,
                 password = fields.password,
                 repeatPassword = fields.repeatPassword,
-                securityQuestion = fields.questionId,
-                securityAnswer = fields.answer,
+                securityQuestion = if (fields.recoveryEnabled) fields.questionId else "",
+                securityAnswer = if (fields.recoveryEnabled) fields.answer else "",
             )
             when (result) {
                 AuthResult.Ok -> {

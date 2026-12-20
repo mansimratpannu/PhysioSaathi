@@ -12,8 +12,8 @@ import org.junit.Test
 class OnboardingStepOrderTest {
 
     @Test
-    fun `the disclaimer is the first thing anybody sees`() {
-        assertEquals(OnboardingStep.DISCLAIMER, OnboardingStep.entries.first())
+    fun `language selection is the first setup page`() {
+        assertEquals(OnboardingStep.LANGUAGE, OnboardingStep.entries.first())
     }
 
     @Test

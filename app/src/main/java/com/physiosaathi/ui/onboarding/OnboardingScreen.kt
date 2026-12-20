@@ -55,6 +55,7 @@ import com.physiosaathi.domain.StepGoalAdvice
 import com.physiosaathi.domain.StepGoalReason
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.ui.account.PasswordField
+import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.account.ProblemText
 import com.physiosaathi.ui.advisor.reasonText
 import com.physiosaathi.ui.components.BodyMeasurementFields
@@ -71,7 +72,7 @@ import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.ui.walk.rememberStepPermission
 
 /**
- * First-launch screens: 1) disclaimer, 2) language, 3) patient details.
+ * First-launch setup screens.
  */
 @Composable
 fun OnboardingScreen(
@@ -81,7 +82,7 @@ fun OnboardingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // The phone's Back button goes to the previous onboarding page.
-    BackHandler(enabled = state.step != OnboardingStep.DISCLAIMER) { viewModel.back() }
+    BackHandler(enabled = state.step != OnboardingStep.LANGUAGE) { viewModel.back() }
 
     Scaffold { padding ->
         Column(
@@ -96,7 +97,6 @@ fun OnboardingScreen(
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = StatusColors.brand)
 
             when (state.step) {
-                OnboardingStep.DISCLAIMER -> DisclaimerPage(onAccept = viewModel::next)
                 OnboardingStep.LANGUAGE -> LanguagePage(onBack = viewModel::back, onNext = viewModel::next)
                 OnboardingStep.GOAL -> GoalPage(
                     selected = state.goal,
@@ -114,13 +114,11 @@ fun OnboardingScreen(
                     onRepeat = viewModel::setAccountRepeat,
                     onQuestion = viewModel::setSecurityQuestion,
                     onAnswer = viewModel::setSecurityAnswer,
+                    onRecoveryEnabled = viewModel::setRecoveryEnabled,
                     onBack = viewModel::back,
                     onCreate = viewModel::createAccount,
                     onMode = viewModel::setAccountMode,
-                    onServerAddress = viewModel::setRecoveryServerAddress,
-                    onRecover = viewModel::recoverAccount,
-                    googleOffered = viewModel.googleOffered,
-                    onRecoverWithGoogle = viewModel::recoverWithGoogle,
+                    onSignedIn = viewModel::loginFinished,
                 )
 
                 OnboardingStep.DETAILS -> {
@@ -195,13 +193,11 @@ private fun AccountPage(
     onRepeat: (String) -> Unit,
     onQuestion: (String) -> Unit,
     onAnswer: (String) -> Unit,
+    onRecoveryEnabled: (Boolean) -> Unit,
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onMode: (AccountMode) -> Unit,
-    onServerAddress: (String) -> Unit,
-    onRecover: () -> Unit,
-    googleOffered: Boolean,
-    onRecoverWithGoogle: (android.content.Context) -> Unit,
+    onSignedIn: () -> Unit,
 ) {
     val recovering = fields.mode == AccountMode.RECOVER
 
@@ -731,23 +727,6 @@ private fun aboutYouWhy(goal: Goal?): Int = when (goal) {
     Goal.LOSE_WEIGHT -> R.string.about_you_why_weight
     Goal.RECOVER -> R.string.about_you_why_recover
     else -> R.string.about_you_why_general
-}
-
-@Composable
-private fun DisclaimerPage(onAccept: () -> Unit) {
-    Text(stringResource(R.string.disclaimer_title), style = MaterialTheme.typography.headlineSmall)
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Text(
-            stringResource(R.string.disclaimer_text),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(20.dp),
-        )
-    }
-    Text(stringResource(R.string.disclaimer_privacy), style = MaterialTheme.typography.bodyLarge)
-    Spacer(Modifier.height(8.dp))
-    Button(onClick = onAccept, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-        Text(stringResource(R.string.action_i_understand))
-    }
 }
 
 @Composable
