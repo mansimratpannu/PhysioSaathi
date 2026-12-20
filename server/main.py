@@ -27,6 +27,8 @@ from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+import logs
+
 def _load_env_file(path: str = ".env") -> None:
     """
     Reads KEY=value lines from a .env file beside this one, if there is one.
@@ -85,16 +87,26 @@ MAX_BACKUP_BYTES = 8 * 1024 * 1024
 
 DB_PATH = os.environ.get("PHYSIO_DB", "physio.db")
 
+logs.configure()
+log = logs.log
+
 app = FastAPI(title="Physio Saathi backup", docs_url=None, redoc_url=None)
 
 
 def db():
-    connection = sqlite3.connect(DB_PATH)
+    # A request that finds the database busy (the nightly backup copying it, say) waits up to
+    # five seconds for it instead of failing at once.
+    connection = sqlite3.connect(DB_PATH, timeout=5)
     connection.row_factory = sqlite3.Row
     return connection
 
 
 def setup():
+    with closing(db()) as connection:
+        # Write-ahead logging: readers no longer wait for a writer, and backup.py can copy the
+        # database while patients are backing up. The setting is stored in the file, so this
+        # only does anything the first time.
+        connection.execute("PRAGMA journal_mode=WAL")
     with closing(db()) as connection, connection:
         connection.executescript(
             """
@@ -199,6 +211,11 @@ def refuse_if_too_many_tries(email: str, client: str) -> None:
             ).fetchone()
             if row is not None:
                 wait = max(1, row["at"] + SIGNIN_WINDOW_SECONDS - current)
+                # Which limit, not whose: the key holds the email or the client's address.
+                log.warning(
+                    "sign-in refused, too many wrong tries",
+                    extra={"event": "signin_limited_" + key.split(":", 1)[0]},
+                )
                 raise HTTPException(
                     status_code=429,
                     detail="too many tries, wait and try again",
@@ -271,6 +288,7 @@ def register(credentials: Credentials):
             " VALUES (?, ?, ?, ?, ?)",
             (email, hash_password(credentials.password, salt), salt, ITERATIONS, int(time.time())),
         )
+    log.info("account created", extra={"event": "account_created"})
     return {"token": issue_token(email)}
 
 
@@ -356,6 +374,7 @@ def signin_google(body: GoogleToken, request: Request):
         try:
             with closing(db()) as connection, connection:
                 _create_google_account(connection, email, subject)
+            log.info("account created", extra={"event": "account_created_google"})
         except sqlite3.IntegrityError:
             # Somebody registered the same address in the moment between the look and the
             # insert. Refuse rather than guess whose it is; trying again takes the path below.
@@ -437,6 +456,7 @@ async def put_backup(request: Request, authorization: str | None = Header(defaul
             " updated_at = excluded.updated_at",
             (email, json.dumps(payload), updated_at),
         )
+    log.info("backup saved", extra={"event": "backup_saved", "bytes": len(raw)})
     return {"updatedAt": updated_at}
 
 
@@ -466,6 +486,7 @@ def delete_backup(authorization: str | None = Header(default=None)):
     with closing(db()) as connection:
         with connection:
             connection.execute("DELETE FROM backups WHERE email = ?", (email,))
+    log.info("backup deleted", extra={"event": "backup_deleted"})
     return Response(status_code=204)
 
 
@@ -488,10 +509,26 @@ def delete_account(authorization: str | None = Header(default=None)):
             connection.execute("DELETE FROM backups WHERE email = ?", (email,))
             connection.execute("DELETE FROM accounts WHERE email = ?", (email,))
             connection.execute("DELETE FROM tokens WHERE email = ?", (email,))
+    log.info("account deleted", extra={"event": "account_deleted"})
     return Response(status_code=204)
 
 
 @app.get("/v1/health")
 def health():
-    """So a deploy can be checked without an account."""
+    """
+    So a deploy can be checked without an account. Opens the database too, so a container
+    whose data disk has gone missing or unreadable shows as unhealthy instead of answering
+    every patient with a 500.
+    """
+    try:
+        with closing(db()) as connection:
+            connection.execute("SELECT 1 FROM accounts LIMIT 1").fetchall()
+    except sqlite3.Error:
+        log.error("health check could not read the database", exc_info=True)
+        raise HTTPException(status_code=503, detail="database unavailable")
     return {"ok": True, "service": "physio-saathi-backup"}
+
+
+# Registered after the routes so it knows their paths: a path that is not one of these is
+# logged as "other", whatever it was.
+app.middleware("http")(logs.request_logging({route.path for route in app.routes}))

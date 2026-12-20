@@ -20,3 +20,5 @@ server/.venv/
 # The server's own configuration: the Google client id, the database path. Not secret in the
 # way a password is, but it is per-deployment and belongs on the host, not in the repository.
 server/.env
+# Database backups made by server/backup.py on somebody's machine: patients' data again.
+server/backups/

@@ -6,3 +6,6 @@ pydantic==2.10.4
 # google-auth fetches Google's keys through the requests library but does not install it,
 # and without it every Google sign-in answers 503.
 google-auth[requests]==2.37.0
+# Encrypts the database backups (backup.py) in the standard age format, so they can be copied
+# off the server safely. Pure wheels, so the Docker image needs nothing from apt.
+pyrage==1.4.0
