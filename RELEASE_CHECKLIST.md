@@ -126,8 +126,7 @@ foreground service, account deletion, store listing text in three languages — 
 
 None of this can be done from the repository. In roughly this order:
 
-1. **Choose a licence** and add a `LICENSE` file. The repository has none, which legally means
-   nobody else may use the code. Common picks: Apache-2.0, MIT, GPL-3.0.
+1. ☑ **Licence:** done 2026-12-20 — Apache-2.0, in `LICENSE`, with the copyright line in `NOTICE`.
 2. **Create the upload key, once**, on your own computer:
    ```
    keytool -genkeypair -v -keystore physiosaathi-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
