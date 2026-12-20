@@ -1,9 +1,52 @@
 // Build file for the app module.
 // Note: Android Gradle Plugin 9 has Kotlin support built in, so we only add the Compose compiler plugin.
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)   // code generator used by Room
+}
+
+// ---------------------------------------------------------------------------------------------
+// Release signing.
+//
+// The upload key never goes in the repository. Its location and passwords come from either
+// local.properties (on your own computer) or environment variables (on a build server), with
+// the environment winning when both are set:
+//
+//   local.properties             environment variable
+//   releaseStoreFile=...         PHYSIO_RELEASE_STORE_FILE      path to the .jks / .keystore
+//   releaseStorePassword=...     PHYSIO_RELEASE_STORE_PASSWORD
+//   releaseKeyAlias=...          PHYSIO_RELEASE_KEY_ALIAS
+//   releaseKeyPassword=...       PHYSIO_RELEASE_KEY_PASSWORD
+//
+// A relative store path is read from the repository root (where local.properties is).
+//
+// With none of the four set, a release build still builds -- it just comes out unsigned, which
+// is what CI does to prove that shrinking has not broken the build. Play will refuse an unsigned
+// bundle, so nothing unsigned can reach patients by accident. With only some of them set, the
+// build stops and names what is missing, rather than quietly producing an unsigned bundle that
+// somebody then tries to upload.
+// ---------------------------------------------------------------------------------------------
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun releaseSetting(property: String, environment: String): String? =
+    (System.getenv(environment) ?: localProperties.getProperty(property))?.trim()?.takeIf { it.isNotEmpty() }
+
+val releaseSigning = mapOf(
+    "releaseStoreFile / PHYSIO_RELEASE_STORE_FILE" to releaseSetting("releaseStoreFile", "PHYSIO_RELEASE_STORE_FILE"),
+    "releaseStorePassword / PHYSIO_RELEASE_STORE_PASSWORD" to releaseSetting("releaseStorePassword", "PHYSIO_RELEASE_STORE_PASSWORD"),
+    "releaseKeyAlias / PHYSIO_RELEASE_KEY_ALIAS" to releaseSetting("releaseKeyAlias", "PHYSIO_RELEASE_KEY_ALIAS"),
+    "releaseKeyPassword / PHYSIO_RELEASE_KEY_PASSWORD" to releaseSetting("releaseKeyPassword", "PHYSIO_RELEASE_KEY_PASSWORD"),
+)
+val hasReleaseSigning = releaseSigning.values.all { it != null }
+if (!hasReleaseSigning && releaseSigning.values.any { it != null }) {
+    val missing = releaseSigning.filterValues { it == null }.keys.joinToString(", ")
+    throw GradleException("Release signing is half set up. Missing: $missing. See RELEASE_CHECKLIST.md.")
 }
 
 android {
@@ -14,6 +57,9 @@ android {
         applicationId = "com.physiosaathi"
         minSdk = 26
         targetSdk = 37
+        // versionCode is what Play compares: every bundle uploaded to Play, to any track, needs a
+        // higher number than the last one, and it can never go back down. Add 1 for each upload.
+        // versionName is only what people see in the store. See RELEASE_CHECKLIST.md.
         versionCode = 1
         versionName = "0.1.0"
 
@@ -39,10 +85,29 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getValue("releaseStoreFile / PHYSIO_RELEASE_STORE_FILE")!!)
+                storePassword = releaseSigning.getValue("releaseStorePassword / PHYSIO_RELEASE_STORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("releaseKeyAlias / PHYSIO_RELEASE_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("releaseKeyPassword / PHYSIO_RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: removes unused code and shortens names (the dex was 35.7 MB unshrunk), and
+            // then removes resources nothing points at. The rules that keep MediaPipe, Room and
+            // Credential Manager working are in proguard-rules.pro. MediaPipe reaches some of
+            // its classes by reflection from native code, which no unit test exercises -- so
+            // after any change to these rules, try pose detection on a real phone with a
+            // release build before uploading.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
 

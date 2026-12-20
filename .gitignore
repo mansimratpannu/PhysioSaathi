@@ -22,3 +22,18 @@ server/.venv/
 server/.env
 # Database backups made by server/backup.py on somebody's machine: patients' data again.
 server/backups/
+
+# Release signing. The upload key and its passwords must never be committed: anybody holding
+# them can publish an update to the app as you. Keep the key backed up somewhere that is not
+# this repository and not only this laptop. Passwords go in local.properties (already ignored
+# above) or in environment variables.
+*.jks
+*.keystore
+*.p12
+*.pk8
+keystore.properties
+signing.properties
+# Release outputs
+*.aab
+*.apk
+/app/release/
