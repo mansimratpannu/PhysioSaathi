@@ -264,6 +264,18 @@ The leg raise is measured against the **trunk**, not the floor. Because of that,
 name, dose and times of day. Edits **keep history**: each item has a start and end day. Editing ends the
 old version and starts a new one today, so past days and reports keep the plan they really had.
 
+**Medicine names.** Typing in the medicine name field suggests common names used after injuries and
+operations (generic names, plus well-known Indian brands as "Brand (generic)", in
+`domain/MedicineNames.kt`). Names only: no doses or strengths, and any other name can still be typed.
+The dose is always copied from the doctor's sheet.
+
+**Sample medicines (for demos).** Settings > **Load sample medicines** adds three example medicines
+(Paracetamol, Calcium + Vitamin D3, Pantoprazole) with about two weeks of taken and missed doses, so the
+tracker, streak and PDF report have something to show. It is off unless tapped, sits behind a dialog,
+and **Remove sample medicines** in the same place deletes them and all their doses, leaving the
+patient's own medicines alone. While loaded they ring **no reminders** and are **left out of
+backups**; their ids are kept in settings (`demo_medicine_ids`), so no table changed.
+
 **Sessions.** A session asks for sets × reps. It is **done** when all reps were completed without a
 pain stop. Practice sessions (exercises not in the plan) are saved but do not count for the plan.
 

@@ -77,6 +77,11 @@ data class UserSettings(
      * "work it out from my height", which is what nearly everyone will do.
      */
     val strideCm: Float? = null,
+    /**
+     * Ids of the sample medicines loaded from Settings for a demo, or empty when there are none.
+     * Kept so they can ring no reminders, stay out of backups and be removed in one go.
+     */
+    val demoMedicineIds: Set<Long> = emptySet(),
 ) {
     companion object {
         val DEFAULT_EXERCISE_TIMES = listOf(9 * 60, 18 * 60)
@@ -143,6 +148,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
          * the whole point of counting this way.
          */
         val LAST_STEP_RAW = longPreferencesKey("last_step_raw")
+
+        /** See [UserSettings.demoMedicineIds]. Stored as text because DataStore has no set of longs. */
+        val DEMO_MEDICINE_IDS = stringSetPreferencesKey("demo_medicine_ids")
     }
 
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
@@ -185,7 +193,36 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             ),
             stepGoal = p[Keys.STEP_GOAL] ?: Walking.DEFAULT_STEP_GOAL,
             strideCm = p[Keys.STRIDE_CM],
+            demoMedicineIds = p[Keys.DEMO_MEDICINE_IDS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
         )
+    }
+
+    /** The sample medicines currently loaded (see [UserSettings.demoMedicineIds]). */
+    suspend fun demoMedicineIds(): Set<Long> = settings.first().demoMedicineIds
+
+    /** Replaces the whole set. An empty set means no sample medicines are loaded. */
+    suspend fun setDemoMedicineIds(ids: Set<Long>) {
+        dataStore.edit { p ->
+            if (ids.isEmpty()) {
+                p.remove(Keys.DEMO_MEDICINE_IDS)
+            } else {
+                p[Keys.DEMO_MEDICINE_IDS] = ids.map { it.toString() }.toSet()
+            }
+        }
+    }
+
+    /**
+     * A medicine was edited and continues as a new row from today ([newId] replaces [oldId]).
+     * If the old one was a sample, so is the new one, or "Remove sample medicines" would leave
+     * the edited copy behind. Both stay in the set: the old row still holds the earlier days.
+     */
+    suspend fun carryDemoMedicine(oldId: Long, newId: Long) {
+        dataStore.edit { p ->
+            val ids = p[Keys.DEMO_MEDICINE_IDS] ?: return@edit
+            if (oldId.toString() in ids) {
+                p[Keys.DEMO_MEDICINE_IDS] = ids + newId.toString()
+            }
+        }
     }
 
     /** The last raw reading, or null if the app has never taken one. */
