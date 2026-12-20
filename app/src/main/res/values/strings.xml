@@ -795,6 +795,8 @@
     <string name="home_steps_of_goal_spoken">%1$d steps today, of a goal of %2$d</string>
     <string name="level_heading">Your level</string>
     <string name="level_short">Lvl %1$d</string>
+    <!-- Read out for the level badge in the Home bar: number, then the level's name. -->
+    <string name="home_level_badge">Level %1$d, %2$s</string>
     <string name="level_top">Every award earned.</string>
     <string name="level_starting">Starting out</string>
     <string name="level_finding_feet">Finding your feet</string>

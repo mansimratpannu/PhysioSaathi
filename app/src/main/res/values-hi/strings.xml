@@ -1401,6 +1401,7 @@
     <string name="home_steps_of_goal_spoken">आज %1$d कदम, %2$d के लक्ष्य में से</string> <!-- TODO: native speaker check -->
     <string name="level_heading">आपका स्तर</string> <!-- TODO: native speaker check -->
     <string name="level_short">स्तर %1$d</string> <!-- TODO: native speaker check -->
+    <string name="home_level_badge">स्तर %1$d, %2$s</string> <!-- TODO: native speaker check -->
     <string name="level_top">सभी पुरस्कार मिल गए।</string> <!-- TODO: native speaker check -->
     <string name="level_starting">शुरुआत</string> <!-- TODO: native speaker check -->
     <string name="level_finding_feet">पैर जमा रहे हैं</string> <!-- TODO: native speaker check -->
