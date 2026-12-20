@@ -1413,6 +1413,7 @@
     <string name="auth_google_signup">ਗੂਗਲ ਨਾਲ ਖਾਤਾ ਖੋਲੋ</string> <!-- TODO: native speaker check -->
     <string name="auth_google_no_account">ਇਸ ਫ਼ੋਨ ’ਤੇ ਕੋਈ ਗੂਗਲ ਖਾਤਾ ਨਹੀਂ ਮਿਲਿਆ।</string> <!-- TODO: native speaker check -->
     <string name="auth_google_failed">ਗੂਗਲ ਨਾਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋਇਆ। ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਵਰਤ ਕੇ ਵੇਖੋ।</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_different_account">ਇਸ ਫ਼ੋਨ ’ਤੇ ਪਹਿਲਾਂ ਹੀ ਕਿਸੇ ਹੋਰ ਵਿਅਕਤੀ ਦਾ PhysioSaathi ਖਾਤਾ ਹੈ। ਉਸ ਖਾਤੇ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ, ਜਾਂ ਪਹਿਲਾਂ ਉਸ ਨੂੰ ਸਾਈਨ ਆਊਟ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="home_streak_none">ਅਜੇ ਕੋਈ ਲੜੀ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
     <string name="home_streak_hint">ਲਗਾਤਾਰ ਦਿਨ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy">ਸਹੀਪਣ</string> <!-- TODO: native speaker check -->

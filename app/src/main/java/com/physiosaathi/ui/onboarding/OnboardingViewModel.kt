@@ -449,7 +449,14 @@ class OnboardingViewModel(
                 is GoogleSignInResult.Ok -> {
                     val identity = outcome.identity
                     when (accounts.signInWithGoogle(identity)) {
-                        AuthResult.Ok, AuthResult.AccountExists -> {
+                        // AccountExists is NOT success here: it means this phone already has
+                        // an account belonging to somebody else, and the repository refused
+                        // rather than replace their plan and history. Advancing onboarding
+                        // would march on as if sign-up had worked when it had not.
+                        AuthResult.AccountExists -> updateAccount {
+                            it.copy(busy = false, googleProblem = GoogleProblem.DIFFERENT_ACCOUNT)
+                        }
+                        AuthResult.Ok -> {
                             // The name box is the greeting on every screen after this. If it was
                             // left empty, Google's own name for them beats an empty greeting.
                             val fromGoogle = identity.displayName.trim()

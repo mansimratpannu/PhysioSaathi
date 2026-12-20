@@ -542,6 +542,7 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
             when (problem) {
                 com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
                 com.physiosaathi.ui.account.GoogleProblem.FAILED -> R.string.backup_google_sheet_failed
+                com.physiosaathi.ui.account.GoogleProblem.DIFFERENT_ACCOUNT -> R.string.auth_google_different_account
             },
         )
     }

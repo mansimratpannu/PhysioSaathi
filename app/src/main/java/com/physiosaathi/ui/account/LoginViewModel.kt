@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 enum class LoginMode { SIGN_IN, FORGOTTEN }
 
 /** What went wrong with the Google sheet, when something did. */
-enum class GoogleProblem { NO_ACCOUNT, FAILED }
+enum class GoogleProblem { NO_ACCOUNT, FAILED, DIFFERENT_ACCOUNT }
 
 data class LoginUiState(
     val mode: LoginMode = LoginMode.SIGN_IN,
@@ -136,8 +136,13 @@ class LoginViewModel(
                 is AuthResult.LockedOut -> s.copy(busy = false, lockedOutSeconds = result.secondsLeft)
                 // No account on a sign-in screen should be impossible: the screen is only
                 // reached when one exists. Treated as a wrong password rather than a crash.
-                AuthResult.NoAccount, AuthResult.AccountExists ->
+                AuthResult.NoAccount ->
                     s.copy(busy = false, wrongCredentials = true)
+                // A Google sign-in for somebody else than the account on this phone. Refused
+                // by the repository so their plan and history are never replaced; say so
+                // plainly instead of calling it a wrong password.
+                AuthResult.AccountExists ->
+                    s.copy(busy = false, googleProblem = GoogleProblem.DIFFERENT_ACCOUNT)
             }
         }
     }

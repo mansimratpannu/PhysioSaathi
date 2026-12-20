@@ -1413,6 +1413,7 @@
     <string name="auth_google_signup">गूगल से खाता बनाएँ</string> <!-- TODO: native speaker check -->
     <string name="auth_google_no_account">इस फ़ोन पर कोई गूगल खाता नहीं मिला।</string> <!-- TODO: native speaker check -->
     <string name="auth_google_failed">गूगल से साइन इन नहीं हुआ। ईमेल और पासवर्ड आज़माएँ।</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_different_account">इस फ़ोन पर पहले से किसी और व्यक्ति का PhysioSaathi खाता है। उस खाते में साइन इन करें, या पहले उसे साइन आउट करें।</string> <!-- TODO: native speaker check -->
     <string name="home_streak_none">अभी कोई लड़ी नहीं</string> <!-- TODO: native speaker check -->
     <string name="home_streak_hint">लगातार दिन जब आपने प्लान पूरा किया</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy">सटीकता</string> <!-- TODO: native speaker check -->

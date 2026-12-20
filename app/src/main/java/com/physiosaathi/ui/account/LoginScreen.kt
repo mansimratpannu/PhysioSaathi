@@ -127,6 +127,7 @@ private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel, embedde
                     when (problem) {
                         GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
                         GoogleProblem.FAILED -> R.string.auth_google_failed
+                        GoogleProblem.DIFFERENT_ACCOUNT -> R.string.auth_google_different_account
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,

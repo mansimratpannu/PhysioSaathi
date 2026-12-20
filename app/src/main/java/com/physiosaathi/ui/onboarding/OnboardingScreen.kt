@@ -275,10 +275,13 @@ private fun AccountPage(
         fields.googleProblem?.let { problem ->
             Text(
                 stringResource(
-                    if (problem == com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT) {
-                        R.string.auth_google_no_account
-                    } else {
-                        R.string.backup_google_sheet_failed
+                    when (problem) {
+                        com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT ->
+                            R.string.auth_google_no_account
+                        com.physiosaathi.ui.account.GoogleProblem.DIFFERENT_ACCOUNT ->
+                            R.string.auth_google_different_account
+                        com.physiosaathi.ui.account.GoogleProblem.FAILED ->
+                            R.string.backup_google_sheet_failed
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,
@@ -372,10 +375,13 @@ private fun AccountPage(
         fields.googleProblem?.let { problem ->
             Text(
                 stringResource(
-                    if (problem == com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT) {
-                        R.string.auth_google_no_account
-                    } else {
-                        R.string.auth_google_failed
+                    when (problem) {
+                        com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT ->
+                            R.string.auth_google_no_account
+                        com.physiosaathi.ui.account.GoogleProblem.DIFFERENT_ACCOUNT ->
+                            R.string.auth_google_different_account
+                        com.physiosaathi.ui.account.GoogleProblem.FAILED ->
+                            R.string.auth_google_failed
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,

@@ -877,6 +877,7 @@
     <string name="auth_google_signup">Sign up with Google</string>
     <string name="auth_google_no_account">No Google account was found on this phone.</string>
     <string name="auth_google_failed">Google sign-in did not work. Try the email and password instead.</string>
+    <string name="auth_google_different_account">This phone already has a PhysioSaathi account for a different person. Sign in to that account instead, or sign it out first.</string>
     <string name="home_streak_none">No streak yet</string>
     <string name="home_streak_hint">Days in a row you finished your plan</string>
     <string name="home_accuracy">Accuracy</string>
