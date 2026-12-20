@@ -12,7 +12,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
-import com.physiosaathi.account.Credentials
 import com.physiosaathi.account.CredentialProblem
+import com.physiosaathi.account.Credentials
 import com.physiosaathi.account.SecurityQuestions
 import com.physiosaathi.ui.theme.StatusColors
 
@@ -103,6 +106,32 @@ private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel) {
     }
     TextButton(onClick = viewModel::forgotten) {
         Text(stringResource(R.string.auth_forgot))
+    }
+
+    // Google, under the password, not above it. The email and password are this app's own way
+    // in and work on a phone with no Play services at all; Google is the convenience.
+    if (viewModel.googleOffered) {
+        val context = LocalContext.current
+        HorizontalDivider()
+        OutlinedButton(
+            onClick = { viewModel.signInWithGoogle(context) },
+            enabled = !state.busy,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
+            Text(stringResource(R.string.auth_google), style = MaterialTheme.typography.titleMedium)
+        }
+        state.googleProblem?.let { problem ->
+            Text(
+                stringResource(
+                    when (problem) {
+                        GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
+                        GoogleProblem.FAILED -> R.string.auth_google_failed
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
     Card {
         Text(

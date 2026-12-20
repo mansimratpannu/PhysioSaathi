@@ -85,9 +85,9 @@ class MonthProgressTest {
         ActivityType.entries.forEach { MonthProgress.iconFor(it) }
         assertEquals(DayIcon.WALK, MonthProgress.iconFor(ActivityType.HIKE))
         assertEquals(DayIcon.WALK, MonthProgress.iconFor(ActivityType.STAIRS))
-        assertEquals(DayIcon.RUN, MonthProgress.iconFor(ActivityType.JOG))
+        assertEquals(DayIcon.RUN, MonthProgress.iconFor(ActivityType.RUN))
         assertEquals(DayIcon.CYCLE, MonthProgress.iconFor(ActivityType.CYCLE))
-        assertEquals(DayIcon.OTHER, MonthProgress.iconFor(ActivityType.YOGA))
+        assertEquals(DayIcon.WALK, MonthProgress.iconFor(ActivityType.WALK))
     }
 
     @Test

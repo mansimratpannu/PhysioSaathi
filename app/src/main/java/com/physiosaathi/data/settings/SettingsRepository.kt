@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Mobility
@@ -55,6 +56,10 @@ data class UserSettings(
      * outdoors beats any palette chosen for them.
      */
     val theme: ThemeChoice = ThemeChoice.DARK,
+    /** Whether a copy of these records may leave the phone. Defaults to allowed, which is
+     *  what it was before the switch existed -- nothing starts backing itself up because of
+     *  this default, since a backup still only happens when somebody asks for one. */
+    val backupAllowed: Boolean = true,
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
     val medicineRemindersOn: Boolean = true,
@@ -95,6 +100,17 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val VOICE_ON = booleanPreferencesKey("voice_on")
         val BREATHING_CUES = booleanPreferencesKey("breathing_cues")
         val THEME = stringPreferencesKey("theme_choice")
+        val BACKUP_ALLOWED = booleanPreferencesKey("backup_allowed")
+
+        /**
+         * Awards already won, by name.
+         *
+         * Kept rather than worked out afresh every time so that an award cannot be taken
+         * back. The figures behind them are recomputed from a few years of history, and a
+         * patient who keeps using this app for longer than that should not watch their first
+         * month quietly disappear.
+         */
+        val EARNED_AWARDS = stringSetPreferencesKey("earned_awards")
 
         /** Whether somebody is signed in. Here, not in memory, so it survives a restart. */
         val SIGNED_IN = booleanPreferencesKey("signed_in")
@@ -141,6 +157,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             // written by a newer build, or hand-edited, must not stop the app from opening.
             theme = p[Keys.THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } }
                 ?: ThemeChoice.DARK,
+            backupAllowed = p[Keys.BACKUP_ALLOWED] ?: true,
             soundOn = p[Keys.SOUND_ON] ?: true,
             voiceOn = p[Keys.VOICE_ON] ?: true,
             breathingCues = p[Keys.BREATHING_CUES] ?: true,
@@ -253,6 +270,22 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setTheme(choice: ThemeChoice) {
         dataStore.edit { it[Keys.THEME] = choice.name }
     }
+
+    /** Every award won so far, by name. Unknown names are ignored by the caller. */
+    val earnedAwards: Flow<Set<String>> = dataStore.data.map { it[Keys.EARNED_AWARDS] ?: emptySet() }
+
+    /** Adds to the awards already won. Never removes: that is the whole point of storing them. */
+    suspend fun recordAwards(names: Set<String>) {
+        if (names.isEmpty()) return
+        dataStore.edit { it[Keys.EARNED_AWARDS] = (it[Keys.EARNED_AWARDS] ?: emptySet()) + names }
+    }
+
+    suspend fun setBackupAllowed(allowed: Boolean) {
+        dataStore.edit { it[Keys.BACKUP_ALLOWED] = allowed }
+    }
+
+    /** Read once, for the sync code, which is not composing anything. */
+    suspend fun backupAllowed(): Boolean = dataStore.data.first()[Keys.BACKUP_ALLOWED] ?: true
 
     suspend fun setUseFrontCamera(front: Boolean) {
         dataStore.edit { it[Keys.USE_FRONT_CAMERA] = front }

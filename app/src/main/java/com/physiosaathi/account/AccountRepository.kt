@@ -119,6 +119,69 @@ class AccountRepository(
      */
     suspend fun signOut() = settings.setSignedIn(false)
 
+    /**
+     * Signs in, or creates the account, from a Google identity.
+     *
+     * One phone holds one account, so there are three cases and all three have to be right:
+     *
+     *  - No account yet: make one from the Google identity. Nothing is lost, because there was
+     *    nothing there.
+     *  - An account whose Google subject matches: sign in. This is the ordinary case, and the
+     *    one that must work on a new phone after a reinstall.
+     *  - An account that belongs to somebody else: refuse, and say so. Quietly replacing it
+     *    would throw away a patient's plan and history, which is the worst thing this app
+     *    could do. They can sign out of the other account first if it really is theirs.
+     *
+     * The id token is NOT verified here. It is verified by the server when this account next
+     * syncs; on the phone it only decides which local row to open, and the token came from
+     * Google Play services rather than off the network.
+     */
+    suspend fun signInWithGoogle(identity: GoogleIdentity): AuthResult = withContext(Dispatchers.IO) {
+        val existing = dao.get()
+
+        if (existing != null) {
+            val sameAccount = existing.googleSubject == identity.subject ||
+                // An account made here with the same email address, signing in with Google for
+                // the first time: adopt it rather than refuse. It is the same person and the
+                // same email, and the alternative is telling them their own data is not theirs.
+                (existing.googleSubject == null && existing.email == Credentials.normalise(identity.email))
+            if (!sameAccount) return@withContext AuthResult.AccountExists
+
+            if (existing.googleSubject == null) {
+                dao.put(existing.copy(googleSubject = identity.subject))
+            }
+            settings.setFailedSignIns(0, 0L)
+            settings.setSignedIn(true)
+            return@withContext AuthResult.Ok
+        }
+
+        // A password nobody will ever type, so the column is filled without being a way in.
+        // A Google account has no password here by design; the screens that would change one
+        // are hidden for it.
+        val unusable = Passwords.hash(java.util.UUID.randomUUID().toString())
+        dao.put(
+            AccountEntity(
+                email = Credentials.normalise(identity.email),
+                displayName = identity.displayName.trim().ifBlank { identity.email.substringBefore('@') },
+                passwordHash = unusable.hash,
+                passwordSalt = unusable.salt,
+                passwordIterations = unusable.iterations,
+                // No question either: recovery for a Google account is Google's own.
+                securityQuestion = "",
+                securityAnswerHash = unusable.hash,
+                securityAnswerSalt = unusable.salt,
+                createdAtMillis = now(),
+                googleSubject = identity.subject,
+            ),
+        )
+        settings.setFailedSignIns(0, 0L)
+        settings.setSignedIn(true)
+        AuthResult.Ok
+    }
+
+    /** Whether the account on this phone is a Google one, and so has no password to change. */
+    suspend fun isGoogleAccount(): Boolean = dao.get()?.googleSubject != null
+
     suspend fun changePassword(current: String, new: String, repeat: String): AuthResult =
         withContext(Dispatchers.IO) {
             val account = dao.get() ?: return@withContext AuthResult.NoAccount

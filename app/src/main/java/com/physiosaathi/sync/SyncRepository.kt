@@ -23,6 +23,9 @@ sealed interface SyncOutcome {
     data object AccountDeleted : SyncOutcome
 
     data class Failed(val kind: SyncErrorKind) : SyncOutcome
+
+    /** The patient turned backup off in Settings. Nothing was sent, fetched or deleted. */
+    data object NotAllowed : SyncOutcome
 }
 
 /**
@@ -177,6 +180,11 @@ class SyncRepository(
      * Works out what to do and does it, or reports that the patient must decide.
      */
     suspend fun sync(email: String, password: String): SyncOutcome = withContext(Dispatchers.IO) {
+        // Checked before authenticating, not after: somebody who has said their records may
+        // not leave the phone should not have their address and password sent to a server
+        // just to be told no.
+        if (!settings.backupAllowed()) return@withContext SyncOutcome.NotAllowed
+
         val auth = authenticate(email, password)
         if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
         val held = (auth as ApiResult.Ok).value

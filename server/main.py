@@ -27,6 +27,35 @@ from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+def _load_env_file(path: str = ".env") -> None:
+    """
+    Reads KEY=value lines from a .env file beside this one, if there is one.
+
+    Written by hand rather than with python-dotenv so the server keeps its short dependency
+    list: a backup server holding medical histories is not the place to add a package for
+    twelve lines of parsing.
+
+    A real environment variable always wins over the file. That way a deployment that sets
+    GOOGLE_CLIENT_ID properly is never quietly overridden by a stale file somebody copied
+    onto the host.
+    """
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), path), encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = value
+    except FileNotFoundError:
+        pass
+
+
+_load_env_file()
+
 # The same cost the phone uses, for the same reason: expensive to guess, quick enough to wait for.
 ITERATIONS = 120_000
 SALT_BYTES = 16
@@ -60,7 +89,8 @@ def setup():
                 password_hash BLOB NOT NULL,
                 password_salt BLOB NOT NULL,
                 iterations INTEGER NOT NULL,
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                google_subject TEXT
             );
             CREATE TABLE IF NOT EXISTS backups (
                 email TEXT PRIMARY KEY REFERENCES accounts(email),
@@ -74,6 +104,13 @@ def setup():
             );
             """
         )
+        # For a server that was already running before Google sign-in existed. SQLite has no
+        # "ADD COLUMN IF NOT EXISTS", and the alternative to catching this is reading the
+        # table definition back and parsing it.
+        try:
+            connection.execute("ALTER TABLE accounts ADD COLUMN google_subject TEXT")
+        except sqlite3.OperationalError:
+            pass
 
 
 setup()
@@ -151,6 +188,86 @@ def signin(credentials: Credentials):
         row = connection.execute("SELECT * FROM accounts WHERE email = ?", (email,)).fetchone()
     if row is None or not check_password(credentials.password, row):
         raise HTTPException(status_code=401, detail="email or password is wrong")
+    return {"token": issue_token(email)}
+
+
+class GoogleToken(BaseModel):
+    id_token: str = Field(min_length=16, max_length=8192)
+
+
+@app.post("/v1/signin/google")
+def signin_google(body: GoogleToken):
+    """
+    Signs in with a Google id token.
+
+    This is where the token is actually checked. The phone reads the email out of it to decide
+    which local row to open, but nothing the phone says about who it is reaches this database
+    without Google's signature being verified here first.
+
+    GOOGLE_CLIENT_ID must be set in the environment -- the same "Web application" client id the
+    app is built with. Without it this endpoint refuses every request rather than accepting
+    tokens meant for somebody else's project, which is what skipping the audience check would
+    amount to.
+    """
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        raise HTTPException(status_code=503, detail="google sign-in is not configured")
+
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token as google_id_token
+    except ImportError:  # pragma: no cover - a deployment that skipped the dependency
+        raise HTTPException(status_code=503, detail="google sign-in is not configured")
+
+    try:
+        claims = google_id_token.verify_oauth2_token(
+            body.id_token, google_requests.Request(), client_id
+        )
+    except ValueError:
+        # Covers a bad signature, the wrong audience, and an expired token alike. The phone
+        # is told no more than that it did not work: which of the three it was is only useful
+        # to somebody trying them in turn.
+        raise HTTPException(status_code=401, detail="could not sign in with google")
+
+    # verify_oauth2_token already checks the issuer and the audience. What is left is the
+    # thing it cannot know: that Google actually says this address belongs to this person.
+    if not claims.get("email_verified"):
+        raise HTTPException(status_code=401, detail="could not sign in with google")
+
+    email = (claims.get("email") or "").strip().lower()
+    subject = claims.get("sub") or ""
+    if not email or not subject:
+        raise HTTPException(status_code=401, detail="could not sign in with google")
+
+    with closing(db()) as connection, connection:
+        row = connection.execute(
+            "SELECT email, google_subject FROM accounts WHERE email = ?", (email,)
+        ).fetchone()
+        if row is None:
+            # No password column to fill: a Google account has none here either. The columns
+            # are NOT NULL, so they get random bytes that no password can ever hash to.
+            connection.execute(
+                "INSERT INTO accounts (email, password_hash, password_salt, iterations,"
+                " created_at, google_subject) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    email,
+                    os.urandom(32),
+                    os.urandom(SALT_BYTES),
+                    ITERATIONS,
+                    int(time.time()),
+                    subject,
+                ),
+            )
+        elif row["google_subject"] is None:
+            # An account registered here with the same address, now signing in with Google.
+            connection.execute(
+                "UPDATE accounts SET google_subject = ? WHERE email = ?", (subject, email)
+            )
+        elif row["google_subject"] != subject:
+            # Same address, different Google account. Google does reuse addresses after a
+            # deletion, and handing the backup to the new owner would be the wrong answer.
+            raise HTTPException(status_code=401, detail="could not sign in with google")
+
     return {"token": issue_token(email)}
 
 

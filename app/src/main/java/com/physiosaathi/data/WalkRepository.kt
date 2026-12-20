@@ -11,6 +11,16 @@ import kotlinx.coroutines.flow.map
 /** The patient's walks and runs: saving a finished one, and adding them up. */
 class WalkRepository(db: PhysioDatabase) {
     private val dao = db.walkDao()
+    private val stepsDao = db.dayStepsDao()
+
+    /**
+     * Steps counted on each day in the range, for the awards.
+     *
+     * Days the phone recorded nothing are simply absent rather than present as zero, so a
+     * day somebody left the phone at home is never counted as a day they walked nothing.
+     */
+    fun observeStepsBetween(fromDay: Long, toDay: Long): Flow<Map<Long, Int>> =
+        stepsDao.observeBetween(fromDay, toDay).map { rows -> rows.associate { it.day to it.steps } }
 
     fun observeBetween(fromDay: Long, toDay: Long): Flow<List<WalkEntity>> = dao.observeBetween(fromDay, toDay)
 

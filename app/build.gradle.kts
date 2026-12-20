@@ -19,6 +19,24 @@ android {
 
         // Needed to run anything in src/androidTest (the migration tests) on a device.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // The OAuth "Web application" client id that Google signs its id tokens for.
+        //
+        // Read from local.properties, which is not in the repository, so a checkout without
+        // one still builds -- it just builds without the Google button, which the login screen
+        // handles rather than crashing. It is not a secret (every copy of an app ships its
+        // own), but it is per-project configuration, and baking one developer's into the
+        // source would quietly sign everybody else's build in to the wrong project.
+        // Read by hand rather than with java.util.Properties: inside android {}, "java"
+        // resolves to the Java plugin's extension, not the package.
+        val googleClientId: String = rootProject.file("local.properties")
+            .takeIf { it.exists() }
+            ?.readLines()
+            ?.firstOrNull { it.trimStart().startsWith("googleWebClientId=") }
+            ?.substringAfter("=")
+            ?.trim()
+            .orEmpty()
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
     }
 
     buildTypes {
@@ -35,6 +53,8 @@ android {
 
     buildFeatures {
         compose = true
+        // For GOOGLE_WEB_CLIENT_ID below.
+        buildConfig = true
     }
 
     // The in-app language picker needs ALL languages inside the app. Without this, Google Play
@@ -76,6 +96,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
+
+    // Signing in with Google, through Credential Manager (the Google Sign-In SDK it replaced
+    // is deprecated). credentials-play-services-auth is the part that actually talks to
+    // Google Play services, and is why the button has to be hidden on a phone without them.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.id)
 
     // Pin kotlinx-serialization for the whole app.
     //

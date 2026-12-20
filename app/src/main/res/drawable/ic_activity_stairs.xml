@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A flight of stairs, drawn as a stepped band climbing to the right.
+
+  The first attempt was the staircase inside a filled rounded square, which at 24dp is a solid
+  block with a faint pattern in it: next to the thin outlined figures on the same screen it
+  looked like a different set of icons altogether. This is the same weight as its neighbours.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3,19H7V15H11V11H15V7H21V9H17V13H13V17H9V21H3Z" />
+</vector>

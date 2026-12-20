@@ -33,7 +33,6 @@
     <string name="action_get_started">Get started</string>
 
     <!-- ===== Home ===== -->
-    <string name="home_greeting">Hello, %1$s</string>
     <plurals name="home_visit_in_days">
         <item quantity="one">Next doctor visit in %d day</item>
         <item quantity="other">Next doctor visit in %d days</item>
@@ -58,7 +57,7 @@
     <string name="settings_camera">Camera</string>
     <string name="settings_camera_front">Front camera (selfie)</string>
     <string name="settings_camera_back">Back camera</string>
-    <string name="settings_reminders">Reminder times</string>
+    <string name="settings_reminders">Reminders</string>
     <string name="settings_clear_data">Clear all data</string>
     <string name="settings_clear_confirm_title">Clear all data?</string>
     <string name="settings_clear_confirm_text">This deletes the plan, history and settings from this phone. It cannot be undone.</string>
@@ -112,7 +111,6 @@
     <string name="warn_body_still">Move only your head</string>
 
     <!-- ===== Exercise session ===== -->
-    <string name="session_choose_exercise">Choose an exercise</string>
     <string name="session_how_to">How to do it</string>
     <plurals name="session_target_reps">
         <item quantity="one">Goal: %d rep</item>
@@ -156,7 +154,6 @@
     <string name="cd_decrease">Decrease %1$s</string>
 
     <!-- ===== Today and exercise picker ===== -->
-    <string name="session_today_plan">Today\'s plan</string>
     <string name="session_done_today">%1$d of %2$d done today</string>
     <string name="session_set_progress">Set %1$d of %2$d</string>
     <string name="home_all_done">All done for today!</string>
@@ -217,8 +214,6 @@
     <string name="settings_medicine_reminders_hint">Medicine times are set for each medicine in My plan.</string>
     <string name="settings_notifications_off">Notifications are turned off, so reminders cannot be shown.</string>
     <string name="action_allow_notifications">Allow notifications</string>
-    <string name="settings_exact_off">Reminders may come a few minutes late. Allow exact alarms for on-time reminders.</string>
-    <string name="action_allow_exact">Allow exact alarms</string>
     <string name="home_reminders_off">Turn on notifications to get exercise and medicine reminders.</string>
 
     <!-- ===== Report screen ===== -->
@@ -474,18 +469,10 @@
 
     <!-- Activities you can record, and the all-day step total. -->
     <string name="activity_walk">Walk</string>
-    <string name="activity_brisk_walk">Brisk walk</string>
-    <string name="activity_jog">Jog</string>
     <string name="activity_run">Run</string>
     <string name="activity_hike">Hike</string>
     <string name="activity_stairs">Stairs</string>
     <string name="activity_cycle">Cycling</string>
-    <string name="activity_swim">Swimming</string>
-    <string name="activity_gym">Gym</string>
-    <string name="activity_yoga">Yoga</string>
-    <string name="activity_dance">Dancing</string>
-    <string name="activity_sport">Sport</string>
-    <string name="activity_other">Something else</string>
     <string name="walk_pick_activity">What are you doing?</string>
     <string name="walk_time_only_note">For these the phone can only record how long you went for. No steps, no distance.</string>
     <string name="walk_all_day_title">Today, all day</string>
@@ -558,19 +545,6 @@
 
     <!-- Backing the patient's own records up to a server they choose. -->
     <string name="backup_title">Backup</string>
-    <string name="backup_explain">Keep a copy of your plan and history, so a lost or broken phone does not take your records with it. Everything in the app works without this.</string>
-    <string name="backup_address">Server address</string>
-    <string name="backup_address_hint">For example https://backup.example.com</string>
-    <string name="backup_password_prompt">Your password, to prove the backup is yours. It is not saved.</string>
-    <string name="backup_now">Back up now</string>
-    <string name="backup_never">Not backed up yet.</string>
-    <string name="backup_last">Last backed up %1$s</string>
-    <string name="backup_uploaded">Backed up.</string>
-    <string name="backup_restored">Your records have been brought back.</string>
-    <string name="backup_up_to_date">Already up to date.</string>
-    <string name="backup_both_changed">This phone and the backup have both changed since they last matched. Only one can be kept — the other is lost. Which is right?</string>
-    <string name="backup_keep_phone">Keep this phone</string>
-    <string name="backup_use_backup">Use the backup</string>
     <string name="backup_err_offline">No internet connection.</string>
     <string name="backup_err_server">Could not reach that address. Check it and try again.</string>
     <string name="backup_err_refused">The server did not accept that email and password.</string>
@@ -579,17 +553,6 @@
     <string name="backup_err_insecure">The address must start with https. The app will not send health records over an unprotected connection.</string>
 
     <!-- Deleting what is on the server (Play requires account deletion) -->
-    <string name="backup_delete_title">Delete what is on the server</string>
-    <string name="backup_delete_backup">Delete the backup</string>
-    <string name="backup_delete_account">Delete the account</string>
-    <string name="backup_delete_detail">This removes the copy on the server. Everything on this phone stays exactly as it is.</string>
-    <string name="backup_deleted">The backup on the server has been deleted.</string>
-    <string name="backup_account_deleted">The account and its backup have been deleted from the server.</string>
-    <string name="backup_confirm_backup_title">Delete the backup?</string>
-    <string name="backup_confirm_backup_body">The copy on the server will be deleted and cannot be brought back. Your plan and history on this phone are not touched, and you can back up again whenever you like.</string>
-    <string name="backup_confirm_account_title">Delete the account?</string>
-    <string name="backup_confirm_account_body">The account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
-    <string name="action_delete">Delete</string>
 
     <!-- Recovering an account on a new phone -->
     <string name="auth_recover_note">If you backed up on another phone, put the same address, email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
@@ -677,18 +640,12 @@
 
     <!-- The bottom navigation bar, the plus sheet, and the profile page -->
     <string name="nav_home">Home</string>
-    <string name="nav_exercises">Exercises</string>
-    <string name="nav_my_plan">My plan</string>
     <string name="nav_add">Add to my plan</string>
     <string name="nav_profile">My details</string>
-    <string name="profile_who">You and your doctor</string>
-    <string name="profile_body">Your body</string>
-    <string name="profile_note">These are used to work out which exercises suit you and how much walking to aim for. They stay on this phone unless you turn on backup.</string>
     <string name="add_sheet_title">Add to my plan</string>
     <string name="add_sheet_subtitle">What would you like to add?</string>
     <string name="add_sheet_exercise">An exercise</string>
     <string name="add_sheet_medicine">A medicine</string>
-    <string name="add_sheet_advisor">Help me choose</string>
 
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">Great job today</string>
@@ -704,12 +661,6 @@
     <!-- The home dashboard cards -->
     <string name="home_steps_card">Steps today</string>
     <string name="home_steps_of_goal">of %1$d</string>
-    <string name="home_steps_chart_description">Steps on each of the last %1$d days</string>
-    <string name="home_fig_today">Today\'s plan</string>
-    <string name="home_fig_steps">Steps</string>
-    <string name="home_fig_streak">Day streak</string>
-    <string name="home_fig_distance">Walked today</string>
-    <string name="home_fig_km">%1$s km</string>
     <string name="auth_tab_create">New account</string>
     <string name="auth_tab_login">Log in</string>
     <string name="auth_recover_title">Welcome back</string>
@@ -720,7 +671,6 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_hint">Dark is how the app was designed. Choose light if the screen is hard to read in bright sunlight.</string>
-    <string name="backup_needs_account">Make an account first, and your records can be backed up to a server you choose.</string>
     <string name="profile_no_name">Your profile</string>
     <string name="profile_member_since">With us since %1$s</string>
     <string name="profile_personal">Personal information</string>
@@ -728,4 +678,119 @@
     <string name="profile_years">%1$d years</string>
     <string name="profile_cm">%1$d cm</string>
     <string name="profile_kg">%1$.0f kg</string>
+    <string name="perm_camera">Camera</string>
+    <string name="perm_camera_why">Watches your movement during an exercise so the app can count and correct it. Nothing is recorded or saved.</string>
+    <string name="perm_steps">Step counting</string>
+    <string name="perm_steps_why">Counts your steps through the day using the sensor inside your phone.</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_notifications_why">Lets the app remind you about exercises and medicines.</string>
+    <string name="perm_exact">Reminders on time</string>
+    <string name="perm_exact_why">Lets reminders arrive at the minute you chose instead of whenever the phone gets round to it.</string>
+    <string name="perm_allowed">Allowed</string>
+    <string name="perm_denied">Not allowed</string>
+    <string name="perm_allow">Allow</string>
+    <string name="backup_allowed">Back up my records</string>
+    <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the server you signed up with. It is only sent when you ask for it.</string>
+    <string name="backup_allowed_off">Nothing leaves this phone. Your records stay here only, so if you lose the phone they are gone with it.</string>
+    <string name="nav_workout">Workout</string>
+    <string name="workout_exercises">Exercises</string>
+    <string name="workout_activities">Walking, running and more</string>
+    <string name="awards_title">Awards</string>
+    <string name="awards_none_yet">Your first award is one exercise away.</string>
+    <string name="awards_working_towards">On the way</string>
+    <string name="awards_progress">%1$d of %2$d</string>
+    <string name="awards_earned">Earned</string>
+    <string name="award_first_exercise">A start</string>
+    <string name="award_first_exercise_detail">You finished your first exercise.</string>
+    <string name="award_first_full_day">A full day</string>
+    <string name="award_first_full_day_detail">You did everything your plan asked for in one day.</string>
+    <string name="award_week">A week</string>
+    <string name="award_week_detail">Seven days in a row of finishing your plan.</string>
+    <string name="award_month">A month</string>
+    <string name="award_month_detail">Thirty days in a row of finishing your plan.</string>
+    <string name="award_fifty">Fifty exercises</string>
+    <string name="award_fifty_detail">Fifty exercises finished altogether.</string>
+    <string name="award_first_activity">Out and about</string>
+    <string name="award_first_activity_detail">You recorded your first walk, run or ride.</string>
+    <string name="award_first_steps">Step goal</string>
+    <string name="award_first_steps_detail">You reached your own step goal for a day.</string>
+    <string name="award_seven_steps">Seven step days</string>
+    <string name="award_seven_steps_detail">You reached your step goal on seven days.</string>
+    <string name="award_thirty_steps">Thirty step days</string>
+    <string name="award_thirty_steps_detail">You reached your step goal on thirty days.</string>
+    <string name="workout_no_plan">No plan yet. Tap to make one.</string>
+    <string name="workout_all_done">All done for today.</string>
+    <plurals name="workout_left_today">
+        <item quantity="one">%1$d left today</item>
+        <item quantity="other">%1$d left today</item>
+    </plurals>
+    <string name="walk_distance_label">How far did you go?</string>
+    <string name="walk_distance_unit">km</string>
+    <string name="walk_distance_hint">The phone cannot measure a ride, so this is yours to fill in. Leave it empty and no distance is shown.</string>
+    <string name="channel_ride">Measuring a walk or ride</string>
+    <string name="ride_notification_title">Measuring your distance</string>
+    <string name="ride_notification_text">Stops when you finish the activity.</string>
+    <string name="walk_gps_searching">Looking for a satellite signal...</string>
+    <string name="walk_gps_measuring">Measured by satellite.</string>
+    <string name="walk_gps_off">Turn on location to measure the distance.</string>
+    <string name="walk_gps_denied">Without location, type the distance in yourself.</string>
+    <string name="perm_location">Location</string>
+    <string name="perm_location_why">Measures how far you walked or rode. Only while you are recording, and only the total distance is kept.</string>
+    <string name="walk_allow_location">Allow location</string>
+    <string name="home_steps_unit">Steps</string>
+    <string name="home_steps_spoken">%1$d steps today</string>
+    <string name="home_steps_of_goal_spoken">%1$d steps today, of a goal of %2$d</string>
+    <string name="level_heading">Your level</string>
+    <string name="level_short">Lvl %1$d</string>
+    <string name="level_top">Every award earned.</string>
+    <string name="level_starting">Starting out</string>
+    <string name="level_finding_feet">Finding your feet</string>
+    <string name="level_steady">Steady</string>
+    <string name="level_strong">Strong</string>
+    <string name="level_dedicated">Dedicated</string>
+    <string name="level_unstoppable">Unstoppable</string>
+    <plurals name="level_to_next">
+        <item quantity="one">%1$d more award for Level %2$d</item>
+        <item quantity="other">%1$d more awards for Level %2$d</item>
+    </plurals>
+    <string name="activity_meditate">Meditation</string>
+    <string name="auth_google">Continue with Google</string>
+    <string name="auth_google_no_account">No Google account was found on this phone.</string>
+    <string name="auth_google_failed">Google sign-in did not work. Try the email and password instead.</string>
+    <string name="home_streak_none">No streak yet</string>
+    <string name="home_streak_hint">Days in a row you finished your plan</string>
+    <string name="home_accuracy">Accuracy</string>
+    <string name="home_accuracy_hint">Clean reps, last %1$d days</string>
+    <string name="home_accuracy_value">%1$d%%</string>
+    <string name="home_next_exercise">Next up</string>
+    <string name="home_next_detail">%1$d sets of %2$d</string>
+    <string name="action_resume_workout">Resume workout</string>
+    <string name="action_start_workout">Start workout</string>
+    <string name="session_pause">Pause</string>
+    <string name="session_resume">Resume</string>
+    <string name="session_paused">Paused</string>
+    <string name="action_end_session">End session</string>
+    <string name="session_stat_time">Time</string>
+    <string name="session_stat_reps">Reps</string>
+    <string name="session_stat_accuracy">Accuracy</string>
+    <string name="session_stat_calories">Calories</string>
+    <string name="session_stat_pending">—</string>
+    <plurals name="home_streak_days">
+        <item quantity="one">%1$d day streak</item>
+        <item quantity="other">%1$d day streak</item>
+    </plurals>
+    <string name="action_search">Search</string>
+    <string name="action_edit_plan">Edit plan</string>
+    <string name="search_exercises_hint">Search exercises</string>
+    <string name="search_workout_hint">Search workout</string>
+    <string name="search_nothing">Nothing matches that.</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="notif_reminder_title">Exercise reminder</string>
+    <string name="notif_reminder_at">Every day at %1$02d:%2$02d</string>
+    <string name="notif_exercises_left_title">Still to do today</string>
+    <string name="notif_exercises_left">%1$d exercises left in today\'s plan</string>
+    <string name="notif_nothing">Nothing waiting. Reminders you set in Settings will be listed here.</string>
+    <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
+    <string name="home_affirmation_named">%1$s, %2$s</string>
+    <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string>
 </resources>

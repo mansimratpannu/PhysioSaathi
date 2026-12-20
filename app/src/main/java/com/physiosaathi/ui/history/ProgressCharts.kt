@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +62,11 @@ private val SomeColor = Color(0xFFF9A825)
  * session at a time - where a number means nothing, because recovery is a direction.
  */
 @Composable
-fun ProgressSection(data: TrendData?, modifier: Modifier = Modifier) {
+fun ProgressSection(
+    data: TrendData?,
+    modifier: Modifier = Modifier,
+    showJointRange: Boolean = true,
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.progress_title),
@@ -70,13 +75,35 @@ fun ProgressSection(data: TrendData?, modifier: Modifier = Modifier) {
         )
         if (data == null) return@Column
         val anyWalking = data.stepWeeks.any { it.steps > 0 }
-        if (data.rom.isEmpty() && data.weeks.none { it.planned > 0 } && !anyWalking) {
+        // Somebody who is not here about a joint is not shown an empty-handed message about
+        // one either: with the chart hidden, "nothing to show yet" has to mean nothing in the
+        // parts they can see.
+        val anyRom = data.rom.isNotEmpty() && showJointRange
+        if (!anyRom && data.weeks.none { it.planned > 0 } && !anyWalking) {
             Text(stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
-        if (data.rom.isNotEmpty()) RangeOfMotionCard(data.rom)
-        if (data.weeks.any { it.planned > 0 }) WeeklyCard(data.weeks)
-        if (anyWalking) StepsCard(data.stepWeeks)
+        if (anyRom) RangeOfMotionCard(data.rom)
+
+        // The two weekly charts answer the same shape of question -- "am I doing more than I
+        // was?" -- so they belong next to each other, where a glance compares them. Side by
+        // side each one gets half a phone, which is not enough for twelve labelled columns:
+        // the compact form shows the last four weeks, with the figures kept. The
+        // numbers are still under the chart, and the full set is still a tap away on the
+        // calendar above.
+        val hasWeeks = data.weeks.any { it.planned > 0 }
+        when {
+            hasWeeks && anyWalking -> Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                WeeklyCard(data.weeks, Modifier.weight(1f).fillMaxHeight(), compact = true)
+                StepsCard(data.stepWeeks, Modifier.weight(1f).fillMaxHeight(), compact = true)
+            }
+            // On its own a chart gets the whole width, so there is no reason to crop it.
+            hasWeeks -> WeeklyCard(data.weeks, Modifier.fillMaxWidth())
+            anyWalking -> StepsCard(data.stepWeeks, Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -249,15 +276,21 @@ private fun RomChart(trend: RomTrend) {
 
 /** How many exercise sessions were done each week, against how many were planned. */
 @Composable
-private fun WeeklyCard(weeks: List<WeekBar>) {
-    val shown = weeks.takeLast(MAX_WEEKS)
+private fun WeeklyCard(weeks: List<WeekBar>, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val shown = weeks.takeLast(if (compact) COMPACT_WEEKS else MAX_WEEKS)
     val label = stringResource(R.string.cd_week_chart)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.progress_adherence_title), style = MaterialTheme.typography.titleMedium)
+    Card(modifier) {
+        Column(
+            Modifier.padding(if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.progress_adherence_title),
+                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            )
             Row(
                 Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = label },
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 shown.forEach { week ->
@@ -267,8 +300,12 @@ private fun WeeklyCard(weeks: List<WeekBar>) {
             val last = shown.lastOrNull()
             if (last != null) {
                 Text(
-                    stringResource(R.string.progress_week_of, formatDate(LocalDate.ofEpochDay(last.startDay))) +
-                        " \u00b7 " + stringResource(R.string.progress_week_done, last.done, last.planned),
+                    if (compact) {
+                        stringResource(R.string.progress_week_done, last.done, last.planned)
+                    } else {
+                        stringResource(R.string.progress_week_of, formatDate(LocalDate.ofEpochDay(last.startDay))) +
+                            " \u00b7 " + stringResource(R.string.progress_week_done, last.done, last.planned)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -283,16 +320,25 @@ private fun WeeklyCard(weeks: List<WeekBar>) {
  * whether they are walking more than they were, which is readable whatever the target is.
  */
 @Composable
-private fun StepsCard(weeks: List<StepWeek>) {
-    val shown = weeks.takeLast(MAX_WEEKS)
+private fun StepsCard(weeks: List<StepWeek>, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val shown = weeks.takeLast(if (compact) COMPACT_WEEKS else MAX_WEEKS)
+    // Scaled to the best week SHOWN, so the two charts beside each other are each read on
+    // their own terms. Scaling to the best week ever recorded would flatten a recent run of
+    // good weeks into nothing because of one exceptional fortnight months ago.
     val best = shown.maxOfOrNull { it.steps } ?: 0
     val label = stringResource(R.string.cd_steps_chart)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.progress_steps_title), style = MaterialTheme.typography.titleMedium)
+    Card(modifier) {
+        Column(
+            Modifier.padding(if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.progress_steps_title),
+                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            )
             Row(
                 Modifier.fillMaxWidth().height(130.dp).semantics { contentDescription = label },
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 shown.forEach { week -> StepColumn(week, best, Modifier.weight(1f)) }
@@ -300,8 +346,12 @@ private fun StepsCard(weeks: List<StepWeek>) {
             val last = shown.lastOrNull()
             if (last != null) {
                 Text(
-                    stringResource(R.string.progress_week_of, formatDate(LocalDate.ofEpochDay(last.startDay))) +
-                        " \u00b7 " + stringResource(R.string.progress_week_steps, last.steps),
+                    if (compact) {
+                        stringResource(R.string.progress_week_steps, last.steps)
+                    } else {
+                        stringResource(R.string.progress_week_of, formatDate(LocalDate.ofEpochDay(last.startDay))) +
+                            " \u00b7 " + stringResource(R.string.progress_week_steps, last.steps)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -310,9 +360,9 @@ private fun StepsCard(weeks: List<StepWeek>) {
 }
 
 @Composable
-private fun StepColumn(week: StepWeek, best: Int, modifier: Modifier = Modifier) {
+private fun StepColumn(week: StepWeek, best: Int, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
-        Text(
+        if (showLabel) Text(
             if (week.steps == 0) "" else thousands(week.steps),
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
@@ -341,7 +391,7 @@ private fun thousands(steps: Int): String =
     if (steps < 1000) steps.toString() else "%.1fk".format(steps / 1000f)
 
 @Composable
-private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier) {
+private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     val color = when {
         week.planned == 0 -> MaterialTheme.colorScheme.outlineVariant
         week.complete -> StatusColors.good
@@ -349,7 +399,7 @@ private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier) {
         else -> MaterialTheme.colorScheme.errorContainer
     }
     Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
-        Text(
+        if (showLabel) Text(
             if (week.planned == 0) "" else stringResource(R.string.progress_week_done, week.done, week.planned),
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
@@ -392,3 +442,13 @@ private fun worseEnd(trend: RomTrend): Float =
 
 /** Up to three months of bars: more than this and they are too thin to read on a phone. */
 private const val MAX_WEEKS = 12
+
+/** Fewer, because half a phone cannot hold twelve columns and still show a bar in each. */
+/**
+ * Weeks shown when the two charts sit side by side.
+ *
+ * Four, not six. Six fitted, in that each bar had somewhere to be drawn, but half a phone
+ * split six ways leaves bars too narrow to compare and no room for the figure above them,
+ * and a chart nobody can read is worse than a shorter one they can.
+ */
+private const val COMPACT_WEEKS = 4

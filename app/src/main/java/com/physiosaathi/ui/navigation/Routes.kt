@@ -11,6 +11,19 @@ object Routes {
     const val EXERCISE_PICKER = "exercise_picker"
     const val ADVISOR = "advisor"
     const val WALK = "walk"
+
+    /** The plan for today, opened from the Exercises card on the Workout tab. */
+    const val EXERCISE_LIST = "exercise_list"
+
+    /** Everything earned so far, opened from the profile. */
+    const val AWARDS = "awards"
+    const val NOTIFICATIONS = "notifications"
+
+    /** The recorder with one activity already chosen, e.g. walk/CYCLE. */
+    const val WALK_ACTIVITY = "walk/{activity}"
+    const val ARG_ACTIVITY = "activity"
+
+    fun walkWith(activity: String) = "walk/$activity"
     const val MEDICINES = "medicines"
     const val HISTORY = "history"
     const val REPORT = "report"

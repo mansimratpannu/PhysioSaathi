@@ -65,7 +65,20 @@ data class SessionUiState(
     val result: SessionResult? = null,
     /** Pain the patient reported on the summary screen: 0 none, 1 some, 2 bad. Null until asked. */
     val painLevel: Int? = null,
-)
+    /** Time the session has been running, rest included, frozen while [paused]. */
+    val elapsedMs: Long = 0L,
+    /** Paused by the patient. Nothing is counted and the clock stops. */
+    val paused: Boolean = false,
+) {
+    /**
+     * Share of counted reps done without a form warning, live.
+     *
+     * Null until the first rep: a session showing "100%" before anything has happened would
+     * be claiming a result it has not measured.
+     */
+    val accuracy: Int? =
+        if (reps <= 0) null else (((reps - repsWithWarning).coerceAtLeast(0)) * 100f / reps).toInt()
+}
 
 /** The outcome of a finished session (also saved to the database). */
 data class SessionResult(
@@ -104,6 +117,11 @@ class SessionViewModel(
         .map { it.voiceOn }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    /** Body weight, for the calorie estimate. Null when the patient has not given one. */
+    val weightKg: StateFlow<Float?> = settings.settings
+        .map { it.profile.weightKg }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val breathingCues: StateFlow<Boolean> = settings.settings
         .map { it.breathingCues }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -120,6 +138,10 @@ class SessionViewModel(
     private var startedAtWallClock = 0L // for saving the date and time
     private val lock = Any()   // the engine is used from the camera thread and the main thread
     private var countdownJob: Job? = null
+    private var clockJob: Job? = null
+    /** Time already banked before the current pause, so pausing does not lose it. */
+    private var elapsedBeforePause = 0L
+    private var runningSince = 0L
     private var saveJob: Job? = null
     private var savedSessionId: Long? = null
 
@@ -132,6 +154,9 @@ class SessionViewModel(
         synchronized(lock) { engine = ExerciseEngine(exercise, side) }
         startedAt = SystemClock.elapsedRealtime()
         startedAtWallClock = System.currentTimeMillis()
+        elapsedBeforePause = 0L
+        runningSince = startedAt
+        startClock()
         _state.value = SessionUiState(phase = SessionPhase.GET_READY, secondsLeft = GET_READY_SECONDS)
         countDown(GET_READY_SECONDS)
     }
@@ -177,8 +202,50 @@ class SessionViewModel(
     }
 
     /** Called for every analysed camera frame (on a background thread). */
+    /**
+     * Starts the clock that drives the time on screen.
+     *
+     * The elapsed time is worked out from [SystemClock.elapsedRealtime] each tick rather
+     * than counted up a second at a time, so a tick the system delays or drops does not
+     * leave the clock permanently behind the real duration saved with the session.
+     */
+    private fun startClock() {
+        clockJob?.cancel()
+        clockJob = viewModelScope.launch {
+            while (true) {
+                _state.update { s ->
+                    if (s.paused) s else s.copy(elapsedMs = elapsedBeforePause + (SystemClock.elapsedRealtime() - runningSince))
+                }
+                delay(CLOCK_TICK_MS)
+            }
+        }
+    }
+
+    /**
+     * Pauses or resumes.
+     *
+     * While paused no frame reaches the rep counter and the clock stands still, so a patient
+     * who stops to answer the door does not come back to reps they did not do, or to minutes
+     * they did not exercise. The camera keeps running: turning it off would make resuming
+     * wait for it to warm up again.
+     */
+    fun togglePause() {
+        _state.update { s ->
+            if (s.paused) {
+                runningSince = SystemClock.elapsedRealtime()
+                s.copy(paused = false)
+            } else {
+                elapsedBeforePause += SystemClock.elapsedRealtime() - runningSince
+                s.copy(paused = true, elapsedMs = elapsedBeforePause, activeWarning = null)
+            }
+        }
+    }
+
     fun onPose(frame: PoseFrame?) {
         _pose.value = frame
+        // Paused: the skeleton still draws, so the patient can line themselves back up,
+        // but nothing is counted and no correction is raised.
+        if (_state.value.paused) return
         // While getting ready or resting the patient is walking about: count none of it.
         if (_state.value.phase != SessionPhase.ACTIVE) return
         val update = synchronized(lock) { engine?.process(frame) } ?: return
@@ -204,6 +271,7 @@ class SessionViewModel(
 
     /** Ends the session: target reached, "Finish" pressed, Back pressed, or STOP – PAIN pressed. */
     fun finish(stoppedForPain: Boolean) {
+        clockJob?.cancel()
         val phase = _state.value.phase
         if (phase != SessionPhase.ACTIVE && phase != SessionPhase.RESTING && phase != SessionPhase.GET_READY) return
         countdownJob?.cancel()
@@ -285,6 +353,9 @@ class SessionViewModel(
 
         /** Time to walk back from the phone and stand correctly before anything is counted. */
         const val GET_READY_SECONDS = 5
+
+        /** How often the time on screen is refreshed. Twice a second: the seconds never stick. */
+        const val CLOCK_TICK_MS = 500L
 
         /** Rest between sets. Physiotherapy plans usually ask for roughly this much. */
         const val REST_SECONDS = 45

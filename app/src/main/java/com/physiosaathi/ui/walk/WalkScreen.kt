@@ -1,7 +1,10 @@
 package com.physiosaathi.ui.walk
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,37 +12,42 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.db.WalkEntity
+import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.Gait
 import com.physiosaathi.domain.StrideSource
 import com.physiosaathi.domain.WalkResult
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
-import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.steps.StepSensor
+import com.physiosaathi.ui.components.PermissionState
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.settings.WarningCard
@@ -55,10 +63,15 @@ import com.physiosaathi.ui.theme.StatusColors
 @Composable
 fun WalkScreen(
     onBack: () -> Unit,
+    startWith: ActivityType? = null,
     viewModel: WalkViewModel = viewModel(factory = WalkViewModel.Factory),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    // Only on the way in. Setting it on every recomposition would overwrite the choice the
+    // moment somebody changed their mind on this screen.
+    LaunchedEffect(startWith) { startWith?.let(viewModel::setActivity) }
     val permission = rememberStepPermission(onChanged = viewModel::refreshAvailability)
+    val locationPermission = rememberLocationPermission()
 
     Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_walk), onBack = onBack) }) { padding ->
         LazyColumn(
@@ -90,8 +103,27 @@ fun WalkScreen(
             }
 
             if (ui.state == WalkState.IDLE) {
-                item { Text(stringResource(R.string.walk_pick_activity), style = MaterialTheme.typography.titleMedium) }
-                item { ActivityPicker(ui.activity, viewModel::setActivity) }
+                // The chooser only appears when the screen was opened without an activity.
+                // Arriving from the Workout list, the choice has already been made -- asking
+                // "what are you doing?" straight after somebody taps Walk is the app not
+                // listening, and offers them a chance to contradict themselves by accident.
+                if (startWith == null) {
+                    item { Text(stringResource(R.string.walk_pick_activity), style = MaterialTheme.typography.titleMedium) }
+                    item { ActivityPicker(ui.activity, viewModel::setActivity) }
+                }
+
+                // Satellites first, because they are the only thing here that measures.
+                if (ui.activity.hasDistance) {
+                    item { GpsRow(locationPermission, ui) }
+                }
+
+                // The box stays, but only as the fallback it now is: for a ride where the
+                // patient will not give location, or cannot get a signal. On a walk the steps
+                // still decide it, and a box to override them would invite somebody to
+                // improve their own figures, which is the opposite of what this app is for.
+                if (ui.activity.entersDistance && !locationPermission.granted) {
+                    item { DistanceField(viewModel::setEnteredKilometres) }
+                }
             }
             item { LiveCard(ui) }
             item { Controls(ui, viewModel) }
@@ -170,18 +202,11 @@ private fun StepsTodayCard(stepsToday: Int, goal: Int, recorded: com.physiosaath
 @StringRes
 fun activityLabel(type: ActivityType): Int = when (type) {
     ActivityType.WALK -> R.string.activity_walk
-    ActivityType.BRISK_WALK -> R.string.activity_brisk_walk
-    ActivityType.JOG -> R.string.activity_jog
     ActivityType.RUN -> R.string.activity_run
     ActivityType.HIKE -> R.string.activity_hike
     ActivityType.STAIRS -> R.string.activity_stairs
     ActivityType.CYCLE -> R.string.activity_cycle
-    ActivityType.SWIM -> R.string.activity_swim
-    ActivityType.GYM -> R.string.activity_gym
-    ActivityType.YOGA -> R.string.activity_yoga
-    ActivityType.DANCE -> R.string.activity_dance
-    ActivityType.SPORT -> R.string.activity_sport
-    ActivityType.OTHER -> R.string.activity_other
+    ActivityType.MEDITATE -> R.string.activity_meditate
 }
 
 /** The big figures: what the patient looks at while they are walking. */
@@ -401,4 +426,71 @@ private fun strideNote(result: WalkResult): String = stringResource(
 private fun minutesOfDay(millis: Long): Int {
     val time = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
     return time.hour * 60 + time.minute
+}
+
+/**
+ * How far the ride went, in kilometres, typed by the person who rode it.
+ *
+ * A bicycle turns the pedals without bobbing the body, so the phone's step counter sees
+ * almost nothing and the distance it would infer is meaningless. A figure off a bike computer
+ * or a known route is a real measurement; this is the only honest way to show kilometres for
+ * a ride without adding GPS. Leaving it empty is fine, and then no distance is shown at all.
+ */
+@Composable
+private fun DistanceField(onChange: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { typed ->
+                // One decimal point, digits only: a keyboard on a phone offers more than that.
+                if (typed.count { it == '.' || it == ',' } <= 1 && typed.all { it.isDigit() || it == '.' || it == ',' }) {
+                    text = typed
+                    onChange(typed)
+                }
+            },
+            label = { Text(stringResource(R.string.walk_distance_label)) },
+            suffix = { Text(stringResource(R.string.walk_distance_unit)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(stringResource(R.string.walk_distance_hint), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/**
+ * What the satellites are doing, in one line, and a way to switch them on.
+ *
+ * Four states, and the screen says which one it is in rather than showing a distance that
+ * might mean any of them. "Searching" matters most: a patient who set off the moment they
+ * tapped Start would otherwise watch the distance sit at zero and conclude the app is broken,
+ * when it is waiting for the sky.
+ */
+@Composable
+private fun GpsRow(permission: PermissionState, ui: WalkUiState) {
+    when {
+        !permission.granted -> WarningCard(
+            text = stringResource(R.string.walk_gps_denied),
+            action = stringResource(R.string.walk_allow_location),
+            onAction = permission.request,
+        )
+
+        ui.state != WalkState.TRACKING -> Unit   // nothing to report before it starts
+
+        !ui.gpsMeasuring -> Text(
+            stringResource(R.string.walk_gps_off),
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        !ui.gpsHasFix -> Text(
+            stringResource(R.string.walk_gps_searching),
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        else -> Text(
+            stringResource(R.string.walk_gps_measuring),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }

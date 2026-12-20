@@ -1,6 +1,7 @@
 package com.physiosaathi.data.db
 
 import androidx.room.TypeConverter
+import com.physiosaathi.domain.ActivityType
 
 /**
  * Room can only store simple values (numbers, text). These functions turn our lists
@@ -25,4 +26,21 @@ class Converters {
             val (key, value) = part.split("=").takeIf { it.size == 2 } ?: return@mapNotNull null
             value.toIntOrNull()?.let { key to it }
         }.toMap()
+
+    /**
+     * The activity, by name.
+     *
+     * Room's own enum handling would do this, and did until swimming, the gym, yoga, dancing,
+     * sport and "other" were taken out of the list. Its converter calls valueOf, which THROWS
+     * on a name it does not recognise -- so a patient who had recorded a swim would have found
+     * the app crashing on the walk list after updating. An unknown name becomes a plain walk
+     * instead: the duration and the date are still theirs, and the label is the only thing
+     * lost. Never replace this with Room's automatic version.
+     */
+    @TypeConverter
+    fun activityToText(activity: ActivityType): String = activity.name
+
+    @TypeConverter
+    fun textToActivity(text: String?): ActivityType =
+        ActivityType.entries.firstOrNull { it.name == text } ?: ActivityType.DEFAULT
 }

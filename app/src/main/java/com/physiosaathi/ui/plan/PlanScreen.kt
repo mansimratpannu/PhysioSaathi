@@ -72,7 +72,7 @@ fun PlanScreen(
 
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_plan), onBack = onBack) },
-        bottomBar = { PhysioTabBar(BottomTab.PLAN, onNavigate = onTab) },
+        bottomBar = { PhysioTabBar(current = null, onNavigate = onTab) },
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),

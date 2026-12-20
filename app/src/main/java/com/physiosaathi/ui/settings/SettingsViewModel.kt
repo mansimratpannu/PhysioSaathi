@@ -124,6 +124,8 @@ class SettingsViewModel(
 
     fun setTheme(choice: ThemeChoice) = viewModelScope.launch { repo.setTheme(choice) }
 
+    fun setBackupAllowed(allowed: Boolean) = viewModelScope.launch { repo.setBackupAllowed(allowed) }
+
     fun setUseFrontCamera(front: Boolean) = viewModelScope.launch { repo.setUseFrontCamera(front) }
 
     fun setSoundOn(on: Boolean) = viewModelScope.launch { repo.setSoundOn(on) }

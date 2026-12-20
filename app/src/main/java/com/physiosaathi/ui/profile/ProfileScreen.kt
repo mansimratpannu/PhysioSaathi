@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +44,9 @@ import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.StandingFields
+import com.physiosaathi.ui.history.AwardBadgeRow
+import com.physiosaathi.ui.history.LevelCard
+import com.physiosaathi.ui.history.HistoryViewModel
 import com.physiosaathi.ui.settings.PasswordChangeState
 import com.physiosaathi.ui.settings.Section
 import com.physiosaathi.ui.settings.SettingsViewModel
@@ -62,8 +67,9 @@ import java.time.format.FormatStyle
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
-    onSignedOut: () -> Unit = {},
+    onOpenAwards: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
+    awardsViewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
 ) {
     val saved by viewModel.settings.collectAsStateWithLifecycle()
     val s = saved ?: return
@@ -145,18 +151,12 @@ fun ProfileScreen(
                     }
                 }
             }
-            Text(stringResource(R.string.profile_note), style = MaterialTheme.typography.bodySmall)
 
-            // ----- what they are working towards --------------------------------------
-            Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.titleMedium)
-            // Goal? on purpose: somebody who onboarded before this question existed has no
-            // goal, and none of the buttons should look chosen for them.
-            RadioOptions<Goal?>(
-                options = Goal.entries,
-                selected = s.profile.goal,
-                label = { stringResource(goalLabel(it ?: Goal.RECOVER)) },
-                onSelect = { chosen -> chosen?.let { viewModel.setProfile(s.profile.copy(goal = it)) } },
-            )
+            // The goal question is asked once, during onboarding, and is not repeated here.
+            // NOTE: it is therefore no longer changeable at all after that first run, though
+            // it still decides which standing questions appear below and what the plan
+            // recommends. Somebody who came to recover from an operation and later just wants
+            // to stay active has no way to say so.
 
             // Follows the goal, as everywhere else these are asked. Balance does change over
             // time, which is why it is editable at all -- but somebody whose goal is to stay
@@ -165,86 +165,24 @@ fun ProfileScreen(
                 StandingFields(s.profile, viewModel::setProfile)
             }
 
-            AccountSection(viewModel, onSignedOut)
+            // What they have earned, under who they are, behind a button.
+            //
+            // The count comes from HistoryViewModel because that is where the days, walks and
+            // steps are already gathered; building a second view model to recount the same
+            // rows would be two places to get it wrong. Its flows stop when this screen goes
+            // away, so nothing keeps running behind the profile.
+            // The level, then the badges, as in the design supplied. The design counts XP;
+            // this counts awards, because awards are a thing the app actually knows. An XP
+            // number would have had to be invented, and a figure a patient cannot check is
+            // the one kind of figure this app does not show.
+            val awards by awardsViewModel.awards.collectAsStateWithLifecycle()
+            LevelCard(awards.earned.size, Modifier.padding(top = 4.dp))
+            AwardBadgeRow(awards, onOpenAwards)
+            Spacer(Modifier.padding(bottom = 16.dp))
         }
     }
 }
 
-/**
- * The account: who is signed in, changing the password, signing out.
- *
- * Shown only when an account exists. An app upgraded from a version before accounts is not
- * nagged into making one: somebody halfway through a course of treatment should not meet a
- * sign-up form where their exercises used to be.
- */
-@Composable
-private fun AccountSection(viewModel: SettingsViewModel, onSignedOut: () -> Unit) {
-    val account by viewModel.account.collectAsStateWithLifecycle()
-    val change by viewModel.passwordChange.collectAsStateWithLifecycle()
-    val signedInAs = account ?: return
-    var changing by remember { mutableStateOf(false) }
-    var current by remember { mutableStateOf("") }
-    var fresh by remember { mutableStateOf("") }
-    var repeat by remember { mutableStateOf("") }
-
-    Section(stringResource(R.string.auth_account)) {
-        Text(
-            stringResource(R.string.auth_signed_in_as, signedInAs.email),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-
-        if (!changing) {
-            OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.auth_change_password))
-            }
-        } else {
-            PasswordField(current, { current = it }, R.string.auth_password_current)
-            PasswordField(fresh, { fresh = it }, R.string.auth_password_new)
-            PasswordField(repeat, { repeat = it }, R.string.auth_password_repeat)
-            when (val c = change) {
-                is PasswordChangeState.Problems -> c.problems.forEach { ProblemText(it) }
-                PasswordChangeState.WrongPassword -> Text(
-                    stringResource(R.string.err_wrong_credentials),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StatusColors.warning,
-                )
-                PasswordChangeState.Changed -> Text(
-                    stringResource(R.string.auth_password_changed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StatusColors.good,
-                )
-                else -> Unit
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        changing = false
-                        current = ""
-                        fresh = ""
-                        repeat = ""
-                        viewModel.dismissPasswordChange()
-                    },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.action_cancel)) }
-                Button(
-                    onClick = { viewModel.changePassword(current, fresh, repeat) },
-                    enabled = change != PasswordChangeState.Busy &&
-                        current.isNotBlank() && fresh.isNotBlank() && repeat.isNotBlank(),
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.action_save)) }
-            }
-        }
-
-        OutlinedButton(
-            onClick = { viewModel.signOut(onSignedOut) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.auth_sign_out)) }
-        // Said plainly, because "sign out" sounds like "delete my things" to anybody who has
-        // ever lost a photo album to an app.
-        Text(stringResource(R.string.auth_sign_out_detail), style = MaterialTheme.typography.bodySmall)
-    }
-
-}
 
 /** The same wording as the onboarding question, so the two screens cannot drift apart. */
 private fun goalLabel(goal: Goal): Int = when (goal) {

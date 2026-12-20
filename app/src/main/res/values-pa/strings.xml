@@ -50,8 +50,6 @@
 
     <!-- ===== Home ===== -->
     <!-- TODO: native speaker check -->
-    <string name="home_greeting">ਸਤ ਸ੍ਰੀ ਅਕਾਲ, %1$s</string>
-    <!-- TODO: native speaker check -->
     <plurals name="home_visit_in_days">
         <item quantity="one">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨ ਵਿੱਚ</item>
         <item quantity="other">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨਾਂ ਵਿੱਚ</item>
@@ -98,7 +96,7 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="settings_reminders">ਯਾਦ ਕਰਾਉਣ ਦੇ ਸਮੇਂ</string>
+    <string name="settings_reminders">ਯਾਦ-ਪੱਤਰ</string>
     <!-- TODO: native speaker check -->
     <string name="settings_clear_data">ਸਾਰਾ ਡਾਟਾ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
@@ -200,7 +198,6 @@
 
     <!-- ===== Exercise session ===== -->
     <!-- TODO: native speaker check -->
-    <string name="session_choose_exercise">ਕਸਰਤ ਚੁਣੋ</string>
     <!-- TODO: native speaker check -->
     <string name="session_how_to">ਇਹ ਕਿਵੇਂ ਕਰਨਾ ਹੈ</string>
     <!-- TODO: native speaker check -->
@@ -279,7 +276,6 @@
 
     <!-- ===== Today and exercise picker ===== -->
     <!-- TODO: native speaker check -->
-    <string name="session_today_plan">ਅੱਜ ਦੀ ਯੋਜਨਾ</string>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="session_done_today">ਅੱਜ %2$d ਵਿੱਚੋਂ %1$d ਪੂਰੇ</string>
@@ -389,9 +385,7 @@
     <!-- TODO: native speaker check -->
     <string name="action_allow_notifications">ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_exact_off">ਯਾਦ ਕੁਝ ਮਿੰਟ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ। ਸਹੀ ਸਮੇਂ ਲਈ ਅਲਾਰਮ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
     <!-- TODO: native speaker check -->
-    <string name="action_allow_exact">ਸਹੀ ਸਮੇਂ ਦੇ ਅਲਾਰਮ ਚਾਲੂ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
     <string name="home_reminders_off">ਕਸਰਤ ਅਤੇ ਦਵਾਈ ਦੀ ਯਾਦ ਲਈ ਨੋਟੀਫ਼ਿਕੇਸ਼ਨ ਚਾਲੂ ਕਰੋ।</string>
 
@@ -863,9 +857,7 @@
     <!-- TODO: native speaker check -->
     <string name="activity_walk">ਸੈਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_brisk_walk">ਤੇਜ਼ ਸੈਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_jog">ਹੌਲੀ ਦੌੜ</string>
     <!-- TODO: native speaker check -->
     <string name="activity_run">ਦੌੜ</string>
     <!-- TODO: native speaker check -->
@@ -875,17 +867,11 @@
     <!-- TODO: native speaker check -->
     <string name="activity_cycle">ਸਾਈਕਲ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_swim">ਤੈਰਾਕੀ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_gym">ਜਿਮ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_yoga">ਯੋਗਾ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_dance">ਨਾਚ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_sport">ਖੇਡ</string>
     <!-- TODO: native speaker check -->
-    <string name="activity_other">ਕੁਝ ਹੋਰ</string>
     <!-- TODO: native speaker check -->
     <string name="walk_pick_activity">ਤੁਸੀਂ ਕੀ ਕਰ ਰਹੇ ਹੋ?</string>
     <!-- TODO: native speaker check -->
@@ -1025,31 +1011,18 @@
     <!-- TODO: native speaker check -->
     <string name="backup_title">ਬੈਕਅੱਪ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_explain">ਆਪਣੇ ਪਲਾਨ ਤੇ ਇਤਿਹਾਸ ਦੀ ਨਕਲ ਰੱਖੋ, ਤਾਂ ਜੋ ਗੁਆਚਿਆ ਜਾਂ ਟੁੱਟਿਆ ਫ਼ੋਨ ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਨਾਲ ਨਾ ਲੈ ਜਾਵੇ। ਐਪ ਦਾ ਸਭ ਕੁਝ ਇਸ ਤੋਂ ਬਿਨਾਂ ਵੀ ਚੱਲਦਾ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_address">ਸਰਵਰ ਦਾ ਪਤਾ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_address_hint">ਜਿਵੇਂ https://backup.example.com</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_password_prompt">ਤੁਹਾਡਾ ਪਾਸਵਰਡ, ਇਹ ਸਾਬਤ ਕਰਨ ਲਈ ਕਿ ਬੈਕਅੱਪ ਤੁਹਾਡਾ ਹੈ। ਇਹ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾਂਦਾ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_now">ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_never">ਹਾਲੇ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋਇਆ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_last">ਪਿਛਲਾ ਬੈਕਅੱਪ %1$s</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_uploaded">ਬੈਕਅੱਪ ਹੋ ਗਿਆ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_restored">ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਵਾਪਸ ਆ ਗਿਆ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_up_to_date">ਪਹਿਲਾਂ ਹੀ ਤਾਜ਼ਾ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_both_changed">ਇਸ ਫ਼ੋਨ ਅਤੇ ਬੈਕਅੱਪ, ਦੋਵਾਂ ਵਿੱਚ ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਬਾਅਦ ਬਦਲਾਅ ਹੋਇਆ ਹੈ। ਸਿਰਫ਼ ਇੱਕ ਹੀ ਰੱਖਿਆ ਜਾ ਸਕਦਾ ਹੈ — ਦੂਜਾ ਗੁਆਚ ਜਾਵੇਗਾ। ਕਿਹੜਾ ਸਹੀ ਹੈ?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_keep_phone">ਇਹ ਫ਼ੋਨ ਰੱਖੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_use_backup">ਬੈਕਅੱਪ ਵਰਤੋ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_offline">ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
@@ -1064,27 +1037,16 @@
     <string name="backup_err_insecure">ਪਤਾ https ਨਾਲ ਸ਼ੁਰੂ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਐਪ ਸਿਹਤ ਰਿਕਾਰਡ ਅਸੁਰੱਖਿਅਤ ਕੁਨੈਕਸ਼ਨ ਉੱਤੇ ਨਹੀਂ ਭੇਜੇਗੀ।</string>
 
     <!-- Deleting what is on the server (Play requires account deletion) -->
-    <string name="backup_delete_title">ਸਰਵਰ ਉੱਤੇ ਜੋ ਹੈ ਉਹ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_backup">ਬੈਕਅੱਪ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_account">ਖਾਤਾ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_detail">ਇਹ ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਭ ਕੁਝ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_deleted">ਸਰਵਰ ਉੱਤੇ ਪਿਆ ਬੈਕਅੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_account_deleted">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟਾ ਦਿੱਤੇ ਗਏ ਹਨ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_backup_title">ਬੈਕਅੱਪ ਮਿਟਾਉਣਾ ਹੈ?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_backup_body">ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਮਿਟ ਜਾਵੇਗੀ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗੀ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਜਦੋਂ ਚਾਹੋ ਦੁਬਾਰਾ ਬੈਕਅੱਪ ਕਰ ਸਕਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_account_title">ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_account_body">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਾਈਨ ਇਨ ਕਰ ਸਕਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="action_delete">ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
 
     <!-- Recovering an account on a new phone -->
@@ -1229,18 +1191,12 @@
 
     <!-- The bottom navigation bar, the plus sheet, and the profile page -->
     <string name="nav_home">ਘਰ</string>
-    <string name="nav_exercises">ਕਸਰਤਾਂ</string>
-    <string name="nav_my_plan">ਮੇਰਾ ਪਲਾਨ</string>
     <string name="nav_add">ਮੇਰੇ ਪਲਾਨ ਵਿੱਚ ਜੋੜੋ</string>
     <string name="nav_profile">ਮੇਰੀ ਜਾਣਕਾਰੀ</string>
-    <string name="profile_who">ਤੁਸੀਂ ਅਤੇ ਤੁਹਾਡਾ ਡਾਕਟਰ</string>
-    <string name="profile_body">ਤੁਹਾਡਾ ਸਰੀਰ</string>
-    <string name="profile_note">ਇਹ ਇਸ ਲਈ ਵਰਤੇ ਜਾਂਦੇ ਹਨ ਕਿ ਕਿਹੜੀਆਂ ਕਸਰਤਾਂ ਤੁਹਾਡੇ ਲਈ ਠੀਕ ਹਨ ਅਤੇ ਕਿੰਨਾ ਤੁਰਨਾ ਚਾਹੀਦਾ ਹੈ। ਜਦ ਤੱਕ ਤੁਸੀਂ ਬੈਕਅੱਪ ਚਾਲੂ ਨਹੀਂ ਕਰਦੇ, ਇਹ ਇਸੇ ਫ਼ੋਨ ਤੇ ਰਹਿੰਦੇ ਹਨ।</string>
     <string name="add_sheet_title">ਮੇਰੇ ਪਲਾਨ ਵਿੱਚ ਜੋੜੋ</string>
     <string name="add_sheet_subtitle">ਤੁਸੀਂ ਕੀ ਜੋੜਨਾ ਚਾਹੋਗੇ?</string>
     <string name="add_sheet_exercise">ਇੱਕ ਕਸਰਤ</string>
     <string name="add_sheet_medicine">ਇੱਕ ਦਵਾਈ</string>
-    <string name="add_sheet_advisor">ਚੁਣਨ ਵਿੱਚ ਮਦਦ ਕਰੋ</string>
     <!-- TODO: native speaker check for the block above -->
 
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
@@ -1259,12 +1215,6 @@
     <!-- The home dashboard cards -->
     <string name="home_steps_card">ਅੱਜ ਦੇ ਕਦਮ</string>
     <string name="home_steps_of_goal">%1$d ਵਿੱਚੋਂ</string>
-    <string name="home_steps_chart_description">ਪਿਛਲੇ %1$d ਦਿਨਾਂ ਦੇ ਕਦਮ</string>
-    <string name="home_fig_today">ਅੱਜ ਦਾ ਪਲਾਨ</string>
-    <string name="home_fig_steps">ਕਦਮ</string>
-    <string name="home_fig_streak">ਦਿਨਾਂ ਦੀ ਲੜੀ</string>
-    <string name="home_fig_distance">ਅੱਜ ਤੁਰੇ</string>
-    <string name="home_fig_km">%1$s ਕਿ.ਮੀ.</string>
     <!-- TODO: native speaker check for the block above -->
     <string name="auth_tab_create">ਨਵਾਂ ਖਾਤਾ</string> <!-- TODO: native speaker check -->
     <string name="auth_tab_login">ਲੌਗ ਇਨ</string> <!-- TODO: native speaker check -->
@@ -1276,7 +1226,6 @@
     <string name="settings_theme_light">ਹਲਕਾ</string> <!-- TODO: native speaker check -->
     <string name="settings_theme_dark">ਗੂੜ੍ਹਾ</string> <!-- TODO: native speaker check -->
     <string name="settings_theme_hint">ਐਪ ਗੂੜ੍ਹੇ ਰੰਗ ਲਈ ਬਣਾਈ ਗਈ ਹੈ। ਜੇ ਤੇਜ਼ ਧੁੱਪ ਵਿੱਚ ਪੜ੍ਹਨਾ ਔਖਾ ਲੱਗੇ ਤਾਂ ਹਲਕਾ ਚੁਣੋ।</string> <!-- TODO: native speaker check -->
-    <string name="backup_needs_account">ਪਹਿਲਾਂ ਖਾਤਾ ਬਣਾਓ, ਫਿਰ ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਤੁਹਾਡੇ ਚੁਣੇ ਸਰਵਰ ਉੱਤੇ ਸੰਭਾਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="profile_no_name">ਤੁਹਾਡੀ ਪ੍ਰੋਫ਼ਾਈਲ</string> <!-- TODO: native speaker check -->
     <string name="profile_member_since">%1$s ਤੋਂ ਸਾਡੇ ਨਾਲ</string> <!-- TODO: native speaker check -->
     <string name="profile_personal">ਨਿੱਜੀ ਜਾਣਕਾਰੀ</string> <!-- TODO: native speaker check -->
@@ -1284,4 +1233,119 @@
     <string name="profile_years">%1$d ਸਾਲ</string> <!-- TODO: native speaker check -->
     <string name="profile_cm">%1$d ਸੈਂਟੀਮੀਟਰ</string> <!-- TODO: native speaker check -->
     <string name="profile_kg">%1$.0f ਕਿਲੋ</string> <!-- TODO: native speaker check -->
+    <string name="perm_camera">ਕੈਮਰਾ</string> <!-- TODO: native speaker check -->
+    <string name="perm_camera_why">ਕਸਰਤ ਦੌਰਾਨ ਤੁਹਾਡੀ ਹਰਕਤ ਵੇਖਦਾ ਹੈ ਤਾਂ ਜੋ ਐਪ ਗਿਣ ਸਕੇ ਅਤੇ ਸੁਧਾਰ ਸਕੇ। ਕੁਝ ਵੀ ਰਿਕਾਰਡ ਜਾਂ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾਂਦਾ।</string> <!-- TODO: native speaker check -->
+    <string name="perm_steps">ਕਦਮ ਗਿਣਨਾ</string> <!-- TODO: native speaker check -->
+    <string name="perm_steps_why">ਤੁਹਾਡੇ ਫ਼ੋਨ ਦੇ ਅੰਦਰਲੇ ਸੈਂਸਰ ਨਾਲ ਸਾਰਾ ਦਿਨ ਤੁਹਾਡੇ ਕਦਮ ਗਿਣਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="perm_notifications">ਸੂਚਨਾਵਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="perm_notifications_why">ਐਪ ਨੂੰ ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਬਾਰੇ ਯਾਦ ਕਰਾਉਣ ਦਿੰਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="perm_exact">ਸਮੇਂ ਸਿਰ ਯਾਦ-ਪੱਤਰ</string> <!-- TODO: native speaker check -->
+    <string name="perm_exact_why">ਯਾਦ-ਪੱਤਰ ਤੁਹਾਡੇ ਚੁਣੇ ਮਿੰਟ ਉੱਤੇ ਆਉਂਦੇ ਹਨ, ਨਾ ਕਿ ਜਦੋਂ ਫ਼ੋਨ ਨੂੰ ਵਿਹਲ ਮਿਲੇ।</string> <!-- TODO: native speaker check -->
+    <string name="perm_allowed">ਮਨਜ਼ੂਰ</string> <!-- TODO: native speaker check -->
+    <string name="perm_denied">ਮਨਜ਼ੂਰ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
+    <string name="perm_allow">ਮਨਜ਼ੂਰੀ ਦਿਓ</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed">ਮੇਰਾ ਰਿਕਾਰਡ ਸੰਭਾਲੋ</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed_on">ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੀ ਨਕਲ ਉਸ ਸਰਵਰ ਉੱਤੇ ਸੰਭਾਲੀ ਜਾ ਸਕਦੀ ਹੈ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਖਾਤਾ ਬਣਾਇਆ ਸੀ। ਇਹ ਤਾਂ ਹੀ ਭੇਜੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਕਹੋ।</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed_off">ਕੁਝ ਵੀ ਇਸ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ। ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਸਿਰਫ਼ ਇੱਥੇ ਰਹਿੰਦਾ ਹੈ, ਸੋ ਫ਼ੋਨ ਗੁਆਚਣ ਉੱਤੇ ਉਹ ਵੀ ਚਲਾ ਜਾਵੇਗਾ।</string> <!-- TODO: native speaker check -->
+    <string name="nav_workout">ਕਸਰਤ</string> <!-- TODO: native speaker check -->
+    <string name="workout_exercises">ਕਸਰਤਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="workout_activities">ਸੈਰ, ਦੌੜ ਅਤੇ ਹੋਰ</string> <!-- TODO: native speaker check -->
+    <string name="awards_title">ਇਨਾਮ</string> <!-- TODO: native speaker check -->
+    <string name="awards_none_yet">ਤੁਹਾਡਾ ਪਹਿਲਾ ਇਨਾਮ ਇੱਕ ਕਸਰਤ ਦੂਰ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="awards_working_towards">ਰਾਹ ਵਿੱਚ</string> <!-- TODO: native speaker check -->
+    <string name="awards_progress">%2$d ਵਿੱਚੋਂ %1$d</string> <!-- TODO: native speaker check -->
+    <string name="awards_earned">ਮਿਲ ਗਿਆ</string> <!-- TODO: native speaker check -->
+    <string name="award_first_exercise">ਸ਼ੁਰੂਆਤ</string> <!-- TODO: native speaker check -->
+    <string name="award_first_exercise_detail">ਤੁਸੀਂ ਆਪਣੀ ਪਹਿਲੀ ਕਸਰਤ ਪੂਰੀ ਕੀਤੀ।</string> <!-- TODO: native speaker check -->
+    <string name="award_first_full_day">ਪੂਰਾ ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="award_first_full_day_detail">ਤੁਸੀਂ ਇੱਕ ਦਿਨ ਵਿੱਚ ਆਪਣੀ ਸਾਰੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ।</string> <!-- TODO: native speaker check -->
+    <string name="award_week">ਇੱਕ ਹਫ਼ਤਾ</string> <!-- TODO: native speaker check -->
+    <string name="award_week_detail">ਲਗਾਤਾਰ ਸੱਤ ਦਿਨ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ।</string> <!-- TODO: native speaker check -->
+    <string name="award_month">ਇੱਕ ਮਹੀਨਾ</string> <!-- TODO: native speaker check -->
+    <string name="award_month_detail">ਲਗਾਤਾਰ ਤੀਹ ਦਿਨ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ।</string> <!-- TODO: native speaker check -->
+    <string name="award_fifty">ਪੰਜਾਹ ਕਸਰਤਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="award_fifty_detail">ਕੁੱਲ ਮਿਲਾ ਕੇ ਪੰਜਾਹ ਕਸਰਤਾਂ ਪੂਰੀਆਂ ਕੀਤੀਆਂ।</string> <!-- TODO: native speaker check -->
+    <string name="award_first_activity">ਬਾਹਰ ਨਿਕਲੇ</string> <!-- TODO: native speaker check -->
+    <string name="award_first_activity_detail">ਤੁਸੀਂ ਆਪਣੀ ਪਹਿਲੀ ਸੈਰ, ਦੌੜ ਜਾਂ ਸਵਾਰੀ ਦਰਜ ਕੀਤੀ।</string> <!-- TODO: native speaker check -->
+    <string name="award_first_steps">ਕਦਮਾਂ ਦਾ ਟੀਚਾ</string> <!-- TODO: native speaker check -->
+    <string name="award_first_steps_detail">ਤੁਸੀਂ ਇੱਕ ਦਿਨ ਆਪਣਾ ਕਦਮਾਂ ਦਾ ਟੀਚਾ ਪੂਰਾ ਕੀਤਾ।</string> <!-- TODO: native speaker check -->
+    <string name="award_seven_steps">ਸੱਤ ਦਿਨ ਕਦਮ</string> <!-- TODO: native speaker check -->
+    <string name="award_seven_steps_detail">ਤੁਸੀਂ ਸੱਤ ਦਿਨ ਆਪਣਾ ਕਦਮਾਂ ਦਾ ਟੀਚਾ ਪੂਰਾ ਕੀਤਾ।</string> <!-- TODO: native speaker check -->
+    <string name="award_thirty_steps">ਤੀਹ ਦਿਨ ਕਦਮ</string> <!-- TODO: native speaker check -->
+    <string name="award_thirty_steps_detail">ਤੁਸੀਂ ਤੀਹ ਦਿਨ ਆਪਣਾ ਕਦਮਾਂ ਦਾ ਟੀਚਾ ਪੂਰਾ ਕੀਤਾ।</string> <!-- TODO: native speaker check -->
+    <string name="workout_no_plan">ਹਾਲੇ ਕੋਈ ਯੋਜਨਾ ਨਹੀਂ। ਬਣਾਉਣ ਲਈ ਦਬਾਓ।</string> <!-- TODO: native speaker check -->
+    <string name="workout_all_done">ਅੱਜ ਦਾ ਸਭ ਕੁਝ ਹੋ ਗਿਆ।</string> <!-- TODO: native speaker check -->
+    <plurals name="workout_left_today">
+        <item quantity="one">ਅੱਜ %1$d ਬਾਕੀ</item>
+        <item quantity="other">ਅੱਜ %1$d ਬਾਕੀ</item>
+    </plurals>
+    <string name="walk_distance_label">ਤੁਸੀਂ ਕਿੰਨੀ ਦੂਰ ਗਏ?</string> <!-- TODO: native speaker check -->
+    <string name="walk_distance_unit">ਕਿ.ਮੀ.</string> <!-- TODO: native speaker check -->
+    <string name="walk_distance_hint">ਫ਼ੋਨ ਸਵਾਰੀ ਨਹੀਂ ਮਾਪ ਸਕਦਾ, ਸੋ ਇਹ ਤੁਸੀਂ ਭਰਨਾ ਹੈ। ਖਾਲੀ ਛੱਡੋ ਤਾਂ ਕੋਈ ਦੂਰੀ ਨਹੀਂ ਦਿਖਾਈ ਜਾਂਦੀ।</string> <!-- TODO: native speaker check -->
+    <string name="channel_ride">ਸੈਰ ਜਾਂ ਸਵਾਰੀ ਮਾਪੀ ਜਾ ਰਹੀ ਹੈ</string> <!-- TODO: native speaker check -->
+    <string name="ride_notification_title">ਤੁਹਾਡੀ ਦੂਰੀ ਮਾਪੀ ਜਾ ਰਹੀ ਹੈ</string> <!-- TODO: native speaker check -->
+    <string name="ride_notification_text">ਸਰਗਰਮੀ ਖਤਮ ਕਰਨ \'ਤੇ ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="walk_gps_searching">ਸੈਟੇਲਾਈਟ ਸਿਗਨਲ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ...</string> <!-- TODO: native speaker check -->
+    <string name="walk_gps_measuring">ਸੈਟੇਲਾਈਟ ਨਾਲ ਮਾਪਿਆ ਗਿਆ।</string> <!-- TODO: native speaker check -->
+    <string name="walk_gps_off">ਦੂਰੀ ਮਾਪਣ ਲਈ ਟਿਕਾਣਾ ਚਾਲੂ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="walk_gps_denied">ਟਿਕਾਣੇ ਤੋਂ ਬਿਨਾਂ, ਦੂਰੀ ਆਪ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
+    <string name="perm_location">ਟਿਕਾਣਾ</string> <!-- TODO: native speaker check -->
+    <string name="perm_location_why">ਮਾਪਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿੰਨੀ ਦੂਰ ਤੁਰੇ ਜਾਂ ਸਵਾਰੀ ਕੀਤੀ। ਸਿਰਫ਼ ਰਿਕਾਰਡ ਕਰਨ ਵੇਲੇ, ਅਤੇ ਸਿਰਫ਼ ਕੁੱਲ ਦੂਰੀ ਰੱਖੀ ਜਾਂਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="walk_allow_location">ਟਿਕਾਣਾ ਮਨਜ਼ੂਰ ਕਰੋ</string> <!-- TODO: native speaker check -->
+    <string name="home_steps_unit">ਕਦਮ</string> <!-- TODO: native speaker check -->
+    <string name="home_steps_spoken">ਅੱਜ %1$d ਕਦਮ</string> <!-- TODO: native speaker check -->
+    <string name="home_steps_of_goal_spoken">ਅੱਜ %1$d ਕਦਮ, %2$d ਦੇ ਟੀਚੇ ਵਿੱਚੋਂ</string> <!-- TODO: native speaker check -->
+    <string name="level_heading">ਤੁਹਾਡਾ ਪੱਧਰ</string> <!-- TODO: native speaker check -->
+    <string name="level_short">ਪੱਧਰ %1$d</string> <!-- TODO: native speaker check -->
+    <string name="level_top">ਸਾਰੇ ਇਨਾਮ ਮਿਲ ਗਏ।</string> <!-- TODO: native speaker check -->
+    <string name="level_starting">ਸ਼ੁਰੂਆਤ</string> <!-- TODO: native speaker check -->
+    <string name="level_finding_feet">ਪੈਰ ਜਮਾ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
+    <string name="level_steady">ਸਥਿਰ</string> <!-- TODO: native speaker check -->
+    <string name="level_strong">ਮਜ਼ਬੂਤ</string> <!-- TODO: native speaker check -->
+    <string name="level_dedicated">ਸਮਰਪਿਤ</string> <!-- TODO: native speaker check -->
+    <string name="level_unstoppable">ਰੁਕਣਾ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
+    <plurals name="level_to_next">
+        <item quantity="one">ਪੱਧਰ %2$d ਲਈ %1$d ਹੋਰ ਇਨਾਮ</item>
+        <item quantity="other">ਪੱਧਰ %2$d ਲਈ %1$d ਹੋਰ ਇਨਾਮ</item>
+    </plurals>
+    <string name="activity_meditate">ਧਿਆਨ</string> <!-- TODO: native speaker check -->
+    <string name="auth_google">ਗੂਗਲ ਨਾਲ ਜਾਰੀ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_no_account">ਇਸ ਫ਼ੋਨ ’ਤੇ ਕੋਈ ਗੂਗਲ ਖਾਤਾ ਨਹੀਂ ਮਿਲਿਆ।</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_failed">ਗੂਗਲ ਨਾਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋਇਆ। ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਵਰਤ ਕੇ ਵੇਖੋ।</string> <!-- TODO: native speaker check -->
+    <string name="home_streak_none">ਅਜੇ ਕੋਈ ਲੜੀ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_streak_hint">ਲਗਾਤਾਰ ਦਿਨ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy">ਸਹੀਪਣ</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_hint">Clean reps, last %1$d days</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_value">%1$d%%</string> <!-- TODO: native speaker check -->
+    <string name="home_next_exercise">ਅਗਲੀ</string> <!-- TODO: native speaker check -->
+    <string name="home_next_detail">%2$d ਦੇ %1$d ਸੈਟ</string> <!-- TODO: native speaker check -->
+    <string name="action_resume_workout">ਕਸਰਤ ਜਾਰੀ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
+    <string name="action_start_workout">ਕਸਰਤ ਸ਼ੁਰੂ ਕਰੋ</string> <!-- TODO: native speaker check -->
+    <string name="session_pause">ਰੋਕੋ</string> <!-- TODO: native speaker check -->
+    <string name="session_resume">ਜਾਰੀ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
+    <string name="session_paused">ਰੁਕਿਆ ਹੋਇਆ</string> <!-- TODO: native speaker check -->
+    <string name="action_end_session">ਸੈਸ਼ਨ ਖਤਮ</string> <!-- TODO: native speaker check -->
+    <string name="session_stat_time">ਸਮਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="session_stat_reps">ਗਿਣਤੀ</string> <!-- TODO: native speaker check -->
+    <string name="session_stat_accuracy">ਸਹੀਪਣ</string> <!-- TODO: native speaker check -->
+    <string name="session_stat_calories">ਕੈਲੋਰੀ</string> <!-- TODO: native speaker check -->
+    <string name="session_stat_pending">—</string> <!-- TODO: native speaker check -->
+    <plurals name="home_streak_days"> <!-- TODO: native speaker check -->
+        <item quantity="one">%1$d ਦਿਨ ਦੀ ਲੜੀ</item>
+        <item quantity="other">%1$d ਦਿਨਾਂ ਦੀ ਲੜੀ</item>
+    </plurals>
+    <string name="action_search">ਖੋਜੋ</string> <!-- TODO: native speaker check -->
+    <string name="action_edit_plan">ਯੋਜਨਾ ਬਦਲੋ</string> <!-- TODO: native speaker check -->
+    <string name="search_exercises_hint">ਕਸਰਤਾਂ ਖੋਜੋ</string> <!-- TODO: native speaker check -->
+    <string name="search_workout_hint">ਕਸਰਤ ਖੋਜੋ</string> <!-- TODO: native speaker check -->
+    <string name="search_nothing">ਇਸ ਨਾਲ ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ।</string> <!-- TODO: native speaker check -->
+    <string name="nav_notifications">ਸੂਚਨਾਵਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="notif_reminder_title">ਕਸਰਤ ਦੀ ਯਾਦ</string> <!-- TODO: native speaker check -->
+    <string name="notif_reminder_at">ਹਰ ਰੋਜ਼ %1$02d:%2$02d ਵਜੇ</string> <!-- TODO: native speaker check -->
+    <string name="notif_exercises_left_title">ਅੱਜ ਅਜੇ ਕਰਨੀਆਂ ਹਨ</string> <!-- TODO: native speaker check -->
+    <string name="notif_exercises_left">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</string> <!-- TODO: native speaker check -->
+    <string name="notif_nothing">ਕੁਝ ਬਾਕੀ ਨਹੀਂ। ਸੈਟਿੰਗਾਂ ਵਿਚ ਲਾਈਆਂ ਯਾਦਾਂ ਇੱਥੇ ਦਿਖਣਗੀਆਂ।</string> <!-- TODO: native speaker check -->
+    <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
+    <string name="home_affirmation_named">%1$s, %2$s</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string> <!-- TODO: native speaker check -->
 </resources>

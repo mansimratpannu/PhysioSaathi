@@ -6,6 +6,8 @@ import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.DayKind
+import com.physiosaathi.domain.DayStatus
+import com.physiosaathi.domain.Accuracy
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.WalkTotals
@@ -38,8 +40,15 @@ data class HomeUiState(
     val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
     /** The last fortnight of daily step counts, oldest first, for the little chart. */
     val recentSteps: List<Int> = emptyList(),
+    /** The last seven days ending today, oldest first, for the streak row. */
+    val week: List<DayStatus> = emptyList(),
+    /** Share of camera-watched reps done without a form warning. Null = never measured. */
+    val accuracy: Int? = null,
 ) {
     val hasPlan get() = exercises.isNotEmpty() || doses.isNotEmpty()
+
+    /** The next exercise to do today, or null when there is nothing left (or no plan). */
+    val nextExercise get() = exercises.firstOrNull { !it.finished }
 
     /** How many of today's planned things are finished, and how many there were. */
     val doneToday get() = exercises.count { it.finished } + doses.count { it.taken }
@@ -87,6 +96,8 @@ class HomeViewModel(
         walks.observeDayTotals(today),
         dailySteps.observe(today),
         recentSteps,
+        history.observeStatuses(today - 6, today),
+        history.observeSessions(today - Accuracy.WINDOW_DAYS + 1, today),
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val s = values[0] as com.physiosaathi.data.settings.UserSettings
@@ -98,11 +109,17 @@ class HomeViewModel(
         val stepsToday = values[4] as Int
         @Suppress("UNCHECKED_CAST")
         val recent = values[5] as List<Int>
+        @Suppress("UNCHECKED_CAST")
+        val statuses = values[6] as Map<Long, DayStatus>
+        @Suppress("UNCHECKED_CAST")
+        val sessions = values[7] as List<com.physiosaathi.data.db.SessionEntity>
         HomeUiState(
             loading = false,
             patientName = s.patientName,
             visit = visitStatus(LocalDate.ofEpochDay(today), s.nextVisit),
             streakDays = streak,
+            week = ((today - 6)..today).map { statuses[it] ?: DayStatus(it, 0, 0) },
+            accuracy = Accuracy.percent(sessions),
             exercises = day.exercises,
             doses = day.doses,
             allDone = day.status.kind == DayKind.COMPLETE,

@@ -3,30 +3,35 @@ package com.physiosaathi.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import com.physiosaathi.ui.profile.ProfileScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.domain.ActivityType
+import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.advisor.AdvisorScreen
+import com.physiosaathi.ui.history.AwardsScreen
+import com.physiosaathi.ui.history.ProgressScreen
 import com.physiosaathi.ui.home.HomeScreen
+import com.physiosaathi.ui.home.NotificationsScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.plan.PlanScreen
+import com.physiosaathi.ui.profile.ProfileScreen
 import com.physiosaathi.ui.report.ReportScreen
+import com.physiosaathi.ui.session.ExerciseListScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.session.SessionScreen
 import com.physiosaathi.ui.session.SessionViewModel
 import com.physiosaathi.ui.settings.SettingsDetailScreen
@@ -101,22 +106,24 @@ fun PhysioNavHost() {
             val name = entry.arguments?.getString(Routes.ARG_SECTION)
             val section = SettingsSection.entries.firstOrNull { it.name == name }
             if (section == null) nav.popBackStack()
-            else SettingsDetailScreen(section = section, onBack = { nav.popBackStack() })
+            else SettingsDetailScreen(
+                section = section,
+                onBack = { nav.popBackStack() },
+                onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
+            )
         }
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onBack = { nav.popBackStack() },
-                onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
+                onOpenAwards = { nav.navigate(Routes.AWARDS) },
             )
         }
         composable(Routes.EXERCISE_PICKER) {
             ExercisePickerScreen(
                 onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
-                onStart = { route -> nav.navigate(route) },
-                onSetUpPlan = { nav.navigate(Routes.PLAN) },
-                onAskAdvisor = { nav.navigate(Routes.ADVISOR) },
-                onWalkOrRun = { nav.navigate(Routes.WALK) },
+                onOpenExercises = { nav.navigate(Routes.EXERCISE_LIST) },
+                onPickActivity = { type -> nav.navigate(Routes.walkWith(type.name)) },
             )
         }
         composable(
@@ -138,6 +145,31 @@ fun PhysioNavHost() {
                 onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
             )
         }
+        composable(Routes.NOTIFICATIONS) {
+            NotificationsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.AWARDS) {
+            AwardsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.EXERCISE_LIST) {
+            ExerciseListScreen(
+                onBack = { nav.popBackStack() },
+                onStart = { route -> nav.navigate(route) },
+                onSetUpPlan = { nav.navigate(Routes.PLAN) },
+            )
+        }
+        composable(
+            Routes.WALK_ACTIVITY,
+            arguments = listOf(navArgument(Routes.ARG_ACTIVITY) { type = NavType.StringType }),
+        ) { entry ->
+            // An activity this build no longer has sends them to the recorder with its own
+            // default rather than crashing, the same courtesy the database gets.
+            val name = entry.arguments?.getString(Routes.ARG_ACTIVITY)
+            WalkScreen(
+                onBack = { nav.popBackStack() },
+                startWith = ActivityType.entries.firstOrNull { it.name == name },
+            )
+        }
         composable(Routes.ADVISOR) {
             AdvisorScreen(onBack = { nav.popBackStack() })
         }
@@ -146,6 +178,9 @@ fun PhysioNavHost() {
         }
         composable(Routes.MEDICINES) {
             MedicinesScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate(Routes.PLAN) })
+        }
+        composable(Routes.HISTORY) {
+            ProgressScreen(onTab = { route -> nav.switchTab(route) })
         }
         composable(Routes.REPORT) {
             ReportScreen(onBack = { nav.popBackStack() })
@@ -162,7 +197,7 @@ fun PhysioNavHost() {
  * four times to leave, which is how an app earns a reputation for being stuck.
  */
 /** The four destinations the bottom bar switches between. */
-private val TAB_ROUTES = setOf(Routes.HOME, Routes.EXERCISE_PICKER, Routes.PLAN, Routes.SETTINGS)
+private val TAB_ROUTES = setOf(Routes.HOME, Routes.EXERCISE_PICKER, Routes.HISTORY, Routes.SETTINGS)
 
 private fun NavHostController.switchTab(route: String) {
     navigate(route) {

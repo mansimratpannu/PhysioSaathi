@@ -6,29 +6,34 @@ import com.physiosaathi.data.DayDetails
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.TrendData
 import com.physiosaathi.data.WalkRepository
+import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.Award
+import com.physiosaathi.domain.AwardStats
 import com.physiosaathi.domain.DayIcon
+import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.MonthProgress
 import com.physiosaathi.domain.ProgressWeek
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.todayEpochDay
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModel(
     history: HistoryRepository,
     walks: WalkRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     val today: Long = todayEpochDay()
 
@@ -98,6 +103,55 @@ class HistoryViewModel(
         .flatMapLatest { start -> history.observeTrends(today - CHART_DAYS, today, start) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /**
+     * The awards won, and how far along the rest are.
+     *
+     * Two sources, unioned. The figures are recomputed from the last [AWARD_YEARS] years of
+     * records, and anything that comes out earned is written down; the written-down set is
+     * then added back in. That way an award survives both a bad month and a patient who has
+     * been using this app for longer than the window.
+     */
+    /**
+     * Whether this patient's goal is one the joint-range chart is for. Unknown goal shows it:
+     * the app was built for recovery, and hiding something somebody needs is the worse of the
+     * two mistakes.
+     */
+    val showJointRange: StateFlow<Boolean> = settings.settings
+        .map { it.profile.goal?.showsJointRange != false }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val awards: StateFlow<AwardsState> = combine(
+        history.observeStatuses(today - AWARD_YEARS * 365L, today),
+        walks.observeBetween(today - AWARD_YEARS * 365L, today),
+        walks.observeStepsBetween(today - AWARD_YEARS * 365L, today),
+        settings.settings,
+        settings.earnedAwards,
+    ) { statuses, walkRows, steps, prefs, remembered ->
+        val stats = AwardStats.from(
+            statuses = statuses.values,
+            // Every finished exercise on every day. The sessions table is the same source the
+            // calendar uses, so the two can never disagree about what was done.
+            totalSessions = statuses.values.sumOf { it.done },
+            totalActivities = walkRows.size,
+            stepsByDay = steps,
+            stepGoal = prefs.stepGoal,
+        )
+        val earnedNow = Award.earnedBy(stats)
+        val everEarned = Award.entries.filter { it in earnedNow || it.name in remembered }
+        AwardsState(earned = everEarned, stats = stats)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AwardsState())
+
+    init {
+        // Writing happens here rather than inside the combine above, so that merely looking
+        // at the screen is not what saves an award -- collecting a flow should not have a
+        // side effect hidden in it.
+        viewModelScope.launch {
+            awards.collect { state ->
+                settings.recordAwards(state.earned.map { it.name }.toSet())
+            }
+        }
+    }
+
     fun setWeekStartsOn(day: DayOfWeek) {
         weekStartsOn.value = day
     }
@@ -119,6 +173,17 @@ class HistoryViewModel(
         /** Three months of charts: long enough to show a trend, short enough to read on a phone. */
         const val CHART_DAYS = 90L
 
-        val Factory = physioViewModelFactory { HistoryViewModel(it.historyRepository, it.walkRepository) }
+        /** How far back the award figures are recomputed. See [awards]. */
+        const val AWARD_YEARS = 3L
+
+        val Factory = physioViewModelFactory {
+            HistoryViewModel(it.historyRepository, it.walkRepository, it.settingsRepository)
+        }
     }
 }
+
+/** The awards won so far, and the figures the rest are measured against. */
+data class AwardsState(
+    val earned: List<Award> = emptyList(),
+    val stats: AwardStats = AwardStats(),
+)

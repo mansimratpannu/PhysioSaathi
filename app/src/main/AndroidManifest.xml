@@ -31,6 +31,25 @@
       the app and use the exercises, the reminders and the report.
     -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
+    <!--
+      Where the patient went, while they are recording a walk or a ride and only then.
+
+      This reverses an earlier decision. The app used to ask for no location at all and worked
+      the distance out from steps and height, which is fine for a walk and useless for a
+      bicycle: the pedals turn, the body does not bob, and the step counter sees nothing to
+      convert. The choice was between a figure nobody could rely on and asking for this.
+
+      FINE, not COARSE: a network-derived position is accurate to a few hundred metres, which
+      measures nothing over a street. There is deliberately NO ACCESS_BACKGROUND_LOCATION:
+      the app listens only while a recording is open and a notification is showing, and the
+      coordinates are never written down. Only the running total in metres is kept, and that
+      is stored with the walk like any other figure. See PRIVACY.md.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
 
@@ -105,6 +124,16 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!--
+          Listens for satellite fixes while a walk or ride is being recorded. Not exported:
+          nothing outside the app may start it, so no other app can use it to turn the
+          patient's GPS on. It stops itself when the recording ends.
+        -->
+        <service
+            android:name=".location.RideService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Lets AppCompat remember the chosen app language on Android 12 and older. -->
         <service

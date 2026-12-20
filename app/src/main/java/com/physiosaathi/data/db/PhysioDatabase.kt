@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DoseLogEntity::class, WalkEntity::class, DayStepsEntity::class,
         AccountEntity::class, WeightEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -155,7 +155,17 @@ abstract class PhysioDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Nullable, so every account that already exists stays exactly what it is: an
+                // email and a password, with null meaning "not a Google account".
+                db.execSQL("ALTER TABLE `account` ADD COLUMN `googleSubject` TEXT")
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+        )
 
         fun create(context: Context): PhysioDatabase =
             Room.databaseBuilder(context, PhysioDatabase::class.java, "physio_saathi.db")
