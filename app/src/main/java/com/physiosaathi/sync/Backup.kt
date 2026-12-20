@@ -100,6 +100,27 @@ enum class SyncErrorKind {
      * fault and must not be reported as one.
      */
     NO_BACKUP_THERE,
+
+    /**
+     * Signing in with Google found a backup account under the same email that was made with a
+     * password. The server will not join the two on the email alone, because registering never
+     * proved the address belonged to whoever registered it. The patient chooses: type that
+     * account's password to join it (its backup is kept), or start fresh (its backup is deleted).
+     */
+    PASSWORD_ACCOUNT_EXISTS,
+
+    /** The server did not accept the Google sign-in: an expired token, or another Google account. */
+    GOOGLE_REFUSED,
+
+    /** The server has no Google client id set up, so it cannot check a Google sign-in at all. */
+    GOOGLE_NOT_SET_UP,
+
+    /**
+     * The Google account picked in the sheet is not the one this phone's account belongs to.
+     * Checked on the phone, before anything is sent: backing this patient's records up under
+     * somebody else's Google account is never what was meant.
+     */
+    DIFFERENT_GOOGLE_ACCOUNT,
 }
 
 /** What to do when the phone and the server disagree. */
@@ -167,6 +188,53 @@ object Sync {
         val name = host.substringBeforeLast(':').ifEmpty { host }
         return name in LOCAL_HOSTS
     }
+
+    /**
+     * What an error status means on every endpoint except Google sign-in.
+     *
+     * Kept here rather than inside [SyncApi] so it can be tested without a network.
+     */
+    fun errorFor(code: Int): SyncErrorKind = when (code) {
+        401, 403 -> SyncErrorKind.SIGN_IN_REFUSED
+        409 -> SyncErrorKind.BACKUP_TOO_NEW
+        429 -> SyncErrorKind.TOO_MANY_TRIES
+        // "No backup yet" is an answer, not a failure of the server.
+        404 -> SyncErrorKind.NO_BACKUP_THERE
+        else -> SyncErrorKind.SERVER_PROBLEM
+    }
+
+    /**
+     * What an error status means on `/v1/signin/google`, where some codes mean other things.
+     *
+     * @param detail the `detail` field of the server's error body, when there was one.
+     * @param sentPassword whether this request carried a password account's password, in
+     *   which case a 401 means that password was wrong rather than that Google was refused.
+     */
+    fun googleSignInErrorFor(code: Int, detail: String?, sentPassword: Boolean): SyncErrorKind = when (code) {
+        401, 403 -> if (sentPassword) SyncErrorKind.SIGN_IN_REFUSED else SyncErrorKind.GOOGLE_REFUSED
+        // On this endpoint 409 is not "backup too new". The detail is read rather than assumed,
+        // so a server that one day answers 409 for some other reason is not mistaken for this.
+        409 -> if (detail == PASSWORD_ACCOUNT_EXISTS) SyncErrorKind.PASSWORD_ACCOUNT_EXISTS else SyncErrorKind.SERVER_PROBLEM
+        429 -> SyncErrorKind.TOO_MANY_TRIES
+        503 -> SyncErrorKind.GOOGLE_NOT_SET_UP
+        else -> SyncErrorKind.SERVER_PROBLEM
+    }
+
+    /**
+     * Pulls `detail` out of an error body such as `{"detail":"password_account_exists"}`.
+     *
+     * A pattern rather than a JSON parser, on purpose: only a plain string detail is of any
+     * interest, and this has to run in plain JVM tests where Android's org.json is a stub.
+     */
+    fun errorDetail(body: String?): String? {
+        if (body.isNullOrBlank()) return null
+        return DETAIL.find(body)?.groupValues?.get(1)
+    }
+
+    /** What the server says when a Google sign-in meets a password account under the same email. */
+    const val PASSWORD_ACCOUNT_EXISTS = "password_account_exists"
+
+    private val DETAIL = Regex("\"detail\"\\s*:\\s*\"([^\"]*)\"")
 
     /** Addresses that never leave the desk, so plain http costs nothing. */
     private val LOCAL_HOSTS = setOf(

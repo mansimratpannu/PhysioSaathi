@@ -9,6 +9,14 @@ import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.AuthResult
 import com.physiosaathi.account.CredentialProblem
 import com.physiosaathi.data.db.AccountEntity
+import com.physiosaathi.account.GoogleAccounts
+import com.physiosaathi.sync.GoogleBackup
+import com.physiosaathi.sync.GoogleBackupStep
+import com.physiosaathi.sync.ServerCredential
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.ui.account.GoogleProblem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.physiosaathi.sync.SyncOutcome
@@ -32,7 +40,11 @@ class SettingsViewModel(
     private val database: PhysioDatabase,
     private val accounts: AccountRepository,
     private val sync: SyncRepository,
+    private val google: GoogleAccounts,
 ) : ViewModel() {
+
+    /** Holds a Google id token only while the patient decides about an older password account. */
+    private val googleBackup = GoogleBackup(sync::hasSession)
 
     /** The signed-in account, or null where the app was set up before accounts existed. */
     val account: StateFlow<AccountEntity?> = accounts.account
@@ -47,6 +59,12 @@ class SettingsViewModel(
                 serverAddress = sync.serverAddress(),
                 lastSyncedAt = repo.lastSyncedAt(),
             )
+        }
+        viewModelScope.launch {
+            // A Google account has no password to type here: Google proves the backup is theirs.
+            accounts.account.collect { a ->
+                _backup.update { it.copy(googleAccount = a?.googleSubject != null) }
+            }
         }
     }
 
@@ -63,27 +81,99 @@ class SettingsViewModel(
 
     fun saveServerAddress() = viewModelScope.launch { sync.setServerAddress(_backup.value.serverAddress) }
 
-    /** Works out whether to send or fetch, and says so if the patient has to decide. */
-    fun backUpNow(email: String) = runSync(email) { sync.sync(email, _backup.value.password) }
+    fun setAccountPassword(value: String) {
+        // The older password account's password, typed to join it to Google. Held like the
+        // backup password above: in this ViewModel, for as long as the screen is open.
+        _backup.update { it.copy(accountPassword = value, accountPasswordError = null) }
+    }
 
-    fun keepThisPhone(email: String) = runSync(email) { sync.forceUpload(email, _backup.value.password) }
+    /**
+     * Works out whether to send or fetch, and says so if the patient has to decide.
+     *
+     * Each of these takes the Activity, not because a password account needs it but because a
+     * Google one may have to open the Google sheet for a fresh id token, and the sheet has to be
+     * shown over something.
+     */
+    fun backUpNow(activityContext: Context) = runSync(activityContext) { sync.sync(it) }
 
-    fun useTheBackup(email: String) = runSync(email) { sync.forceRestore(email, _backup.value.password) }
+    fun keepThisPhone(activityContext: Context) = runSync(activityContext) { sync.forceUpload(it) }
 
-    fun deleteBackup(email: String) = runSync(email) { sync.deleteBackup(email, _backup.value.password) }
+    fun useTheBackup(activityContext: Context) = runSync(activityContext) { sync.forceRestore(it) }
 
-    fun deleteAccount(email: String) = runSync(email) { sync.deleteAccount(email, _backup.value.password) }
+    fun deleteBackup(activityContext: Context) = runSync(activityContext) { sync.deleteBackup(it) }
 
-    private fun runSync(email: String, block: suspend () -> SyncOutcome) {
-        if (_backup.value.busy || email.isBlank()) return
-        _backup.value = _backup.value.copy(busy = true, outcome = null)
+    fun deleteAccount(activityContext: Context) = runSync(activityContext) { sync.deleteAccount(it) }
+
+    /** Joins the older password account to Google with the password just typed, keeping its backup. */
+    fun joinWithPassword() = runGoogleChoice { googleBackup.joinWithPassword(_backup.value.accountPassword) }
+
+    /** Deletes the older password account and its backup, then carries on. Asked about first. */
+    fun startFresh() = runGoogleChoice { googleBackup.startFresh() }
+
+    /** Leaves the older account alone. Nothing was sent; the held Google token is dropped. */
+    fun cancelGoogleChoice() {
+        googleBackup.cancel()
+        _backup.update { it.copy(choosingAccount = false, accountPassword = "", accountPasswordError = null) }
+    }
+
+    fun dismissGoogleProblem() = _backup.update { it.copy(googleProblem = null) }
+
+    private fun runSync(activityContext: Context, action: suspend (ServerCredential) -> SyncOutcome) {
+        if (_backup.value.busy) return
+        _backup.update {
+            it.copy(
+                busy = true,
+                outcome = null,
+                googleProblem = null,
+                choosingAccount = false,
+                accountPasswordError = null,
+            )
+        }
         viewModelScope.launch {
             sync.setServerAddress(_backup.value.serverAddress)
-            val outcome = block()
-            _backup.value = _backup.value.copy(
+            val me = accounts.account.first()
+            if (me == null) {
+                _backup.update { it.copy(busy = false) }
+                return@launch
+            }
+            val subject = me.googleSubject
+            if (subject == null) {
+                finish(action(ServerCredential.Password(me.email, _backup.value.password)))
+            } else {
+                apply(googleBackup.start(subject, { google.signIn(activityContext) }, action))
+            }
+        }
+    }
+
+    private fun runGoogleChoice(block: suspend () -> GoogleBackupStep) {
+        if (_backup.value.busy) return
+        _backup.update { it.copy(busy = true, accountPasswordError = null) }
+        viewModelScope.launch { apply(block()) }
+    }
+
+    private suspend fun apply(step: GoogleBackupStep) = when (step) {
+        is GoogleBackupStep.Done -> finish(step.outcome)
+        GoogleBackupStep.Cancelled -> _backup.update { it.copy(busy = false) }
+        is GoogleBackupStep.SheetFailed -> _backup.update {
+            it.copy(
+                busy = false,
+                googleProblem = if (step.noAccountOnPhone) GoogleProblem.NO_ACCOUNT else GoogleProblem.FAILED,
+            )
+        }
+        is GoogleBackupStep.NeedsAccountPassword -> _backup.update {
+            it.copy(busy = false, choosingAccount = true, accountPasswordError = step.error)
+        }
+    }
+
+    private suspend fun finish(outcome: SyncOutcome) {
+        val last = repo.lastSyncedAt()
+        _backup.update {
+            it.copy(
                 busy = false,
                 outcome = outcome,
-                lastSyncedAt = repo.lastSyncedAt(),
+                lastSyncedAt = last,
+                choosingAccount = false,
+                accountPassword = "",
             )
         }
     }
@@ -94,6 +184,7 @@ class SettingsViewModel(
     fun signOut(onDone: () -> Unit) = viewModelScope.launch {
         // The token goes with the sign-out. The backup on the server stays where it is.
         sync.forgetToken()
+        googleBackup.cancel()
         accounts.signOut()
         onDone()
     }
@@ -159,11 +250,12 @@ class SettingsViewModel(
         // settings, but a token already in memory would outlive both, and the privacy policy
         // says clearing removes everything the app holds. It should be true, not nearly true.
         sync.forgetToken()
+        googleBackup.cancel()
         onDone()
     }
 
     companion object {
-        val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database, it.accountRepository, it.syncRepository) }
+        val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database, it.accountRepository, it.syncRepository, it.googleAccounts) }
     }
 }
 
@@ -184,6 +276,20 @@ data class BackupUiState(
     val busy: Boolean = false,
     val outcome: SyncOutcome? = null,
     val lastSyncedAt: Long? = null,
+    /** Signed in with Google: no password box, the Google sheet proves who they are instead. */
+    val googleAccount: Boolean = false,
+    /** The Google sheet itself failed, before anything reached the server. */
+    val googleProblem: GoogleProblem? = null,
+    /**
+     * The server has an older account made with a password under this Google email, and the
+     * patient is choosing: type its password to join it, or start fresh.
+     */
+    val choosingAccount: Boolean = false,
+    /** That older account's password. Never saved anywhere. */
+    val accountPassword: String = "",
+    /** Why the last try at that password did not work: wrong, or too many tries. */
+    val accountPasswordError: SyncErrorKind? = null,
 ) {
-    val ready: Boolean get() = serverAddress.isNotBlank() && password.isNotBlank() && !busy
+    val ready: Boolean
+        get() = serverAddress.isNotBlank() && (googleAccount || password.isNotBlank()) && !busy
 }

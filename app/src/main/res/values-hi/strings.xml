@@ -1063,6 +1063,86 @@
     <string name="auth_recover_question_note">अगर आप पासवर्ड भूल जाएँ तो इस फ़ोन को आपको वापस अंदर आने देने का अपना तरीका चाहिए, इसलिए एक सवाल और जवाब चुनें।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_no_backup">वह ईमेल और पासवर्ड सही थे, पर उनके नीचे अभी कोई बैकअप नहीं है।</string>
+    <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
+    <!-- TODO: native speaker check -->
+    <string name="backup_explain">अपने प्लान और इतिहास की नकल रखें, ताकि खोया या टूटा फ़ोन आपका रिकॉर्ड साथ न ले जाए। ऐप का सब कुछ इसके बिना भी चलता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_address">सर्वर का पता</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_address_hint">जैसे https://backup.example.com</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_password_prompt">आपका पासवर्ड, यह साबित करने के लिए कि बैकअप आपका है। यह सहेजा नहीं जाता।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_now">अभी बैकअप करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_never">अभी बैकअप नहीं हुआ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_last">पिछला बैकअप %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_uploaded">बैकअप हो गया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_restored">आपका रिकॉर्ड वापस आ गया है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_up_to_date">पहले से ही ताज़ा है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_both_changed">इस फ़ोन और बैकअप, दोनों में पिछली बार के बाद बदलाव हुआ है। सिर्फ़ एक ही रखा जा सकता है — दूसरा खो जाएगा। कौन सा सही है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_keep_phone">यह फ़ोन रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_use_backup">बैकअप इस्तेमाल करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_title">सर्वर पर जो है उसे मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_backup">बैकअप मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_account">खाता मिटाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_detail">यह सर्वर पर रखी नकल हटा देता है। इस फ़ोन पर सब कुछ जैसा है वैसा ही रहता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_deleted">सर्वर पर रखा बैकअप मिटा दिया गया है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_account_deleted">खाता और उसका बैकअप सर्वर से मिटा दिए गए हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_title">बैकअप मिटाना है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_body">सर्वर पर रखी नकल मिट जाएगी और वापस नहीं आ सकेगी। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और आप जब चाहें दोबारा बैकअप कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_title">खाता मिटाना है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_body">खाता और उसका बैकअप सर्वर से मिट जाएँगे और वापस नहीं आ सकेंगे। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और आप इस फ़ोन पर साइन इन कर सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_delete">मिटाएँ</string>
+    <!-- Backing up and restoring with Google (Dec 2026). -->
+    <!-- TODO: native speaker check -->
+    <string name="backup_google_prompt">आपने गूगल से साइन इन किया है, इसलिए कोई पासवर्ड नहीं लिखना। नीचे हर बटन गूगल खोलता है, यह साबित करने के लिए कि बैकअप आपका है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_google_sheet_failed">गूगल से साइन इन नहीं हुआ। इंटरनेट देखकर दोबारा कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_password_account_exists">इस ईमेल का पहले से पासवर्ड से बना बैकअप है। उसे अपने गूगल खाते से जोड़ने और वह बैकअप रखने के लिए वह पासवर्ड लिखें, या नए सिरे से शुरू करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_google_refused">बैकअप सर्वर ने यह गूगल साइन इन स्वीकार नहीं किया। दोबारा कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_google_not_set_up">यह बैकअप सर्वर अभी गूगल साइन इन के लिए तैयार नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_different_google">यह उस गूगल खाते से अलग है जिससे आपने इस ऐप में साइन इन किया था। वही खाता चुनें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_no_backup_google">गूगल से साइन इन हो गया, पर इस खाते के नीचे अभी कोई बैकअप नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_join_title">इस ईमेल का एक पुराना खाता है</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_join_action">इस पासवर्ड से जोड़ें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_start_fresh">नए सिरे से शुरू करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_start_fresh_confirm_title">नए सिरे से शुरू करना है?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_start_fresh_confirm_body">पुराना खाता और उसका बैकअप सर्वर से मिट जाएँगे और वापस नहीं आ सकेंगे। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और वे आपके गूगल खाते के नीचे बैकअप होंगे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_google">गूगल से वापस लाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_google_note">पहले गूगल से बैकअप किया था? सर्वर का पता लिखें, फिर अपना गूगल खाता चुनें। कोई पासवर्ड या सुरक्षा सवाल नहीं चाहिए।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_google_password_account">इस ईमेल का पासवर्ड से बना बैकअप है। नीचे पासवर्ड वाले खाने में वह पासवर्ड लिखें, फिर दोबारा गूगल से वापस लाएँ दबाएँ।</string>
     <!-- TODO: native speaker check -->
 
     <!-- The plan page: your own plan, a step goal, or decide later -->

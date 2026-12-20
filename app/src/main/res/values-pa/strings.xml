@@ -1063,6 +1063,86 @@
     <string name="auth_recover_question_note">ਜੇ ਤੁਸੀਂ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਓ ਤਾਂ ਇਸ ਫ਼ੋਨ ਨੂੰ ਤੁਹਾਨੂੰ ਵਾਪਸ ਅੰਦਰ ਆਉਣ ਦੇਣ ਦਾ ਆਪਣਾ ਤਰੀਕਾ ਚਾਹੀਦਾ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਸਵਾਲ ਅਤੇ ਜਵਾਬ ਚੁਣੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_no_backup">ਉਹ ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਠੀਕ ਸਨ, ਪਰ ਉਨ੍ਹਾਂ ਹੇਠ ਹਾਲੇ ਕੋਈ ਬੈਕਅੱਪ ਨਹੀਂ ਹੈ।</string>
+    <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
+    <!-- TODO: native speaker check -->
+    <string name="backup_explain">ਆਪਣੇ ਪਲਾਨ ਤੇ ਇਤਿਹਾਸ ਦੀ ਨਕਲ ਰੱਖੋ, ਤਾਂ ਜੋ ਗੁਆਚਿਆ ਜਾਂ ਟੁੱਟਿਆ ਫ਼ੋਨ ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਨਾਲ ਨਾ ਲੈ ਜਾਵੇ। ਐਪ ਦਾ ਸਭ ਕੁਝ ਇਸ ਤੋਂ ਬਿਨਾਂ ਵੀ ਚੱਲਦਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_address">ਸਰਵਰ ਦਾ ਪਤਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_address_hint">ਜਿਵੇਂ https://backup.example.com</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_password_prompt">ਤੁਹਾਡਾ ਪਾਸਵਰਡ, ਇਹ ਸਾਬਤ ਕਰਨ ਲਈ ਕਿ ਬੈਕਅੱਪ ਤੁਹਾਡਾ ਹੈ। ਇਹ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾਂਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_now">ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_never">ਹਾਲੇ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋਇਆ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_last">ਪਿਛਲਾ ਬੈਕਅੱਪ %1$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_uploaded">ਬੈਕਅੱਪ ਹੋ ਗਿਆ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_restored">ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਵਾਪਸ ਆ ਗਿਆ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_up_to_date">ਪਹਿਲਾਂ ਹੀ ਤਾਜ਼ਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_both_changed">ਇਸ ਫ਼ੋਨ ਅਤੇ ਬੈਕਅੱਪ, ਦੋਵਾਂ ਵਿੱਚ ਪਿਛਲੀ ਵਾਰ ਤੋਂ ਬਾਅਦ ਬਦਲਾਅ ਹੋਇਆ ਹੈ। ਸਿਰਫ਼ ਇੱਕ ਹੀ ਰੱਖਿਆ ਜਾ ਸਕਦਾ ਹੈ — ਦੂਜਾ ਗੁਆਚ ਜਾਵੇਗਾ। ਕਿਹੜਾ ਸਹੀ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_keep_phone">ਇਹ ਫ਼ੋਨ ਰੱਖੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_use_backup">ਬੈਕਅੱਪ ਵਰਤੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_title">ਸਰਵਰ ਉੱਤੇ ਜੋ ਹੈ ਉਹ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_backup">ਬੈਕਅੱਪ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_account">ਖਾਤਾ ਮਿਟਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_delete_detail">ਇਹ ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਭ ਕੁਝ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_deleted">ਸਰਵਰ ਉੱਤੇ ਪਿਆ ਬੈਕਅੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_account_deleted">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟਾ ਦਿੱਤੇ ਗਏ ਹਨ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_title">ਬੈਕਅੱਪ ਮਿਟਾਉਣਾ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_backup_body">ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਮਿਟ ਜਾਵੇਗੀ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗੀ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਜਦੋਂ ਚਾਹੋ ਦੁਬਾਰਾ ਬੈਕਅੱਪ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_title">ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_confirm_account_body">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਾਈਨ ਇਨ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_delete">ਮਿਟਾਓ</string>
+    <!-- Backing up and restoring with Google (Dec 2026). -->
+    <!-- TODO: native speaker check -->
+    <string name="backup_google_prompt">ਤੁਸੀਂ ਗੂਗਲ ਨਾਲ ਸਾਈਨ ਇਨ ਕੀਤਾ ਹੈ, ਇਸ ਲਈ ਕੋਈ ਪਾਸਵਰਡ ਨਹੀਂ ਲਿਖਣਾ। ਹੇਠਾਂ ਹਰ ਬਟਨ ਗੂਗਲ ਖੋਲ੍ਹਦਾ ਹੈ, ਇਹ ਸਾਬਤ ਕਰਨ ਲਈ ਕਿ ਬੈਕਅੱਪ ਤੁਹਾਡਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_google_sheet_failed">ਗੂਗਲ ਨਾਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋਇਆ। ਇੰਟਰਨੈੱਟ ਵੇਖ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_password_account_exists">ਇਸ ਈਮੇਲ ਦਾ ਪਹਿਲਾਂ ਹੀ ਪਾਸਵਰਡ ਨਾਲ ਬਣਿਆ ਬੈਕਅੱਪ ਹੈ। ਉਸ ਨੂੰ ਆਪਣੇ ਗੂਗਲ ਖਾਤੇ ਨਾਲ ਜੋੜਨ ਅਤੇ ਉਹ ਬੈਕਅੱਪ ਰੱਖਣ ਲਈ ਉਹ ਪਾਸਵਰਡ ਲਿਖੋ, ਜਾਂ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_google_refused">ਬੈਕਅੱਪ ਸਰਵਰ ਨੇ ਇਹ ਗੂਗਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਮੰਨਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_google_not_set_up">ਇਹ ਬੈਕਅੱਪ ਸਰਵਰ ਹਾਲੇ ਗੂਗਲ ਸਾਈਨ ਇਨ ਲਈ ਤਿਆਰ ਨਹੀਂ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_different_google">ਇਹ ਉਸ ਗੂਗਲ ਖਾਤੇ ਤੋਂ ਵੱਖਰਾ ਹੈ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਇਸ ਐਪ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕੀਤਾ ਸੀ। ਉਹੀ ਖਾਤਾ ਚੁਣੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_err_no_backup_google">ਗੂਗਲ ਨਾਲ ਸਾਈਨ ਇਨ ਹੋ ਗਿਆ, ਪਰ ਇਸ ਖਾਤੇ ਹੇਠ ਹਾਲੇ ਕੋਈ ਬੈਕਅੱਪ ਨਹੀਂ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_join_title">ਇਸ ਈਮੇਲ ਦਾ ਇੱਕ ਪੁਰਾਣਾ ਖਾਤਾ ਹੈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_join_action">ਇਸ ਪਾਸਵਰਡ ਨਾਲ ਜੋੜੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_start_fresh">ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_start_fresh_confirm_title">ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰਨਾ ਹੈ?</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_start_fresh_confirm_body">ਪੁਰਾਣਾ ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਉਹ ਤੁਹਾਡੇ ਗੂਗਲ ਖਾਤੇ ਹੇਠ ਬੈਕਅੱਪ ਹੋਣਗੇ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_google">ਗੂਗਲ ਨਾਲ ਵਾਪਸ ਲਿਆਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_google_note">ਪਹਿਲਾਂ ਗੂਗਲ ਨਾਲ ਬੈਕਅੱਪ ਕੀਤਾ ਸੀ? ਸਰਵਰ ਦਾ ਪਤਾ ਲਿਖੋ, ਫਿਰ ਆਪਣਾ ਗੂਗਲ ਖਾਤਾ ਚੁਣੋ। ਕੋਈ ਪਾਸਵਰਡ ਜਾਂ ਸੁਰੱਖਿਆ ਸਵਾਲ ਨਹੀਂ ਚਾਹੀਦਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_google_password_account">ਇਸ ਈਮੇਲ ਦਾ ਪਾਸਵਰਡ ਨਾਲ ਬਣਿਆ ਬੈਕਅੱਪ ਹੈ। ਹੇਠਾਂ ਪਾਸਵਰਡ ਵਾਲੇ ਖਾਨੇ ਵਿੱਚ ਉਹ ਪਾਸਵਰਡ ਲਿਖੋ, ਫਿਰ ਦੁਬਾਰਾ ਗੂਗਲ ਨਾਲ ਵਾਪਸ ਲਿਆਓ ਦਬਾਓ।</string>
     <!-- TODO: native speaker check -->
 
     <!-- The plan page: your own plan, a step goal, or decide later -->

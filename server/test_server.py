@@ -422,3 +422,20 @@ def test_a_different_google_account_on_a_reused_address_is_refused(client, googl
     google["second-owner-token-01"] = {"email": GOOD["email"], "email_verified": True, "sub": "g-second"}
     assert google_signin(client, token="second-owner-token-01").status_code == 401
     assert google_signin(client, token="second-owner-token-01", replace_existing=True).status_code == 401
+
+
+def test_google_sign_in_without_a_client_id_says_so(client, monkeypatch):
+    # The app shows "this server is not set up for Google sign-in" for a 503 from this endpoint,
+    # rather than a generic server error, so the owner knows what to set.
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    answer = google_signin(client)
+    assert answer.status_code == 503
+    assert answer.json()["detail"] == "google sign-in is not configured"
+
+
+def test_an_expired_or_foreign_google_token_is_a_plain_401(client, google):
+    # The app reads a 401 here as "Google was refused", not as a wrong password, when it sent
+    # no password; nothing in the answer says which of the reasons it was.
+    answer = google_signin(client, token="not-a-token-google-knows")
+    assert answer.status_code == 401
+    assert answer.json()["detail"] == "could not sign in with google"

@@ -85,4 +85,31 @@ is all that is needed there.
   security answer are refused for it: there is nothing to change or recover, and Google is the
   way back in.
 - Nothing about the Google account is sent anywhere except the id token to this app's own
-  server, which checks it and stores the email and the subject id.
+  server, which checks it and stores the email and the subject id. That happens only when the
+  patient presses a backup, restore or delete button, never at sign-in.
+
+## Backing up with a Google account
+
+Settings → Backup works for a Google account without a password: each button opens the Google
+sheet, and the id token from it is sent to `/v1/signin/google` (see `server/API_CONTRACT.md`).
+On a new phone, the "I already have an account" page offers **Restore with Google**, which needs
+only the server address.
+
+All of it needs steps 3 to 5 above, **in both places, with the same Web client id**:
+
+| Missing | What the patient sees |
+|---|---|
+| `googleWebClientId` in `local.properties` | No Google buttons at all, on sign-in, backup or restore |
+| `GOOGLE_CLIENT_ID` on the server | "This backup server is not set up for Google sign-in yet." |
+| The Google account not on the consent screen's test users (before publishing) | The Google sheet fails: "Google sign-in did not work." |
+| An Android client for the key the APK is signed with | The same sheet failure. A release build needs its own SHA-1. |
+
+None of this can be checked without a real client id, so it has not been tried end to end yet:
+the code is covered by unit tests against a fake server and a fake Google sheet only. Worth one
+run on a phone once the ids are in: back up with a Google account, then restore it on a second
+phone (or after clearing data) with **Restore with Google**.
+
+**When the server already has a password account under the same email**, it answers 409, and the
+app asks the patient to type that account's password (joining the two and keeping its backup) or
+to start fresh (deleting it, after a confirmation). This is the case for somebody who backed up
+with a password before switching the phone's account to Google.

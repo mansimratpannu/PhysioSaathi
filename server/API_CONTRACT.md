@@ -69,6 +69,12 @@ The server never joins the two on its own:
 The phone should ask the patient which one they want; it should never send
 `replace_existing` without asking, because it deletes a backup.
 
+**What the app does with it** (`sync/GoogleBackup.kt`). It asks Credential Manager for a fresh id
+token each time it has no server token, because id tokens last about an hour. On 409 it keeps that
+id token in memory and shows the choice; "join" resends it with `password`, "start fresh" with
+`replace_existing: true` after a confirmation. It reads `detail` from the error body to tell this
+409 from any other.
+
 ## GET /v1/backup/meta
 
 `Authorization: Bearer <token>`.
@@ -102,9 +108,18 @@ a backup that was really made later.
 |---|---|
 | 200–299 | Success |
 | 401, 403 | "The server did not accept that email and password" |
-| 409 | "That backup was made by a newer version of the app" (on `/v1/signin/google`, see above) |
+| 409 | "That backup was made by a newer version of the app" |
 | 429 | "Too many wrong passwords for this email. Wait 15 minutes and try again." |
 | anything else | "Something went wrong on the server. Nothing was changed." |
+
+On `/v1/signin/google` some of these mean something else:
+
+| Code | What the app shows |
+|---|---|
+| 401, 403 | "The backup server did not accept this Google sign-in" -- or, when a `password` was sent, "The server did not accept that email and password" |
+| 409 with `detail: password_account_exists` | The join-or-start-fresh choice above. Any other 409 is treated as a server problem. |
+| 429 | The same "too many wrong passwords" message |
+| 503 | "This backup server is not set up for Google sign-in yet." |
 
 A connection that cannot be made at all becomes "no internet connection" or "could not reach
 that address", which is why `/v1/health` is worth having.

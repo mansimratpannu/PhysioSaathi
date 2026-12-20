@@ -38,11 +38,15 @@ sealed interface SyncOutcome {
  *
  * The password is held nowhere. It is passed in when a token is needed and forgotten
  * afterwards; only the token is kept, and only until the app is closed.
+ *
+ * Every action takes a [ServerCredential], so an account made with a password and one signed
+ * in with Google back up the same way. The email-and-password overloads are kept for the
+ * screens that already call them.
  */
 class SyncRepository(
     private val backupDao: BackupDao,
     private val settings: SettingsRepository,
-    private val apiFactory: (String) -> SyncApi = { SyncApi(it) },
+    private val apiFactory: (String) -> BackupServer = { SyncApi(it) },
     private val now: () -> Long = { System.currentTimeMillis() },
 ) {
 
@@ -63,25 +67,36 @@ class SyncRepository(
         lastSyncedAtMillis = settings.lastSyncedAt(),
     )
 
+    /** Whether a token is already held, so no credential is needed to talk to the server. */
+    fun hasSession(): Boolean = token != null
+
     /**
      * Makes sure we hold a token, registering the account on the server the first time.
      *
      * Register-then-sign-in rather than asking which: the patient knows they have an account
-     * on their phone and should not have to know whether the server has heard of them.
+     * on their phone and should not have to know whether the server has heard of them. A Google
+     * sign-in needs no register step: the server makes the account the first time it sees one.
      */
-    private suspend fun authenticate(email: String, password: String): ApiResult<String> {
+    private suspend fun authenticate(credential: ServerCredential): ApiResult<String> {
         token?.let { return ApiResult.Ok(it) }
         val api = apiFactory(settings.serverAddress())
-        val signedIn = api.signIn(email, password)
-        val result = when {
-            signedIn is ApiResult.Ok -> signedIn
-            signedIn is ApiResult.Failed && signedIn.kind == SyncErrorKind.SIGN_IN_REFUSED ->
-                api.register(email, password)
-            else -> signedIn
+        val result = when (credential) {
+            is ServerCredential.Google -> signInWithGoogle(api, credential)
+            is ServerCredential.Password -> {
+                val signedIn = api.signIn(credential.email, credential.password)
+                if (signedIn is ApiResult.Failed && signedIn.kind == SyncErrorKind.SIGN_IN_REFUSED) {
+                    api.register(credential.email, credential.password)
+                } else {
+                    signedIn
+                }
+            }
         }
         if (result is ApiResult.Ok) token = result.value
         return result
     }
+
+    private suspend fun signInWithGoogle(api: BackupServer, credential: ServerCredential.Google) =
+        api.signInWithGoogle(credential.idToken, credential.accountPassword, credential.replaceExisting)
 
     /**
      * Signs in, and never registers.
@@ -91,9 +106,17 @@ class SyncRepository(
      * and report success for an account that was never there. Somebody asking for their data to
      * be deleted deserves a straight answer about the account they actually have.
      */
-    private suspend fun authenticateOnly(email: String, password: String): ApiResult<String> {
+    private suspend fun authenticateOnly(credential: ServerCredential): ApiResult<String> {
         token?.let { return ApiResult.Ok(it) }
-        val result = apiFactory(settings.serverAddress()).signIn(email, password)
+        val api = apiFactory(settings.serverAddress())
+        // A Google sign-in cannot be "sign in only": the server makes an account for a Google
+        // identity it has not seen. That is harmless here, unlike a register with a mistyped
+        // email -- Google has proved the address is this person's, so the empty account is
+        // theirs, and recovering from it says plainly that nothing was backed up.
+        val result = when (credential) {
+            is ServerCredential.Google -> signInWithGoogle(api, credential)
+            is ServerCredential.Password -> api.signIn(credential.email, credential.password)
+        }
         if (result is ApiResult.Ok) token = result.value
         return result
     }
@@ -109,10 +132,13 @@ class SyncRepository(
      * there is nothing in settings yet, and the patient is typing it on the page that calls this.
      */
     suspend fun recoverOnThisDevice(address: String, email: String, password: String): SyncOutcome =
+        recoverOnThisDevice(address, ServerCredential.Password(email, password))
+
+    suspend fun recoverOnThisDevice(address: String, credential: ServerCredential): SyncOutcome =
         withContext(Dispatchers.IO) {
             setServerAddress(address)
-            val auth = authenticateOnly(email, password)
-            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val auth = authenticateOnly(credential)
+            if (auth is ApiResult.Failed) return@withContext failed(auth.kind)
             restore((auth as ApiResult.Ok).value)
         }
 
@@ -123,16 +149,19 @@ class SyncRepository(
      * nothing about the copy in their hand.
      */
     suspend fun deleteBackup(email: String, password: String): SyncOutcome =
+        deleteBackup(ServerCredential.Password(email, password))
+
+    suspend fun deleteBackup(credential: ServerCredential): SyncOutcome =
         withContext(Dispatchers.IO) {
-            val auth = authenticateOnly(email, password)
-            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val auth = authenticateOnly(credential)
+            if (auth is ApiResult.Failed) return@withContext failed(auth.kind)
             when (val result = apiFactory(settings.serverAddress()).deleteBackup((auth as ApiResult.Ok).value)) {
                 is ApiResult.Ok -> {
                     // There is no longer anything up there to have synced with.
                     settings.clearLastSyncedAt()
                     SyncOutcome.BackupDeleted
                 }
-                is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+                is ApiResult.Failed -> failed(result.kind)
             }
         }
 
@@ -144,9 +173,12 @@ class SyncRepository(
      * sign-in: this removes what is on the server, which is the part the patient cannot see.
      */
     suspend fun deleteAccount(email: String, password: String): SyncOutcome =
+        deleteAccount(ServerCredential.Password(email, password))
+
+    suspend fun deleteAccount(credential: ServerCredential): SyncOutcome =
         withContext(Dispatchers.IO) {
-            val auth = authenticateOnly(email, password)
-            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val auth = authenticateOnly(credential)
+            if (auth is ApiResult.Failed) return@withContext failed(auth.kind)
             when (val result = apiFactory(settings.serverAddress()).deleteAccount((auth as ApiResult.Ok).value)) {
                 is ApiResult.Ok -> {
                     settings.clearLastSyncedAt()
@@ -154,24 +186,30 @@ class SyncRepository(
                     token = null
                     SyncOutcome.AccountDeleted
                 }
-                is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+                is ApiResult.Failed -> failed(result.kind)
             }
         }
 
     /** Sends this phone's data up, whatever is on the server. Used after the patient chooses. */
     suspend fun forceUpload(email: String, password: String): SyncOutcome =
+        forceUpload(ServerCredential.Password(email, password))
+
+    suspend fun forceUpload(credential: ServerCredential): SyncOutcome =
         withContext(Dispatchers.IO) {
-            val auth = authenticate(email, password)
-            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val auth = authenticate(credential)
+            if (auth is ApiResult.Failed) return@withContext failed(auth.kind)
             val held = (auth as ApiResult.Ok).value
             upload(held)
         }
 
     /** Brings the server's data down, discarding what is on this phone. */
     suspend fun forceRestore(email: String, password: String): SyncOutcome =
+        forceRestore(ServerCredential.Password(email, password))
+
+    suspend fun forceRestore(credential: ServerCredential): SyncOutcome =
         withContext(Dispatchers.IO) {
-            val auth = authenticate(email, password)
-            if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+            val auth = authenticate(credential)
+            if (auth is ApiResult.Failed) return@withContext failed(auth.kind)
             val held = (auth as ApiResult.Ok).value
             restore(held)
         }
@@ -179,19 +217,22 @@ class SyncRepository(
     /**
      * Works out what to do and does it, or reports that the patient must decide.
      */
-    suspend fun sync(email: String, password: String): SyncOutcome = withContext(Dispatchers.IO) {
+    suspend fun sync(email: String, password: String): SyncOutcome =
+        sync(ServerCredential.Password(email, password))
+
+    suspend fun sync(credential: ServerCredential): SyncOutcome = withContext(Dispatchers.IO) {
         // Checked before authenticating, not after: somebody who has said their records may
         // not leave the phone should not have their address and password sent to a server
         // just to be told no.
         if (!settings.backupAllowed()) return@withContext SyncOutcome.NotAllowed
 
-        val auth = authenticate(email, password)
-        if (auth is ApiResult.Failed) return@withContext SyncOutcome.Failed(auth.kind)
+        val auth = authenticate(credential)
+        if (auth is ApiResult.Failed) return@withContext failed(auth.kind)
         val held = (auth as ApiResult.Ok).value
         val api = apiFactory(settings.serverAddress())
 
         val meta = api.backupUpdatedAt(held)
-        if (meta is ApiResult.Failed) return@withContext SyncOutcome.Failed(meta.kind)
+        if (meta is ApiResult.Failed) return@withContext failed(meta.kind)
         val serverUpdatedAt = (meta as ApiResult.Ok).value
 
         val localChangedAt = backupDao.lastRecordedAtMillis() ?: 0L
@@ -234,7 +275,7 @@ class SyncRepository(
                 settings.setLastSyncedAt(result.value)
                 SyncOutcome.UploadedAt(result.value)
             }
-            is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+            is ApiResult.Failed -> failed(result.kind)
         }
     }
 
@@ -243,7 +284,7 @@ class SyncRepository(
         return when (val result = api.download(held)) {
             is ApiResult.Ok -> {
                 val snapshot = BackupJson.read(result.value)
-                    ?: return SyncOutcome.Failed(SyncErrorKind.BACKUP_TOO_NEW)
+                    ?: return failed(SyncErrorKind.BACKUP_TOO_NEW)
                 // One transaction: a restore that stops halfway leaves the phone as it was.
                 backupDao.replaceAll(snapshot)
                 // Then the patient themselves. A backup from before the profile was included
@@ -263,8 +304,20 @@ class SyncRepository(
                 settings.setLastSyncedAt(result.value.optLong(Backup.Keys.UPDATED_AT, now()))
                 SyncOutcome.Restored
             }
-            is ApiResult.Failed -> SyncOutcome.Failed(result.kind)
+            is ApiResult.Failed -> failed(result.kind)
         }
+    }
+
+    /**
+     * A failure, and if the server refused the token, the token is dropped too.
+     *
+     * Tokens run out (the reference server's last 24 hours) and accounts get deleted elsewhere.
+     * Keeping a token the server has refused would fail every later press of the button until
+     * the app was closed, with nothing the patient could do about it.
+     */
+    private fun failed(kind: SyncErrorKind): SyncOutcome {
+        if (kind == SyncErrorKind.SIGN_IN_REFUSED) token = null
+        return SyncOutcome.Failed(kind)
     }
 
     /** Forgets the token. Called on sign-out; the data itself is untouched. */
