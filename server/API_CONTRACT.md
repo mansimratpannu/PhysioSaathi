@@ -101,6 +101,11 @@ a backup that was really made later.
 ## GET /v1/health
 
 → `200 { "ok": true }`, no token needed, so a deploy can be checked.
+`503` if the server cannot read its database (a missing or broken data disk), so a
+container healthcheck catches it.
+
+Every response carries an `X-Request-ID` header, also in the server's log line for that request,
+so a failure somebody reports can be found in the log without logging who they are.
 
 ## Status codes the app understands
 

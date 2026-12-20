@@ -1,6 +1,6 @@
 # Runs on every push and pull request: the app's unit tests, lint and a debug build,
-# and the backup server's tests. Instrumented tests (app/src/androidTest) need a phone
-# or emulator, so they are not run here.
+# and the backup server's tests, both in plain Python and inside its Docker image. Instrumented
+# tests (app/src/androidTest) need a phone or emulator, so they are not run here.
 name: CI
 
 on:
@@ -73,7 +73,73 @@ jobs:
           cache-dependency-path: server/requirements.txt
 
       - name: Install
-        run: pip install -r requirements.txt pytest httpx
+        run: pip install -r requirements-dev.txt
 
       - name: Tests
-        run: python -m pytest test_server.py -q
+        run: python -m pytest -q test_server.py test_backup.py
+
+  server-docker:
+    name: Backup server Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the tests inside the image
+        run: |
+          docker build --target test -t physio-server-test server
+          docker run --rm physio-server-test
+
+      - name: Build the image that serves patients
+        run: docker build -t physio-server server
+
+      # The same limits docker-compose.yml runs it with: read-only filesystem, no Linux
+      # capabilities, the database on a volume.
+      - name: Start it and wait for its healthcheck
+        run: |
+          docker run -d --name physio -p 8000:8000 --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges -v physio-data:/data physio-server
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' physio)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          echo "health: $status"
+          test "$status" = healthy
+
+      - name: Back up, make an encrypted database backup, restore it
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -X POST localhost:8000/v1/register -H 'content-type: application/json' \
+            -d '{"email":"ci.patient@example.com","password":"chardikala7"}' \
+            | python3 -c 'import sys, json; print(json.load(sys.stdin)["token"])')
+          echo "$token" > token.txt
+          curl -fsS -X POST localhost:8000/v1/backup -H "Authorization: Bearer $token" \
+            -H 'content-type: application/json' -d '{"formatVersion":1,"notes":"left knee, week 3"}'
+          curl -fsS 'localhost:8000/v1/nothing-here?email=ci.patient@example.com' || true
+          docker exec physio sh -c '
+            set -e
+            cd /tmp
+            python /app/backup.py --new-key key.txt > /dev/null
+            export BACKUP_AGE_RECIPIENT=$(sed -n "s/^# public key: //p" key.txt)
+            BACKUP_DIR=/tmp/backups python /app/backup.py
+            python /app/backup.py --restore /tmp/backups/$(ls /tmp/backups) --key key.txt --to restored.db'
+
+      - name: Check the log holds no email, token or backup content
+        run: |
+          docker logs physio > server.log 2>&1
+          cat server.log
+          if grep -F -e "ci.patient" -e "left knee" -e "$(cat token.txt)" server.log; then
+            echo "::error::patient data found in the server log"
+            exit 1
+          fi
+
+      - name: Check docker-compose.yml and the Caddyfile
+        run: |
+          DOMAIN=example.com docker compose -f server/docker-compose.yml config -q
+          docker run --rm -e DOMAIN=example.com -v "$PWD/server/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Server log on failure
+        if: failure()
+        run: docker logs physio || true

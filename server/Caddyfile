@@ -1,0 +1,21 @@
+# Caddy sits in front of the backup server and does HTTPS. It gets a free certificate from
+# Let's Encrypt for $DOMAIN by itself and renews it, as long as $DOMAIN points at this
+# machine and ports 80 and 443 are open. See README.md, "Putting it online".
+
+{$DOMAIN} {
+	# Backups are capped at 8 MB by the server; refuse anything far bigger before it gets there.
+	request_body {
+		max_size 10MB
+	}
+
+	header {
+		# Phones should only ever talk to this server over HTTPS.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# No access log here on purpose: Caddy's would record every client's IP address and full
+	# address bar. The server logs each request itself, without either (see logs.py).
+
+	reverse_proxy app:8000
+}

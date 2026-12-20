@@ -1,0 +1,96 @@
+# Runs the backup server for real: the server itself, a nightly backup of its database, and
+# Caddy in front for HTTPS. On the host, in this folder:
+#
+#   cp .env.example .env        then fill it in
+#   mkdir -p backups && sudo chown 10001:10001 backups
+#   docker compose up -d --build
+#
+# Full steps in README.md, "Putting it online".
+
+name: physiosaathi
+
+services:
+  app:
+    build: .
+    image: physiosaathi-server
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PHYSIO_DB: /data/physio.db
+      # Only Caddy can reach this container (no port is published below), so the address
+      # Caddy forwards in X-Forwarded-For is the patient's. The sign-in limit per client needs it.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - data:/data
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  backup:
+    # The same image as app; building it here too means `up --build` never tries to pull it.
+    build: .
+    image: physiosaathi-server
+    restart: unless-stopped
+    command: ["python", "backup.py", "--loop"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PHYSIO_DB: /data/physio.db
+      BACKUP_DIR: /backups
+    volumes:
+      - data:/data
+      # A folder on the host, not a Docker volume, so the backups are plain files you can
+      # copy off the machine with scp.
+      - ./backups:/backups
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "backup.py", "--check"]
+      interval: 1h
+      timeout: 30s
+      start_period: 5m
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  # The database. Survives restarts, rebuilds and `docker compose down`; only
+  # `docker compose down -v` deletes it, so never run that on the server.
+  data:
+  # Caddy's certificates, so a restart does not ask Let's Encrypt for new ones.
+  caddy_data:
+  caddy_config:

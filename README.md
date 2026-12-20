@@ -623,8 +623,9 @@ would, in all likelihood, kill pose detection. **It must be tried on a real phon
 Publishing this now also needs a **privacy policy** and a **Play Store Data Safety declaration**,
 because health data leaves the device. Neither is code.
 
-The server is in `server/`: about 200 lines of FastAPI, 17 tests, and `server/API_CONTRACT.md` so
-any other server can be built against the same shape.
+The server is in `server/`: a small FastAPI app, its tests, `server/API_CONTRACT.md` so any other
+server can be built against the same shape, and a Docker setup (HTTPS through Caddy, encrypted
+nightly database backups) with step-by-step deploy notes in `server/README.md`.
 
 ### Why this exercise, and breathing
 
