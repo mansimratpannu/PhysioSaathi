@@ -44,6 +44,10 @@ data class ReportData(
     val painStops: List<PainStop>,
     /** How many sessions ended with each reported pain level: 0 none, 1 some, 2 bad. */
     val painCounts: Map<Int, Int>,
+    /** Average 0-10 pain score after sessions in the period, or null if none recorded. */
+    val painScoreAverage: Float? = null,
+    /** Highest 0-10 pain score in the period, or null if none recorded. */
+    val painScoreHighest: Int? = null,
     /**
      * How far each joint moved over the period, day by day: the lines drawn at the foot of the
      * report. A doctor reading "best angle 128 degrees" cannot tell whether that is progress
@@ -142,6 +146,9 @@ object ReportBuilder {
             daysMissed = Progress.missedDays(statuses, today),
             painStops = painStops,
             painCounts = inRange.mapNotNull { it.painLevel }.groupingBy { it }.eachCount(),
+            painScoreAverage = inRange.mapNotNull { it.painScore }
+                .takeIf { it.isNotEmpty() }?.average()?.toFloat(),
+            painScoreHighest = inRange.mapNotNull { it.painScore }.maxOrNull(),
             // Only the sessions inside the report's own period, so the lines match the numbers
             // above them.
             romTrends = Trends.rom(inRange),

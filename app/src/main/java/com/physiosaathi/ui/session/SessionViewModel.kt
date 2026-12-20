@@ -45,6 +45,18 @@ import java.time.ZoneId
  */
 enum class SessionPhase { INSTRUCTIONS, GET_READY, ACTIVE, RESTING, SUMMARY }
 
+/**
+ * How repetitions are counted.
+ *
+ * CAMERA is the app as designed: the pose engine counts and corrects. TAP is for when the
+ * camera cannot be used -- permission refused, poor light, no room to stand back, a lying
+ * exercise the camera cannot see. Without it those sessions could not be recorded at all,
+ * and a plan a patient cannot record is a plan they stop following. Tap-counted reps carry
+ * no form warnings and no angle, and the summary says so rather than claiming a check
+ * that never happened.
+ */
+enum class CountingMode { CAMERA, TAP }
+
 /** Everything the session screen shows (except the skeleton, see [SessionViewModel.pose]). */
 data class SessionUiState(
     val phase: SessionPhase = SessionPhase.INSTRUCTIONS,
@@ -69,6 +81,7 @@ data class SessionUiState(
     val elapsedMs: Long = 0L,
     /** Paused by the patient. Nothing is counted and the clock stops. */
     val paused: Boolean = false,
+    val countingMode: CountingMode = CountingMode.CAMERA,
 ) {
     /**
      * Share of counted reps done without a form warning, live.
@@ -77,7 +90,11 @@ data class SessionUiState(
      * be claiming a result it has not measured.
      */
     val accuracy: Int? =
-        if (reps <= 0) null else (((reps - repsWithWarning).coerceAtLeast(0)) * 100f / reps).toInt()
+        if (reps <= 0 || countingMode == CountingMode.TAP) {
+            null
+        } else {
+            (((reps - repsWithWarning).coerceAtLeast(0)) * 100f / reps).toInt()
+        }
 }
 
 /** The outcome of a finished session (also saved to the database). */
@@ -86,6 +103,7 @@ data class SessionResult(
     val targetReps: Int,
     val durationMs: Long,
     val stoppedForPain: Boolean,
+    val countingMode: CountingMode = CountingMode.CAMERA,
 )
 
 class SessionViewModel(
@@ -95,8 +113,14 @@ class SessionViewModel(
 ) : ViewModel() {
 
     // ----- Arguments from the navigation route -----
+    private val exerciseId: String = savedState.get<String>(Routes.ARG_EXERCISE).orEmpty()
+
+    /** A doctor's own exercise: no camera thresholds exist for it, so it is tap-counted. */
+    val customName: String? = com.physiosaathi.domain.CustomExercise.nameOf(exerciseId)
+    val isCustom: Boolean get() = customName != null
+
     val exercise: ExerciseDefinition =
-        Exercises.byId(savedState.get<String>(Routes.ARG_EXERCISE).orEmpty()) ?: Exercises.MINI_SQUAT
+        Exercises.byId(exerciseId) ?: Exercises.MINI_SQUAT
     val side: Side = savedState.get<String>(Routes.ARG_SIDE)?.let { runCatching { Side.valueOf(it) }.getOrNull() } ?: Side.EITHER
     val repsPerSet: Int = savedState.get<Int>(Routes.ARG_REPS)?.takeIf { it > 0 } ?: DEFAULT_REPS
     val sets: Int = savedState.get<Int>(Routes.ARG_SETS)?.takeIf { it > 0 } ?: 1
@@ -144,20 +168,31 @@ class SessionViewModel(
     private var runningSince = 0L
     private var saveJob: Job? = null
     private var savedSessionId: Long? = null
+    /** Repetitions counted by tapping, in [CountingMode.TAP]. */
+    private var manualReps = 0
+    /** Camera summary kept if the patient switches to tapping part-way through. */
+    private var cameraSummary: EngineSummary? = null
 
     /**
      * "Start" pressed on the instructions page. Counting does not begin at once: the patient
      * still has to walk back to where the camera can see them, and every step of that walk
      * would otherwise be measured as movement.
      */
-    fun start() {
-        synchronized(lock) { engine = ExerciseEngine(exercise, side) }
+    fun start() = start(CountingMode.CAMERA)
+
+    /** "Count by tapping" pressed: same session, no camera. See [CountingMode]. */
+    fun startTapCounting() = start(CountingMode.TAP)
+
+    private fun start(mode: CountingMode) {
+        synchronized(lock) { engine = if (mode == CountingMode.CAMERA) ExerciseEngine(exercise, side) else null }
+        manualReps = 0
+        cameraSummary = null
         startedAt = SystemClock.elapsedRealtime()
         startedAtWallClock = System.currentTimeMillis()
         elapsedBeforePause = 0L
         runningSince = startedAt
         startClock()
-        _state.value = SessionUiState(phase = SessionPhase.GET_READY, secondsLeft = GET_READY_SECONDS)
+        _state.value = SessionUiState(phase = SessionPhase.GET_READY, secondsLeft = GET_READY_SECONDS, countingMode = mode)
         countDown(GET_READY_SECONDS)
     }
 
@@ -241,7 +276,50 @@ class SessionViewModel(
         }
     }
 
+    /**
+     * One repetition, counted by the patient's own tap.
+     *
+     * Set boundaries and finishing behave exactly as camera-counted reps do, so rest,
+     * voice counting, beeps and the summary need no second path.
+     */
+    fun tapRep() {
+        val s = _state.value
+        if (s.countingMode != CountingMode.TAP || s.phase != SessionPhase.ACTIVE || s.paused) return
+        manualReps += 1
+        val done = manualReps
+        _state.update { it.copy(reps = done, repEvent = it.repEvent + 1) }
+        when {
+            done >= targetReps -> finish(stoppedForPain = false)
+            done % repsPerSet == 0 -> startRest(done / repsPerSet)
+        }
+    }
+
+    /** Undo a tap counted by mistake. Never below zero, and never while resting. */
+    fun undoTapRep() {
+        val s = _state.value
+        if (s.countingMode != CountingMode.TAP || s.phase != SessionPhase.ACTIVE || s.paused) return
+        if (manualReps <= 0) return
+        manualReps -= 1
+        _state.update { it.copy(reps = manualReps) }
+    }
+
+    /**
+     * Camera refused or unusable mid-session: keep the reps already counted and count
+     * the rest by tapping, rather than losing the session.
+     */
+    fun switchToTapCounting() {
+        manualReps = _state.value.reps
+        synchronized(lock) {
+            cameraSummary = engine?.summary()
+            engine = null
+        }
+        _state.update {
+            it.copy(countingMode = CountingMode.TAP, activeWarning = null, angle = null, bodyVisible = false)
+        }
+    }
+
     fun onPose(frame: PoseFrame?) {
+        if (_state.value.countingMode == CountingMode.TAP) return
         _pose.value = frame
         // Paused: the skeleton still draws, so the patient can line themselves back up,
         // but nothing is counted and no correction is raised.
@@ -275,16 +353,29 @@ class SessionViewModel(
         val phase = _state.value.phase
         if (phase != SessionPhase.ACTIVE && phase != SessionPhase.RESTING && phase != SessionPhase.GET_READY) return
         countdownJob?.cancel()
-        val summary = synchronized(lock) {
-            val s = engine?.summary() ?: EngineSummary(0, 0, emptyMap())
-            engine = null                         // stop counting immediately
-            s
+        val mode = _state.value.countingMode
+        val summary = if (mode == CountingMode.TAP) {
+            // No warnings and no angle: the camera never saw these reps, and the record
+            // must not claim a form check that did not happen.
+            EngineSummary(
+                reps = manualReps,
+                repsWithWarning = cameraSummary?.repsWithWarning ?: 0,
+                warningCounts = cameraSummary?.warningCounts ?: emptyMap(),
+                bestAngle = cameraSummary?.bestAngle,
+            )
+        } else {
+            synchronized(lock) {
+                val s = engine?.summary() ?: EngineSummary(0, 0, emptyMap())
+                engine = null                         // stop counting immediately
+                s
+            }
         }
         val result = SessionResult(
             summary = summary,
             targetReps = targetReps,
             durationMs = exercisedMs(),
             stoppedForPain = stoppedForPain,
+            countingMode = mode,
         )
         _state.update { it.copy(phase = SessionPhase.SUMMARY, result = result, activeWarning = null) }
         save(result)
@@ -318,12 +409,13 @@ class SessionViewModel(
      * changed, so it goes in the report beside the repetitions. The row is already saved by
      * the time the question is answered, so this waits for that and then fills the column in.
      */
-    fun setPainLevel(level: Int) = viewModelScope.launch {
-        _state.update { it.copy(painLevel = level) }
+    /** [score] is 0-10. Stored as the score, with the old level derived from it. */
+    fun setPainLevel(score: Int) = viewModelScope.launch {
+        _state.update { it.copy(painLevel = score) }
         saveJob?.join()
         val id = savedSessionId ?: return@launch
         try {
-            history.setSessionPain(id, level)
+            history.setSessionPainScore(id, score)
         } catch (e: Exception) {
             android.util.Log.e("SessionViewModel", "Could not save the pain level", e)
         }
@@ -333,7 +425,7 @@ class SessionViewModel(
         history.saveSession(
             SessionEntity(
                 planExerciseId = planItemId.takeIf { it > 0 },
-                exerciseId = exercise.id,
+                exerciseId = exerciseId.ifBlank { exercise.id },
                 side = side,
                 day = Instant.ofEpochMilli(startedAtWallClock).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay(),
                 startedAtMillis = startedAtWallClock,

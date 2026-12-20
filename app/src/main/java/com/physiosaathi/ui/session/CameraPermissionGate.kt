@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +42,7 @@ import com.physiosaathi.util.startActivitySafely
  * blocked the permission, offers a button to the phone's app settings instead.
  */
 @Composable
-fun CameraPermissionGate(content: @Composable () -> Unit) {
+fun CameraPermissionGate(onUseTapCounting: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     fun isGranted() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -93,6 +94,19 @@ fun CameraPermissionGate(content: @Composable () -> Unit) {
                 onClick = { launcher.launch(Manifest.permission.CAMERA) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(R.string.action_allow_camera)) }
+        }
+        // Refusing the camera must not end the session: the patient can still do the
+        // exercise and count by tapping, without form checking.
+        if (onUseTapCounting != null) {
+            OutlinedButton(
+                onClick = onUseTapCounting,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.action_start_tapping)) }
+            Text(
+                stringResource(R.string.session_tap_note),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

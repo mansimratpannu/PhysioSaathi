@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -37,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.domain.CustomExercise
 import com.physiosaathi.domain.MedicineNames
 import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.Exercises
@@ -48,6 +50,7 @@ import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.settings.SettingsViewModel
 
@@ -68,6 +71,7 @@ fun PlanScreen(
     var editing by remember { mutableStateOf<PlanExerciseEntity?>(null) }
     var removing by remember { mutableStateOf<PlanExerciseEntity?>(null) }
     var medicineEditorOpen by rememberSaveable { mutableStateOf(false) }
+    var customOpen by rememberSaveable { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
     var removingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
 
@@ -93,6 +97,9 @@ fun PlanScreen(
             }
             Button(onClick = { editing = null; editorOpen = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("+ " + stringResource(R.string.plan_add_exercise))
+            }
+            OutlinedButton(onClick = { customOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("+ " + stringResource(R.string.plan_add_custom))
             }
             // For the patient who arrives with no sheet, or cannot read the one they have.
             OutlinedButton(onClick = onOpenAdvisor, modifier = Modifier.fillMaxWidth()) {
@@ -123,6 +130,14 @@ fun PlanScreen(
         }
     }
 
+    if (customOpen) {
+        CustomExerciseDialog(
+            onDismiss = { customOpen = false },
+            onSave = { name, sets, reps, times ->
+                if (viewModel.addCustom(name, sets, reps, times)) customOpen = false
+            },
+        )
+    }
     if (medicineEditorOpen) {
         MedicineEditorDialog(
             editing = editingMedicine,
@@ -151,7 +166,7 @@ fun PlanScreen(
         )
     }
     removing?.let { item ->
-        val name = stringResource(Exercises.byId(item.exerciseId)?.nameRes ?: R.string.plan_exercise)
+        val name = CustomExercise.nameOf(item.exerciseId) ?: stringResource(Exercises.byId(item.exerciseId)?.nameRes ?: R.string.plan_exercise)
         AlertDialog(
             onDismissRequest = { removing = null },
             text = { Text(stringResource(R.string.plan_remove_confirm, name)) },
@@ -166,11 +181,25 @@ private fun PlanExerciseCard(item: PlanExerciseEntity, onEdit: () -> Unit, onRem
     val def = Exercises.byId(item.exerciseId)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(def?.nameRes ?: R.string.plan_exercise), style = MaterialTheme.typography.titleMedium)
-            if (def?.oneSided == true) Text(stringResource(sideLabel(item.side)))
-            Text(stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // The moving figure on the card itself, so the patient can see which
+                // exercise this is at a glance, not only once they open it.
+                if (def != null) DemoThumbnail(def)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(CustomExercise.nameOf(item.exerciseId) ?: stringResource(def?.nameRes ?: R.string.plan_exercise), style = MaterialTheme.typography.titleMedium)
+                    if (def?.oneSided == true) Text(stringResource(sideLabel(item.side)))
+                    Text(stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onEdit) { Text(stringResource(R.string.action_edit)) }
+                // A custom exercise is removed and re-added rather than edited: the
+                // editor is a list of the built-in twelve.
+                if (!CustomExercise.isCustom(item.exerciseId)) {
+                    TextButton(onClick = onEdit) { Text(stringResource(R.string.action_edit)) }
+                }
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error) }
             }
         }
@@ -377,5 +406,41 @@ private fun StrideField(stride: Float?, onChange: (Float?) -> Unit) {
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun CustomExerciseDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, Int, Int, Int) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var sets by rememberSaveable { mutableIntStateOf(2) }
+    var reps by rememberSaveable { mutableIntStateOf(10) }
+    var times by rememberSaveable { mutableIntStateOf(2) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.plan_add_custom)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.plan_custom_detail), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.plan_custom_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Stepper(stringResource(R.string.plan_sets), sets, 1..10, { sets = it })
+                Stepper(stringResource(R.string.plan_reps), reps, 1..50, { reps = it })
+                Stepper(stringResource(R.string.plan_times_per_day), times, 1..6, { times = it })
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(name, sets, reps, times) }, enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.action_add))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

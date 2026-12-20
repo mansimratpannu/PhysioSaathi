@@ -83,3 +83,31 @@ object ReminderPlanner {
         return ReminderContent(left, due)
     }
 }
+
+/**
+ * Doses whose time passed a while ago and are still not marked taken.
+ *
+ * A grace hour first: a dose due at 8 is not "missed" at 8:05, and calling it missed
+ * that quickly trains people to ignore the prompt. This only ever asks whether the
+ * dose was taken -- it never says to take it late, because that depends on the
+ * medicine and only the prescription or a pharmacist can say.
+ */
+object MissedDoses {
+    const val GRACE_MINUTES = 60
+
+    fun missed(slots: List<DoseSlot>, nowMinuteOfDay: Int): List<DoseSlot> =
+        slots.filter { !it.taken && it.timeOfDay + GRACE_MINUTES <= nowMinuteOfDay }
+            .sortedBy { it.timeOfDay }
+}
+
+/** How long a counted strip of tablets lasts, and when to warn about refilling. */
+object MedicineStock {
+    /** Warn when about a week is left: enough time to get more, not so early it is ignored. */
+    const val LOW_DAYS = 7
+
+    fun daysLeft(tabletsLeft: Int, dosesPerDay: Int): Int =
+        if (dosesPerDay <= 0) Int.MAX_VALUE else tabletsLeft / dosesPerDay
+
+    fun isLow(tabletsLeft: Int?, dosesPerDay: Int): Boolean =
+        tabletsLeft != null && daysLeft(tabletsLeft, dosesPerDay) <= LOW_DAYS
+}

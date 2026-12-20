@@ -95,9 +95,18 @@ fun OnboardingScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = StatusColors.brand)
+            Text(
+                stringResource(
+                    R.string.onboarding_step_of,
+                    state.step.ordinal + 1,
+                    OnboardingStep.entries.size,
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             when (state.step) {
-                OnboardingStep.LANGUAGE -> LanguagePage(onBack = viewModel::back, onNext = viewModel::next)
+                OnboardingStep.LANGUAGE -> LanguagePage(onBack = viewModel::back, onNext = viewModel::next, onSkip = { viewModel.skipSetup(onFinished) })
                 OnboardingStep.GOAL -> GoalPage(
                     selected = state.goal,
                     onSelect = viewModel::setGoal,
@@ -643,10 +652,14 @@ private fun aboutYouWhy(goal: Goal?): Int = when (goal) {
 }
 
 @Composable
-private fun LanguagePage(onBack: () -> Unit, onNext: () -> Unit) {
+private fun LanguagePage(onBack: () -> Unit, onNext: () -> Unit, onSkip: () -> Unit) {
     Text(stringResource(R.string.language_title), style = MaterialTheme.typography.headlineSmall)
     LanguagePicker()
     NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_next), onNext = onNext)
+    OutlinedButton(onClick = onSkip, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Text(stringResource(R.string.action_look_around_first))
+    }
+    Text(stringResource(R.string.onboarding_skip_detail), style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

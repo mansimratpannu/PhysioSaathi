@@ -114,6 +114,9 @@
             android:name=".reminders.DoseTakenReceiver"
             android:exported="false" />
         <receiver
+            android:name=".reminders.SnoozeReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".reminders.RescheduleReceiver"
             android:exported="true">
             <intent-filter>

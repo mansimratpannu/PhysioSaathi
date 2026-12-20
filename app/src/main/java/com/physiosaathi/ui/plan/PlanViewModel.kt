@@ -45,6 +45,15 @@ class PlanViewModel(private val plan: PlanRepository) : ViewModel() {
 
     fun remove(item: PlanExerciseEntity) = viewModelScope.launch { plan.removeExercise(item, todayEpochDay()) }
 
+    /** A doctor's own exercise, counted by tapping. False if the name is empty. */
+    fun addCustom(name: String, sets: Int, repsPerSet: Int, timesPerDay: Int): Boolean {
+        val id = com.physiosaathi.domain.CustomExercise.idFor(name) ?: return false
+        viewModelScope.launch {
+            plan.addExercise(id, Side.EITHER, sets, repsPerSet, timesPerDay, todayEpochDay())
+        }
+        return true
+    }
+
     /** Medicines in the current plan (ended ones are hidden). */
     val medicines: StateFlow<List<MedicineEntity>> = plan.medicines
         .map { list -> list.filter { it.endDay == null } }

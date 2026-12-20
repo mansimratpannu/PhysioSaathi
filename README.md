@@ -24,7 +24,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 2. [Build and run on Windows](#2-build-and-run-on-windows)
 3. [Project structure](#3-project-structure)
 4. [How the exercise engine works](#4-how-the-exercise-engine-works)
-5. [The ten exercises and their placeholder thresholds](#5-the-ten-exercises-and-their-placeholder-thresholds)
+5. [The twelve exercises and their placeholder thresholds](#5-the-twelve-exercises-and-their-placeholder-thresholds)
 6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
 7. [The exercise advisor: which exercises suit whom](#7-the-exercise-advisor-which-exercises-suit-whom)
 8. [Walking and running](#8-walking-and-running)
@@ -120,7 +120,7 @@ app/src/main/
    │   ├─ Smoother.kt             moving average against jitter
    │   ├─ RepCounter.kt           the rep state machine
    │   ├─ Joints.kt               what can be measured (knee, trunk lean, ankle, neck, …)
-   │   ├─ ExerciseDefinitions.kt  the 10 exercises AS DATA: thresholds, and the facts the
+   │   ├─ ExerciseDefinitions.kt  the 12 exercises AS DATA: thresholds, and the facts the
    │   │                          advisor reads (body part, posture, load, balance, effort)
    │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
    │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
@@ -241,7 +241,7 @@ engine uses the side the camera sees best and sticks to it, so the angle does no
 `ExerciseDefinitions.kt`, add its name, steps and any warnings to the three `strings.xml` files, and add a
 test in `ExerciseEngineTest.kt`.
 
-## 5. The ten exercises and their placeholder thresholds
+## 5. The twelve exercises and their placeholder thresholds
 
 > **⚠ Thresholds must be reviewed by a physiotherapist before real use.**
 > They live at the top of `engine/ExerciseDefinitions.kt`.
@@ -291,7 +291,7 @@ pain stop. Practice sessions (exercises not in the plan) are saved but do not co
 dose was done. The streak counts complete days in a row up to today. If today is not finished yet, it
 counts up to yesterday, so the streak does not "break" in the morning.
 
-**A session.** Start → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks how much pain there was (none / some / bad).
+**A session.** Start with camera, or count by tapping when the camera cannot be used (permission refused, poor light, no room to stand back; tap-counted sessions claim no form check and no range of motion) → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks how much pain there was (none / some / bad).
 
 Throughout, the app records the **furthest the joint moved**: the smallest angle for a bending exercise, the largest for a raising one. That is the patient's range of motion, and it is the number that says whether the treatment is *working*, where the repetition count only says whether the exercises were *done*. It goes on the report beside the counts.
 
@@ -770,7 +770,7 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `engine/AngleMathTest` | right angle, straight line, folded joint, order of points, pixels vs normalised coordinates |
 | `engine/SmootherTest` | moving average, spike damping, reset |
 | `engine/RepCounterTest` | clean reps, half reps, jitter around target and rest, single-frame spikes, INCREASE direction |
-| `engine/ExerciseEngineTest` | all 10 exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
+| `engine/ExerciseEngineTest` | all 12 exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
 | `domain/ProgressTest` | complete/partial/missed days, pain stops, sides, plan dates, two identical plan rows sharing their sessions, streak rules, missed days |
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
@@ -804,8 +804,10 @@ old version from the committed schema JSON in `app/schemas/`, runs the real migr
 the result against the new schema column by column. That is why `app/build.gradle.kts` adds the schemas
 folder to the androidTest assets.
 
-**They have not been run yet** — see Known limitations. An emulator needs several gigabytes of RAM; a cheap
-real phone over USB is lighter and is what this app is for anyway.
+**They have been run on a real phone** — 27 instrumented tests passing, including a real
+v3→v5 upgrade against a real old database (see `RELEASE_CHECKLIST.md`). Re-run them on a
+phone before a release that changes the database; an emulator needs several gigabytes of
+RAM, and a cheap real phone over USB is lighter and is what this app is for anyway.
 
 ## 10. Translations
 
@@ -885,7 +887,7 @@ message and the disclaimer).
   only be tried on hardware.
 - **The advisor is a suggestion aid, not a prescription.** Its rules come from general teaching, not
   from a treatment protocol, and they must be reviewed by a physiotherapist before real use. It also
-  knows only the ten exercises in this app: a patient who cannot stand, with a shoulder being treated,
+  knows only the twelve exercises in this app: a patient who cannot stand, with a shoulder being treated,
   is told honestly that the list holds nothing for them today rather than being offered the nearest thing.
 - **Distance and calories from a walk are estimates, not measurements.** Only the steps and the time are
   measured. A step length guessed from a height can be out by a tenth or more, and the calorie figure is a
@@ -900,19 +902,17 @@ message and the disclaimer).
   the counting altogether.
 - **The first reading of all adds nothing.** The phone's count may hold days of walking done before the
   app was installed, and crediting that to someone's first day would be a lie on the first screen they see.
-- **The migration tests are written but have not been run yet.** `app/src/androidTest` now holds real
-  migration tests (see section 9), and they compile, but they need a device or emulator and none has been
-  available to us: the emulator wants several gigabytes of RAM that this machine does not have to spare.
-  Until someone runs `.\gradlew.bat connectedDebugAndroidTest` on a phone, what is actually verified about
-  `MIGRATION_2_3` is only that its SQL matches Room's exported schema in
-  `app/schemas/com.physiosaathi.data.db.PhysioDatabase/3.json`, column by column. **Upgrading an installed
-  app must be on the checklist before release.**
-- **Not yet tried on a real phone by us.** The code was built, lint-checked and unit-tested, but the camera,
-  reminders and PDF must be checked on an emulator or phone with the checklist above.
+- **Instrumented tests are not run by CI.** The migration and other instrumented tests
+  (section 9) have passed on a real phone, including a v3→v5 upgrade, but CI only compiles
+  them. A release that changes the database still needs
+  `.\gradlew.bat connectedDebugAndroidTest` run on a phone first.
+- **The release (R8-shrunk) build still needs proving on a real, budget phone** — camera
+  pose, reminders, PDF, Google sign-in and backup/restore after shrinking, not only in the
+  debug build. See `RELEASE_CHECKLIST.md`.
 - **2D angles from one camera** depend on where the phone stands: side view for knee exercises, front view
   for raises. A badly placed phone gives wrong angles. That's why the instructions show the phone position.
 - **The emulator is slow** for pose detection (it uses your PC's CPU through emulation). Real phones are faster.
-- "Today" on Home and in History refreshes when the screen is opened again, not exactly at midnight.
+- "Today" on Home, Medicines and the exercise list rolls over at midnight while the app is open.
 - Thresholds are placeholders and translations are machine-drafted (see above).
 
 ## 13. Open-source libraries and licences

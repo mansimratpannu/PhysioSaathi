@@ -313,4 +313,66 @@ class SessionViewModelTest {
         assertEquals(3 to 9, vm.setProgress(29))
         assertEquals("finished shows the last set full", 3 to 10, vm.setProgress(30))
     }
+
+    @Test
+    fun `tap counting rests between sets, finishes and saves without claiming a form check`() = sessionTest {
+        val vm = viewModel(reps = 2, sets = 2, planItem = 7)
+        vm.startTapCounting()
+        runCurrent()
+        assertEquals(CountingMode.TAP, vm.state.value.countingMode)
+        vm.tapRep()
+        assertEquals("nothing is counted while getting ready", 0, vm.state.value.reps)
+        vm.skipCountdown()
+
+        vm.tapRep(); vm.tapRep()
+        assertEquals(SessionPhase.RESTING, vm.state.value.phase)
+        vm.tapRep()
+        assertEquals("taps during the rest are not counted", 2, vm.state.value.reps)
+        vm.skipCountdown()
+        vm.tapRep()
+        assertNull("tap-counted reps claim no accuracy", vm.state.value.accuracy)
+        vm.tapRep()
+        runCurrent()
+
+        val state = vm.state.value
+        assertEquals(SessionPhase.SUMMARY, state.phase)
+        assertEquals(CountingMode.TAP, state.result!!.countingMode)
+        assertEquals(4, state.result!!.summary.reps)
+        val saved = savedSessions().single()
+        assertEquals(4, saved.reps)
+        assertEquals(0, saved.repsWithWarning)
+        assertNull("no camera saw these reps, so no range of motion is claimed", saved.bestAngle)
+    }
+
+    @Test
+    fun `a mistaken tap can be undone, and taps while paused do not count`() = sessionTest {
+        val vm = viewModel(reps = 10)
+        vm.startTapCounting()
+        runCurrent()
+        vm.skipCountdown()
+        vm.tapRep(); vm.tapRep(); vm.undoTapRep()
+        assertEquals(1, vm.state.value.reps)
+        vm.togglePause()
+        vm.tapRep(); vm.undoTapRep()
+        assertEquals(1, vm.state.value.reps)
+        vm.togglePause()
+        vm.undoTapRep(); vm.undoTapRep()
+        assertEquals("never below zero", 0, vm.state.value.reps)
+    }
+
+    @Test
+    fun `switching to tapping mid-session keeps the reps the camera already counted`() = sessionTest {
+        val vm = viewModel(reps = 10)
+        startAndGetReady(vm)
+        vm.squat(2)
+        vm.switchToTapCounting()
+        vm.squat(2)
+        assertEquals("the camera no longer counts", 2, vm.state.value.reps)
+        vm.tapRep()
+        assertEquals(3, vm.state.value.reps)
+        vm.finish(stoppedForPain = false)
+        runCurrent()
+        assertEquals(3, savedSessions().single().reps)
+        assertNotNull("the camera's range of motion is kept", savedSessions().single().bestAngle)
+    }
 }

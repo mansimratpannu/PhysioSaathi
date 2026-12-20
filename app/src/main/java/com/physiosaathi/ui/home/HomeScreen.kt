@@ -140,6 +140,27 @@ fun HomeScreen(
                 WarningCard(stringResource(R.string.home_reminders_off), stringResource(R.string.action_allow_notifications), notifications.request)
             }
 
+            // What to do next comes before the readings: a patient opening the app
+            // usually wants the next exercise, not four numbers about today.
+            ResumeCard(
+                next = state.nextExercise,
+                hasPlan = state.hasPlan,
+                // "Resume" once some of today's plan is behind them, "Start" before that.
+                started = state.doneToday > 0,
+                onStart = { progress ->
+                    onNavigate(
+                        Routes.session(
+                            exerciseId = progress.item.exerciseId,
+                            side = progress.item.side,
+                            repsPerSet = progress.item.repsPerSet,
+                            sets = progress.item.sets,
+                            planItemId = progress.item.id,
+                        ),
+                    )
+                },
+                onSetUpPlan = { onNavigate(Routes.PLAN) },
+            )
+
             // Everything measured about today, in one titled block of equal tiles.
             //
             // Grouped rather than listed one per row because they are the same KIND of thing:
@@ -195,24 +216,6 @@ fun HomeScreen(
                 }
             }
 
-            ResumeCard(
-                next = state.nextExercise,
-                hasPlan = state.hasPlan,
-                // "Resume" once some of today's plan is behind them, "Start" before that.
-                started = state.doneToday > 0,
-                onStart = { progress ->
-                    onNavigate(
-                        Routes.session(
-                            exerciseId = progress.item.exerciseId,
-                            side = progress.item.side,
-                            repsPerSet = progress.item.repsPerSet,
-                            sets = progress.item.sets,
-                            planItemId = progress.item.id,
-                        ),
-                    )
-                },
-                onSetUpPlan = { onNavigate(Routes.PLAN) },
-            )
 
             // The streak last: the week behind them, under what they are doing today.
             StreakCard(state.streakDays, state.week)
@@ -238,16 +241,46 @@ fun HomeScreen(
                     // twice on one screen only invites the two to disagree.
                     if (state.doses.isNotEmpty()) {
                         Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
+                        // Gentle catch-up, once a dose is an hour past its time: ask
+                        // whether it was taken, never tell them to take it late.
+                        val missed = com.physiosaathi.domain.MissedDoses.missed(
+                            state.doses,
+                            java.time.LocalTime.now().let { it.hour * 60 + it.minute },
+                        )
+                        if (missed.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.med_missed_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = StatusColors.brand,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            missed.forEach { slot ->
+                                Text(
+                                    stringResource(
+                                        R.string.med_missed_line,
+                                        com.physiosaathi.ui.components.formatTimeOfDay(slot.timeOfDay),
+                                        slot.medicine.name,
+                                    ),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                            Text(stringResource(R.string.med_missed_detail), style = MaterialTheme.typography.bodyMedium)
+                        }
                         Text(stringResource(R.string.med_tap_hint), style = MaterialTheme.typography.bodyMedium)
                         state.doses.forEach { slot -> DoseRow(slot) { viewModel.toggleDose(slot) } }
                     }
                 }
             }
 
-            // No shortcut tiles. Exercises and My plan are in the bottom bar, walking and
-            // running moved to Exercises, and progress is drawn below rather than linked to.
-            // NOTE: the doctor's report has no entry point anywhere in the app after this --
-            // the screen still exists and nothing reaches it. It needs a home.
+            // The doctor's report. It had no entry point at all for a while -- the screen
+            // existed and nothing reached it -- so it lives here, under today's plan,
+            // where a patient preparing for a visit would look.
+            FilledTonalButton(
+                onClick = { onNavigate(Routes.REPORT) },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) {
+                Text(stringResource(R.string.nav_report), style = MaterialTheme.typography.titleMedium)
+            }
 
             // Progress used to be a button to its own screen. It is the page itself now: the
             // calendar, the streak and the charts, drawn here. Home already scrolls, so this

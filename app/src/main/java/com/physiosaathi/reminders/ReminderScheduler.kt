@@ -78,6 +78,23 @@ class ReminderScheduler(
         }
     }
 
+    /**
+     * One alarm [delayMs] from now, for a snoozed reminder or the test reminder.
+     * Exact when allowed, inexact otherwise, like the daily reminders.
+     */
+    fun scheduleOneOff(delayMs: Long, pending: PendingIntent) {
+        val triggerAt = System.currentTimeMillis() + delayMs
+        try {
+            if (canScheduleExact()) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+            }
+        } catch (e: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        }
+    }
+
     /** Removes the alarm in place [index], if there is one. */
     private fun cancel(index: Int) {
         // FLAG_NO_CREATE only looks for an alarm that already exists (extras are ignored when

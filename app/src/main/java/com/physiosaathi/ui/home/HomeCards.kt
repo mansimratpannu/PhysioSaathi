@@ -25,6 +25,7 @@ import com.physiosaathi.domain.DayKind
 import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.engine.Exercises
+import com.physiosaathi.ui.session.DemoThumbnail
 import java.time.LocalDate
 import java.time.format.TextStyle
 import androidx.compose.material3.Card
@@ -440,24 +441,37 @@ fun ResumeCard(
                     )
                 }
                 else -> {
-                    Text(
-                        stringResource(R.string.home_next_exercise),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(Exercises.byId(next.item.exerciseId)?.nameRes ?: R.string.plan_exercise),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    // The one thing to do next, big enough to be the screen's headline:
+                    // the moving picture, the name, and one large button.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Exercises.byId(next.item.exerciseId)?.let { exercise ->
+                            DemoThumbnail(exercise, Modifier.size(92.dp))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                stringResource(R.string.home_next_exercise),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                com.physiosaathi.domain.CustomExercise.nameOf(next.item.exerciseId)
+                                    ?: stringResource(Exercises.byId(next.item.exerciseId)?.nameRes ?: R.string.plan_exercise),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     Button(
                         onClick = { onStart(next) },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().height(60.dp),
                     ) {
                         Text(
                             stringResource(

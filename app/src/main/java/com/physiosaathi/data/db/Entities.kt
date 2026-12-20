@@ -44,6 +44,12 @@ data class MedicineEntity(
     val timesOfDay: List<Int>,
     val startDay: Long,
     val endDay: Long? = null,
+    /**
+     * Tablets left in the strip/bottle, counted down as doses are marked taken.
+     * Null = not counting (the default): nobody should have to count tablets to
+     * use the app, but running out of a daily medicine is worth warning about.
+     */
+    val tabletsLeft: Int? = null,
 ) {
     fun activeOn(day: Long) = startDay <= day && (endDay == null || endDay >= day)
 }
@@ -71,6 +77,8 @@ data class SessionEntity(
     val bestAngle: Float? = null,
     /** Pain reported afterwards: 0 none, 1 some, 2 bad. Null if the patient did not answer. */
     val painLevel: Int? = null,
+    /** Pain after the session on the usual 0-10 scale. Null = not answered / older sessions. */
+    val painScore: Int? = null,
 ) {
     /** A session counts as "done" when all reps were completed without a pain stop. */
     val completed get() = !stoppedForPain && reps >= targetReps

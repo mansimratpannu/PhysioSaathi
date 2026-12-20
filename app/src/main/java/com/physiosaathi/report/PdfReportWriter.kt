@@ -118,7 +118,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
             // Keep room for: medicines (heading + 3 rows), streak and pain, pain stops (heading + 2 rows).
             limited(data.exercises, maxRows = 8, reserveBelow = 255f) { row ->
                 val def = Exercises.byId(row.exerciseId)
-                val name = (def?.let { ctx.getString(it.nameRes) } ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
+                val name = (def?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(row.exerciseId) ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
                 val warning = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: ctx.getString(R.string.report_none)
                 val best = row.bestAngle?.let { "${it.roundToInt()}\u00b0" } ?: "\u2013"
                 tableRow(
@@ -158,6 +158,16 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
                 bodyPaint,
             )
         }
+        if (data.painScoreAverage != null && data.painScoreHighest != null) {
+            text(
+                ctx.getString(
+                    R.string.report_pain_score,
+                    String.format(java.util.Locale.US, "%.1f", data.painScoreAverage),
+                    data.painScoreHighest,
+                ),
+                bodyPaint,
+            )
+        }
         // Walking, on one line. It sits with the adherence figures rather than in a section of
         // its own because this report has exactly one page and a heading costs more than it
         // tells a doctor who can read the line.
@@ -175,7 +185,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
             limited(data.painStops, maxRows = 20, reserveBelow = chartSpace) { p ->
                 val at = Instant.ofEpochMilli(p.startedAtMillis).atZone(ZoneId.systemDefault())
                 val def = Exercises.byId(p.exerciseId)
-                val name = (def?.let { ctx.getString(it.nameRes) } ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
+                val name = (def?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(p.exerciseId) ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
                 tableRow(
                     listOf(
                         at.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
@@ -251,7 +261,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
 
     private fun chartTitle(trend: RomTrend): String {
         val definition = Exercises.byId(trend.exerciseId)
-        val name = (definition?.let { ctx.getString(it.nameRes) } ?: trend.exerciseId) +
+        val name = (definition?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(trend.exerciseId) ?: trend.exerciseId) +
             sideSuffix(trend.side, definition?.oneSided == true)
         return name + "   " + ctx.getString(R.string.progress_first_best, trend.first.roundToInt(), trend.best.roundToInt())
     }

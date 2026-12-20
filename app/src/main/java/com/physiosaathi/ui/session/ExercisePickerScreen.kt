@@ -264,9 +264,10 @@ fun ExerciseListScreen(
         // Names resolved through stringResource so the filter matches what is on the screen
         // in the language on the screen, and follows the in-app language picker.
         val named = all.map { progress ->
-            progress to stringResource(
-                Exercises.byId(progress.item.exerciseId)?.nameRes ?: R.string.plan_exercise,
-            )
+            progress to (com.physiosaathi.domain.CustomExercise.nameOf(progress.item.exerciseId)
+                ?: stringResource(
+                    Exercises.byId(progress.item.exerciseId)?.nameRes ?: R.string.plan_exercise,
+                ))
         }
         val planned = if (term.isEmpty()) {
             all
@@ -312,7 +313,14 @@ private fun PlannedCard(progress: ExerciseProgress, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // The moving figure on the card itself, so the patient can see which
+            // exercise this is before tapping it, not only once they are inside it.
+            DemoThumbnail(def)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(def.nameRes), style = MaterialTheme.typography.titleMedium)
                 if (def.oneSided) Text(stringResource(sideLabel(progress.item.side)))

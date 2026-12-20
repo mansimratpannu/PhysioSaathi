@@ -50,7 +50,7 @@ object Routes {
      * [planItemId] 0 = practice session (not part of the plan).
      */
     fun session(exerciseId: String, side: Side, repsPerSet: Int, sets: Int, planItemId: Long = 0L) =
-        "session/$exerciseId?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
+        "session/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
 
     /**
      * The page one exercise opens on: what it is, why, how long, and a Start button.
@@ -63,5 +63,5 @@ object Routes {
         "exercise/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}"
 
     fun exerciseDetail(exerciseId: String, side: Side, repsPerSet: Int, sets: Int, planItemId: Long = 0L) =
-        "exercise/$exerciseId?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
+        "exercise/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
 }

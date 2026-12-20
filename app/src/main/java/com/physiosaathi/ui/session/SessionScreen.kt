@@ -70,7 +70,7 @@ fun SessionScreen(
     viewModel: SessionViewModel = viewModel(factory = SessionViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val title = stringResource(viewModel.exercise.nameRes)
+    val title = viewModel.customName ?: stringResource(viewModel.exercise.nameRes)
 
     // The voice lives for as long as this screen does, so it can read the instructions out
     // before the session and then coach through it.
@@ -117,10 +117,10 @@ fun SessionScreen(
                 SessionPhase.GET_READY -> CountdownPage(
                     title = stringResource(R.string.session_get_ready),
                     detail = stringResource(
-                        if (viewModel.exercise.cameraView == CameraView.SIDE) {
-                            R.string.camera_hint_side
-                        } else {
-                            R.string.camera_hint_front
+                        when {
+                            state.countingMode == CountingMode.TAP -> R.string.session_tap_hint
+                            viewModel.exercise.cameraView == CameraView.SIDE -> R.string.camera_hint_side
+                            else -> R.string.camera_hint_front
                         },
                     ),
                     seconds = state.secondsLeft,
@@ -156,6 +156,18 @@ private fun InstructionsPage(viewModel: SessionViewModel, voice: SessionVoice) {
                 " · " + stringResource(sideLabel(viewModel.side)),
             style = MaterialTheme.typography.titleMedium,
         )
+        if (viewModel.isCustom) {
+            // The doctor's own exercise. The app has no picture and no camera
+            // thresholds for it, and inventing either would be prescribing.
+            Text(
+                stringResource(R.string.session_custom_detail),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Button(onClick = viewModel::startTapCounting, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium)
+            }
+            return@Column
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Text(
                 stringResource(cameraHintRes),
@@ -173,8 +185,19 @@ private fun InstructionsPage(viewModel: SessionViewModel, voice: SessionVoice) {
         DemoAnimation(exercise, Modifier.fillMaxWidth())
         ListenRow(exercise, cameraHintRes, voice)
         Button(onClick = viewModel::start, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-            Text(stringResource(R.string.action_start), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium)
         }
+        // For when the camera cannot be used: permission refused, poor light, no room
+        // to stand back. The session still counts, rests and saves exactly the same;
+        // only the form checking is missing, and the note says so.
+        OutlinedButton(onClick = viewModel::startTapCounting, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+            Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            stringResource(R.string.session_tap_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -326,9 +349,13 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
 
-        // Camera area (takes all the space above the buttons).
+        // Camera area (takes all the space above the buttons). In tap mode the same
+        // space holds the demo figure and the big count button instead.
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            CameraPermissionGate {
+          if (state.countingMode == CountingMode.TAP) {
+            TapCountingArea(viewModel, state)
+          } else {
+            CameraPermissionGate(onUseTapCounting = viewModel::switchToTapCounting) {
                 val front = useFront ?: return@CameraPermissionGate
                 CameraWithPose(
                     preferFront = front,
@@ -377,6 +404,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                     )
                 }
             }
+          }
         }
 
         // Buttons: always visible, even without camera permission.
@@ -405,6 +433,51 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                 ) { Text(stringResource(R.string.action_end_session)) }
             }
         }
+    }
+}
+
+/**
+ * Tap-to-count session area: the demo figure to follow, the count so far, and one big
+ * button to tap after each repetition. The button is deliberately the largest thing on
+ * the screen after STOP – PAIN: it is tapped mid-exercise, often without looking.
+ */
+@Composable
+private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) {
+    val (set, repsInSet) = viewModel.setProgress(state.reps)
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        DemoThumbnail(viewModel.exercise, Modifier.weight(1f, fill = false))
+        if (viewModel.sets > 1) {
+            Text(
+                stringResource(R.string.session_set_progress, set, viewModel.sets),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Text(
+            stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
+            fontSize = 64.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            stringResource(R.string.session_tap_hint),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Button(
+            onClick = viewModel::tapRep,
+            enabled = !state.paused,
+            modifier = Modifier.fillMaxWidth().height(96.dp),
+        ) {
+            Text(stringResource(R.string.action_count_rep), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        }
+        OutlinedButton(
+            onClick = viewModel::undoTapRep,
+            enabled = !state.paused && state.reps > 0,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text(stringResource(R.string.action_undo_rep)) }
     }
 }
 
@@ -469,7 +542,10 @@ private fun SummaryPage(
         }
         Text(stringResource(R.string.summary_reps, s.reps, result.targetReps), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.summary_duration, formatDuration(result.durationMs)), style = MaterialTheme.typography.bodyLarge)
-        if (s.repsWithWarning == 0) {
+        if (result.countingMode == CountingMode.TAP) {
+            Text(stringResource(R.string.summary_tap_counted), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (s.repsWithWarning == 0 && result.countingMode != CountingMode.TAP) {
             Text(stringResource(R.string.summary_no_warnings), style = MaterialTheme.typography.bodyLarge)
         } else {
             Text(stringResource(R.string.summary_reps_with_warning, s.repsWithWarning), style = MaterialTheme.typography.bodyLarge)
@@ -527,10 +603,27 @@ private fun CountdownPage(
 private fun PainQuestion(selected: Int?, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.summary_pain_question), style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PainChoice(R.string.pain_none, 0, selected, onSelect, Modifier.weight(1f))
-            PainChoice(R.string.pain_some, 1, selected, onSelect, Modifier.weight(1f))
-            PainChoice(R.string.pain_bad, 2, selected, onSelect, Modifier.weight(1f))
+        Text(stringResource(R.string.summary_pain_scale), style = MaterialTheme.typography.bodyMedium)
+        // The usual 0-10 scale doctors ask for, in two rows of large buttons.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (0..5).forEach { score ->
+                PainChoice(score, selected, onSelect, Modifier.weight(1f))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (6..10).forEach { score ->
+                PainChoice(score, selected, onSelect, Modifier.weight(1f))
+            }
+            Spacer(Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.pain_none), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(R.string.pain_worst),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
         }
         if (selected != null) {
             Text(stringResource(R.string.summary_pain_saved), style = MaterialTheme.typography.bodyMedium, color = StatusColors.good)
@@ -540,13 +633,12 @@ private fun PainQuestion(selected: Int?, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun PainChoice(
-    labelRes: Int,
     level: Int,
     selected: Int?,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = stringResource(labelRes)
+    val label = level.toString()
     if (selected == level) {
         Button(onClick = { onSelect(level) }, modifier = modifier.height(64.dp)) { Text(label) }
     } else {

@@ -16,6 +16,7 @@ import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
 import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.ui.theme.TextSize
 import com.physiosaathi.ui.theme.ThemeChoice
 import com.physiosaathi.domain.RecoveryStage
 import com.physiosaathi.domain.Walking
@@ -50,6 +51,15 @@ data class UserSettings(
     val voiceOn: Boolean = true,
     /** Reminders during an exercise not to hold the breath. */
     val breathingCues: Boolean = true,
+    /**
+     * Whether the stick-figure demos move. On by default: the movement is the instruction.
+     * Off shows a still frame instead -- for patients who find a screen of moving figures
+     * distracting, and it saves battery on cheap phones. The phone's own animations-off
+     * setting is honoured either way.
+     */
+    val animationsOn: Boolean = true,
+    /** How large the words are, on top of the phone's own font size. */
+    val textSize: TextSize = TextSize.NORMAL,
     /**
      * Which colours to show. Dark by default: it is the scheme the app was drawn for and the
      * one the icon comes from. A patient can choose otherwise -- a bright ward or sunlight
@@ -104,6 +114,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val SOUND_ON = booleanPreferencesKey("sound_on")
         val VOICE_ON = booleanPreferencesKey("voice_on")
         val BREATHING_CUES = booleanPreferencesKey("breathing_cues")
+        val ANIMATIONS_ON = booleanPreferencesKey("animations_on")
+        val TEXT_SIZE = stringPreferencesKey("text_size")
         val THEME = stringPreferencesKey("theme_choice")
         val BACKUP_ALLOWED = booleanPreferencesKey("backup_allowed")
 
@@ -169,6 +181,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             soundOn = p[Keys.SOUND_ON] ?: true,
             voiceOn = p[Keys.VOICE_ON] ?: true,
             breathingCues = p[Keys.BREATHING_CUES] ?: true,
+            animationsOn = p[Keys.ANIMATIONS_ON] ?: true,
+            textSize = p[Keys.TEXT_SIZE]?.let { name -> TextSize.entries.firstOrNull { it.name == name } }
+                ?: TextSize.NORMAL,
             reportInEnglish = p[Keys.REPORT_IN_ENGLISH] ?: true,
             exerciseRemindersOn = p[Keys.EXERCISE_REMINDERS_ON] ?: true,
             medicineRemindersOn = p[Keys.MEDICINE_REMINDERS_ON] ?: true,
@@ -428,6 +443,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setBreathingCues(on: Boolean) {
         dataStore.edit { it[Keys.BREATHING_CUES] = on }
+    }
+
+    suspend fun setAnimationsOn(on: Boolean) {
+        dataStore.edit { it[Keys.ANIMATIONS_ON] = on }
+    }
+
+    suspend fun setTextSize(size: TextSize) {
+        dataStore.edit { it[Keys.TEXT_SIZE] = size.name }
     }
 
     suspend fun setReportInEnglish(english: Boolean) {

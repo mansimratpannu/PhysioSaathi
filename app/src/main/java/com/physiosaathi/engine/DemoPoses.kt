@@ -145,6 +145,14 @@ object DemoPoses {
                 DemoPose(thigh = angle, knee = 178f, arm = 12f)
             "neck_side_bend" ->
                 DemoPose(neck = angle, arm = 10f)
+            // Lying on the back: the trunk is horizontal, head towards +x, and the leg
+            // starts flat along the bed (-x) and lifts away from it. The measured hip
+            // angle is leg-against-trunk, so the thigh sits at -90 + that angle.
+            "straight_leg_raise" ->
+                DemoPose(trunkLean = 90f, thigh = -90f + angle, knee = 178f, arm = -80f, anchor = DemoAnchor.HIPS)
+            // Lying face down: same horizontal trunk, thigh flat, knee bending.
+            "prone_knee_bend" ->
+                DemoPose(trunkLean = 90f, thigh = -88f, knee = angle, arm = -80f, anchor = DemoAnchor.HIPS)
             else -> DemoPose()
         }
     }

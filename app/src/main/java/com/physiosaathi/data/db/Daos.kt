@@ -72,6 +72,9 @@ interface SessionDao {
 
     @Query("UPDATE sessions SET painLevel = :level WHERE id = :id")
     suspend fun setPainLevel(id: Long, level: Int)
+
+    @Query("UPDATE sessions SET painScore = :score, painLevel = :level WHERE id = :id")
+    suspend fun setPainScore(id: Long, score: Int, level: Int)
 }
 
 @Dao
@@ -96,6 +99,9 @@ interface DoseDao {
 
     @Query("DELETE FROM dose_logs WHERE medicineId = :medicineId AND day = :day AND timeOfDay = :timeOfDay")
     suspend fun delete(medicineId: Long, day: Long, timeOfDay: Int)
+
+    @Query("SELECT * FROM dose_logs WHERE medicineId = :medicineId AND day = :day AND timeOfDay = :timeOfDay")
+    suspend fun get(medicineId: Long, day: Long, timeOfDay: Int): DoseLogEntity?
 
     /** Moves today's logs to a new version of a medicine (used when a medicine is edited). */
     @Query("UPDATE dose_logs SET medicineId = :newId WHERE medicineId = :oldId AND day >= :fromDay")

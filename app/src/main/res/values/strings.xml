@@ -28,6 +28,9 @@
     <string name="disclaimer_text">Physio Saathi helps you follow your doctor\'s plan. It does not replace your doctor or physiotherapist.</string>
     <string name="disclaimer_privacy">Everything stays on this phone. The camera is used only live, to count your exercises. No photos or videos are saved or sent anywhere.</string>
     <string name="action_i_understand">I understand</string>
+    <string name="onboarding_step_of">Step %1$d of %2$d</string>
+    <string name="action_look_around_first">Look around first — set up later</string>
+    <string name="onboarding_skip_detail">You can add your name, plan and medicines any time from inside the app.</string>
     <string name="language_title">Choose your language</string>
     <string name="language_system">Phone\'s language</string>
     <string name="details_title">Patient details</string>
@@ -93,6 +96,10 @@
     <string name="ex_hip_abduction_steps">1. Stand straight and hold a chair for balance.\n2. Keeping the knee straight, lift one leg out to the side.\n3. Keep your body upright. Do not lean.\n4. Lower the leg slowly. That is one rep.</string>
     <string name="ex_heel_slide">Heel slide (knee bend)</string>
     <string name="ex_heel_slide_steps">1. Sit or lie down with the leg straight out in front of you.\n2. Slowly slide the heel back towards your body so the knee bends.\n3. Go only as far as is comfortable.\n4. Slide the heel away again until the leg is straight. That is one rep.</string>
+    <string name="ex_straight_leg_raise">Straight leg raise (lying)</string>
+    <string name="ex_straight_leg_raise_steps">1. Lie on your back with one knee bent and that foot flat on the bed.\n2. Keep the other leg straight and slowly lift it up, toes pointing to the ceiling.\n3. Lift only as high as is comfortable, keeping the knee straight.\n4. Lower it slowly back to the bed. That is one rep.</string>
+    <string name="ex_prone_knee_bend">Knee bend (lying face down)</string>
+    <string name="ex_prone_knee_bend_steps">1. Lie face down with a small pillow under your hips if that is comfortable.\n2. Slowly bend the knee, lifting the heel up towards your body.\n3. Go only as far as is comfortable.\n4. Lower the foot slowly back to the bed. That is one rep.</string>
     <string name="ex_sit_to_stand">Sit to stand</string>
     <string name="ex_sit_to_stand_steps">1. Sit on a firm chair with your feet flat on the floor.\n2. Lean forward a little and stand up slowly. Use the chair arms if you need to.\n3. Stand up straight.\n4. Sit down again slowly, without dropping onto the chair. That is one rep.</string>
     <string name="ex_ankle_pump">Ankle pumps</string>
@@ -126,6 +133,13 @@
     <string name="side_right">Right side</string>
     <string name="side_either">Either side</string>
     <string name="action_start">Start</string>
+    <string name="action_start_camera">Start with camera</string>
+    <string name="action_start_tapping">Count by tapping instead</string>
+    <string name="session_tap_note">No camera needed. Tap the big button after each repetition. Your form will not be checked.</string>
+    <string name="session_tap_hint">Do the exercise, then tap after each repetition.</string>
+    <string name="action_count_rep">Count rep</string>
+    <string name="action_undo_rep">Undo last tap</string>
+    <string name="summary_tap_counted">Counted by tapping, so form and range of motion were not checked.</string>
     <string name="action_finish">Finish</string>
     <string name="action_stop_pain">STOP – PAIN</string>
     <string name="session_rep_counter" translatable="false">%1$d / %2$d</string>
@@ -141,6 +155,10 @@
 
     <!-- ===== Plan setup ===== -->
     <string name="plan_exercises_title">Exercises</string>
+    <string name="plan_add_custom">Add your doctor\'s own exercise</string>
+    <string name="plan_custom_detail">For an exercise on your doctor\'s sheet that is not in the list. The camera cannot watch it, so you will count the repetitions by tapping.</string>
+    <string name="plan_custom_name">Exercise name, as your doctor wrote it</string>
+    <string name="session_custom_detail">This is your doctor\'s own exercise, so the app has no picture for it and the camera cannot check your form. Do it the way you were shown, and tap the button after each repetition to count.</string>
     <string name="plan_add_exercise">Add exercise</string>
     <string name="plan_edit_exercise">Edit exercise</string>
     <string name="plan_empty_exercises">No exercises yet. Add the exercises written on your doctor\'s sheet.</string>
@@ -188,9 +206,26 @@
     </plurals>
     <string name="notif_medicine_title">Medicine time (%1$s)</string>
     <string name="notif_mark_taken">Mark as taken</string>
+    <string name="notif_snooze">Remind me in 15 minutes</string>
+    <string name="notif_test_title">Test reminder</string>
+    <string name="notif_test_text">Reminders are working on this phone.</string>
+    <string name="settings_test_reminder">Send a test reminder in 1 minute</string>
+    <string name="settings_test_reminder_detail">Use this to check reminders arrive on this phone. Lock the phone and wait a minute.</string>
+    <string name="settings_battery_warning">This phone may stop reminders to save battery. If reminders do not arrive, allow Physio Saathi to run in the background in the battery settings.</string>
+    <string name="action_open_battery_settings">Open battery settings</string>
 
     <!-- ===== Medicines ===== -->
     <string name="med_today">Today\'s doses</string>
+    <string name="med_tablets_left">%1$d tablets left</string>
+    <string name="med_tablets_low">Only %1$d tablets left — time to get more</string>
+    <string name="med_tablets_not_counted">Tablets not counted</string>
+    <string name="med_tablets_title">Tablets left</string>
+    <string name="action_count_tablets">Count tablets</string>
+    <string name="med_tablets_hint">How many tablets are left? The app counts down as you mark doses taken, and warns you about a week before you run out.</string>
+    <string name="action_stop_counting">Stop counting</string>
+    <string name="med_missed_title">Earlier dose not marked yet</string>
+    <string name="med_missed_line">%1$s · %2$s</string>
+    <string name="med_missed_detail">If you already took it, tap it below to mark it. This app cannot say whether to take a missed dose late — follow your prescription, or ask your doctor or pharmacist.</string>
     <string name="med_tap_hint">Tap a dose when you have taken it.</string>
     <string name="med_empty">No medicines in your plan. Add them from your doctor\'s sheet.</string>
     <string name="action_manage_medicines">Add or change medicines</string>
@@ -281,6 +316,9 @@
     <string name="action_skip_rest">Skip the rest</string>
     <string name="summary_best_angle">Furthest you moved: %1$d°</string>
     <string name="summary_pain_question">Any pain during this session?</string>
+    <string name="summary_pain_scale">Tap a number: 0 is no pain, 10 is the worst pain.</string>
+    <string name="pain_worst">Worst pain</string>
+    <string name="report_pain_score">Pain score after sessions (0-10) — average %1$s, highest %2$d</string>
     <string name="pain_none">No pain</string>
     <string name="pain_some">Some pain</string>
     <string name="pain_bad">Bad pain</string>
@@ -504,6 +542,8 @@
     <string name="ex_shoulder_abduction_why">Trains lifting the arm out to the side — reaching a shelf, hanging washing — and the muscles that keep the shoulder steady while you do it.</string>
     <string name="ex_hip_abduction_why">Strengthens the muscles on the outside of the hip. These keep the pelvis level when you walk, so weakness here is often felt in the knee or the back.</string>
     <string name="ex_heel_slide_why">Gently asks the knee to bend and straighten through its range. Movement, not strength: it is for a joint that has gone stiff.</string>
+    <string name="ex_straight_leg_raise_why">Works the muscles at the front of the hip and thigh without putting weight through the leg. It can be done in bed, which is why it is often given early, before standing exercises.</string>
+    <string name="ex_prone_knee_bend_why">Gently asks the knee to bend while the bed carries the leg\'s weight. Movement, not strength: it is for a stiff knee that is not ready to be loaded.</string>
     <string name="ex_sit_to_stand_why">This one is a daily task, not an exercise. Standing up from a chair is the movement most worth keeping, and practising it carries over directly to real life.</string>
     <string name="ex_ankle_pump_why">Moves the ankle through its range and keeps the blood moving in the calf. Can be done in bed, which is why it is often the very first thing after an injury.</string>
     <string name="ex_calf_raise_why">Strengthens the calf, which pushes you off the ground at every step. Weakness here shows up as a limp or as tiring quickly on a walk.</string>
@@ -729,6 +769,12 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_hint">Dark is how the app was designed. Choose light if the screen is hard to read in bright sunlight.</string>
+    <string name="settings_animations_on">Moving exercise pictures</string>
+    <string name="settings_animations_detail">The stick figure showing each exercise moves to show the movement. Turn this off to see a still picture instead.</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_text_normal">Normal</string>
+    <string name="settings_text_large">Large</string>
+    <string name="settings_text_extra_large">Extra large</string>
     <string name="profile_no_name">Your profile</string>
     <string name="profile_member_since">With us since %1$s</string>
     <string name="profile_personal">Personal information</string>
@@ -747,6 +793,17 @@
     <string name="perm_allowed">Allowed</string>
     <string name="perm_denied">Not allowed</string>
     <string name="perm_allow">Allow</string>
+    <string name="export_title">Keep a locked copy yourself</string>
+    <string name="export_detail">Save everything in the app to one file, locked with a password you choose. Keep it on a memory card or with family. No account and no server needed. If you forget the password, nobody can open the file — not even us.</string>
+    <string name="action_export_file">Save locked copy to a file</string>
+    <string name="action_import_file">Restore from a locked copy</string>
+    <string name="export_password_title">Choose a password for the file</string>
+    <string name="import_password_title">Password for this file</string>
+    <string name="import_warning">Restoring replaces everything in the app on this phone with what is in the file.</string>
+    <string name="export_done">Locked copy saved.</string>
+    <string name="export_failed">The copy could not be saved. Try again.</string>
+    <string name="import_done">Restored from the file.</string>
+    <string name="import_failed">That file could not be opened. The password may be wrong, or the file may not be a Physio Saathi copy.</string>
     <string name="backup_allowed">Back up my records</string>
     <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the server you signed up with. It is only sent when you ask for it.</string>
     <string name="backup_allowed_off">Nothing leaves this phone. Your records stay here only, so if you lose the phone they are gone with it.</string>

@@ -86,7 +86,7 @@ private fun WeekdayHeadings() {
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         headings.forEach {
-            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(it),
                     style = MaterialTheme.typography.labelMedium,
@@ -110,7 +110,8 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(38.dp)
+            // 44dp tap area around the 40dp circle: elderly fingers, small calendar.
+            .size(44.dp)
             .semantics { contentDescription = description },
     ) {
         // Coloured by how much of the plan was done, which is what the legend under the
@@ -136,7 +137,7 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(34.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(fill)
                 .then(
@@ -179,10 +180,10 @@ private fun WeekStrip(weeks: List<ProgressWeek>, streakDays: Int) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // The headings row has no week beside it, so the ticks line up with their rows.
-        Box(Modifier.size(38.dp))
+        Box(Modifier.size(44.dp))
 
         weeks.forEach { week ->
-            Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                 if (week.kept) {
                     Box(
                         Modifier.size(26.dp).clip(CircleShape).background(StatusColors.streak),

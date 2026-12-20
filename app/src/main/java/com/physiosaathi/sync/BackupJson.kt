@@ -143,7 +143,7 @@ object BackupJson {
 
     private fun MedicineEntity.toJson() = JSONObject()
         .put("id", id).put("name", name).put("dose", dose).put("timesOfDay", Converters().intListToText(timesOfDay))
-        .put("startDay", startDay).putOrNull("endDay", endDay)
+        .put("startDay", startDay).putOrNull("endDay", endDay).putOrNull("tabletsLeft", tabletsLeft)
 
     private fun JSONObject.toMedicine() = MedicineEntity(
         id = getLong("id"),
@@ -152,6 +152,7 @@ object BackupJson {
         timesOfDay = Converters().textToIntList(getString("timesOfDay")),
         startDay = getLong("startDay"),
         endDay = longOrNull("endDay"),
+        tabletsLeft = if (has("tabletsLeft") && !isNull("tabletsLeft")) getInt("tabletsLeft") else null,
     )
 
     private fun SessionEntity.toJson() = JSONObject()
@@ -160,7 +161,7 @@ object BackupJson {
         .put("startedAtMillis", startedAtMillis).put("durationMs", durationMs)
         .put("targetReps", targetReps).put("reps", reps).put("repsWithWarning", repsWithWarning)
         .put("warningCounts", Converters().countsToText(warningCounts)).put("stoppedForPain", stoppedForPain)
-        .putOrNull("bestAngle", bestAngle).putOrNull("painLevel", painLevel)
+        .putOrNull("bestAngle", bestAngle).putOrNull("painLevel", painLevel).putOrNull("painScore", painScore)
 
     private fun JSONObject.toSession() = SessionEntity(
         id = getLong("id"),
@@ -177,6 +178,7 @@ object BackupJson {
         stoppedForPain = getBoolean("stoppedForPain"),
         bestAngle = if (isNull("bestAngle")) null else getDouble("bestAngle").toFloat(),
         painLevel = if (isNull("painLevel")) null else getInt("painLevel"),
+        painScore = if (has("painScore") && !isNull("painScore")) getInt("painScore") else null,
     )
 
     private fun DoseLogEntity.toJson() = JSONObject()

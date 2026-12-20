@@ -22,10 +22,13 @@ import com.physiosaathi.ui.history.observeAwards
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.VisitStatus
 import com.physiosaathi.util.todayEpochDay
+import com.physiosaathi.util.todayFlow
 import com.physiosaathi.util.visitStatus
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -95,13 +98,13 @@ data class HomeUiState(
         )
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val history: HistoryRepository,
-    walks: WalkRepository,
+    private val walks: WalkRepository,
     private val dailySteps: DailyStepRecorder,
 ) : ViewModel() {
-    private val today = todayEpochDay()
 
     /**
      * The last fortnight of steps, filled in for days the phone recorded nothing.
@@ -109,23 +112,28 @@ class HomeViewModel(
      * A missing day is a real zero in the chart rather than a gap: the bars are dated, and
      * silently closing up a gap would move every other bar to a day it does not belong to.
      */
-    private val recentSteps = dailySteps.observeBetween(today - CHART_DAYS + 1, today)
+    private fun recentSteps(today: Long) = dailySteps.observeBetween(today - CHART_DAYS + 1, today)
         .map { rows ->
             val byDay = rows.associate { it.day to it.steps }
             ((today - CHART_DAYS + 1)..today).map { byDay[it] ?: 0 }
         }
 
     /** How many awards are earned, for the level badge in the bar. */
-    private val awardsEarned = observeAwards(history, walks, settings, today)
+    private fun awardsEarned(today: Long) = observeAwards(history, walks, settings, today)
         .map { it.earned.size }
 
-    val state: StateFlow<HomeUiState> = combine(
+    /**
+     * Everything Home shows, for today -- and for tomorrow when midnight passes, so an
+     * app left open overnight does not keep showing yesterday's plan and streak.
+     */
+    val state: StateFlow<HomeUiState> = todayFlow().flatMapLatest { today ->
+        combine(
         settings.settings,
         history.observeDay(today),
         history.observeStreak(today),
         walks.observeDayTotals(today),
         dailySteps.observe(today),
-        recentSteps,
+        recentSteps(today),
         history.observeStatuses(today - 6, today),
         history.observeSessions(today - Accuracy.WINDOW_DAYS + 1, today),
     ) { values ->
@@ -160,12 +168,12 @@ class HomeViewModel(
             caloriesToday = caloriesToday(sessions, walked, stepsToday, s.profile, today),
             recentSteps = recent,
         )
-    }.combine(awardsEarned) { home, awards -> home.copy(awardsEarned = awards) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+        }.combine(awardsEarned(today)) { home, awards -> home.copy(awardsEarned = awards) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Tap on a medicine on the Home screen: taken ↔ not taken. */
     fun toggleDose(slot: DoseSlot) = viewModelScope.launch {
-        history.setDoseTaken(slot.medicine.id, today, slot.timeOfDay, !slot.taken, System.currentTimeMillis())
+        history.setDoseTaken(slot.medicine.id, todayEpochDay(), slot.timeOfDay, !slot.taken, System.currentTimeMillis())
     }
 
     companion object {

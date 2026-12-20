@@ -52,7 +52,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
                     DemoMedicines.withoutDemo(db.planDao().getMedicines(), s.demoMedicineIds), db.doseDao().getBetween(day, day),
                 )
-                content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it) }
+                content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it, day, minute) }
                 val timeText = LocalTime.of(minute / 60, minute % 60)
                     .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(context.resources.configuration.locales[0]))
                 Notifications.showMedicineReminder(context, day, minute, content.medicinesDue, timeText)
@@ -127,5 +127,97 @@ class RescheduleReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
         )
+    }
+}
+
+/**
+ * "Remind me in 15 minutes" on a reminder, and the Settings test reminder.
+ *
+ * Two visits: the tap (ACTION_SNOOZE) cancels the notification and sets one alarm;
+ * the alarm (ACTION_FIRE) looks up what is still to do for the ORIGINAL slot, so a
+ * dose taken or a session finished in the meantime is not reminded about again.
+ */
+class SnoozeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val container = (context.applicationContext as PhysioApp).container
+        val kind = intent.getStringExtra(EXTRA_KIND) ?: return
+        val day = intent.getLongExtra(EXTRA_DAY, -1)
+        val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
+        val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
+        when (intent.action) {
+            ACTION_SNOOZE -> {
+                Notifications.cancel(context, notificationId)
+                val fire = pendingIntent(context, notificationId, kind, day, minute, emptyList(), ACTION_FIRE)
+                container.reminderScheduler.scheduleOneOff(SNOOZE_MS, fire)
+            }
+            ACTION_FIRE -> runAsync {
+                if (kind == KIND_TEST) {
+                    Notifications.showTestReminder(context)
+                    return@runAsync
+                }
+                if (day < 0 || minute < 0) return@runAsync
+                val s = container.settingsRepository.settings.first()
+                val db = container.database
+                val content = ReminderPlanner.content(
+                    ReminderSlot(day, minute),
+                    s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
+                    db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
+                    DemoMedicines.withoutDemo(db.planDao().getMedicines(), s.demoMedicineIds), db.doseDao().getBetween(day, day),
+                )
+                if (kind == KIND_EXERCISE) {
+                    content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it, day, minute) }
+                } else if (kind == KIND_MEDICINE) {
+                    val timeText = LocalTime.of(minute / 60, minute % 60)
+                        .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(context.resources.configuration.locales[0]))
+                    Notifications.showMedicineReminder(context, day, minute, content.medicinesDue, timeText)
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val KIND_EXERCISE = "exercise"
+        const val KIND_MEDICINE = "medicine"
+        const val KIND_TEST = "test"
+        const val SNOOZE_MS = 15 * 60 * 1000L
+        const val TEST_DELAY_MS = 60 * 1000L
+
+        private const val ACTION_SNOOZE = "com.physiosaathi.SNOOZE"
+        private const val ACTION_FIRE = "com.physiosaathi.SNOOZE_FIRE"
+        private const val EXTRA_KIND = "kind"
+        private const val EXTRA_DAY = "day"
+        private const val EXTRA_MINUTE = "minute"
+        private const val EXTRA_NOTIFICATION_ID = "notification_id"
+
+        fun pendingIntent(
+            context: Context,
+            notificationId: Int,
+            kind: String,
+            day: Long,
+            minute: Int,
+            medicineIds: List<Long>,
+            action: String = ACTION_SNOOZE,
+        ): PendingIntent {
+            val intent = Intent(context, SnoozeReceiver::class.java)
+                .setAction(action)
+                .putExtra(EXTRA_KIND, kind)
+                .putExtra(EXTRA_DAY, day)
+                .putExtra(EXTRA_MINUTE, minute)
+                .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            // Distinct request codes for snooze vs fire, per notification.
+            val requestCode = notificationId * 2 + if (action == ACTION_FIRE) 1 else 0
+            return PendingIntent.getBroadcast(
+                context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
+        /** The Settings test reminder, one minute from now. */
+        fun scheduleTest(context: Context) {
+            val container = (context.applicationContext as PhysioApp).container
+            Notifications.createChannels(context)
+            val fire = pendingIntent(context, 1001, KIND_TEST, -1, -1, emptyList(), ACTION_FIRE)
+            container.reminderScheduler.scheduleOneOff(TEST_DELAY_MS, fire)
+        }
     }
 }

@@ -62,9 +62,39 @@ class HistoryRepository(private val db: PhysioDatabase) {
 
     suspend fun setSessionPain(sessionId: Long, level: Int) = sessionDao.setPainLevel(sessionId, level)
 
+    /** 0-10 pain score; the old none/some/bad level is derived so charts keep working. */
+    suspend fun setSessionPainScore(sessionId: Long, score: Int) {
+        val level = when {
+            score <= 0 -> 0
+            score <= 5 -> 1
+            else -> 2
+        }
+        sessionDao.setPainScore(sessionId, score.coerceIn(0, 10), level)
+    }
+
     suspend fun setDoseTaken(medicineId: Long, day: Long, timeOfDay: Int, taken: Boolean, nowMillis: Long) {
-        if (taken) doseDao.insert(DoseLogEntity(medicineId = medicineId, day = day, timeOfDay = timeOfDay, takenAtMillis = nowMillis))
-        else doseDao.delete(medicineId, day, timeOfDay)
+        // Only a real change moves the tablet count: marking an already-marked dose
+        // again must not eat a second tablet, and un-marking puts one back.
+        val existing = doseDao.get(medicineId, day, timeOfDay)
+        if (taken) {
+            doseDao.insert(DoseLogEntity(medicineId = medicineId, day = day, timeOfDay = timeOfDay, takenAtMillis = nowMillis))
+            if (existing == null) adjustTablets(medicineId, -1)
+        } else {
+            doseDao.delete(medicineId, day, timeOfDay)
+            if (existing != null) adjustTablets(medicineId, +1)
+        }
+    }
+
+    private suspend fun adjustTablets(medicineId: Long, delta: Int) {
+        val medicine = planDao.getMedicine(medicineId) ?: return
+        val left = medicine.tabletsLeft ?: return
+        planDao.updateMedicine(medicine.copy(tabletsLeft = (left + delta).coerceAtLeast(0)))
+    }
+
+    /** Sets how many tablets are left, or null to stop counting. */
+    suspend fun setTabletsLeft(medicineId: Long, count: Int?) {
+        val medicine = planDao.getMedicine(medicineId) ?: return
+        planDao.updateMedicine(medicine.copy(tabletsLeft = count?.coerceAtLeast(0)))
     }
 
     /** Status of every day in a range, updated live. */

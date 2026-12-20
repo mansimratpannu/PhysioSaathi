@@ -53,6 +53,45 @@ class SettingsViewModel(
     private val _backup = MutableStateFlow(BackupUiState())
     val backup: StateFlow<BackupUiState> = _backup.asStateFlow()
 
+    /** Result of the last export/import file action, as a string resource. */
+    private val _exportMessage = MutableStateFlow<Int?>(null)
+    val exportMessage: StateFlow<Int?> = _exportMessage.asStateFlow()
+
+    fun exportToFile(context: Context, uri: android.net.Uri, password: String) {
+        viewModelScope.launch {
+            _exportMessage.value = try {
+                val text = sync.exportEncrypted(password.toCharArray())
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(text.toByteArray(Charsets.UTF_8))
+                    } ?: error("no output stream")
+                }
+                com.physiosaathi.R.string.export_done
+            } catch (e: Exception) {
+                com.physiosaathi.R.string.export_failed
+            }
+        }
+    }
+
+    fun importFromFile(context: Context, uri: android.net.Uri, password: String) {
+        viewModelScope.launch {
+            _exportMessage.value = try {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        input.readBytes().toString(Charsets.UTF_8)
+                    } ?: error("no input stream")
+                }
+                if (sync.importEncrypted(text, password.toCharArray())) {
+                    com.physiosaathi.R.string.import_done
+                } else {
+                    com.physiosaathi.R.string.import_failed
+                }
+            } catch (e: Exception) {
+                com.physiosaathi.R.string.import_failed
+            }
+        }
+    }
+
     init {
         viewModelScope.launch {
             _backup.value = _backup.value.copy(
@@ -224,6 +263,11 @@ class SettingsViewModel(
     fun setVoiceOn(on: Boolean) = viewModelScope.launch { repo.setVoiceOn(on) }
 
     fun setBreathingCues(on: Boolean) = viewModelScope.launch { repo.setBreathingCues(on) }
+
+    fun setAnimationsOn(on: Boolean) = viewModelScope.launch { repo.setAnimationsOn(on) }
+
+    fun setTextSize(size: com.physiosaathi.ui.theme.TextSize) =
+        viewModelScope.launch { repo.setTextSize(size) }
 
     fun setProfile(profile: PatientProfile) = viewModelScope.launch { repo.setProfile(profile) }
 

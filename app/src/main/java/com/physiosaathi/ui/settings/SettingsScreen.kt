@@ -1,5 +1,10 @@
 package com.physiosaathi.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -8,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -241,7 +247,11 @@ fun SettingsDetailScreen(
                 SettingsSection.THEME -> ThemeSettings(s, viewModel)
 
                 SettingsSection.CAMERA -> CameraSettings(s, viewModel)
-                SettingsSection.BACKUP -> BackupSection(s, viewModel)
+                SettingsSection.BACKUP -> {
+                    BackupSection(s, viewModel)
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    ExportSection(viewModel)
+                }
 
                 SettingsSection.SOUNDS -> {
                     SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
@@ -347,6 +357,22 @@ private fun ThemeSettings(s: UserSettings, viewModel: SettingsViewModel) {
         onSelect = viewModel::setTheme,
     )
     Text(stringResource(R.string.settings_theme_hint), style = MaterialTheme.typography.bodyMedium)
+    SwitchRow(stringResource(R.string.settings_animations_on), s.animationsOn, viewModel::setAnimationsOn)
+    Text(stringResource(R.string.settings_animations_detail), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.settings_text_size), style = MaterialTheme.typography.titleMedium)
+    RadioOptions(
+        options = com.physiosaathi.ui.theme.TextSize.entries,
+        selected = s.textSize,
+        label = { stringResource(textSizeLabel(it)) },
+        onSelect = viewModel::setTextSize,
+    )
+}
+
+@StringRes
+private fun textSizeLabel(size: com.physiosaathi.ui.theme.TextSize): Int = when (size) {
+    com.physiosaathi.ui.theme.TextSize.NORMAL -> R.string.settings_text_normal
+    com.physiosaathi.ui.theme.TextSize.LARGE -> R.string.settings_text_large
+    com.physiosaathi.ui.theme.TextSize.EXTRA_LARGE -> R.string.settings_text_extra_large
 }
 
 @StringRes
@@ -375,6 +401,33 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
     }
     SwitchRow(stringResource(R.string.settings_medicine_reminders), s.medicineRemindersOn, viewModel::setMedicineRemindersOn)
     Text(stringResource(R.string.settings_medicine_reminders_hint), style = MaterialTheme.typography.bodyMedium)
+
+    // Battery savers on some phones quietly stop reminder alarms. There is no way to
+    // detect that from inside the app, so say it plainly when the phone is optimising
+    // this app, and let the patient prove reminders work with a test one.
+    val context = LocalContext.current
+    val batteryOptimised = remember(context) {
+        val power = context.getSystemService(PowerManager::class.java)
+        power != null && !power.isIgnoringBatteryOptimizations(context.packageName)
+    }
+    if (batteryOptimised) {
+        WarningCard(
+            stringResource(R.string.settings_battery_warning),
+            stringResource(R.string.action_open_battery_settings),
+        ) {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+    }
+    OutlinedButton(
+        onClick = { com.physiosaathi.reminders.SnoozeReceiver.scheduleTest(context) },
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+    ) { Text(stringResource(R.string.settings_test_reminder)) }
+    Text(stringResource(R.string.settings_test_reminder_detail), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -776,4 +829,90 @@ private fun CameraSettings(s: UserSettings, viewModel: SettingsViewModel) {
         label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
         onSelect = viewModel::setUseFrontCamera,
     )
+}
+
+/**
+ * A locked copy of everything, in a file the patient keeps.
+ *
+ * Works with no account and no server, which is the point: the server backup asks a
+ * family to run a server, and most will not. The password is asked for each time and
+ * never saved.
+ */
+@Composable
+private fun ExportSection(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val message by viewModel.exportMessage.collectAsStateWithLifecycle()
+    var password by remember { mutableStateOf("") }
+    var asking by remember { mutableStateOf<String?>(null) }  // "export" or "import"
+    var pendingImport by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    val createFile = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null) viewModel.exportToFile(context, uri, password)
+        password = ""
+    }
+    val openFile = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            pendingImport = uri
+            asking = "import"
+        }
+    }
+
+    Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.export_detail), style = MaterialTheme.typography.bodyMedium)
+    Button(
+        onClick = { asking = "export" },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.action_export_file)) }
+    OutlinedButton(
+        onClick = { openFile.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.action_import_file)) }
+    message?.let {
+        Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
+    }
+
+    asking?.let { mode ->
+        AlertDialog(
+            onDismissRequest = { asking = null; password = "" },
+            title = {
+                Text(
+                    stringResource(
+                        if (mode == "export") R.string.export_password_title
+                        else R.string.import_password_title,
+                    ),
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (mode == "import") {
+                        Text(stringResource(R.string.import_warning), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    PasswordField(password, { password = it }, R.string.auth_password)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = password.length >= 6,
+                    onClick = {
+                        if (mode == "export") {
+                            createFile.launch("physio-saathi-copy.txt")
+                        } else {
+                            pendingImport?.let { uri -> viewModel.importFromFile(context, uri, password) }
+                            password = ""
+                        }
+                        asking = null
+                    },
+                ) { Text(stringResource(R.string.action_next)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = null; password = "" }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +37,7 @@ import com.physiosaathi.engine.CameraView
 import com.physiosaathi.engine.DemoPoses
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.PoseIndex
+import com.physiosaathi.ui.theme.LocalAnimationsOn
 import kotlin.math.min
 
 /**
@@ -44,27 +49,8 @@ import kotlin.math.min
 @Composable
 fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.cd_demo)
-    // A still frame under the layout inspector and in screenshots; an endless loop is
-    // meaningless there and animations are not allowed to run.
-    val progress = if (LocalInspectionMode.current) {
-        0.6f
-    } else {
-        val transition = rememberInfiniteTransition(label = "demo")
-        val millis by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = DemoPoses.CYCLE_MS.toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(DemoPoses.CYCLE_MS.toInt(), easing = LinearEasing),
-            ),
-            label = "cycle",
-        )
-        DemoPoses.progressAt(millis.toLong())
-    }
-
-    val pose = DemoPoses.poseAt(exercise, progress)
+    val progress = demoProgress()
     val front = exercise.cameraView == CameraView.FRONT
-    val landmarks = DemoPoses.landmarks(pose, front)
-
     val bodyColor = MaterialTheme.colorScheme.primary
     val floorColor = MaterialTheme.colorScheme.outlineVariant
     val phoneColor = MaterialTheme.colorScheme.tertiary
@@ -82,37 +68,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
                     .height(220.dp)
                     .semantics { contentDescription = label },
             ) {
-                // The figure is built in a square 0..1 box; keep it square whatever the screen does.
-                val box = min(size.width, size.height)
-                val left = (size.width - box) / 2f
-                val top = (size.height - box) / 2f
-                fun at(nx: Float, ny: Float) = Offset(left + nx * box, top + ny * box)
-                fun point(i: Int) = at(landmarks[i].x, landmarks[i].y)
-                fun visible(i: Int) = landmarks.getOrNull(i)?.let { it.visibility > 0f } == true
-
-                val floorY = top + DemoPoses.FLOOR * box
-                drawLine(floorColor, Offset(left, floorY), Offset(left + box, floorY), strokeWidth = 2.dp.toPx())
-
-                if (pose.chair) drawChair(::at, floorColor, box)
-
-                val limb = (box * 0.022f).coerceAtLeast(3f)
-                for ((a, b) in PoseIndex.SKELETON) {
-                    if (visible(a) && visible(b)) {
-                        drawLine(bodyColor, point(a), point(b), strokeWidth = limb, cap = StrokeCap.Round)
-                    }
-                }
-                // The neck and the head, which the camera skeleton does not draw.
-                if (visible(PoseIndex.NOSE) && visible(PoseIndex.LEFT_SHOULDER) && visible(PoseIndex.RIGHT_SHOULDER)) {
-                    val neck = Offset(
-                        (point(PoseIndex.LEFT_SHOULDER).x + point(PoseIndex.RIGHT_SHOULDER).x) / 2f,
-                        (point(PoseIndex.LEFT_SHOULDER).y + point(PoseIndex.RIGHT_SHOULDER).y) / 2f,
-                    )
-                    val head = point(PoseIndex.NOSE)
-                    drawLine(bodyColor, neck, head, strokeWidth = limb, cap = StrokeCap.Round)
-                    drawCircle(bodyColor, radius = box * 0.055f, center = head, style = Stroke(width = limb))
-                }
-
-                drawPhone(::at, phoneColor, box, front)
+                drawDemoFigure(exercise, progress, bodyColor, floorColor, phoneColor, showPhone = true)
             }
         }
         Text(
@@ -121,6 +77,124 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/**
+ * The same moving stick figure, small enough to sit on a plan card.
+ *
+ * A name alone does not tell a patient which exercise a card is -- "heel slide" and
+ * "seated knee extension" are both knee exercises with similar names, and the figure
+ * separates them at a glance, before anything is tapped. No title, phone sketch or
+ * caption here: on a card those would be noise repeated down the list, and the full
+ * [DemoAnimation] on the instructions page still carries them.
+ */
+@Composable
+fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.cd_demo)
+    val progress = demoProgress()
+    val bodyColor = MaterialTheme.colorScheme.primary
+    val floorColor = MaterialTheme.colorScheme.outlineVariant
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier,
+    ) {
+        Canvas(
+            Modifier
+                .size(76.dp)
+                .semantics { contentDescription = label },
+        ) {
+            drawDemoFigure(exercise, progress, bodyColor, floorColor, bodyColor, showPhone = false)
+        }
+    }
+}
+
+/** Where in the loop the figure is. A still frame under the layout inspector. */
+@Composable
+private fun demoProgress(): Float {
+    // A still frame under the layout inspector and in screenshots; an endless loop is
+    // meaningless there and animations are not allowed to run. The same still frame is
+    // used when the patient has turned animations off in the phone's settings: a screen
+    // full of moving figures is exactly what that setting asks not to be shown.
+    val context = LocalContext.current
+    val animationsOff = androidx.compose.runtime.remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }.getOrDefault(false)
+    }
+    // Settings can turn the movement off too, and either "off" means a still frame.
+    val animationsOn = LocalAnimationsOn.current
+    return if (LocalInspectionMode.current || animationsOff || !animationsOn) {
+        0.6f
+    } else {
+        // Every figure on the screen starts from the same point in the cycle, taken
+        // from the clock rather than from when its card happened to be composed, so a
+        // list of thumbnails moves together instead of each at its own phase.
+        val offset = androidx.compose.runtime.remember {
+            (SystemClock.uptimeMillis() % DemoPoses.CYCLE_MS).toFloat()
+        }
+        val transition = rememberInfiniteTransition(label = "demo")
+        val millis by transition.animateFloat(
+            initialValue = offset,
+            targetValue = offset + DemoPoses.CYCLE_MS.toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(DemoPoses.CYCLE_MS.toInt(), easing = LinearEasing),
+            ),
+            label = "cycle",
+        )
+        DemoPoses.progressAt(millis.toLong())
+    }
+}
+
+/** Draws the figure for [exercise] at [progress] through its cycle, centred and square. */
+private fun DrawScope.drawDemoFigure(
+    exercise: ExerciseDefinition,
+    progress: Float,
+    bodyColor: Color,
+    floorColor: Color,
+    phoneColor: Color,
+    showPhone: Boolean,
+) {
+    val pose = DemoPoses.poseAt(exercise, progress)
+    val front = exercise.cameraView == CameraView.FRONT
+    val landmarks = DemoPoses.landmarks(pose, front)
+
+    // The figure is built in a square 0..1 box; keep it square whatever the screen does.
+    val box = min(size.width, size.height)
+    val left = (size.width - box) / 2f
+    val top = (size.height - box) / 2f
+    fun at(nx: Float, ny: Float) = Offset(left + nx * box, top + ny * box)
+    fun point(i: Int) = at(landmarks[i].x, landmarks[i].y)
+    fun visible(i: Int) = landmarks.getOrNull(i)?.let { it.visibility > 0f } == true
+
+    val floorY = top + DemoPoses.FLOOR * box
+    drawLine(floorColor, Offset(left, floorY), Offset(left + box, floorY), strokeWidth = 2.dp.toPx())
+
+    if (pose.chair) drawChair(::at, floorColor, box)
+
+    val limb = (box * 0.022f).coerceAtLeast(3f)
+    for ((a, b) in PoseIndex.SKELETON) {
+        if (visible(a) && visible(b)) {
+            drawLine(bodyColor, point(a), point(b), strokeWidth = limb, cap = StrokeCap.Round)
+        }
+    }
+    // The neck and the head, which the camera skeleton does not draw.
+    if (visible(PoseIndex.NOSE) && visible(PoseIndex.LEFT_SHOULDER) && visible(PoseIndex.RIGHT_SHOULDER)) {
+        val neck = Offset(
+            (point(PoseIndex.LEFT_SHOULDER).x + point(PoseIndex.RIGHT_SHOULDER).x) / 2f,
+            (point(PoseIndex.LEFT_SHOULDER).y + point(PoseIndex.RIGHT_SHOULDER).y) / 2f,
+        )
+        val head = point(PoseIndex.NOSE)
+        drawLine(bodyColor, neck, head, strokeWidth = limb, cap = StrokeCap.Round)
+        drawCircle(bodyColor, radius = box * 0.055f, center = head, style = Stroke(width = limb))
+    }
+
+    if (showPhone) drawPhone(::at, phoneColor, box, front)
 }
 
 /**

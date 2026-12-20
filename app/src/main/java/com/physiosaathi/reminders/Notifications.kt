@@ -22,6 +22,7 @@ object Notifications {
     private const val CHANNEL_EXERCISE = "exercise_reminders"
     private const val CHANNEL_MEDICINE = "medicine_reminders"
     private const val ID_EXERCISE = 1000
+    private const val ID_TEST = 1001
     private const val ID_MEDICINE_BASE = 2000   // + minute of day, so each time slot has its own notification
 
     /** Safe to call many times (Android updates the names if the language changed). */
@@ -41,7 +42,7 @@ object Notifications {
             (android.os.Build.VERSION.SDK_INT < 33 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
-    fun showExerciseReminder(context: Context, sessionsLeft: Int) {
+    fun showExerciseReminder(context: Context, sessionsLeft: Int, day: Long = -1, minuteOfDay: Int = -1) {
         if (!canNotify(context)) return
         val text = context.resources.getQuantityString(R.plurals.notif_exercise_text, sessionsLeft, sessionsLeft)
         val notification = NotificationCompat.Builder(context, CHANNEL_EXERCISE)
@@ -49,6 +50,15 @@ object Notifications {
             .setContentTitle(context.getString(R.string.notif_exercise_title))
             .setContentText(text)
             .setContentIntent(openAppIntent(context))
+            .apply {
+                if (day >= 0 && minuteOfDay >= 0) {
+                    addAction(
+                        0,
+                        context.getString(R.string.notif_snooze),
+                        SnoozeReceiver.pendingIntent(context, ID_EXERCISE, SnoozeReceiver.KIND_EXERCISE, day, minuteOfDay, emptyList()),
+                    )
+                }
+            }
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
@@ -67,10 +77,29 @@ object Notifications {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openAppIntent(context))
             .addAction(0, context.getString(R.string.notif_mark_taken), markTaken)
+            .addAction(
+                0,
+                context.getString(R.string.notif_snooze),
+                SnoozeReceiver.pendingIntent(context, notificationId, SnoozeReceiver.KIND_MEDICINE, day, minuteOfDay, medicines.map { it.id }),
+            )
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
         notify(context, notificationId, notification)
+    }
+
+    /** The Settings test reminder: proves alarms and notifications work on this phone. */
+    fun showTestReminder(context: Context) {
+        if (!canNotify(context)) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_EXERCISE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notif_test_title))
+            .setContentText(context.getString(R.string.notif_test_text))
+            .setContentIntent(openAppIntent(context))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        notify(context, ID_TEST, notification)
     }
 
     fun cancel(context: Context, notificationId: Int) = NotificationManagerCompat.from(context).cancel(notificationId)

@@ -250,7 +250,8 @@ class SyncRepository(
         }
     }
 
-    private suspend fun upload(held: String): SyncOutcome {
+    /** The whole snapshot as JSON, exactly as the server backup sends it. */
+    private suspend fun snapshotJson(): String {
         // Sample medicines loaded for a demo are left out: a demo is not anybody's history.
         val snapshot = DemoMedicines.withoutDemo(
             BackupSnapshot(
@@ -273,9 +274,48 @@ class SyncRepository(
             stepGoal = me.stepGoal,
             strideCm = me.strideCm,
         )
-        val stamped = now()
+        return BackupJson.write(snapshot, profile, now()).toString()
+    }
+
+    /**
+     * A locked copy of everything, as file text, for the patient to keep themselves.
+     * No account and no server: the password they choose is the only key.
+     */
+    suspend fun exportEncrypted(password: CharArray): String =
+        ExportCrypto.encrypt(snapshotJson(), password)
+
+    /**
+     * Restores from a locked export file. False if the password is wrong, the file
+     * is not an export, or it was made by a newer version of the app. Replaces what
+     * is on this phone, in one transaction, like a server restore.
+     */
+    suspend fun importEncrypted(text: String, password: CharArray): Boolean {
+        val plain = ExportCrypto.decrypt(text, password) ?: return false
+        val json = try {
+            org.json.JSONObject(plain)
+        } catch (e: Exception) {
+            return false
+        }
+        val snapshot = BackupJson.read(json) ?: return false
+        backupDao.replaceAll(snapshot)
+        settings.setDemoMedicineIds(emptySet())
+        BackupJson.readProfile(json)?.let { p ->
+            settings.restorePatientDetails(
+                patientName = p.patientName,
+                doctorName = p.doctorName,
+                nextVisitEpochDay = p.nextVisitEpochDay,
+                lastVisitEpochDay = p.lastVisitEpochDay,
+                profile = p.profile,
+                stepGoal = p.stepGoal,
+                strideCm = p.strideCm,
+            )
+        }
+        return true
+    }
+
+    private suspend fun upload(held: String): SyncOutcome {
         val api = apiFactory(settings.serverAddress())
-        return when (val result = api.upload(held, BackupJson.write(snapshot, profile, stamped))) {
+        return when (val result = api.upload(held, org.json.JSONObject(snapshotJson()))) {
             is ApiResult.Ok -> {
                 settings.setLastSyncedAt(result.value)
                 SyncOutcome.UploadedAt(result.value)

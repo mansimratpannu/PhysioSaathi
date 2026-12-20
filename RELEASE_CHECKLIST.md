@@ -205,12 +205,19 @@ a rehabilitation app storing it has duties beyond publishing a notice.
 `PHYSIO_DB` at a persistent disk or move to Postgres. A backup server that silently loses backups
 is worse than none, because people stop keeping their own copies once they trust it.
 
-### ☐ Backups of the backup server
-Nothing currently backs up `physio.db` itself.
+### ☐ Backups of the backup server, switched on and rehearsed
+`server/backup.py` already makes dated, compressed backups of `physio.db` (encrypted with
+age when `BACKUP_AGE_RECIPIENT` is set), and the docker-compose `backup` service runs it
+daily. What remains is deployment, not code: set the age recipient, put `BACKUP_DIR` on a
+disk that survives the server, and rehearse a restore (`backup.py --restore`) before
+anyone's real data depends on it.
 
-### ☐ Rate limiting
-`/v1/signin` will take as many guesses as anybody cares to make. The app locks out after 5
-attempts; the server does not, and the server is the one exposed to the internet.
+### ☐ Rate limiting, verified in deployment
+`/v1/signin` already limits wrong tries per account and per client address and answers
+429 with `Retry-After` (`server/main.py`). What remains is proving it in the real
+deployment: behind the proxy, check the client address the server sees is the patient's
+and not the proxy's (see `server/README.md` on forwarded headers), or every patient
+shares one client's limit.
 
 ### ☐ HTTPS proof
 The app refuses plain `http`, so a server without a valid certificate will simply not work. Check

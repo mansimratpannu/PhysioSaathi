@@ -25,13 +25,17 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val themeChoice = (application as PhysioApp).container.settingsRepository.settings
-            .map { it.theme }
+        val settings = (application as PhysioApp).container.settingsRepository.settings
+        val themeChoice = settings.map { it.theme }
+        val animationsOn = settings.map { it.animationsOn }
+        val textSize = settings.map { it.textSize }
         setContent {
             // Dark until the stored choice arrives, which is the default anyway. Starting from
             // light here would flash white on every launch for everybody who never changed it.
             val choice by themeChoice.collectAsState(initial = ThemeChoice.DARK)
-            PhysioTheme(choice) {
+            val animations by animationsOn.collectAsState(initial = true)
+            val text by textSize.collectAsState(initial = com.physiosaathi.ui.theme.TextSize.NORMAL)
+            PhysioTheme(choice, animationsOn = animations, textSize = text) {
                 // The app builds underneath the name rather than behind a blank wait: the
                 // nav host is composed straight away and the splash sits over it, so the
                 // 1.1 seconds are spent loading rather than spent waiting.

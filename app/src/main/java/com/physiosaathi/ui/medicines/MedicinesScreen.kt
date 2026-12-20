@@ -25,6 +25,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.physiosaathi.data.db.MedicineEntity
+import com.physiosaathi.domain.MedicineStock
 import com.physiosaathi.R
 import com.physiosaathi.data.DoseDay
 import com.physiosaathi.domain.DoseSlot
@@ -57,6 +67,47 @@ fun MedicinesScreen(
                 Text(stringResource(R.string.med_tap_hint), style = MaterialTheme.typography.bodyMedium)
                 doses.forEach { slot -> DoseRow(slot) { viewModel.toggle(slot) } }
             }
+            // Tablets left, for the medicines due today. Counting is optional; when
+            // it is on, marking a dose taken counts down and a low strip warns here.
+            val medicinesToday = doses.map { it.medicine }.distinctBy { it.id }
+            var counting by remember { mutableStateOf<MedicineEntity?>(null) }
+            if (medicinesToday.isNotEmpty()) {
+                Text(stringResource(R.string.med_tablets_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+                medicinesToday.forEach { medicine ->
+                    val left = medicine.tabletsLeft
+                    val low = MedicineStock.isLow(left, medicine.timesOfDay.size)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(medicine.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                when {
+                                    left == null -> stringResource(R.string.med_tablets_not_counted)
+                                    low -> stringResource(R.string.med_tablets_low, left)
+                                    else -> stringResource(R.string.med_tablets_left, left)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (low) StatusColors.brand else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        FilledTonalButton(onClick = { counting = medicine }) {
+                            Text(stringResource(R.string.action_count_tablets))
+                        }
+                    }
+                }
+            }
+            counting?.let { medicine ->
+                CountTabletsDialog(
+                    medicine = medicine,
+                    onDismiss = { counting = null },
+                    onSave = { count -> viewModel.setTabletsLeft(medicine.id, count); counting = null },
+                    onStop = { viewModel.setTabletsLeft(medicine.id, null); counting = null },
+                )
+            }
+
             FilledTonalButton(onClick = onManage) { Text(stringResource(R.string.action_manage_medicines)) }
 
             if (past.isNotEmpty()) {
@@ -103,4 +154,44 @@ private fun PastDayCard(day: DoseDay) {
             }
         }
     }
+}
+
+@Composable
+private fun CountTabletsDialog(
+    medicine: MedicineEntity,
+    onDismiss: () -> Unit,
+    onSave: (Int) -> Unit,
+    onStop: () -> Unit,
+) {
+    var text by remember(medicine.id) { mutableStateOf(medicine.tabletsLeft?.toString() ?: "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(medicine.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.med_tablets_hint), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.filter { c -> c.isDigit() }.take(4) },
+                    label = { Text(stringResource(R.string.med_tablets_title)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { text.toIntOrNull()?.let(onSave) },
+                enabled = text.toIntOrNull() != null,
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (medicine.tabletsLeft != null) {
+                    TextButton(onClick = onStop) { Text(stringResource(R.string.action_stop_counting)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
+    )
 }

@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DoseLogEntity::class, WalkEntity::class, DayStepsEntity::class,
         AccountEntity::class, WeightEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -165,8 +165,20 @@ abstract class PhysioDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Nullable: null means "not counting tablets", which is every
+                // medicine that already exists.
+                db.execSQL("ALTER TABLE `medicines` ADD COLUMN `tabletsLeft` INTEGER")
+                // 0-10 pain score after a session, beside the older none/some/bad level
+                // which stays for the charts and reports built on it.
+                db.execSQL("ALTER TABLE `sessions` ADD COLUMN `painScore` INTEGER")
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+            MIGRATION_6_7, MIGRATION_7_8,
         )
 
         fun create(context: Context): PhysioDatabase =

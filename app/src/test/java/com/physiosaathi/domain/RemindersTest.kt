@@ -89,4 +89,18 @@ class RemindersTest {
         val after = ReminderPlanner.content(ReminderSlot(day, 480), true, listOf(540), true, emptyList(), emptyList(), listOf(pill), listOf(taken))
         assertTrue(after.medicinesDue.isEmpty())
     }
+
+    @Test fun `a dose is only missed after the grace hour`() {
+        val slots = listOf(
+            DoseSlot(pill, timeOfDay = 480, taken = false),
+            DoseSlot(pill, timeOfDay = 1260, taken = false),
+        )
+        assertTrue(MissedDoses.missed(slots, nowMinuteOfDay = 539).isEmpty())
+        assertEquals(listOf(480), MissedDoses.missed(slots, nowMinuteOfDay = 540).map { it.timeOfDay })
+    }
+
+    @Test fun `a taken dose is never missed`() {
+        val slots = listOf(DoseSlot(pill, timeOfDay = 480, taken = true))
+        assertTrue(MissedDoses.missed(slots, nowMinuteOfDay = 1200).isEmpty())
+    }
 }

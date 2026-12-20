@@ -98,7 +98,8 @@ fun ExerciseDetailScreen(
     Scaffold(
         topBar = {
             PhysioTopBar(
-                title = exercise?.let { stringResource(it.nameRes) }
+                title = com.physiosaathi.domain.CustomExercise.nameOf(exerciseId)
+                    ?: exercise?.let { stringResource(it.nameRes) }
                     ?: stringResource(R.string.plan_exercise),
                 onBack = onBack,
                 actions = {

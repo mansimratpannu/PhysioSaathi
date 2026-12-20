@@ -363,14 +363,69 @@ object Exercises {
     )
 
     /**
+     * 11. Straight leg raise, lying on the back. Phone at the side. Rep: the straight
+     * leg lifts away from the bed past 30 degrees from the trunk, then lowers below 12.
+     * The hip angle is the same measurement as hip abduction -- leg against trunk --
+     * which lying down reads as lifting forwards instead of sideways.
+     */
+    val STRAIGHT_LEG_RAISE = ExerciseDefinition(
+        id = "straight_leg_raise",
+        nameRes = R.string.ex_straight_leg_raise,
+        instructionRes = R.string.ex_straight_leg_raise_steps,
+        whyRes = R.string.ex_straight_leg_raise_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 12f,      // leg flat on the bed (placeholder)
+        targetAngle = 30f,    // leg lifted, knee straight (placeholder)
+        formChecks = listOf(
+            // A bent knee turns this into a different, easier exercise.
+            FormCheck("straight_knee", Joint.KNEE, min = 150f, messageRes = R.string.warn_straight_knee),
+        ),
+        // "Lie on your back with one knee bent and that foot flat."
+        bodyPart = BodyPart.HIP,
+        posture = Posture.LYING_OR_SEATED,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+    )
+
+    /**
+     * 12. Knee bend lying face down. Phone at the side. Rep: the knee bends below
+     * 105 degrees, then straightens above 160.
+     */
+    val PRONE_KNEE_BEND = ExerciseDefinition(
+        id = "prone_knee_bend",
+        nameRes = R.string.ex_prone_knee_bend,
+        instructionRes = R.string.ex_prone_knee_bend_steps,
+        whyRes = R.string.ex_prone_knee_bend_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.KNEE,
+        direction = RepDirection.DECREASE,
+        restAngle = 160f,     // leg straight on the bed (placeholder)
+        targetAngle = 105f,   // heel lifted towards the body (placeholder)
+        formChecks = emptyList(),
+        // "Lie face down with a small pillow under your hips if that is comfortable."
+        bodyPart = BodyPart.KNEE,
+        posture = Posture.LYING_OR_SEATED,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.GENTLE_RANGE,
+    )
+
+    /**
      * The built-in list shown in plan setup, grouped by body part so the patient can find
      * the exercise the doctor wrote down: knee, ankle, shoulder, hip, neck.
      */
     val ALL = listOf(
-        MINI_SQUAT, SEATED_KNEE_EXTENSION, HEEL_SLIDE, SIT_TO_STAND,
+        MINI_SQUAT, SEATED_KNEE_EXTENSION, HEEL_SLIDE, SIT_TO_STAND, PRONE_KNEE_BEND,
         ANKLE_PUMP, CALF_RAISE,
         SHOULDER_ABDUCTION, SHOULDER_FLEXION,
-        HIP_ABDUCTION,
+        HIP_ABDUCTION, STRAIGHT_LEG_RAISE,
         NECK_SIDE_BEND,
     )
 

@@ -180,7 +180,7 @@ private fun Tab(tab: BottomTab, current: BottomTab?, modifier: Modifier, onClick
         )
         Text(
             stringResource(tab.label),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
             color = tint,
         )
@@ -198,7 +198,9 @@ private fun Tab(tab: BottomTab, current: BottomTab?, modifier: Modifier, onClick
  */
 @Composable
 private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier, contentAlignment = Alignment.Center) {
+    // Labelled, like every other tab. A bare "+" does not say "my plan and medicines"
+    // to somebody who has never used the app, and they are the person it is for.
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
                 .size(48.dp)
@@ -214,5 +216,10 @@ private fun PlusButton(modifier: Modifier, onClick: () -> Unit) {
                 modifier = Modifier.size(28.dp),
             )
         }
+        Text(
+            stringResource(R.string.nav_plan),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

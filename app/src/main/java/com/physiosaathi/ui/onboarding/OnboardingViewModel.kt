@@ -441,6 +441,22 @@ class OnboardingViewModel(
         next()
     }
 
+    /**
+     * Look around first: finish with defaults and no plan.
+     *
+     * Eight pages before seeing the app is a lot to ask of somebody who was handed a
+     * phone in a clinic. Everything onboarding collects can be filled in later --
+     * name and details in My details, a plan in My plan -- and Home already prompts
+     * for a plan when there is none. The disclaimer and language still come first:
+     * those two are not setup, they are consent and comprehension.
+     */
+    fun skipSetup(onDone: () -> Unit) {
+        viewModelScope.launch {
+            settings.markOnboardingDone()
+            onDone()
+        }
+    }
+
     /** Saves everything and finishes. Called from the last page, after the permissions. */
     fun finish(onDone: () -> Unit) {
         val s = _state.value

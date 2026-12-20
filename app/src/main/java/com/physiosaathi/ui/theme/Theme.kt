@@ -221,17 +221,55 @@ private val PhysioTypography = BaseTypography.copy(
     titleMedium = BaseTypography.titleMedium.copy(fontSize = 18.sp),
 )
 
+/**
+ * How large the words are (Settings → Theme).
+ *
+ * The phone's own font-size setting already scales everything, but many patients have
+ * never found it, and a family member setting up the app can find this. It multiplies
+ * the app's already-large text rather than replacing the system setting.
+ */
+enum class TextSize(val scale: Float) { NORMAL(1f), LARGE(1.15f), EXTRA_LARGE(1.3f) }
+
+private fun Typography.scaled(scale: Float): Typography {
+    if (scale == 1f) return this
+    fun androidx.compose.ui.text.TextStyle.s() =
+        copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
+    return copy(
+        displayLarge = displayLarge.s(), displayMedium = displayMedium.s(),
+        displaySmall = displaySmall.s(), headlineLarge = headlineLarge.s(),
+        headlineMedium = headlineMedium.s(), headlineSmall = headlineSmall.s(),
+        titleLarge = titleLarge.s(), titleMedium = titleMedium.s(), titleSmall = titleSmall.s(),
+        bodyLarge = bodyLarge.s(), bodyMedium = bodyMedium.s(), bodySmall = bodySmall.s(),
+        labelLarge = labelLarge.s(), labelMedium = labelMedium.s(), labelSmall = labelSmall.s(),
+    )
+}
+
+/**
+ * Whether the stick-figure demos move (Settings → Theme). Provided here, beside the
+ * colours, so every demo reads the same answer without each card collecting settings.
+ * The phone's own animations-off setting still wins over this.
+ */
+val LocalAnimationsOn = staticCompositionLocalOf { true }
+
 @Composable
-fun PhysioTheme(choice: ThemeChoice = ThemeChoice.DARK, content: @Composable () -> Unit) {
+fun PhysioTheme(
+    choice: ThemeChoice = ThemeChoice.DARK,
+    animationsOn: Boolean = true,
+    textSize: TextSize = TextSize.NORMAL,
+    content: @Composable () -> Unit,
+) {
     val dark = when (choice) {
         ThemeChoice.DARK -> true
         ThemeChoice.LIGHT -> false
         ThemeChoice.SYSTEM -> isSystemInDarkTheme()
     }
-    CompositionLocalProvider(LocalStatusPalette provides if (dark) DarkStatus else LightStatus) {
+    CompositionLocalProvider(
+        LocalStatusPalette provides if (dark) DarkStatus else LightStatus,
+        LocalAnimationsOn provides animationsOn,
+    ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,
-            typography = PhysioTypography,
+            typography = PhysioTypography.scaled(textSize.scale),
             content = content,
         )
     }

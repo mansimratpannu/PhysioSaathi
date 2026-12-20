@@ -119,7 +119,7 @@ class RecommenderTest {
         val advice = Recommender.advise(profile(areas = setOf(BodyPart.KNEE), stage = RecoveryStage.SETTLED))
         val recommended = advice.recommended.map { it.exercise.id }
         assertEquals(
-            listOf("mini_squat", "seated_knee_extension", "heel_slide", "sit_to_stand").sorted(),
+            listOf("mini_squat", "seated_knee_extension", "heel_slide", "sit_to_stand", "prone_knee_bend").sorted(),
             recommended.sorted(),
         )
         assertTrue(advice.optional.all { it.exercise.bodyPart != BodyPart.KNEE })
@@ -199,8 +199,8 @@ class RecommenderTest {
         )
         val order = heavy.recommended.map { it.exercise.id }
         assertTrue(
-            "expected the two that do not carry weight at the top, got $order",
-            order.take(2).toSet() == setOf("heel_slide", "seated_knee_extension"),
+            "expected the three that do not carry weight at the top, got $order",
+            order.take(3).toSet() == setOf("heel_slide", "prone_knee_bend", "seated_knee_extension"),
         )
         // Still offered, with a warning rather than a ban: they are how a knee gets strong again.
         val squat = heavy.of("mini_squat")

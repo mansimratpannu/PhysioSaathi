@@ -65,7 +65,10 @@ class DemoPosesTest {
                     Joint.KNEE -> posed.knee
                     Joint.ANKLE_FLEX -> posed.ankleFlex
                     Joint.SHOULDER_ABDUCTION -> posed.arm
-                    Joint.HIP_ABDUCTION -> posed.thigh
+                    // Standing, thigh-from-down is the hip angle. Lying, the trunk is
+                    // horizontal, so the leg-against-trunk angle is thigh + 90.
+                    Joint.HIP_ABDUCTION ->
+                        if (exercise.id == "straight_leg_raise") posed.thigh + 90f else posed.thigh
                     Joint.NECK_TILT -> posed.neck
                     else -> continue
                 }
