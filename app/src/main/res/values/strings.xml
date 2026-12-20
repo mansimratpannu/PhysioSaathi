@@ -247,15 +247,6 @@
     <string name="plan_medicine_needs_time">Add at least one time.</string>
     <string name="plan_medicine_name_hint">Pick from the list or type your own. Take the dose your doctor wrote.</string>
     <string name="plan_medicine_suggestions">Common names</string>
-    <string name="demo_meds_load">Load sample medicines</string>
-    <string name="demo_meds_note">For showing the app: 3 example medicines with 2 weeks of doses</string>
-    <string name="demo_meds_remove">Remove sample medicines</string>
-    <string name="demo_meds_loaded_note">Sample medicines are loaded. They ring no reminders and are not backed up.</string>
-    <string name="demo_meds_load_title">Load sample medicines?</string>
-    <string name="demo_meds_load_text">Adds 3 example medicines (Paracetamol, Calcium + Vitamin D3, Pantoprazole) with taken and missed doses for the last 2 weeks, so the tracker and report have something to show. They are examples, not advice. They ring no reminders, are not backed up, and you can remove them here at any time. Your own medicines are not changed.</string>
-    <string name="demo_meds_load_action">Load</string>
-    <string name="demo_meds_remove_title">Remove sample medicines?</string>
-    <string name="demo_meds_remove_text">Removes the example medicines and all their doses. Your own medicines stay.</string>
     <string name="cd_remove_time">Remove %1$s</string>
     <string name="pick_time_title">Choose a time</string>
 
@@ -623,6 +614,17 @@
     <string name="backup_address_hint">For example https://backup.example.com</string>
     <string name="backup_password_prompt">Your password, to prove the backup is yours. It is not saved.</string>
     <string name="backup_now">Back up now</string>
+    <string name="backup_auto">Back up automatically every day</string>
+    <string name="backup_auto_on">Your records are backed up about once a day, so a lost or broken phone does not take them with it. You can still press Back up now any time.</string>
+    <string name="backup_auto_waiting">This starts once backup is connected: put the server address above and press Back up now once. After that it happens by itself every day.</string>
+    <string name="backup_auto_off">Automatic backup is off. Your records are only backed up when you press Back up now.</string>
+    <string name="backup_auto_last_ok">Automatic backup last worked %1$s.</string>
+    <string name="backup_auto_last_failed">Automatic backup last tried %1$s and did not work. Press Back up now to sign in again.</string>
+    <string name="auth_recover_found_title">We found your records</string>
+    <string name="auth_recover_found_body">Your records were backed up on %1$s. Bring them back onto this phone? Anything already on this phone will be replaced.</string>
+    <string name="auth_recover_bring_back">Bring them back</string>
+    <string name="auth_recover_not_now">Not now</string>
+    <string name="auth_recover_none">That sign-in worked, but nothing has been backed up under it yet.</string>
     <string name="backup_never">Not backed up yet.</string>
     <string name="backup_last">Last backed up %1$s</string>
     <string name="backup_uploaded">Backed up.</string>
@@ -805,7 +807,7 @@
     <string name="import_done">Restored from the file.</string>
     <string name="import_failed">That file could not be opened. The password may be wrong, or the file may not be a Physio Saathi copy.</string>
     <string name="backup_allowed">Back up my records</string>
-    <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the server you signed up with. It is only sent when you ask for it.</string>
+    <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the server you signed up with, automatically every day once backup is connected, or whenever you press Back up now.</string>
     <string name="backup_allowed_off">Nothing leaves this phone. Your records stay here only, so if you lose the phone they are gone with it.</string>
     <string name="nav_workout">Workout</string>
     <string name="workout_exercises">Exercises</string>
@@ -872,6 +874,7 @@
     </plurals>
     <string name="activity_meditate">Meditation</string>
     <string name="auth_google">Continue with Google</string>
+    <string name="auth_google_signup">Sign up with Google</string>
     <string name="auth_google_no_account">No Google account was found on this phone.</string>
     <string name="auth_google_failed">Google sign-in did not work. Try the email and password instead.</string>
     <string name="home_streak_none">No streak yet</string>

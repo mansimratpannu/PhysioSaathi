@@ -37,8 +37,8 @@
 Physio Saathi is a rehabilitation app. It keeps your exercise plan, your progress and the
 details you enter **on your own phone**. It works completely without an internet connection.
 
-Nothing about your health is sent anywhere unless you set up a backup yourself and press the
-button. There is no advertising, no analytics about how you use the app, and nothing is sold or
+Nothing about your health is sent anywhere unless you set up a backup yourself. Once backup is
+connected it runs automatically about once a day unless you turn that off in Settings. There is no advertising, no analytics about how you use the app, and nothing is sold or
 shared with anybody for marketing.
 
 The rest of this explains it properly.
@@ -131,11 +131,12 @@ both. A Google account has no password with Physio Saathi; Google handles that.
 
 ## Backup — the only time anything leaves your phone
 
-Backup is **switched off until you set it up**, and it never runs by itself. There is no
-automatic or background syncing. Data is sent when you press **Back up now** in Settings, and at
+Backup does nothing until you set it up with a server address and sign in. Once connected, it
+runs **automatically about once a day** unless you turn "Back up automatically every day" off in
+Settings → Backup, and also whenever you press **Back up now**. Data is sent at
 no other time.
 
-When you do press it, the app sends **your email address** (so the server knows whose backup it
+When it runs, the app sends **your email address** (so the server knows whose backup it
 is) and **one copy of**:
 
 - your name, and your doctor's name if you entered it

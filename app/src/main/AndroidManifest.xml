@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   App manifest.
-  Physio Saathi works fully offline: every exercise, angle, step and figure is worked out on
-  the phone. The INTERNET permission below exists for one thing only — backing up and
-  restoring an account on purpose, from Settings — and the app is completely usable without
-  ever turning it on.
-  allowBackup="false" + dataExtractionRules still keep Android's own cloud backup out of it,
-  so health data is copied only when the patient asks for it.
+  Every exercise, angle, step and figure is worked out on the phone. The INTERNET
+  permission below exists for one thing only — backup and restore. Once a backup
+  connection exists it runs automatically about once a day unless switched off in
+  Settings; the app is completely usable without ever connecting one.
+  allowBackup="false" + dataExtractionRules still keep Android's own cloud backup out of it.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -116,6 +115,11 @@
         <receiver
             android:name=".reminders.SnoozeReceiver"
             android:exported="false" />
+        <!-- Daily automatic backup (see sync/AutoBackupScheduler.kt). Not exported. -->
+        <receiver
+            android:name=".sync.AutoBackupReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".reminders.RescheduleReceiver"
             android:exported="true">

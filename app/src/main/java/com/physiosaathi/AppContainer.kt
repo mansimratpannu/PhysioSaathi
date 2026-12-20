@@ -3,7 +3,6 @@ package com.physiosaathi
 import android.content.Context
 import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.GoogleAccounts
-import com.physiosaathi.data.DemoMedicinesRepository
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.WalkRepository
@@ -31,12 +30,7 @@ class AppContainer(context: Context) {
     /** The Room database. Created on first use ("lazy"). */
     val database: PhysioDatabase by lazy { PhysioDatabase.create(appContext) }
 
-    val planRepository: PlanRepository by lazy {
-        PlanRepository(database, onMedicineReplaced = { old, new -> settingsRepository.carryDemoMedicine(old, new) })
-    }
-
-    /** The opt-in sample medicines for demos (Settings > Sample medicines). */
-    val demoMedicinesRepository: DemoMedicinesRepository by lazy { DemoMedicinesRepository(database, settingsRepository) }
+    val planRepository: PlanRepository by lazy { PlanRepository(database) }
 
     val historyRepository: HistoryRepository by lazy { HistoryRepository(database) }
 

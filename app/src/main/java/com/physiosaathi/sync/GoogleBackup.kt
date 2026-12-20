@@ -43,7 +43,8 @@ sealed interface GoogleBackupStep {
  *     to the token and the action, and ask; then [joinWithPassword] or [startFresh] finishes
  *     the same action without opening the sheet a second time.
  *
- * Nothing is written to disk. The pending token lives in memory until it is used or [cancel]led.
+ * The pending token lives in memory until it is used or [cancel]led. (The server token
+ * itself may be kept, Keystore-encrypted, for automatic backup -- see TokenCipher.)
  *
  * @param hasSession whether a server token is already held; [SyncRepository.hasSession].
  */

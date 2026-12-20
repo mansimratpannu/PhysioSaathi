@@ -75,6 +75,12 @@ id token in memory and shows the choice; "join" resends it with `password`, "sta
 `replace_existing: true` after a confirmation. It reads `detail` from the error body to tell this
 409 from any other.
 
+## POST /v1/token/refresh
+
+Header `Authorization: Bearer <token>`. Returns `{ "token": "..." }`, a fresh token for
+the same account, so automatic daily backup can stay signed in without the app storing
+a password. An expired or unknown token gets `401`, like everywhere else.
+
 ## GET /v1/backup/meta
 
 `Authorization: Bearer <token>`.

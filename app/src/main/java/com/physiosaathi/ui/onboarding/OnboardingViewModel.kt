@@ -21,10 +21,12 @@ import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncOutcome
+import com.physiosaathi.sync.BackupPeek
 import com.physiosaathi.sync.SyncRepository
 import com.physiosaathi.sync.GoogleBackup
 import com.physiosaathi.sync.GoogleBackupStep
 import com.physiosaathi.account.GoogleAccounts
+import com.physiosaathi.account.GoogleSignInResult
 import com.physiosaathi.ui.account.GoogleProblem
 import android.content.Context
 import kotlinx.coroutines.flow.first
@@ -92,6 +94,11 @@ data class AccountFields(
     val problems: List<CredentialProblem> = emptyList(),
     val created: Boolean = false,
     val busy: Boolean = false,
+    /**
+     * A backup was found on the server, made at this time, and the patient is being
+     * asked whether to bring it back. Nothing is downloaded until they say yes.
+     */
+    val pendingBackupAt: Long? = null,
 ) {
     /** Everything filled in. Checked here so the Next button can be disabled, not just scolded. */
     /** A Google recovery needs only the address: Google proves who they are. */
@@ -148,6 +155,9 @@ class OnboardingViewModel(
     val googleOffered: Boolean get() = google.isConfigured()
 
     private val googleBackup = GoogleBackup(sync::hasSession)
+
+    /** Who Google said this is, held while the restore prompt is answered. */
+    private var pendingGoogleIdentity: com.physiosaathi.account.GoogleIdentity? = null
 
     private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
@@ -216,6 +226,53 @@ class OnboardingViewModel(
             it.copy(busy = true, problems = emptyList(), recoveryError = null, googleProblem = null, recoveringWithGoogle = false)
         }
         googleBackup.cancel()
+        pendingGoogleIdentity = null
+        viewModelScope.launch {
+            // Ask first, download second: they are told a backup exists and when it
+            // was made, and choose. Nothing on this phone is replaced by asking.
+            when (val peek = sync.peekBackup(
+                fields.serverAddress,
+                com.physiosaathi.sync.ServerCredential.Password(fields.email, fields.password),
+            )) {
+                is BackupPeek.Found -> {
+                    updateAccount { it.copy(busy = false, pendingBackupAt = peek.updatedAtMillis) }
+                    return@launch
+                }
+                BackupPeek.None -> {
+                    updateAccount { it.copy(busy = false, recoveryError = SyncErrorKind.NO_BACKUP_THERE) }
+                    return@launch
+                }
+                is BackupPeek.Failed -> {
+                    updateAccount { it.copy(busy = false, recoveryError = peek.kind) }
+                    return@launch
+                }
+            }
+        }
+    }
+
+    /** The patient said yes to the found backup: bring it down and make the local account. */
+    fun confirmRecover() {
+        val fields = _state.value.account
+        if (fields.busy || fields.pendingBackupAt == null) return
+        updateAccount { it.copy(busy = true, pendingBackupAt = null, recoveryError = null) }
+        val identity = pendingGoogleIdentity
+        if (identity != null) {
+            viewModelScope.launch {
+                val outcome = sync.recoverOnThisDevice(
+                    fields.serverAddress,
+                    com.physiosaathi.sync.ServerCredential.Google(identity.idToken),
+                )
+                if (outcome is SyncOutcome.Failed) {
+                    updateAccount { it.copy(busy = false, recoveryError = outcome.kind) }
+                    return@launch
+                }
+                accounts.signInWithGoogle(identity)
+                pendingGoogleIdentity = null
+                updateAccount { it.copy(busy = false, recovered = true, password = "") }
+                _state.update { it.copy(step = OnboardingStep.PERMISSIONS) }
+            }
+            return
+        }
         viewModelScope.launch {
             val outcome = sync.recoverOnThisDevice(
                 address = fields.serverAddress,
@@ -269,14 +326,21 @@ class OnboardingViewModel(
             it.copy(busy = true, problems = emptyList(), recoveryError = null, googleProblem = null, recoveringWithGoogle = true)
         }
         viewModelScope.launch {
-            val restore: suspend (com.physiosaathi.sync.ServerCredential) -> SyncOutcome =
-                { sync.recoverOnThisDevice(fields.serverAddress, it) }
+            // Peek, do not download yet: the prompt comes first.
+            var peek: BackupPeek? = null
+            val restore: suspend (com.physiosaathi.sync.ServerCredential) -> SyncOutcome = { credential ->
+                when (val found = sync.peekBackup(fields.serverAddress, credential)) {
+                    is BackupPeek.Found -> { peek = found; SyncOutcome.AlreadyUpToDate }
+                    BackupPeek.None -> { peek = found; SyncOutcome.Failed(SyncErrorKind.NO_BACKUP_THERE) }
+                    is BackupPeek.Failed -> SyncOutcome.Failed(found.kind)
+                }
+            }
             val step = if (googleBackup.waitingForChoice && fields.password.isNotEmpty()) {
                 googleBackup.joinWithPassword(fields.password)
             } else {
                 // A token left from an earlier try that found nothing would skip the sheet, and the
                 // sheet is what says who this person is. Without it there is no local account to make.
-                sync.forgetToken()
+                sync.forgetToken(keepStored = true)
                 googleBackup.start(expectedSubject = null, signIn = { google.signIn(activityContext) }, action = restore)
             }
             when (step) {
@@ -295,16 +359,28 @@ class OnboardingViewModel(
                         updateAccount { it.copy(busy = false, recoveryError = kind) }
                         return@launch
                     }
-                    // The backup is down. The local account is a Google one, opened by Google.
-                    accounts.signInWithGoogle(identity)
-                    updateAccount { it.copy(busy = false, recovered = true, password = "") }
-                    _state.update { it.copy(step = OnboardingStep.PERMISSIONS) }
+                    // Found, not downloaded: ask before anything is replaced.
+                    pendingGoogleIdentity = identity
+                    updateAccount {
+                        it.copy(
+                            busy = false,
+                            pendingBackupAt = (peek as? BackupPeek.Found)?.updatedAtMillis,
+                        )
+                    }
                 }
             }
         }
     }
 
     fun dismissGoogleProblem() = updateAccount { it.copy(googleProblem = null) }
+
+    /** "Not now" on the found-backup prompt. Nothing was downloaded or replaced. */
+    fun dismissRecoverPrompt() {
+        pendingGoogleIdentity = null
+        googleBackup.cancel()
+        updateAccount { it.copy(pendingBackupAt = null, busy = false) }
+        viewModelScope.launch { sync.forgetToken() }
+    }
 
     fun createAccount() {
         val fields = _state.value.account
@@ -342,6 +418,49 @@ class OnboardingViewModel(
                     next()
                 }
                 else -> updateAccount { it.copy(busy = false) }
+            }
+        }
+    }
+
+    /**
+     * Make the account from a Google sign-in instead of an email and a password.
+     *
+     * The same button as signing in, because to Google they are the same act: it hands back who
+     * this is, and [AccountRepository.signInWithGoogle] makes the account if there is not one
+     * already. A patient should not have to know in advance whether they are new here.
+     *
+     * No backup is looked for. That is the other button, on the other half of the toggle, and
+     * somebody creating an account has said they are starting fresh -- quietly pulling down a
+     * backup they did not ask for is how data gets overwritten.
+     */
+    fun signUpWithGoogle(activityContext: Context) {
+        if (_state.value.account.busy) return
+        updateAccount { it.copy(busy = true, problems = emptyList(), googleProblem = null, recoveringWithGoogle = false) }
+        viewModelScope.launch {
+            when (val outcome = google.signIn(activityContext)) {
+                // Closing the sheet is a decision, not a failure, so it says nothing.
+                GoogleSignInResult.Cancelled -> updateAccount { it.copy(busy = false) }
+                GoogleSignInResult.NoAccountOnPhone -> updateAccount {
+                    it.copy(busy = false, googleProblem = GoogleProblem.NO_ACCOUNT)
+                }
+                is GoogleSignInResult.Failed -> updateAccount {
+                    it.copy(busy = false, googleProblem = GoogleProblem.FAILED)
+                }
+                is GoogleSignInResult.Ok -> {
+                    val identity = outcome.identity
+                    when (accounts.signInWithGoogle(identity)) {
+                        AuthResult.Ok, AuthResult.AccountExists -> {
+                            // The name box is the greeting on every screen after this. If it was
+                            // left empty, Google's own name for them beats an empty greeting.
+                            val fromGoogle = identity.displayName.trim()
+                                .ifBlank { identity.email.substringBefore('@') }
+                            if (_state.value.patientName.isBlank()) setPatientName(fromGoogle)
+                            updateAccount { it.copy(busy = false, created = true, password = "", repeatPassword = "") }
+                            next()
+                        }
+                        else -> updateAccount { it.copy(busy = false, googleProblem = GoogleProblem.FAILED) }
+                    }
+                }
             }
         }
     }

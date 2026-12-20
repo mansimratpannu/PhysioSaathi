@@ -38,8 +38,8 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 ## 1. Rules we follow: privacy and safety
 
-- **Offline by default, online only on purpose.** No analytics, and nothing is sent unless the
-  patient sets up a backup themselves and presses the button (see *Backing up, and what that costs*).
+- **Online only for backup.** No analytics, and nothing is sent unless the
+  patient connects a backup themselves, after which it also runs daily unless switched off (see *Backing up, and what that costs*).
   Every exercise, angle and figure is worked out on the phone. The app holds the `INTERNET`
   permission for that one feature; it used to hold none at all, and the consequences of the change
   are written out rather than glossed over.
@@ -276,13 +276,6 @@ old version and starts a new one today, so past days and reports keep the plan t
 operations (generic names, plus well-known Indian brands as "Brand (generic)", in
 `domain/MedicineNames.kt`). Names only: no doses or strengths, and any other name can still be typed.
 The dose is always copied from the doctor's sheet.
-
-**Sample medicines (for demos).** Settings > **Load sample medicines** adds three example medicines
-(Paracetamol, Calcium + Vitamin D3, Pantoprazole) with about two weeks of taken and missed doses, so the
-tracker, streak and PDF report have something to show. It is off unless tapped, sits behind a dialog,
-and **Remove sample medicines** in the same place deletes them and all their doses, leaving the
-patient's own medicines alone. While loaded they ring **no reminders** and are **left out of
-backups**; their ids are kept in settings (`demo_medicine_ids`), so no table changed.
 
 **Sessions.** A session asks for sets × reps. It is **done** when all reps were completed without a
 pain stop. Practice sessions (exercises not in the plan) are saved but do not count for the plan.
@@ -575,10 +568,10 @@ Until this version the app had **no `INTERNET` permission at all**, and the READ
 promise. That promise has changed, so here is exactly what changed and what did not.
 
 **What did not change.** Every exercise, angle, rep, step, calorie and recommendation is still
-worked out on the phone. The app is completely usable with backup never switched on, and nothing
-is sent unless somebody presses a button in Settings. There is no background sync, no
-sync-on-launch, and no sync-on-change: data leaving the phone is something a person did, not
-something that happened to them.
+worked out on the phone, and the app is completely usable with backup never connected: no server
+address and no sign-in means nothing is ever sent. **What did change:** once a backup connection
+exists, backup runs automatically about once a day (Settings → Backup can turn that off), as well
+as whenever somebody presses the button. There is still no sync-on-launch and no sync-on-change.
 
 **What did change.** With a server address and a password -- or, for an account signed in with
 Google, the Google account sheet instead of a password -- Settings → Backup sends one JSON
@@ -589,7 +582,7 @@ somebody's medical history, with their name on it, leaving their phone.
 |---|---|
 | Sent | the patient (name, doctor's name, appointments, age, height, weight, goal, affected part, side, pain, stage, mobility), plus plan, medicines, finished sessions, dose logs, walks, daily step totals and step goal |
 | Not sent | the password, its hash, the security answer, anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times, server address |
-| When | only on a button press |
+| When | automatically about once a day once backup is connected (switchable off in Settings), and on a button press |
 | Where | an address the patient types, which must be `https` |
 
 **The profile travels, and that was a decision.** It was left out at first, which made the restore
@@ -621,8 +614,12 @@ which is the one test in `server/test_server.py` worth reading first.
 **Google accounts back up too.** An account signed in with Google has no password to type, so each
 backup button opens the Google sheet for a fresh id token (they last about an hour, so one kept
 from sign-in would not do) and sends it to `/v1/signin/google`, where the server checks Google's
-signature. The server token that comes back is held in memory exactly like a password user's, so
-the sheet opens once per app session. A Google account other than the one the phone's account
+signature. The server token that comes back is held in memory, so the sheet opens once per app
+session; while automatic backup is on it is also stored Keystore-encrypted and refreshed daily
+(`/v1/token/refresh`), so the daily run needs neither password nor sheet. Turning automatic
+backup off, or signing out, forgets the stored token. On a new phone, connecting backup first
+checks whether a backup exists and asks -- "We found your records backed up on … Bring them
+back?" -- before anything is downloaded or replaced. A Google account other than the one the phone's account
 belongs to is refused on the phone before anything is sent. If the server already has an account
 made with a password under that email, it will not join the two on the email alone; the app asks:
 type that account's password to join it and keep its backup, or start fresh, which deletes it

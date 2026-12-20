@@ -65,6 +65,10 @@ class SyncApi(private val baseUrl: String) : BackupServer {
         ) { it.getString("token") }
     }
 
+    /** A fresh token in exchange for a valid one; keeps automatic backup signed in. */
+    override suspend fun refreshToken(token: String): ApiResult<String> =
+        post("/v1/token/refresh", JSONObject(), token) { it.getString("token") }
+
     /** When the stored backup was last written, or null if the account has none yet. */
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> =
         get("/v1/backup/meta", token) {

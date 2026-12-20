@@ -218,14 +218,17 @@ class SessionViewModelTest {
         vm.squat(3)
         assertEquals("nothing more is counted once stopped", 2, vm.state.value.reps)
 
-        vm.setPainLevel(2).join()
-        assertEquals(2, vm.state.value.painLevel)
+        // The summary asks 0-10 now: 8 is stored as the score, with the old level (2 = bad)
+        // derived from it for the report and trends.
+        vm.setPainLevel(8).join()
+        assertEquals(8, vm.state.value.painLevel)
 
         val saved = history.observeSessions(0, 1_000_000).first { it.singleOrNull()?.painLevel != null }.single()
         assertTrue(saved.stoppedForPain)
         assertEquals(2, saved.reps)
         assertEquals(10, saved.targetReps)
         assertEquals(2, saved.painLevel)
+        assertEquals(8, saved.painScore)
     }
 
     @Test

@@ -3,7 +3,6 @@ package com.physiosaathi.sync
 import com.physiosaathi.data.db.BackupDao
 import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.settings.SettingsRepository
-import com.physiosaathi.domain.DemoMedicines
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,16 +28,29 @@ sealed interface SyncOutcome {
     data object NotAllowed : SyncOutcome
 }
 
+/** Whether a backup is waiting on the server, asked without downloading it. */
+sealed interface BackupPeek {
+    /** A backup exists, last written at [updatedAtMillis] (server clock). */
+    data class Found(val updatedAtMillis: Long) : BackupPeek
+
+    /** The account is real but nothing has been backed up under it yet. */
+    data object None : BackupPeek
+
+    data class Failed(val kind: SyncErrorKind) : BackupPeek
+}
+
 /**
  * Backing the patient's own data up, and getting it back.
  *
- * Nothing here runs by itself. There is no background sync, no sync-on-launch and no
- * sync-on-change: a backup happens when somebody presses the button in Settings, and at no
- * other time. For an app that holds medical history on a metered connection in rural Punjab,
- * data leaving the phone should be something a person did, not something that happened.
+ * A backup happens when somebody presses the button in Settings, and -- once a backup
+ * connection exists and unless the patient turns it off there -- automatically about
+ * once a day ([autoBackup]). Nothing is sent before a connection exists: no server
+ * address and no sign-in means no automatic backup, however the switch is set.
  *
  * The password is held nowhere. It is passed in when a token is needed and forgotten
- * afterwards; only the token is kept, and only until the app is closed.
+ * afterwards. The token is kept in memory, and while automatic backup is on also
+ * stored Keystore-encrypted ([TokenCipher]) so the daily run can sign in; turning
+ * automatic backup off, or signing out, forgets the stored copy.
  *
  * Every action takes a [ServerCredential], so an account made with a password and one signed
  * in with Google back up the same way. The email-and-password overloads are kept for the
@@ -49,15 +61,23 @@ class SyncRepository(
     private val settings: SettingsRepository,
     private val apiFactory: (String) -> BackupServer = { SyncApi(it) },
     private val now: () -> Long = { System.currentTimeMillis() },
+    private val encryptToken: (String) -> String? = TokenCipher::encrypt,
+    private val decryptToken: (String) -> String? = TokenCipher::decrypt,
 ) {
 
-    /**
-     * Deliberately in memory only.
-     *
-     * A token written to disk is a token somebody can lift off the phone. Signing in again
-     * after the app restarts costs the patient a few seconds, once.
-     */
+    /** The session token, in memory. The stored copy for automatic backup is separate. */
     private var token: String? = null
+
+    /**
+     * Keeps [fresh] for automatic backup, if it is on. Called whenever a sign-in the
+     * patient did themselves produces a token, so connecting backup once is enough.
+     */
+    private suspend fun rememberToken(fresh: String) {
+        token = fresh
+        if (settings.autoBackupOn() && settings.backupAllowed()) {
+            encryptToken(fresh)?.let { settings.setStoredBackupToken(it) }
+        }
+    }
 
     suspend fun serverAddress(): String = settings.serverAddress()
 
@@ -92,7 +112,7 @@ class SyncRepository(
                 }
             }
         }
-        if (result is ApiResult.Ok) token = result.value
+        if (result is ApiResult.Ok) rememberToken(result.value)
         return result
     }
 
@@ -118,8 +138,79 @@ class SyncRepository(
             is ServerCredential.Google -> signInWithGoogle(api, credential)
             is ServerCredential.Password -> api.signIn(credential.email, credential.password)
         }
-        if (result is ApiResult.Ok) token = result.value
+        if (result is ApiResult.Ok) rememberToken(result.value)
         return result
+    }
+
+    /**
+     * Asks whether a backup exists for this account, without downloading it.
+     *
+     * For a new phone: the patient is told a backup was found, and when it was made,
+     * and chooses whether to bring it back. Nothing is overwritten by asking.
+     * Signs in and never registers, like [recoverOnThisDevice].
+     */
+    suspend fun peekBackup(address: String, credential: ServerCredential): BackupPeek =
+        withContext(Dispatchers.IO) {
+            setServerAddress(address)
+            val auth = authenticateOnly(credential)
+            if (auth is ApiResult.Failed) return@withContext BackupPeek.Failed(auth.kind)
+            when (val meta = apiFactory(settings.serverAddress()).backupUpdatedAt((auth as ApiResult.Ok).value)) {
+                is ApiResult.Ok -> meta.value?.let { BackupPeek.Found(it) } ?: BackupPeek.None
+                is ApiResult.Failed -> BackupPeek.Failed(meta.kind)
+            }
+        }
+
+    /**
+     * The automatic daily backup. No credential is passed in: it uses the stored token,
+     * refreshing it first so the sign-in stays alive. Uploads only -- if the server copy
+     * is newer or both sides changed, it records the failure for Settings and leaves
+     * both copies alone for the patient to sort out with the button.
+     */
+    suspend fun autoBackup(): SyncOutcome = withContext(Dispatchers.IO) {
+        val outcome = runAutoBackup()
+        settings.recordAutoBackup(now(), AutoBackup.isSuccess(outcome))
+        outcome
+    }
+
+    private suspend fun runAutoBackup(): SyncOutcome {
+        val stored = settings.storedBackupToken()?.let(decryptToken)
+        if (!AutoBackup.shouldRun(
+                enabled = settings.autoBackupOn(),
+                backupAllowed = settings.backupAllowed(),
+                serverAddress = settings.serverAddress(),
+                hasStoredToken = stored != null,
+            )
+        ) {
+            return SyncOutcome.NotAllowed
+        }
+        val api = apiFactory(settings.serverAddress())
+        val refreshed = api.refreshToken(stored!!)
+        if (refreshed is ApiResult.Failed) return failed(refreshed.kind)
+        rememberToken((refreshed as ApiResult.Ok).value)
+        val held = refreshed.value
+
+        val meta = api.backupUpdatedAt(held)
+        if (meta is ApiResult.Failed) return failed(meta.kind)
+        val serverUpdatedAt = (meta as ApiResult.Ok).value
+        val localChangedAt = backupDao.lastRecordedAtMillis() ?: 0L
+        return when (Sync.decide(localChangedAt, serverUpdatedAt, settings.lastSyncedAt())) {
+            SyncDecision.UPLOAD -> upload(held)
+            SyncDecision.NOTHING_TO_DO -> SyncOutcome.AlreadyUpToDate
+            SyncDecision.DOWNLOAD, SyncDecision.ASK_THE_PATIENT -> SyncOutcome.BothChanged(
+                serverUpdatedAt = serverUpdatedAt ?: 0L,
+                localChangedAt = localChangedAt,
+            )
+        }
+    }
+
+    /** Turns automatic backup on or off. Off forgets the stored token as well. */
+    suspend fun setAutoBackupOn(on: Boolean) {
+        settings.setAutoBackupOn(on)
+        if (!on) {
+            settings.setStoredBackupToken(null)
+        } else {
+            token?.let { rememberToken(it) }
+        }
     }
 
     /**
@@ -185,6 +276,7 @@ class SyncRepository(
                     settings.clearLastSyncedAt()
                     // The token names an account that no longer exists.
                     token = null
+                    settings.setStoredBackupToken(null)
                     SyncOutcome.AccountDeleted
                 }
                 is ApiResult.Failed -> failed(result.kind)
@@ -252,17 +344,13 @@ class SyncRepository(
 
     /** The whole snapshot as JSON, exactly as the server backup sends it. */
     private suspend fun snapshotJson(): String {
-        // Sample medicines loaded for a demo are left out: a demo is not anybody's history.
-        val snapshot = DemoMedicines.withoutDemo(
-            BackupSnapshot(
-                planExercises = backupDao.planExercises(),
-                medicines = backupDao.medicines(),
-                sessions = backupDao.sessions(),
-                doseLogs = backupDao.doseLogs(),
-                walks = backupDao.walks(),
-                daySteps = backupDao.daySteps(),
-            ),
-            settings.demoMedicineIds(),
+        val snapshot = BackupSnapshot(
+            planExercises = backupDao.planExercises(),
+            medicines = backupDao.medicines(),
+            sessions = backupDao.sessions(),
+            doseLogs = backupDao.doseLogs(),
+            walks = backupDao.walks(),
+            daySteps = backupDao.daySteps(),
         )
         val me = settings.settings.first()
         val profile = BackupProfile(
@@ -298,7 +386,6 @@ class SyncRepository(
         }
         val snapshot = BackupJson.read(json) ?: return false
         backupDao.replaceAll(snapshot)
-        settings.setDemoMedicineIds(emptySet())
         BackupJson.readProfile(json)?.let { p ->
             settings.restorePatientDetails(
                 patientName = p.patientName,
@@ -334,8 +421,7 @@ class SyncRepository(
                 backupDao.replaceAll(snapshot)
                 // The restore replaced every medicine, sample ones included. Forget their ids,
                 // or a restored medicine that happens to reuse one would be taken for a sample.
-                settings.setDemoMedicineIds(emptySet())
-                // Then the patient themselves. A backup from before the profile was included
+                        // Then the patient themselves. A backup from before the profile was included
                 // has none, and that is fine: the plan and history come back and the details
                 // on this phone are left alone rather than blanked.
                 BackupJson.readProfile(result.value)?.let { p ->
@@ -368,8 +454,13 @@ class SyncRepository(
         return SyncOutcome.Failed(kind)
     }
 
-    /** Forgets the token. Called on sign-out; the data itself is untouched. */
-    fun forgetToken() {
+    /**
+     * Forgets the token. Called on sign-out; the data itself is untouched. The stored
+     * copy for automatic backup goes too, unless [keepStored] -- onboarding drops the
+     * in-memory token so the Google sheet opens again, and that is not a sign-out.
+     */
+    suspend fun forgetToken(keepStored: Boolean = false) {
         token = null
+        if (!keepStored) settings.setStoredBackupToken(null)
     }
 }

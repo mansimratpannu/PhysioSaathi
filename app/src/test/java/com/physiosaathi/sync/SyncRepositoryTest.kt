@@ -166,6 +166,55 @@ class SyncRepositoryTest {
         assertEquals("https://new.example.com", settings.serverAddress())
         assertEquals(listOf("google:id-token:null:false", "download:server-token"), server.calls)
     }
+    @Test
+    fun `peek finds a backup without downloading it`() = runTest {
+        server.updatedAt = 5_000
+        val peek = repo.peekBackup(
+            "https://backup.example.com",
+            ServerCredential.Password("me@example.com", "a-password"),
+        )
+        assertEquals(BackupPeek.Found(5_000), peek)
+        assertFalse(server.calls.any { it.startsWith("download") })
+    }
+
+    @Test
+    fun `peek says none when nothing was backed up`() = runTest {
+        server.updatedAt = null
+        val peek = repo.peekBackup(
+            "https://backup.example.com",
+            ServerCredential.Password("me@example.com", "a-password"),
+        )
+        assertEquals(BackupPeek.None, peek)
+    }
+
+    @Test
+    fun `automatic backup refreshes the stored token and does nothing when up to date`() = runTest {
+        val auto = SyncRepository(
+            dao, settings, apiFactory = { server },
+            encryptToken = { "enc:$it" }, decryptToken = { it.removePrefix("enc:") },
+        )
+        inStep()
+        settings.setStoredBackupToken("enc:stored-token")
+        val outcome = auto.autoBackup()
+        assertEquals(SyncOutcome.AlreadyUpToDate, outcome)
+        assertEquals(listOf("refresh:stored-token", "meta:fresh-token"), server.calls)
+        // The fresh token replaces the stored one, so tomorrow still works.
+        assertEquals("enc:fresh-token", settings.storedBackupToken())
+    }
+
+    @Test
+    fun `automatic backup does not run when turned off`() = runTest {
+        val auto = SyncRepository(
+            dao, settings, apiFactory = { server },
+            encryptToken = { "enc:$it" }, decryptToken = { it.removePrefix("enc:") },
+        )
+        inStep()
+        settings.setStoredBackupToken("enc:stored-token")
+        auto.setAutoBackupOn(false)
+        assertEquals(null, settings.storedBackupToken())
+        assertEquals(SyncOutcome.NotAllowed, auto.autoBackup())
+        assertTrue(server.calls.isEmpty())
+    }
 }
 
 private class FakeServer : BackupServer {
@@ -193,6 +242,12 @@ private class FakeServer : BackupServer {
     ): ApiResult<String> {
         calls += "google:$idToken:$accountPassword:$replaceExisting"
         return googleAnswer
+    }
+
+    override suspend fun refreshToken(token: String): ApiResult<String> {
+        calls += "refresh:$token"
+        return if (token == "stored-token") ApiResult.Ok("fresh-token")
+        else ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
     }
 
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> {

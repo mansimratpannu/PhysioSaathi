@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -128,6 +129,7 @@ fun OnboardingScreen(
                     onCreate = viewModel::createAccount,
                     onMode = viewModel::setAccountMode,
                     onSignedIn = viewModel::loginFinished,
+                    viewModel = viewModel,
                 )
 
                 OnboardingStep.DETAILS -> {
@@ -207,12 +209,96 @@ private fun AccountPage(
     onCreate: () -> Unit,
     onMode: (AccountMode) -> Unit,
     onSignedIn: () -> Unit,
+    viewModel: OnboardingViewModel,
 ) {
     val loggingIn = fields.mode == AccountMode.RECOVER
     ModeToggle(selected = fields.mode, enabled = !fields.busy, onMode = onMode)
 
+    // A backup was found on the server. Ask before anything is downloaded or replaced.
+    fields.pendingBackupAt?.let { at ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRecoverPrompt,
+            title = { Text(stringResource(R.string.auth_recover_found_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.auth_recover_found_body,
+                        java.text.DateFormat.getDateTimeInstance().format(java.util.Date(at)),
+                    ),
+                )
+            },
+            confirmButton = {
+                Button(onClick = viewModel::confirmRecover) {
+                    Text(stringResource(R.string.auth_recover_bring_back))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissRecoverPrompt) {
+                    Text(stringResource(R.string.auth_recover_not_now))
+                }
+            },
+        )
+    }
+
     if (loggingIn) {
         LoginScreen(onSignedIn = onSignedIn, embedded = true)
+        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        // New phone, records on a backup server: connect here, as a normal part of
+        // setup. We check for a backup first and ask before bringing anything back.
+        Text(stringResource(R.string.auth_recover_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.auth_recover_note), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = fields.serverAddress,
+            onValueChange = viewModel::setRecoveryServerAddress,
+            label = { Text(stringResource(R.string.auth_recover_address)) },
+            placeholder = { Text(stringResource(R.string.backup_address_hint)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = fields.email,
+            onValueChange = onEmail,
+            label = { Text(stringResource(R.string.auth_email)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        PasswordField(fields.password, onPassword, R.string.auth_password)
+        fields.recoveryError?.let { kind ->
+            Text(
+                stringResource(recoveryErrorText(kind, fields.recoveringWithGoogle)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        fields.googleProblem?.let { problem ->
+            Text(
+                stringResource(
+                    if (problem == com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT) {
+                        R.string.auth_google_no_account
+                    } else {
+                        R.string.backup_google_sheet_failed
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Button(
+            onClick = viewModel::recoverAccount,
+            enabled = fields.readyToRecover && !fields.busy,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text(stringResource(R.string.auth_recover_action)) }
+        if (viewModel.googleOffered) {
+            val context = LocalContext.current
+            Text(stringResource(R.string.auth_recover_google_note), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { viewModel.recoverWithGoogle(context) },
+                enabled = fields.readyToRecoverWithGoogle && !fields.busy,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.auth_recover_google)) }
+        }
         OutlinedButton(onClick = onBack) { Text(">") }
         return
     }
@@ -269,6 +355,33 @@ private fun AccountPage(
             enabled = fields.complete && name.isNotBlank() && !fields.busy,
             modifier = Modifier.weight(1f).height(56.dp),
         ) { Text(stringResource(R.string.auth_continue)) }
+    }
+
+    // Under the form, not above it. Typing an email and a password is this app's own way in and
+    // works on a phone with no Play services at all; Google is the shortcut past the form, so it
+    // sits after the thing it is a shortcut past.
+    if (viewModel.googleOffered) {
+        val context = LocalContext.current
+        HorizontalDivider()
+        OutlinedButton(
+            onClick = { viewModel.signUpWithGoogle(context) },
+            // Deliberately not gated on the form: filling it in is the whole thing Google saves.
+            enabled = !fields.busy,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text(stringResource(R.string.auth_google_signup)) }
+        fields.googleProblem?.let { problem ->
+            Text(
+                stringResource(
+                    if (problem == com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT) {
+                        R.string.auth_google_no_account
+                    } else {
+                        R.string.auth_google_failed
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 

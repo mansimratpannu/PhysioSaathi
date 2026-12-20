@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.physiosaathi.PhysioApp
-import com.physiosaathi.domain.DemoMedicines
 import com.physiosaathi.domain.ReminderPlanner
 import com.physiosaathi.steps.StepSampling
 import com.physiosaathi.domain.ReminderSlot
@@ -50,7 +49,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     ReminderSlot(day, minute),
                     s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
                     db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
-                    DemoMedicines.withoutDemo(db.planDao().getMedicines(), s.demoMedicineIds), db.doseDao().getBetween(day, day),
+                    db.planDao().getMedicines(), db.doseDao().getBetween(day, day),
                 )
                 content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it, day, minute) }
                 val timeText = LocalTime.of(minute / 60, minute % 60)
@@ -114,6 +113,8 @@ class RescheduleReceiver : BroadcastReceiver() {
         StepSampling.schedule(context)
         runAsync {
             container.reminderScheduler.reschedule()
+            // The automatic-backup alarm is forgotten on a restart too.
+            com.physiosaathi.sync.AutoBackupScheduler.reschedule(context)
             // The counter restarted with the phone, so take a reading now to set the baseline.
             container.dailySteps.sample()
         }
@@ -162,7 +163,7 @@ class SnoozeReceiver : BroadcastReceiver() {
                     ReminderSlot(day, minute),
                     s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
                     db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
-                    DemoMedicines.withoutDemo(db.planDao().getMedicines(), s.demoMedicineIds), db.doseDao().getBetween(day, day),
+                    db.planDao().getMedicines(), db.doseDao().getBetween(day, day),
                 )
                 if (kind == KIND_EXERCISE) {
                     content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it, day, minute) }

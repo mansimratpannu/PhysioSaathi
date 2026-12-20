@@ -6,7 +6,8 @@ package com.physiosaathi.sync
  * Two kinds, because a patient's account on this phone is one of two kinds: made with an email
  * and password, or signed in with Google. Everything after the token is the same for both.
  *
- * Neither is ever written to disk. Each is built when a button is pressed and dropped after.
+ * Neither is ever written to disk. Each is built when needed and dropped after; only the
+ * server token they produce may be stored, Keystore-encrypted, for automatic backup.
  */
 sealed interface ServerCredential {
 
@@ -48,6 +49,14 @@ interface BackupServer {
         accountPassword: String? = null,
         replaceExisting: Boolean = false,
     ): ApiResult<String>
+    /**
+     * Exchanges a still-valid token for a fresh one, so automatic daily backup can keep
+     * its sign-in alive without storing a password. Servers that do not offer it answer
+     * a failure, and automatic backup then asks for a manual sign-in in Settings.
+     */
+    suspend fun refreshToken(token: String): ApiResult<String> =
+        ApiResult.Failed(SyncErrorKind.CANNOT_REACH_SERVER)
+
     suspend fun backupUpdatedAt(token: String): ApiResult<Long?>
     suspend fun upload(token: String, snapshot: org.json.JSONObject): ApiResult<Long>
     suspend fun download(token: String): ApiResult<org.json.JSONObject>

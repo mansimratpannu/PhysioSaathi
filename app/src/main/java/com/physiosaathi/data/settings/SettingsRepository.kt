@@ -70,6 +70,15 @@ data class UserSettings(
      *  what it was before the switch existed -- nothing starts backing itself up because of
      *  this default, since a backup still only happens when somebody asks for one. */
     val backupAllowed: Boolean = true,
+    /**
+     * Back up automatically about once a day. On by default, but it can only run once a
+     * backup connection exists (server address plus a sign-in the patient did), so a
+     * fresh install sends nothing. Turning it off forgets the stored server token.
+     */
+    val autoBackupOn: Boolean = true,
+    /** When automatic backup last tried, and whether it worked. Shown in Settings. */
+    val lastAutoBackupAt: Long? = null,
+    val lastAutoBackupSucceeded: Boolean? = null,
     val reportInEnglish: Boolean = true,  // the PDF report is in English unless the user changes it
     val exerciseRemindersOn: Boolean = true,
     val medicineRemindersOn: Boolean = true,
@@ -87,11 +96,6 @@ data class UserSettings(
      * "work it out from my height", which is what nearly everyone will do.
      */
     val strideCm: Float? = null,
-    /**
-     * Ids of the sample medicines loaded from Settings for a demo, or empty when there are none.
-     * Kept so they can ring no reminders, stay out of backups and be removed in one go.
-     */
-    val demoMedicineIds: Set<Long> = emptySet(),
 ) {
     companion object {
         val DEFAULT_EXERCISE_TIMES = listOf(9 * 60, 18 * 60)
@@ -137,6 +141,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         /** Where backups go. Empty means backup has never been set up, which is the default. */
         val SERVER_ADDRESS = stringPreferencesKey("server_address")
         val LAST_SYNCED_AT = longPreferencesKey("last_synced_at")
+        val AUTO_BACKUP_ON = booleanPreferencesKey("auto_backup_on")
+        val LAST_AUTO_BACKUP_AT = longPreferencesKey("last_auto_backup_at")
+        val LAST_AUTO_BACKUP_OK = booleanPreferencesKey("last_auto_backup_ok")
+        /** The server token for automatic backup, Keystore-encrypted. See sync/TokenCipher. */
+        val BACKUP_TOKEN = stringPreferencesKey("backup_token_encrypted")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
@@ -161,8 +170,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
          */
         val LAST_STEP_RAW = longPreferencesKey("last_step_raw")
 
-        /** See [UserSettings.demoMedicineIds]. Stored as text because DataStore has no set of longs. */
-        val DEMO_MEDICINE_IDS = stringSetPreferencesKey("demo_medicine_ids")
     }
 
     val settings: Flow<UserSettings> = dataStore.data.map { p ->
@@ -178,6 +185,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             theme = p[Keys.THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } }
                 ?: ThemeChoice.DARK,
             backupAllowed = p[Keys.BACKUP_ALLOWED] ?: true,
+            autoBackupOn = p[Keys.AUTO_BACKUP_ON] ?: true,
+            lastAutoBackupAt = p[Keys.LAST_AUTO_BACKUP_AT],
+            lastAutoBackupSucceeded = p[Keys.LAST_AUTO_BACKUP_OK],
             soundOn = p[Keys.SOUND_ON] ?: true,
             voiceOn = p[Keys.VOICE_ON] ?: true,
             breathingCues = p[Keys.BREATHING_CUES] ?: true,
@@ -208,36 +218,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             ),
             stepGoal = p[Keys.STEP_GOAL] ?: Walking.DEFAULT_STEP_GOAL,
             strideCm = p[Keys.STRIDE_CM],
-            demoMedicineIds = p[Keys.DEMO_MEDICINE_IDS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
         )
-    }
-
-    /** The sample medicines currently loaded (see [UserSettings.demoMedicineIds]). */
-    suspend fun demoMedicineIds(): Set<Long> = settings.first().demoMedicineIds
-
-    /** Replaces the whole set. An empty set means no sample medicines are loaded. */
-    suspend fun setDemoMedicineIds(ids: Set<Long>) {
-        dataStore.edit { p ->
-            if (ids.isEmpty()) {
-                p.remove(Keys.DEMO_MEDICINE_IDS)
-            } else {
-                p[Keys.DEMO_MEDICINE_IDS] = ids.map { it.toString() }.toSet()
-            }
-        }
-    }
-
-    /**
-     * A medicine was edited and continues as a new row from today ([newId] replaces [oldId]).
-     * If the old one was a sample, so is the new one, or "Remove sample medicines" would leave
-     * the edited copy behind. Both stay in the set: the old row still holds the earlier days.
-     */
-    suspend fun carryDemoMedicine(oldId: Long, newId: Long) {
-        dataStore.edit { p ->
-            val ids = p[Keys.DEMO_MEDICINE_IDS] ?: return@edit
-            if (oldId.toString() in ids) {
-                p[Keys.DEMO_MEDICINE_IDS] = ids + newId.toString()
-            }
-        }
     }
 
     /** The last raw reading, or null if the app has never taken one. */
@@ -372,6 +353,31 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      */
     suspend fun clearLastSyncedAt() {
         dataStore.edit { it.remove(Keys.LAST_SYNCED_AT) }
+    }
+
+    suspend fun autoBackupOn(): Boolean = dataStore.data.first()[Keys.AUTO_BACKUP_ON] ?: true
+
+    suspend fun setAutoBackupOn(on: Boolean) {
+        dataStore.edit { it[Keys.AUTO_BACKUP_ON] = on }
+    }
+
+    suspend fun lastAutoBackupAt(): Long? = dataStore.data.first()[Keys.LAST_AUTO_BACKUP_AT]
+
+    /** Records an automatic attempt so Settings can say when it last ran and how it went. */
+    suspend fun recordAutoBackup(atMillis: Long, succeeded: Boolean) {
+        dataStore.edit {
+            it[Keys.LAST_AUTO_BACKUP_AT] = atMillis
+            it[Keys.LAST_AUTO_BACKUP_OK] = succeeded
+        }
+    }
+
+    /** The encrypted server token kept for automatic backup, or null if there is none. */
+    suspend fun storedBackupToken(): String? = dataStore.data.first()[Keys.BACKUP_TOKEN]
+
+    suspend fun setStoredBackupToken(encrypted: String?) {
+        dataStore.edit { p ->
+            if (encrypted == null) p.remove(Keys.BACKUP_TOKEN) else p[Keys.BACKUP_TOKEN] = encrypted
+        }
     }
 
     val serverAddressFlow: Flow<String> = dataStore.data.map { it[Keys.SERVER_ADDRESS].orEmpty() }

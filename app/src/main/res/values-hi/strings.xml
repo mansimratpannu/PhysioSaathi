@@ -375,23 +375,14 @@
     <!-- TODO: native speaker check -->
     <string name="plan_medicine_suggestions">आम नाम</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load">नमूना दवाइयाँ जोड़ें</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_note">ऐप दिखाने के लिए: 3 उदाहरण दवाइयाँ, 2 हफ़्ते की खुराक के साथ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_remove">नमूना दवाइयाँ हटाएँ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_loaded_note">नमूना दवाइयाँ जुड़ी हैं। इनका रिमाइंडर नहीं बजता और इनका बैकअप नहीं होता।</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load_title">नमूना दवाइयाँ जोड़ें?</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load_text">पिछले 2 हफ़्तों की ली गई और छूटी खुराक के साथ 3 उदाहरण दवाइयाँ (Paracetamol, Calcium + Vitamin D3, Pantoprazole) जोड़ता है, ताकि ट्रैकर और रिपोर्ट में दिखाने को कुछ हो। ये सिर्फ़ उदाहरण हैं, सलाह नहीं। इनका रिमाइंडर नहीं बजता, बैकअप नहीं होता, और आप इन्हें कभी भी यहीं से हटा सकते हैं। आपकी अपनी दवाइयाँ नहीं बदलतीं।</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load_action">जोड़ें</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_remove_title">नमूना दवाइयाँ हटाएँ?</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_remove_text">उदाहरण दवाइयाँ और उनकी सारी खुराक हटा देता है। आपकी अपनी दवाइयाँ बनी रहती हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="cd_remove_time">%1$s हटाएँ</string>
     <!-- TODO: native speaker check -->
@@ -1419,6 +1410,7 @@
     </plurals>
     <string name="activity_meditate">ध्यान</string> <!-- TODO: native speaker check -->
     <string name="auth_google">गूगल से जारी रखें</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_signup">गूगल से खाता बनाएँ</string> <!-- TODO: native speaker check -->
     <string name="auth_google_no_account">इस फ़ोन पर कोई गूगल खाता नहीं मिला।</string> <!-- TODO: native speaker check -->
     <string name="auth_google_failed">गूगल से साइन इन नहीं हुआ। ईमेल और पासवर्ड आज़माएँ।</string> <!-- TODO: native speaker check -->
     <string name="home_streak_none">अभी कोई लड़ी नहीं</string> <!-- TODO: native speaker check -->

@@ -11,11 +11,7 @@ import kotlinx.coroutines.flow.Flow
  * The patient's plan: exercises and medicines copied from the doctor's sheet.
  * Edits keep history (see Entities.kt): changes apply from today onwards.
  */
-class PlanRepository(
-    private val db: PhysioDatabase,
-    /** Told when an edit ends a medicine and carries it on as a new row from today. */
-    private val onMedicineReplaced: suspend (oldId: Long, newId: Long) -> Unit = { _, _ -> },
-) {
+class PlanRepository(private val db: PhysioDatabase) {
     private val dao = db.planDao()
 
     val exercises: Flow<List<PlanExerciseEntity>> = dao.observeExercises()
@@ -50,13 +46,11 @@ class PlanRepository(
         if (old.startDay >= today) {
             dao.updateMedicine(updated)
         } else {
-            val newId = db.withTransaction {
+            db.withTransaction {
                 dao.updateMedicine(old.copy(endDay = today - 1))
                 val inserted = dao.insertMedicine(updated.copy(id = 0, startDay = today, endDay = null))
                 db.doseDao().moveLogs(old.id, inserted, fromDay = today)  // keep doses already ticked today
-                inserted
             }
-            onMedicineReplaced(old.id, newId)
         }
     }
 

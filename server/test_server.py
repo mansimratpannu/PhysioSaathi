@@ -146,6 +146,21 @@ def test_an_expired_token_stops_working(client):
     assert client.get("/v1/backup/meta", headers=auth(token)).status_code == 401
 
 
+def test_a_valid_token_refreshes_and_an_expired_one_does_not(client):
+    import main
+    token = token_for(client)
+    refreshed = client.post("/v1/token/refresh", headers=auth(token))
+    assert refreshed.status_code == 200
+    new_token = refreshed.json()["token"]
+    assert client.get("/v1/backup/meta", headers=auth(new_token)).status_code == 200
+    # Once every token has expired, refresh is refused like anything else: automatic
+    # backup then waits for the patient to sign in by hand.
+    with main.closing(main.db()) as connection, connection:
+        connection.execute("UPDATE tokens SET expires_at = 1")
+    assert client.post("/v1/token/refresh", headers=auth(new_token)).status_code == 401
+    assert client.post("/v1/token/refresh").status_code == 401
+
+
 def test_a_short_password_is_refused_by_the_server_too(client):
     # The phone checks this, but the phone is not the only thing that can call the server.
     assert client.post("/v1/register", json={"email": "a@b.com", "password": "short"}).status_code == 422

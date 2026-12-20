@@ -375,23 +375,14 @@
     <!-- TODO: native speaker check -->
     <string name="plan_medicine_suggestions">ਆਮ ਨਾਮ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load">ਨਮੂਨਾ ਦਵਾਈਆਂ ਜੋੜੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_note">ਐਪ ਦਿਖਾਉਣ ਲਈ: 3 ਉਦਾਹਰਣ ਦਵਾਈਆਂ, 2 ਹਫ਼ਤਿਆਂ ਦੀਆਂ ਖ਼ੁਰਾਕਾਂ ਨਾਲ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_remove">ਨਮੂਨਾ ਦਵਾਈਆਂ ਹਟਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_loaded_note">ਨਮੂਨਾ ਦਵਾਈਆਂ ਜੁੜੀਆਂ ਹਨ। ਇਹਨਾਂ ਦਾ ਰੀਮਾਈਂਡਰ ਨਹੀਂ ਵੱਜਦਾ ਅਤੇ ਬੈਕਅੱਪ ਨਹੀਂ ਹੁੰਦਾ।</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load_title">ਨਮੂਨਾ ਦਵਾਈਆਂ ਜੋੜਨੀਆਂ ਹਨ?</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load_text">ਪਿਛਲੇ 2 ਹਫ਼ਤਿਆਂ ਦੀਆਂ ਲਈਆਂ ਅਤੇ ਖੁੰਝੀਆਂ ਖ਼ੁਰਾਕਾਂ ਨਾਲ 3 ਉਦਾਹਰਣ ਦਵਾਈਆਂ (Paracetamol, Calcium + Vitamin D3, Pantoprazole) ਜੋੜਦਾ ਹੈ, ਤਾਂ ਜੋ ਟ੍ਰੈਕਰ ਅਤੇ ਰਿਪੋਰਟ ਵਿੱਚ ਦਿਖਾਉਣ ਲਈ ਕੁਝ ਹੋਵੇ। ਇਹ ਸਿਰਫ਼ ਉਦਾਹਰਣ ਹਨ, ਸਲਾਹ ਨਹੀਂ। ਇਹਨਾਂ ਦਾ ਰੀਮਾਈਂਡਰ ਨਹੀਂ ਵੱਜਦਾ, ਬੈਕਅੱਪ ਨਹੀਂ ਹੁੰਦਾ, ਅਤੇ ਤੁਸੀਂ ਇਹਨਾਂ ਨੂੰ ਕਦੇ ਵੀ ਇੱਥੋਂ ਹਟਾ ਸਕਦੇ ਹੋ। ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਦਵਾਈਆਂ ਨਹੀਂ ਬਦਲਦੀਆਂ।</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_load_action">ਜੋੜੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_remove_title">ਨਮੂਨਾ ਦਵਾਈਆਂ ਹਟਾਉਣੀਆਂ ਹਨ?</string>
     <!-- TODO: native speaker check -->
-    <string name="demo_meds_remove_text">ਉਦਾਹਰਣ ਦਵਾਈਆਂ ਅਤੇ ਉਹਨਾਂ ਦੀਆਂ ਸਾਰੀਆਂ ਖ਼ੁਰਾਕਾਂ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਦਵਾਈਆਂ ਰਹਿੰਦੀਆਂ ਹਨ।</string>
     <!-- TODO: native speaker check -->
     <string name="cd_remove_time">%1$s ਹਟਾਓ</string>
     <!-- TODO: native speaker check -->
@@ -1419,6 +1410,7 @@
     </plurals>
     <string name="activity_meditate">ਧਿਆਨ</string> <!-- TODO: native speaker check -->
     <string name="auth_google">ਗੂਗਲ ਨਾਲ ਜਾਰੀ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_signup">ਗੂਗਲ ਨਾਲ ਖਾਤਾ ਖੋਲੋ</string> <!-- TODO: native speaker check -->
     <string name="auth_google_no_account">ਇਸ ਫ਼ੋਨ ’ਤੇ ਕੋਈ ਗੂਗਲ ਖਾਤਾ ਨਹੀਂ ਮਿਲਿਆ।</string> <!-- TODO: native speaker check -->
     <string name="auth_google_failed">ਗੂਗਲ ਨਾਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋਇਆ। ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਵਰਤ ਕੇ ਵੇਖੋ।</string> <!-- TODO: native speaker check -->
     <string name="home_streak_none">ਅਜੇ ਕੋਈ ਲੜੀ ਨਹੀਂ</string> <!-- TODO: native speaker check -->

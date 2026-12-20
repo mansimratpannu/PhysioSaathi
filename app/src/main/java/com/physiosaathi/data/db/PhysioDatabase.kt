@@ -39,7 +39,6 @@ abstract class PhysioDatabase : RoomDatabase() {
 
     abstract fun backupDao(): BackupDao
 
-    abstract fun demoMedicinesDao(): DemoMedicinesDao
 
     companion object {
         /**

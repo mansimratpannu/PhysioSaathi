@@ -130,9 +130,6 @@ fun SettingsScreen(
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            // For showing the app: example medicines with two weeks of doses. Off unless asked for.
-            DemoMedicinesRow()
-
             // Last, and the only row that is not a door to another page: it ends in a dialog,
             // because erasing everything should not be one tap away from changing the volume.
             ClearDataRow(onConfirm = { viewModel.clearAll(onDataCleared) })
@@ -464,7 +461,8 @@ fun WarningCard(text: String, action: String, onAction: () -> Unit) {
  * on, the controls that act on it. The switch is a real opt-out: SyncRepository refuses to
  * upload, download or delete anything while it is off, so it cannot quietly mean nothing.
  *
- * Nothing here happens by itself. Data leaves the phone when somebody presses a button.
+ * Once a backup connection exists, backup also runs automatically about once a day
+ * unless the patient turns that switch off; the button is still there for "now".
  *
  * An account made with a password types that password here; one signed in with Google has none,
  * so each button opens the Google sheet instead, which proves the backup is theirs.
@@ -515,6 +513,29 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
         } ?: stringResource(R.string.backup_never),
         style = MaterialTheme.typography.bodySmall,
     )
+
+    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    SwitchRow(stringResource(R.string.backup_auto), s.autoBackupOn, viewModel::setAutoBackupOn)
+    Text(
+        stringResource(
+            when {
+                !s.autoBackupOn -> R.string.backup_auto_off
+                backup.serverAddress.isBlank() -> R.string.backup_auto_waiting
+                else -> R.string.backup_auto_on
+            },
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    s.lastAutoBackupAt?.let { at ->
+        Text(
+            stringResource(
+                if (s.lastAutoBackupSucceeded == true) R.string.backup_auto_last_ok
+                else R.string.backup_auto_last_failed,
+                DateFormat.getDateTimeInstance().format(Date(at)),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 
     backup.googleProblem?.let { problem ->
         BackupBad(

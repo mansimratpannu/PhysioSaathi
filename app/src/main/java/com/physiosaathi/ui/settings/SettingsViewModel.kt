@@ -205,6 +205,13 @@ class SettingsViewModel(
     }
 
     private suspend fun finish(outcome: SyncOutcome) {
+        // A successful manual backup is also the moment automatic backup gets its
+        // sign-in and its alarm, if it is on.
+        if (outcome is SyncOutcome.UploadedAt || outcome == SyncOutcome.AlreadyUpToDate ||
+            outcome == SyncOutcome.Restored
+        ) {
+            com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext)
+        }
         val last = repo.lastSyncedAt()
         _backup.update {
             it.copy(
@@ -254,7 +261,20 @@ class SettingsViewModel(
 
     fun setTheme(choice: ThemeChoice) = viewModelScope.launch { repo.setTheme(choice) }
 
-    fun setBackupAllowed(allowed: Boolean) = viewModelScope.launch { repo.setBackupAllowed(allowed) }
+    fun setBackupAllowed(allowed: Boolean) = viewModelScope.launch {
+        repo.setBackupAllowed(allowed)
+        if (!allowed) {
+            // Nothing may leave the phone: the stored token goes and the alarm is cancelled.
+            sync.setAutoBackupOn(false)
+            com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
+        }
+    }
+
+    fun setAutoBackupOn(on: Boolean) = viewModelScope.launch {
+        sync.setAutoBackupOn(on)
+        if (on) com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext)
+        else com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
+    }
 
     fun setUseFrontCamera(front: Boolean) = viewModelScope.launch { repo.setUseFrontCamera(front) }
 

@@ -101,12 +101,22 @@ def db():
     return connection
 
 
+def journal_mode() -> str:
+    # WAL by default: readers no longer wait for a writer, and backup.py can copy the
+    # database while patients are backing up. But WAL needs a shared-memory file (-shm)
+    # that network filesystems cannot provide -- on Cloud Run with the database on a
+    # Cloud Storage bucket mount (see CLOUD_RUN.md) it fails, so that deployment sets
+    # PHYSIO_JOURNAL_MODE=DELETE, the classic rollback journal. Anything else is refused
+    # rather than passed through to the PRAGMA.
+    mode = os.environ.get("PHYSIO_JOURNAL_MODE", "WAL").strip().upper()
+    return mode if mode in ("WAL", "DELETE") else "WAL"
+
+
 def setup():
     with closing(db()) as connection:
-        # Write-ahead logging: readers no longer wait for a writer, and backup.py can copy the
-        # database while patients are backing up. The setting is stored in the file, so this
-        # only does anything the first time.
-        connection.execute("PRAGMA journal_mode=WAL")
+        # The setting is stored in the file; asking again on every start is harmless and
+        # is what moves an existing database if the deployment changes its mind.
+        connection.execute(f"PRAGMA journal_mode={journal_mode()}")
     with closing(db()) as connection, connection:
         connection.executescript(
             """
@@ -419,6 +429,18 @@ def signin_google(body: GoogleToken, request: Request):
         connection.execute(
             "UPDATE accounts SET google_subject = ? WHERE email = ?", (subject, email)
         )
+    return {"token": issue_token(email)}
+
+
+@app.post("/v1/token/refresh")
+def refresh_token(authorization: str | None = Header(default=None)):
+    """A fresh token for a still-valid one.
+
+    Automatic daily backup keeps its sign-in alive this way instead of storing the
+    patient's password. An expired token refreshes nothing: the patient signs in
+    again by hand, which is also the moment a stolen token stops being useful.
+    """
+    email = account_for(authorization)
     return {"token": issue_token(email)}
 
 
