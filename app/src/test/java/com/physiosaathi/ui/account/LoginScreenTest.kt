@@ -68,6 +68,22 @@ class LoginScreenTest {
         return vm
     }
 
+    /**
+     * Waits, in real time, for work the ViewModel does off the main thread (the password hash).
+     *
+     * Not compose.waitUntil with a plain condition: that does not let Robolectric's main thread
+     * run, so the ViewModel's result, which is handed back on that thread, would never arrive.
+     */
+    private fun eventually(seconds: Long = 20, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + seconds * 1_000_000_000
+        while (true) {
+            compose.waitForIdle()
+            if (condition()) return
+            check(System.nanoTime() < deadline) { "still waiting after $seconds seconds" }
+            Thread.sleep(20)
+        }
+    }
+
     private fun signInButton() = compose.onNode(hasText(text(R.string.auth_sign_in)) and hasClickAction())
 
     private fun passwordBox() = compose.onNode(hasSetTextAction() and hasText(text(R.string.auth_password)))
@@ -82,9 +98,9 @@ class LoginScreenTest {
         passwordBox().performTextInput("chardikala7")
         signInButton().performClick()
 
-        compose.waitUntil(timeoutMillis = 15_000) { vm.state.value.let { it.signedIn || it.wrongCredentials } }
+        eventually { vm.state.value.let { it.signedIn || it.wrongCredentials } }
         assertTrue("the screen ended in ${vm.state.value}", vm.state.value.signedIn)
-        compose.waitUntil(timeoutMillis = 5_000) { signedIn }
+        eventually { signedIn }
     }
 
     @Test
