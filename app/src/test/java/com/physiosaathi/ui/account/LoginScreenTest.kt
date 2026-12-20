@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.R
@@ -57,10 +58,14 @@ class LoginScreenTest {
         accounts.signOut()
     }
 
-    private fun show(google: FakeGoogleAccounts = FakeGoogleAccounts(context, configured = false), onSignedIn: () -> Unit = {}) {
+    private fun show(
+        google: FakeGoogleAccounts = FakeGoogleAccounts(context, configured = false),
+        onSignedIn: () -> Unit = {},
+    ): LoginViewModel {
         val vm = LoginViewModel(accounts, google)
         compose.setContent { LoginScreen(onSignedIn = onSignedIn, viewModel = vm) }
         compose.waitForIdle()
+        return vm
     }
 
     private fun signInButton() = compose.onNode(hasText(text(R.string.auth_sign_in)) and hasClickAction())
@@ -71,13 +76,15 @@ class LoginScreenTest {
     fun the_right_password_signs_in() {
         withAccount()
         var signedIn = false
-        show(onSignedIn = { signedIn = true })
+        val vm = show(onSignedIn = { signedIn = true })
 
+        compose.onNode(hasSetTextAction() and hasText(text(R.string.auth_email))).performTextReplacement("mansi@example.com")
         passwordBox().performTextInput("chardikala7")
         signInButton().performClick()
 
-        compose.waitUntil(timeoutMillis = 10_000) { signedIn }
-        assertTrue(signedIn)
+        compose.waitUntil(timeoutMillis = 15_000) { vm.state.value.let { it.signedIn || it.wrongCredentials } }
+        assertTrue("the screen ended in ${vm.state.value}", vm.state.value.signedIn)
+        compose.waitUntil(timeoutMillis = 5_000) { signedIn }
     }
 
     @Test
