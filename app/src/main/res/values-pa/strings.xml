@@ -1379,6 +1379,7 @@
     <string name="home_steps_of_goal_spoken">ਅੱਜ %1$d ਕਦਮ, %2$d ਦੇ ਟੀਚੇ ਵਿੱਚੋਂ</string> <!-- TODO: native speaker check -->
     <string name="level_heading">ਤੁਹਾਡਾ ਪੱਧਰ</string> <!-- TODO: native speaker check -->
     <string name="level_short">ਪੱਧਰ %1$d</string> <!-- TODO: native speaker check -->
+    <string name="home_level_badge">ਪੱਧਰ %1$d, %2$s</string> <!-- TODO: native speaker check -->
     <string name="level_top">ਸਾਰੇ ਇਨਾਮ ਮਿਲ ਗਏ।</string> <!-- TODO: native speaker check -->
     <string name="level_starting">ਸ਼ੁਰੂਆਤ</string> <!-- TODO: native speaker check -->
     <string name="level_finding_feet">ਪੈਰ ਜਮਾ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->

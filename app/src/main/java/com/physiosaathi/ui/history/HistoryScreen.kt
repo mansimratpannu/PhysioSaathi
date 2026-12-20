@@ -596,7 +596,8 @@ private fun AwardBadge(award: Award, earned: Boolean) {
     }
 }
 
-private fun levelName(level: Level): Int = when (level) {
+/** The name of a level, as a string resource. Shared with the level badge in the Home bar. */
+internal fun levelName(level: Level): Int = when (level) {
     Level.STARTING -> R.string.level_starting
     Level.FINDING_FEET -> R.string.level_finding_feet
     Level.STEADY -> R.string.level_steady

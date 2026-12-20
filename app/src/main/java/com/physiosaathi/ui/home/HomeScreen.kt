@@ -30,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import com.physiosaathi.R
+import com.physiosaathi.domain.BarBadges
+import com.physiosaathi.domain.Level
+import com.physiosaathi.ui.history.levelName
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.PhysioTabBar
@@ -84,7 +89,9 @@ fun HomeScreen(
                     // flame is a glance rather than something to read, which is why it sits
                     // up here even though the streak card below says the same number at
                     // length: one is for noticing on the way past, the other for reading.
-                    // It draws nothing at all on a streak of zero.
+                    // The level sits first, then the flame, then the bell, so the two
+                    // figures the patient checks most are always beside the bell.
+                    LevelBadge(level = state.level, onClick = { onNavigate(Routes.PROFILE) })
                     StreakFlame(days = state.streakDays)
                     IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
                         Icon(
@@ -266,8 +273,10 @@ private fun CheckRow(text: String, detail: String, done: Boolean) {
 /**
  * The streak: a flame with the number of days inside it.
  *
- * Hidden entirely at zero. A flame showing "0" on somebody's first morning is a reproach for
- * not having used an app they have just installed.
+ * Always there, zero included, so the patient can see where they stand at a glance. At zero
+ * the flame is drawn in a quiet grey rather than the warm orange: on somebody's first morning
+ * a bright "0" would read as a reproach for not having used an app they have just installed,
+ * while a grey one only says "nothing yet". The colour arrives with the first day.
  *
  * The number sits inside the flame rather than beside it, so the whole thing stays one glyph
  * at a glance. Past 99 it reads "99+" -- four digits inside a flame is unreadable, and anybody
@@ -275,22 +284,26 @@ private fun CheckRow(text: String, detail: String, done: Boolean) {
  */
 @Composable
 private fun StreakFlame(days: Int) {
-    if (days <= 0) return
-
-    val shown = if (days > 99) stringResource(R.string.home_streak_many) else days.toString()
-    val description = pluralStringResource(R.plurals.home_streak, days, days)
+    val number = BarBadges.streakNumber(days)
+    val shown = number?.toString() ?: stringResource(R.string.home_streak_many)
+    val lit = days > 0
+    val description = if (lit) {
+        pluralStringResource(R.plurals.home_streak, days, days)
+    } else {
+        stringResource(R.string.home_streak_none)
+    }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .padding(end = 4.dp)
             .size(40.dp)
-            .semantics { contentDescription = description },
+            .clearAndSetSemantics { contentDescription = description },
     ) {
         Icon(
             painterResource(R.drawable.ic_streak_flame),
             contentDescription = null,
-            tint = StatusColors.streak,
+            tint = if (lit) StatusColors.streak else MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.size(40.dp),
         )
         // Nudged down: the flame's wide part is below its middle, so centred text floats.
@@ -298,9 +311,59 @@ private fun StreakFlame(days: Int) {
             shown,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = StatusColors.onStreak,
+            color = if (lit) StatusColors.onStreak else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(top = 10.dp),
         )
+    }
+}
+
+/**
+ * The level, as a small pill beside the streak: an award ribbon and "Lvl 3".
+ *
+ * Up in the bar rather than only on the progress screens because it is the one figure that
+ * says how far somebody has come altogether, and the patient wanted it in view every time
+ * the app opens. Tapping it goes to their details, where the level card explains how far it
+ * is to the next one.
+ *
+ * Read out whole ("Level 3, Steady") and laid out on one line, so large text makes the pill
+ * wider instead of breaking "Lvl" and the number onto two lines.
+ */
+@Composable
+private fun LevelBadge(level: Level, onClick: () -> Unit) {
+    val description = stringResource(
+        R.string.home_level_badge,
+        level.number,
+        stringResource(levelName(level)),
+    )
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.padding(end = 4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .clearAndSetSemantics { contentDescription = description },
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_award),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                stringResource(R.string.level_short, level.number),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
