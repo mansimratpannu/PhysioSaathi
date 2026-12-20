@@ -29,6 +29,8 @@ server/backups/
 # above) or in environment variables.
 *.jks
 *.keystore
+# The throwaway debug key CI signs the downloadable debug APK with (see .github/ci/README.md).
+!.github/ci/debug.keystore
 *.p12
 *.pk8
 keystore.properties
