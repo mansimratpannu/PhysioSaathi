@@ -139,6 +139,15 @@ android {
         }
     }
 
+    // The JVM tests in src/test that need Android (ViewModels, Room, the screens) run on
+    // Robolectric, which needs the app's merged resources to look strings up and draw screens.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.maxHeapSize = "2g" }
+        }
+    }
+
     // Only ship the languages we actually translate (keeps the APK small).
     androidResources {
         localeFilters += listOf("en", "pa", "hi")
@@ -216,6 +225,17 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // Android on the JVM, so the screens' ViewModels, the database upgrades and a few screens
+    // can be tested on every push without a phone. Robolectric supplies Android itself;
+    // androidx.test.ext:junit gives the AndroidJUnit4 runner and ApplicationProvider.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    // The empty activity the Compose test rule shows a screen in. Debug builds only: it never
+    // reaches a release, and unit tests run against the debug variant.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Instrumented tests: they need a device or emulator, and are run with
     // `.\gradlew.bat connectedDebugAndroidTest`. Only the database migrations are tested this

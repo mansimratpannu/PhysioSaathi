@@ -1,4 +1,5 @@
-# Runs on every push and pull request: the app's unit tests, lint and a debug build, a
+# Runs on every push and pull request: the app's unit tests (plain JVM, plus Robolectric for the
+# ViewModels, the screens and the database upgrades), lint and a debug build, a
 # shrunk (R8) release bundle,
 # and the backup server's tests, both in plain Python and inside its Docker image. Instrumented
 # tests (app/src/androidTest) need a phone or emulator, so they are not run here.
@@ -46,6 +47,12 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
+
+      # The phone tests (database upgrades on real SQLite) cannot run here, but they can be
+      # compiled, so a change that breaks them is caught now rather than the next time somebody
+      # plugs a phone in.
+      - name: Compile the phone tests
+        run: ./gradlew assembleDebugAndroidTest
 
       - name: Upload test and lint reports
         if: always()

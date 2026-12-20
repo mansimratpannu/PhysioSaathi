@@ -48,7 +48,9 @@ sealed interface GoogleSignInResult {
  * [isAvailable], and hence the email-and-password account staying exactly where it was. This
  * is another way in, not a replacement.
  */
-class GoogleAccounts(private val appContext: Context) {
+// Open so the tests can stand in for the Google sheet, which only a real phone with Google Play
+// services can show. Nothing in the app overrides it.
+open class GoogleAccounts(private val appContext: Context) {
 
     /**
      * Whether to offer the button at all.
@@ -56,7 +58,7 @@ class GoogleAccounts(private val appContext: Context) {
      * False when the build has no client id, which is every checkout that has not put one in
      * local.properties. Offering a button that cannot work is worse than not offering it.
      */
-    fun isConfigured(): Boolean = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+    open fun isConfigured(): Boolean = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
     /**
      * Opens the account sheet.
@@ -64,7 +66,7 @@ class GoogleAccounts(private val appContext: Context) {
      * Must be called with an Activity context, not the application one: the sheet is a piece
      * of UI and needs something to show itself over.
      */
-    suspend fun signIn(activityContext: Context): GoogleSignInResult {
+    open suspend fun signIn(activityContext: Context): GoogleSignInResult {
         if (!isConfigured()) return GoogleSignInResult.Failed("no client id in this build")
 
         val option = GetGoogleIdOption.Builder()

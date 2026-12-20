@@ -439,3 +439,96 @@ def test_an_expired_or_foreign_google_token_is_a_plain_401(client, google):
     answer = google_signin(client, token="not-a-token-google-knows")
     assert answer.status_code == 401
     assert answer.json()["detail"] == "could not sign in with google"
+
+
+# ----- Google sign-in: the cases around the edges ----------------------------------------
+
+def test_the_token_is_checked_against_this_servers_own_client_id(client, google, monkeypatch):
+    # Skipping the audience would accept a token Google signed for somebody else's app.
+    from google.oauth2 import id_token as google_id_token
+    audiences = []
+    checker = google_id_token.verify_oauth2_token
+
+    def verify(token, request, audience):
+        audiences.append(audience)
+        return checker(token, request, audience)
+
+    monkeypatch.setattr(google_id_token, "verify_oauth2_token", verify)
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+    assert google_signin(client).status_code == 200
+    assert audiences == ["test-client.apps.googleusercontent.com"]
+
+
+def test_a_google_token_with_no_email_or_no_subject_is_refused(client, google):
+    google["no-email-token-000001"] = {"email_verified": True, "sub": "g-1"}
+    google["no-subject-token-00001"] = {"email": GOOD["email"], "email_verified": True}
+    google["blank-subject-token-01"] = {"email": GOOD["email"], "email_verified": True, "sub": ""}
+    for token in google:
+        assert google_signin(client, token=token).status_code == 401
+    # And nothing was made on the way: the address is still free to register.
+    assert client.post("/v1/register", json=GOOD).status_code == 200
+
+
+def test_a_token_that_is_too_short_or_too_long_never_reaches_google(client, google, monkeypatch):
+    from google.oauth2 import id_token as google_id_token
+    asked = []
+    monkeypatch.setattr(google_id_token, "verify_oauth2_token",
+                        lambda *a, **k: asked.append(1) or {})
+    assert google_signin(client, token="short").status_code == 422
+    assert google_signin(client, token="x" * 9000).status_code == 422
+    assert asked == []
+
+
+def test_capitals_in_the_google_address_find_the_same_account(client, google):
+    # Google may hand back the address as the person typed it. It is still their one account,
+    # so it must meet the password account under it, not quietly start a second one.
+    token_for(client)
+    google[VICTIM_GOOGLE] = {"email": "  Mansi@Example.COM ", "email_verified": True, "sub": "g-1"}
+    assert google_signin(client).status_code == 409
+    joined = google_signin(client, password=GOOD["password"])
+    assert joined.status_code == 200
+    assert client.post("/v1/signin", json=GOOD).status_code == 200
+
+
+def test_an_account_made_by_google_has_no_password_anybody_can_use(client, google):
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+    assert google_signin(client).status_code == 200
+    # Nobody can sign in to it with a password, or take the address over by registering it.
+    assert client.post("/v1/signin", json=GOOD).status_code == 401
+    assert client.post("/v1/register", json=GOOD).status_code == 401
+
+
+def test_starting_fresh_on_a_new_address_just_makes_the_account(client, google):
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+    fresh = google_signin(client, replace_existing=True)
+    assert fresh.status_code == 200
+    assert client.get("/v1/backup/meta", headers=auth(fresh.json()["token"])).status_code == 200
+    assert google_signin(client).status_code == 200
+
+
+def test_starting_fresh_touches_nobody_elses_account(client, google):
+    other = {"email": "other@example.com", "password": "chardikala7"}
+    other_token = token_for(client, other)
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["theirs"]}, headers=auth(other_token))
+    token_for(client)  # the address the Google account is about to replace
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+
+    assert google_signin(client, replace_existing=True).status_code == 200
+
+    assert client.get("/v1/backup", headers=auth(other_token)).json()["plan"] == ["theirs"]
+    assert client.post("/v1/signin", json=other).status_code == 200
+
+
+def test_wrong_join_passwords_do_not_stop_the_owner_starting_fresh(client, google):
+    # Google has proved the address is theirs; the limit is on guessing the old password, not on
+    # them. Somebody locked out of an account they never made can still throw it away.
+    import main
+    token_for(client)
+    google[VICTIM_GOOGLE] = {"email": GOOD["email"], "email_verified": True, "sub": "g-1"}
+    for _ in range(main.MAX_FAILURES_PER_ACCOUNT):
+        google_signin(client, password="notmypassword")
+    assert google_signin(client, password=GOOD["password"]).status_code == 429
+
+    assert google_signin(client, replace_existing=True).status_code == 200
+    # Starting fresh clears the count, so the next ordinary Google sign-in is not held up.
+    assert google_signin(client).status_code == 200
