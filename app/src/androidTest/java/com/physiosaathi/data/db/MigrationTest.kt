@@ -365,6 +365,45 @@ class MigrationTest {
         }
     }
 
+    /**
+     * Version 7 adds the Google subject to the account. An account made before it is a password
+     * account, and must come through exactly as it was, with no subject.
+     */
+    @Test
+    fun migration6To7_keepsThePasswordAccountAsItWas() {
+        helper.createDatabase(TEST_DB, 6).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO account (id, email, displayName, passwordHash, passwordSalt, passwordIterations,
+                                     securityQuestion, securityAnswerHash, securityAnswerSalt, createdAtMillis,
+                                     lastSyncedAtMillis)
+                VALUES (1, 'mansi@example.com', 'Mansi', 'hash', 'salt', 120000,
+                        'first_school', 'answer-hash', 'answer-salt', 1700000000000, NULL)
+                """.trimIndent(),
+            )
+        }
+        val db = helper.runMigrationsAndValidate(TEST_DB, 7, true, PhysioDatabase.MIGRATION_6_7)
+        db.query("SELECT email, passwordHash, passwordIterations, googleSubject FROM account WHERE id = 1").use { c ->
+            assertTrue("the account should survive the upgrade", c.moveToFirst())
+            assertEquals("mansi@example.com", c.getString(0))
+            assertEquals("hash", c.getString(1))
+            assertEquals(120000, c.getInt(2))
+            assertTrue("no Google subject on an account made with a password", c.isNull(3))
+        }
+    }
+
+    /** The whole way up, with the app's own list. */
+    @Test
+    fun migration1To7_runsEveryStepInOrder() {
+        helper.createDatabase(TEST_DB, 1).close()
+        val db = helper.runMigrationsAndValidate(TEST_DB, 7, true, *PhysioDatabase.ALL_MIGRATIONS)
+        listOf("sessions", "walks", "day_steps", "account", "weights").forEach { table ->
+            db.query("SELECT COUNT(*) FROM $table").use { c ->
+                assertTrue("$table is missing", c.moveToFirst())
+            }
+        }
+    }
+
     @Test
     fun migration1To5_runsEveryStepInOrder() {
         helper.createDatabase(TEST_DB, 1).close()

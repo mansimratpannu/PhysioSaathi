@@ -84,7 +84,10 @@ class WeightRepository(
      * still see what the plan was last month.
      */
     suspend fun applySuggestion(plan: PlanRepository, today: Long) {
-        planDao.getExercises().forEach { item ->
+        // Only what the patient is doing now. The table also holds exercises they removed and
+        // the old versions of ones they changed (both with an end date); editing those would
+        // bring them back into the plan and overwrite the day they really ended.
+        planDao.getExercises().filter { it.endDay == null }.forEach { item ->
             plan.editExercise(
                 old = item,
                 side = item.side,
