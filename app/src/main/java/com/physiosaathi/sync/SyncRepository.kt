@@ -3,6 +3,7 @@ package com.physiosaathi.sync
 import com.physiosaathi.data.db.BackupDao
 import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.DemoMedicines
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -250,13 +251,17 @@ class SyncRepository(
     }
 
     private suspend fun upload(held: String): SyncOutcome {
-        val snapshot = BackupSnapshot(
-            planExercises = backupDao.planExercises(),
-            medicines = backupDao.medicines(),
-            sessions = backupDao.sessions(),
-            doseLogs = backupDao.doseLogs(),
-            walks = backupDao.walks(),
-            daySteps = backupDao.daySteps(),
+        // Sample medicines loaded for a demo are left out: a demo is not anybody's history.
+        val snapshot = DemoMedicines.withoutDemo(
+            BackupSnapshot(
+                planExercises = backupDao.planExercises(),
+                medicines = backupDao.medicines(),
+                sessions = backupDao.sessions(),
+                doseLogs = backupDao.doseLogs(),
+                walks = backupDao.walks(),
+                daySteps = backupDao.daySteps(),
+            ),
+            settings.demoMedicineIds(),
         )
         val me = settings.settings.first()
         val profile = BackupProfile(
@@ -287,6 +292,9 @@ class SyncRepository(
                     ?: return failed(SyncErrorKind.BACKUP_TOO_NEW)
                 // One transaction: a restore that stops halfway leaves the phone as it was.
                 backupDao.replaceAll(snapshot)
+                // The restore replaced every medicine, sample ones included. Forget their ids,
+                // or a restored medicine that happens to reuse one would be taken for a sample.
+                settings.setDemoMedicineIds(emptySet())
                 // Then the patient themselves. A backup from before the profile was included
                 // has none, and that is fine: the plan and history come back and the details
                 // on this phone are left alone rather than blanked.

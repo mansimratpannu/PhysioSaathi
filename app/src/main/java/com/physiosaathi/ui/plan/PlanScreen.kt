@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.domain.MedicineNames
 import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
@@ -212,10 +213,12 @@ private fun MedicineEditorDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.plan_medicine_name)) },
+                    supportingText = { Text(stringResource(R.string.plan_medicine_name_hint)) },
                     isError = showErrors && name.isBlank(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                MedicineNameSuggestions(typed = name, onPick = { name = it })
                 OutlinedTextField(
                     value = dose,
                     onValueChange = { dose = it },
@@ -236,6 +239,24 @@ private fun MedicineEditorDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/**
+ * Common medicine names matching what has been typed, to tap instead of typing the rest.
+ * Names only (see domain/MedicineNames.kt): the dose is still copied from the doctor's sheet.
+ */
+@Composable
+private fun MedicineNameSuggestions(typed: String, onPick: (String) -> Unit) {
+    val suggestions = remember(typed) { MedicineNames.search(typed) }
+    if (suggestions.isEmpty()) return
+    Column {
+        Text(stringResource(R.string.plan_medicine_suggestions), style = MaterialTheme.typography.labelLarge)
+        suggestions.forEach { suggestion ->
+            TextButton(onClick = { onPick(suggestion) }, modifier = Modifier.fillMaxWidth()) {
+                Text(suggestion, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
 }
 
 /** Dialog to add a new exercise or edit one. Exercises come only from the built-in list. */

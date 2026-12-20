@@ -204,6 +204,17 @@
     <string name="plan_add_time">Add time</string>
     <string name="plan_medicine_needs_name">Enter the medicine name.</string>
     <string name="plan_medicine_needs_time">Add at least one time.</string>
+    <string name="plan_medicine_name_hint">Pick from the list or type your own. Take the dose your doctor wrote.</string>
+    <string name="plan_medicine_suggestions">Common names</string>
+    <string name="demo_meds_load">Load sample medicines</string>
+    <string name="demo_meds_note">For showing the app: 3 example medicines with 2 weeks of doses</string>
+    <string name="demo_meds_remove">Remove sample medicines</string>
+    <string name="demo_meds_loaded_note">Sample medicines are loaded. They ring no reminders and are not backed up.</string>
+    <string name="demo_meds_load_title">Load sample medicines?</string>
+    <string name="demo_meds_load_text">Adds 3 example medicines (Paracetamol, Calcium + Vitamin D3, Pantoprazole) with taken and missed doses for the last 2 weeks, so the tracker and report have something to show. They are examples, not advice. They ring no reminders, are not backed up, and you can remove them here at any time. Your own medicines are not changed.</string>
+    <string name="demo_meds_load_action">Load</string>
+    <string name="demo_meds_remove_title">Remove sample medicines?</string>
+    <string name="demo_meds_remove_text">Removes the example medicines and all their doses. Your own medicines stay.</string>
     <string name="cd_remove_time">Remove %1$s</string>
     <string name="pick_time_title">Choose a time</string>
 

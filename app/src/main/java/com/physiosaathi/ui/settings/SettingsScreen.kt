@@ -124,6 +124,9 @@ fun SettingsScreen(
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
+            // For showing the app: example medicines with two weeks of doses. Off unless asked for.
+            DemoMedicinesRow()
+
             // Last, and the only row that is not a door to another page: it ends in a dialog,
             // because erasing everything should not be one tap away from changing the volume.
             ClearDataRow(onConfirm = { viewModel.clearAll(onDataCleared) })

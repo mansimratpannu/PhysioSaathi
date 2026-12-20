@@ -39,6 +39,8 @@ abstract class PhysioDatabase : RoomDatabase() {
 
     abstract fun backupDao(): BackupDao
 
+    abstract fun demoMedicinesDao(): DemoMedicinesDao
+
     companion object {
         /**
          * Version 2 added two things to a session: how far the patient actually moved

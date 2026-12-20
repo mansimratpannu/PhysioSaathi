@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.DemoMedicines
 import com.physiosaathi.domain.ReminderPlanner
 import com.physiosaathi.domain.ReminderSlot
 import com.physiosaathi.util.todayEpochDay
@@ -47,7 +48,8 @@ class ReminderScheduler(
         val dao = database.planDao()
         val times = ReminderPlanner.reminderTimes(
             s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
-            dao.getExercises(), dao.getMedicines(), today,
+            // Sample medicines loaded for a demo ring no reminders.
+            dao.getExercises(), DemoMedicines.withoutDemo(dao.getMedicines(), s.demoMedicineIds), today,
         )
         val slots = ReminderPlanner.nextSlots(LocalDateTime.now(), times, count = SLOTS_AHEAD)
         // Every place is written every time: a place we no longer need must be cancelled,

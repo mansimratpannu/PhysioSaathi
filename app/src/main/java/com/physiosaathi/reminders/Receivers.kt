@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.domain.DemoMedicines
 import com.physiosaathi.domain.ReminderPlanner
 import com.physiosaathi.steps.StepSampling
 import com.physiosaathi.domain.ReminderSlot
@@ -49,7 +50,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     ReminderSlot(day, minute),
                     s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
                     db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
-                    db.planDao().getMedicines(), db.doseDao().getBetween(day, day),
+                    DemoMedicines.withoutDemo(db.planDao().getMedicines(), s.demoMedicineIds), db.doseDao().getBetween(day, day),
                 )
                 content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it) }
                 val timeText = LocalTime.of(minute / 60, minute % 60)
