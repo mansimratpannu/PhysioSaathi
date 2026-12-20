@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Punjabi (Gurmukhi) translations. Machine-drafted: every string marked TODO must be checked by a native speaker. -->
 <resources>
-
+    <string name="auth_name">ਨਾਮ</string>
+    <string name="auth_continue">ਜਾਰੀ ਰੱਖੋ</string>
+    <string name="auth_setup_recovery">ਪਾਸਵਰਡ ਰਿਕਵਰੀ ਸੈੱਟ ਕਰੋ (ਵਿਕਲਪਿਕ)</string>
+    <string name="auth_skip_recovery">ਰਿਕਵਰੀ ਸਵਾਲ ਹਟਾਓ</string>
+    <string name="auth_cannot_recover">ਕੋਈ ਰਿਕਵਰੀ ਸਵਾਲ ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਸੀ, ਇਸ ਲਈ ਇਸ ਤਰੀਕੇ ਨਾਲ ਖਾਤਾ ਵਾਪਸ ਨਹੀਂ ਮਿਲ ਸਕਦਾ।</string>
     <!-- ===== App ===== -->
 
     <!-- ===== Common buttons ===== -->

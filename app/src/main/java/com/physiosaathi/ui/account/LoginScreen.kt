@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,13 +49,15 @@ import com.physiosaathi.ui.theme.StatusColors
 fun LoginScreen(
     onSignedIn: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
+    embedded: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        if (embedded) Modifier.fillMaxWidth() else
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
@@ -69,7 +70,7 @@ fun LoginScreen(
         )
 
         when (state.mode) {
-            LoginMode.SIGN_IN -> SignInFields(state, viewModel)
+            LoginMode.SIGN_IN -> SignInFields(state, viewModel, embedded)
             LoginMode.FORGOTTEN -> ForgottenFields(state, viewModel)
         }
 
@@ -87,7 +88,7 @@ fun LoginScreen(
 }
 
 @Composable
-private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel) {
+private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel, embedded: Boolean) {
     OutlinedTextField(
         value = state.email,
         onValueChange = viewModel::setEmail,
@@ -97,15 +98,15 @@ private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel) {
         modifier = Modifier.fillMaxWidth(),
     )
     PasswordField(state.password, viewModel::setPassword, R.string.auth_password)
+    TextButton(onClick = viewModel::forgotten) {
+        Text(stringResource(R.string.auth_forgot))
+    }
     Button(
         onClick = viewModel::signIn,
         enabled = !state.busy && state.lockedOutSeconds == 0L,
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) {
-        Text(stringResource(R.string.auth_sign_in), style = MaterialTheme.typography.titleMedium)
-    }
-    TextButton(onClick = viewModel::forgotten) {
-        Text(stringResource(R.string.auth_forgot))
+        Text(stringResource(if (embedded) R.string.auth_continue else R.string.auth_sign_in), style = MaterialTheme.typography.titleMedium)
     }
 
     // Google, under the password, not above it. The email and password are this app's own way
@@ -133,17 +134,17 @@ private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel) {
             )
         }
     }
-    Card {
-        Text(
-            stringResource(R.string.auth_local_note),
-            Modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
 }
 
 @Composable
 private fun ForgottenFields(state: LoginUiState, viewModel: LoginViewModel) {
+    if (state.securityQuestionId.isNullOrBlank()) {
+        Text(stringResource(R.string.auth_cannot_recover))
+        TextButton(onClick = viewModel::backToSignIn) {
+            Text(stringResource(R.string.auth_sign_in))
+        }
+        return
+    }
     // The stored id is turned back into a sentence here, so somebody who has since switched
     // the app to another language is asked their question in the one they are reading.
     val questionRes = state.securityQuestionId?.let { SecurityQuestions.textRes(it) }

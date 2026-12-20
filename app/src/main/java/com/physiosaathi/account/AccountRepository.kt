@@ -76,7 +76,9 @@ class AccountRepository(
         val hashed = Passwords.hash(password)
         // The answer is hashed exactly like the password, because it IS a password: anyone
         // who knows it can take the account over.
-        val answer = Passwords.hash(normaliseAnswer(securityAnswer))
+        val answer = if (securityQuestion.isNotBlank() && securityAnswer.isNotBlank()) {
+            Passwords.hash(normaliseAnswer(securityAnswer))
+        } else null
         dao.put(
             AccountEntity(
                 email = Credentials.normalise(email),
@@ -84,9 +86,9 @@ class AccountRepository(
                 passwordHash = hashed.hash,
                 passwordSalt = hashed.salt,
                 passwordIterations = hashed.iterations,
-                securityQuestion = securityQuestion.trim(),
-                securityAnswerHash = answer.hash,
-                securityAnswerSalt = answer.salt,
+                securityQuestion = if (answer != null) securityQuestion.trim() else "",
+                securityAnswerHash = answer?.hash.orEmpty(),
+                securityAnswerSalt = answer?.salt.orEmpty(),
                 createdAtMillis = now(),
             ),
         )
@@ -203,12 +205,15 @@ class AccountRepository(
         }
 
     /** The question to put to someone who has forgotten their password. */
-    suspend fun securityQuestion(): String? = dao.get()?.securityQuestion
+    suspend fun securityQuestion(): String? = dao.get()?.securityQuestion?.takeIf { it.isNotBlank() }
 
     /** Sets a new password on a correct answer to the security question. */
     suspend fun resetWithSecurityAnswer(answer: String, new: String, repeat: String): AuthResult =
         withContext(Dispatchers.IO) {
             val account = dao.get() ?: return@withContext AuthResult.NoAccount
+            if (account.securityQuestion.isBlank() || account.securityAnswerHash.isBlank() ||
+                account.securityAnswerSalt.isBlank() || answer.isBlank()
+            ) return@withContext AuthResult.WrongCredentials
             val problems = listOfNotNull(
                 Credentials.checkPassword(new, account.email),
                 Credentials.checkRepeat(new, repeat),

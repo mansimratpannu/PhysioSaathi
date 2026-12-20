@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hindi translations. Machine-drafted: every string marked TODO must be checked by a native speaker. -->
 <resources>
-
+    <string name="auth_name">नाम</string>
+    <string name="auth_continue">जारी रखें</string>
+    <string name="auth_setup_recovery">पासवर्ड रिकवरी सेट करें (वैकल्पिक)</string>
+    <string name="auth_skip_recovery">रिकवरी प्रश्न हटाएँ</string>
+    <string name="auth_cannot_recover">कोई रिकवरी प्रश्न सेट नहीं किया गया था, इसलिए इस तरीके से खाता वापस नहीं पाया जा सकता।</string>
     <!-- ===== App ===== -->
 
     <!-- ===== Common buttons ===== -->

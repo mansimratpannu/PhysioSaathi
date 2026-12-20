@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English strings (default). Every user-facing text lives here. -->
 <resources>
+    <string name="auth_name">Name</string>
+    <string name="auth_continue">Continue</string>
+    <string name="auth_setup_recovery">Set up password recovery (optional)</string>
+    <string name="auth_skip_recovery">Remove recovery question</string>
+    <string name="auth_cannot_recover">Your account cannot be recovered with a password question because none was set up.</string>
+    <string name="auth_forgot">Forgot password?</string>
 
     <!-- ===== App ===== -->
     <string name="app_name" translatable="false">Physio Saathi</string>
@@ -530,7 +536,6 @@
     <string name="auth_security_question">If you forget your password</string>
     <string name="auth_security_question_pick">Choose a question only you can answer.</string>
     <string name="auth_security_answer">Your answer</string>
-    <string name="auth_forgot">I have forgotten my password</string>
     <string name="auth_forgot_title">Forgotten password</string>
     <string name="auth_reset">Set a new password</string>
     <string name="auth_sign_out">Sign out</string>

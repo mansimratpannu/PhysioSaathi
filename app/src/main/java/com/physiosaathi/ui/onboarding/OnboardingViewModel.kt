@@ -160,6 +160,9 @@ class OnboardingViewModel(
     fun setRecoveryEnabled(enabled: Boolean) = updateAccount {
         it.copy(recoveryEnabled = enabled, answer = if (enabled) it.answer else "")
     }
+    fun loginFinished() {
+        _state.update { it.copy(step = OnboardingStep.PERMISSIONS, account = it.account.copy(recovered = true)) }
+    }
 
     private fun updateAccount(block: (AccountFields) -> AccountFields) =
         _state.update { it.copy(account = block(it.account)) }

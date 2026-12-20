@@ -199,86 +199,27 @@ private fun AccountPage(
     onMode: (AccountMode) -> Unit,
     onSignedIn: () -> Unit,
 ) {
-    val recovering = fields.mode == AccountMode.RECOVER
-
-    Text(
-        stringResource(if (recovering) R.string.auth_recover_title else R.string.auth_create_title),
-        style = MaterialTheme.typography.headlineSmall,
-    )
-
-    // Offered before anything is typed. Somebody replacing a lost phone should not have to fill
-    // in a new account and discover afterwards that their records could have come back.
+    val loggingIn = fields.mode == AccountMode.RECOVER
     ModeToggle(selected = fields.mode, enabled = !fields.busy, onMode = onMode)
 
-    Text(
-        stringResource(if (recovering) R.string.auth_recover_note else R.string.auth_why_password),
-        style = MaterialTheme.typography.bodyMedium,
+    if (loggingIn) {
+        LoginScreen(onSignedIn = onSignedIn, embedded = true)
+        OutlinedButton(onClick = onBack) { Text(">") }
+        return
+    }
+
+    Text(stringResource(R.string.auth_create_title), style = MaterialTheme.typography.headlineSmall)
+    OutlinedTextField(
+        value = name,
+        onValueChange = onName,
+        label = { Text(stringResource(R.string.auth_name)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Words,
+            imeAction = ImeAction.Next,
+        ),
+        modifier = Modifier.fillMaxWidth(),
     )
-
-    if (recovering) {
-        OutlinedTextField(
-            value = fields.serverAddress,
-            onValueChange = onServerAddress,
-            label = { Text(stringResource(R.string.auth_recover_address)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // Right under the address, before the email and password: somebody who backed up with
-        // Google has neither a password nor a security question to type, and should not have to
-        // read past boxes that do not apply to them to find their way in.
-        if (googleOffered) {
-            val context = LocalContext.current
-            Text(stringResource(R.string.auth_recover_google_note), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
-                onClick = { onRecoverWithGoogle(context) },
-                enabled = fields.readyToRecoverWithGoogle && !fields.busy,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) {
-                Text(stringResource(R.string.auth_recover_google), style = MaterialTheme.typography.titleMedium)
-            }
-            fields.googleProblem?.let { problem ->
-                Text(
-                    stringResource(
-                        when (problem) {
-                            com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
-                            com.physiosaathi.ui.account.GoogleProblem.FAILED -> R.string.backup_google_sheet_failed
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = StatusColors.warning,
-                )
-            }
-            if (fields.recoveringWithGoogle) {
-                fields.recoveryError?.let { kind ->
-                    Text(
-                        stringResource(recoveryErrorText(kind, google = true)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = StatusColors.warning,
-                    )
-                }
-            }
-            HorizontalDivider()
-        }
-    }
-
-    // Asked here because this page now comes before the details page, and signing up needs a
-    // name. Recovering does not: the name comes back with the backup.
-    if (!recovering) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = onName,
-            label = { Text(stringResource(R.string.label_patient_name)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-
     OutlinedTextField(
         value = fields.email,
         onValueChange = onEmail,
@@ -288,66 +229,38 @@ private fun AccountPage(
         modifier = Modifier.fillMaxWidth(),
     )
     PasswordField(fields.password, onPassword, R.string.auth_password)
-    // No repeat box when recovering: they are proving a password they already have, and asking
-    // somebody to type an existing password twice only invites a typo in the second box.
-    if (!recovering) {
-        PasswordField(fields.repeatPassword, onRepeat, R.string.auth_password_repeat)
+    PasswordField(fields.repeatPassword, onRepeat, R.string.auth_password_repeat)
+    TextButton(onClick = { onRecoveryEnabled(!fields.recoveryEnabled) }) {
+        Text(stringResource(if (fields.recoveryEnabled) R.string.auth_skip_recovery else R.string.auth_setup_recovery))
     }
-
-    Text(stringResource(R.string.auth_security_question), style = MaterialTheme.typography.titleMedium)
-    Text(
-        stringResource(
-            if (recovering) R.string.auth_recover_question_note else R.string.auth_security_question_pick
-        ),
-        style = MaterialTheme.typography.bodySmall,
-    )
-    // A chosen question rather than a typed one: left to themselves people write questions
-    // with several possible answers, and then cannot get back in.
-    SecurityQuestions.ALL.forEach { question ->
-        Row(
-            Modifier.fillMaxWidth().clickable { onQuestion(question.id) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = question.id == fields.questionId, onClick = { onQuestion(question.id) })
-            Text(stringResource(question.textRes), Modifier.padding(start = 8.dp))
+    if (fields.recoveryEnabled) {
+        Text(stringResource(R.string.auth_security_question_pick), style = MaterialTheme.typography.bodySmall)
+        SecurityQuestions.ALL.forEach { question ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onQuestion(question.id) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = question.id == fields.questionId, onClick = { onQuestion(question.id) })
+                Text(stringResource(question.textRes), Modifier.padding(start = 8.dp))
+            }
         }
+        OutlinedTextField(
+            value = fields.answer,
+            onValueChange = onAnswer,
+            label = { Text(stringResource(R.string.auth_security_answer)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
-    OutlinedTextField(
-        value = fields.answer,
-        onValueChange = onAnswer,
-        label = { Text(stringResource(R.string.auth_security_answer)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-
     fields.problems.forEach { ProblemText(it) }
-    // A Google recovery's error is shown by the Google button above, where they pressed.
-    fields.recoveryError?.takeIf { !fields.recoveringWithGoogle }?.let { kind ->
-        Text(
-            stringResource(recoveryErrorText(kind, google = false)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = StatusColors.warning,
-        )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onClick = onBack, modifier = Modifier.height(56.dp)) { Text(">") }
+        Button(
+            onClick = onCreate,
+            enabled = fields.complete && name.isNotBlank() && !fields.busy,
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) { Text(stringResource(R.string.auth_continue)) }
     }
-
-    Card {
-        Text(
-            stringResource(R.string.auth_local_note),
-            Modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-
-    NavButtons(
-        onBack = onBack,
-        nextLabel = stringResource(
-            if (recovering) R.string.auth_recover_action else R.string.action_next
-        ),
-        onNext = if (recovering) onRecover else onCreate,
-        nextEnabled = (
-            if (recovering) fields.readyToRecover else fields.complete && name.isNotBlank()
-        ) && !fields.busy,
-    )
 }
 
 /**
