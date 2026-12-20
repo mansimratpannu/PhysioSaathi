@@ -1,6 +1,6 @@
 # What stands between Physio Saathi and the Play Store
 
-Written 2026-12-16 against commit `7b77b4e`, updated 2026-12-17 after the first run on a phone. Everything here was checked against the repository
+Written 2026-12-16 against commit `7b77b4e`, updated 2026-12-17 after the first run on a phone, and 2026-12-20 when the release build and store forms were set up. Everything here was checked against the repository
 rather than remembered, and each item says where to look so you can disagree with it.
 
 Ordered by what would hurt most if it were skipped — not by effort.
@@ -75,40 +75,100 @@ exercise steps and the breathing cues aloud, is worth more than any further feat
 
 ---
 
-## 2. Release engineering that does not exist yet
+## 2. Release engineering — the code side is done (2026-12-20)
 
-### ☐ There is no signing configuration
+### ☑ Signing configuration — set up, waiting for your key
 
-**The release bundle does build** — `./gradlew bundleRelease` succeeds and produces a **48.6 MB
-`app-release.aab`**. It is unsigned: there is no signature block in it and no keystore anywhere in
-the repository.
+`app/build.gradle.kts` now has a `release` signing config that reads the upload key's location
+and passwords from **local.properties** or **environment variables** — never from the
+repository. Keystores (`*.jks`, `*.keystore`) are in `.gitignore`.
 
-`app/build.gradle.kts` has a `release` block with no `signingConfig`. Play needs a signed bundle,
-and the upload key has to be generated once and then never lost — losing it means never updating
-the app again under that listing. Generate it, back it up somewhere that is not this laptop, and
-enrol in Play App Signing.
+With nothing set, `bundleRelease` still builds, unsigned (that is what CI does). With only some
+of the four values set, the build stops and names what is missing, so a half-configured machine
+cannot quietly produce an unsigned bundle. How to make the key and fill in the values is in
+**"What you have to do yourself"** below.
 
-### ☐ Shrinking is switched off
+### ☑ Shrinking is on — test pose detection on a phone before uploading
 
-`isMinifyEnabled = false`, while `proguardFiles` is configured — so the rules are wired up and
-unused.
+`isMinifyEnabled = true` and `isShrinkResources = true` for release. The keep rules are in
+`app/proguard-rules.pro`, each with its reason: MediaPipe and protobuf (reached from native code
+and by reflection), Flogger, Google's telemetry library, Room's generated database class, and
+Credential Manager's Play services provider (without which the Google button breaks).
 
-Measured, not guessed: the release bundle holds **65.1 MB of native libraries** across four ABIs
-(`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), **35.7 MB of dex** and a **5.8 MB** pose model.
+CI now has a **Release build** job that builds the shrunk bundle and a release APK on every pull
+request, uploads the R8 mapping file, and checks that the 64-bit native libraries support
+16 KB memory pages, which Play requires of apps targeting Android 15 and later.
 
-The ABI spread matters less than it looks: a bundle splits by ABI, so no phone downloads all
-four, and `x86`/`x86_64` are emulator ABIs that real users never receive. The honest estimate for
-an `arm64-v8a` phone is roughly a third of the bundle.
+What CI cannot prove: that pose detection, Google sign-in and a backup still *work* after R8.
+That needs a release build on a phone — see the list below.
 
-R8 is still worth turning on for that 35.7 MB of dex — but **test pose detection immediately
-afterwards**. MediaPipe loads classes reflectively, and R8 stripping something reached that way
-is precisely the failure that passes every unit test and dies on a phone. Shipping an unshrunk
-bundle is a size problem; shipping a broken one is not.
+### ☑ Version numbers
 
-### ☐ `versionCode` is 1 and `versionName` is `0.1.0`
+`versionCode = 1`, `versionName = "0.1.0"`. The rule from now on: **add 1 to `versionCode`
+for every bundle you upload to Play, to any track** — Play refuses a number it has seen, and it
+can never go back down. `versionName` is only what people see; bump it however you like
+(0.1.0, 0.1.1, 0.2.0 …).
 
-Fine for a first upload. Worth deciding now how they advance, because `versionCode` can never go
-backwards.
+### ☑ Target SDK
+
+`targetSdk = 37`. Play requires new apps and updates to target **API 36 (Android 16)** from
+31 August 2026, so this is ahead of the requirement.
+
+### Store forms
+
+Draft answers for every Play Console form — content rating, target audience, health apps,
+foreground service, account deletion, store listing text in three languages — are in
+[PLAY_CONSOLE.md](PLAY_CONSOLE.md). The Data safety sheet was updated for Google sign-in.
+
+---
+
+## What you have to do yourself
+
+None of this can be done from the repository. In roughly this order:
+
+1. **Choose a licence** and add a `LICENSE` file. The repository has none, which legally means
+   nobody else may use the code. Common picks: Apache-2.0, MIT, GPL-3.0.
+2. **Create the upload key, once**, on your own computer:
+   ```
+   keytool -genkeypair -v -keystore physiosaathi-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+   Keep the `.jks` file **outside** the repository folder. Back it up somewhere that is not this
+   laptop (a password manager or an encrypted drive), and write the passwords down with it.
+3. **Point the build at it** — add to `local.properties` (which git ignores):
+   ```
+   releaseStoreFile=C:\\Users\\you\\keys\\physiosaathi-upload.jks
+   releaseStorePassword=...
+   releaseKeyAlias=upload
+   releaseKeyPassword=...
+   ```
+   (In this file a backslash is written twice.) Or set `PHYSIO_RELEASE_STORE_FILE`,
+   `PHYSIO_RELEASE_STORE_PASSWORD`, `PHYSIO_RELEASE_KEY_ALIAS` and `PHYSIO_RELEASE_KEY_PASSWORD`
+   instead. Then `.\gradlew.bat bundleRelease` gives a signed
+   `app/build/outputs/bundle/release/app-release.aab`.
+4. **Try the release build on a phone** before uploading: `.\gradlew.bat installRelease`
+   (uninstall the debug build first; the signatures differ). Check pose detection counts reps,
+   Google sign-in, a backup and a restore, the PDF report, and a reminder firing. If pose
+   detection breaks, the fix is a keep rule in `app/proguard-rules.pro`.
+5. **Create a Google Play developer account** at play.google.com/console — a one-time
+   **US$25** fee and identity verification (a personal account needs a government ID; an
+   organisation account needs a D-U-N-S number).
+6. **Host the privacy policy** at a public web address (GitHub Pages is enough), after filling
+   in its `[BRACKETS]` — see section 3 below.
+7. **Make a deletion-request page** (it can be a page with your email address on it) and put
+   its address in the Console.
+8. **Decide the age question** (18+ only, or teens too) — see PLAY_CONSOLE.md, "Target audience".
+9. **Screenshots and graphics:** a 512×512 icon, a 1024×500 feature graphic and at least two
+   phone screenshots, taken on a real phone.
+10. **Fill in the Console forms** from PLAY_CONSOLE.md and DATA_SAFETY.md.
+11. **Upload to Internal testing first**, and accept **Play App Signing** when asked (Google
+    then keeps the real signing key; yours is only the upload key, which Google can reset if you
+    lose it).
+12. **Closed test before production.** A personal developer account created after November 2023
+    has to run a closed test with at least **12 testers opted in for 14 days in a row** before
+    it may apply for production. Classmates and family with Android phones count. Check the
+    current numbers in the Console — Google has changed them before.
+13. **Before production:** a physiotherapist's numbers in `engine/ExerciseDefinitions.kt`, and a
+    native speaker's read of the Punjabi and Hindi — both in section 1 above.
 
 ---
 

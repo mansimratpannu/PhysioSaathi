@@ -47,8 +47,18 @@
 **Personal info → Email address**
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
 - Required or optional: **Optional** (only if the user sets up backup)
-- Purpose: **App functionality** — it identifies whose backup is whose
+- Purpose: **App functionality**, **Account management** — it identifies whose backup is whose
 - Source: `sync/SyncApi.kt` (`/v1/register`, `/v1/signin`), stored by `server/main.py`
+
+**Personal info → User IDs** *(added 2026-12-20, with Google sign-in)*
+- Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
+- Required or optional: **Optional** (only for somebody who signs in with Google and backs up)
+- Purpose: **Account management**
+- What it covers: Google's permanent id for the person (`sub` in the Google id token). The
+  server stores it with the account so that a Google sign-in is matched to the right backup even
+  if the person's Gmail address later changes.
+- Source: `sync/SyncApi.kt` (`/v1/signin/google`), stored by `server/main.py`
+  (`accounts.google_subject`)
 
 **Personal info → Name**
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
@@ -83,9 +93,8 @@
 
 | Data type | Why not |
 |---|---|
-| **Personal info → User IDs** | No identifier is issued. The email is the account; the token is short-lived and never stored on disk (`SyncRepository.token`). |
 | **Personal info → Address, phone, race, beliefs, orientation** | Never asked for. |
-| **Location (precise)** | **Collected, not shared.** Declared as `ACCESS_FINE_LOCATION`. Used only while an activity is being recorded, to measure distance. Purpose: **App functionality**. **Not** stored: coordinates are never written to the database or sent anywhere -- only the running total in metres is kept, with the activity. Optional: the app works without it. No `ACCESS_BACKGROUND_LOCATION`. Verified: `RideTracker` holds no position beyond the previous fix, and `WalkEntity` has no latitude or longitude column. |
+| **Location (precise or approximate)** | The app *uses* `ACCESS_FINE_LOCATION`, but under Google's definition that is not collection: coordinates never leave the phone. They are used only while an activity is being recorded, to measure distance; they are never written to the database or sent anywhere -- only the running total in metres is kept, and that is declared under Fitness info. No `ACCESS_BACKGROUND_LOCATION`. Verified: `RideTracker` holds no position beyond the previous fix, and `WalkEntity` has no latitude or longitude column. *(Corrected 2026-12-20: this row used to say "Collected", which contradicted the rest of the table.)* |
 | **Photos and videos** | The camera is used for pose detection only. Frames are examined in memory and discarded; nothing is written and nothing is sent. No image file is ever created — verified across the whole source tree. |
 | **Audio** | Text-to-speech only *outputs*. No microphone permission. |
 | **Files and docs** | The PDF report is created on the phone. Sending it is a share *the user performs*, to an app they pick; Google does not count a user-initiated share as collection by you. |
