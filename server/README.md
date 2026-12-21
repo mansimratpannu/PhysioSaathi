@@ -1,6 +1,8 @@
 # Physio Saathi backup server
 
-Holds one JSON backup per account and gives it back. It never reads inside a backup and knows
+Holds one JSON backup per account and gives it back -- to its owner, and read-only to a
+caregiver or doctor the owner has linked. A linked doctor may also leave a plan proposal
+for the patient to accept or decline. It never reads inside a backup and knows
 nothing about exercises: all of that stays on the phone.
 
 ## Run it on your own machine
@@ -25,8 +27,10 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-48 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup`,
-`test_somebody_who_registered_your_email_first_does_not_get_your_backups`, and in
+86 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup`,
+`test_somebody_who_registered_your_email_first_does_not_get_your_backups`,
+`test_a_caregiver_cannot_read_a_patient_they_are_not_linked_to`,
+`test_a_caregiver_cannot_propose_and_a_doctor_can_read`, and in
 `test_backup.py`, `test_a_backup_restores_to_the_same_data` and
 `test_the_log_holds_no_email_token_or_backup_content`.
 
@@ -215,14 +219,18 @@ claim any address it likes. The limit of 10 per email address does not depend on
 ## What this server does not do
 
 - No password reset. Recovery is the security question, on the phone.
-- No sharing between accounts, no clinician view, no admin page.
+- No admin page. Sharing is by link only: a patient makes a one-time invite code for a
+  caregiver or a doctor, and whoever redeems it from their own account can read that
+  patient's backup -- read-only, revocable by the patient at any time. A doctor may also
+  propose plan changes, which do nothing until the patient accepts them on their phone.
+  See `API_CONTRACT.md`.
 - No encryption of the live database beyond the disk's own. See *What protects the data, and
   what does not* above for why, and what would be better.
 
 ## Deletion
 
-`DELETE /v1/backup` removes a backup; `DELETE /v1/account` removes the account, its backup and
-its tokens. Both are reachable from the app in Settings → Backup, so a patient can delete their
+`DELETE /v1/backup` removes a backup; `DELETE /v1/account` removes the account, its backup,
+its tokens and its invites, links and doctor proposals. Both are reachable from the app in Settings → Backup, so a patient can delete their
 own data without asking anybody.
 
 Google Play also wants a **web address** where somebody can request deletion without installing

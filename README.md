@@ -644,6 +644,32 @@ The server is in `server/`: a small FastAPI app, its tests, `server/API_CONTRACT
 server can be built against the same shape, and a Docker setup (HTTPS through Caddy, encrypted
 nightly database backups) with step-by-step deploy notes in `server/README.md`.
 
+**Family and the doctor can follow along, read-only.** Settings → Family & doctor invites a family
+member or a doctor, each with its own one-time code (shared with the server address and
+instructions; one waiting invite per role). They install the app on their own phone, tap **I'm a
+family member** or **I'm a doctor** (also offered on the sign-in screen and the onboarding account
+step), sign in with their *own* server account -- password or Google -- and redeem the code; the
+role comes from the invite, never from the person redeeming it. The dashboard shows the patient's
+exercises and medicines today and over the last seven days, streak, last session, pain trend and
+next visit, computed on their phone from the patient's backup snapshot with the same `Progress`
+rules the patient's own screens use, and labelled "as of their last backup" with a warning when
+that backup is more than two days old. It is never live. The doctor's dashboard adds the current
+plan and medicines, session counts, and a range-of-motion trend per exercise (latest best angle
+against the earlier average). A doctor may also **propose** plan changes -- add, remove or change
+exercises, plus a note -- which the patient reads in plain language (Settings → Family & doctor,
+with a Home banner when a token is already held) and accepts or declines; only accepting changes
+anything, the change is made by the patient's phone through `PlanRepository`, the server is asked
+first so a removed doctor's proposal can never be applied, and medicine changes are note-only,
+never auto-applied. The snapshot is parsed in memory and cached in a directory of its own for
+offline viewing; it is **never imported into the local database**, and the family/doctor session
+(own address, email and Keystore-encrypted token) is kept apart from the backup connection so it
+can never become the account this phone backs up to. The patient can cancel a pending invite or
+remove a linked person at any time, including while backup is turned off; signing out of the app
+or clearing all data also forgets the family session and its saved copies. Inviting requires the
+backup connection and the "Back up my records" switch, because family and doctor read the backup.
+Code: `sync/CaregiverApi.kt`, `sync/CaregiverRepository.kt`, `sync/ProposalJson.kt`,
+`domain/CaregiverSummary.kt`, `domain/DoctorProposal.kt`, `ui/caregiver/`.
+
 ### Why this exercise, and breathing
 
 **Why this exercise.** Every exercise in `engine/ExerciseDefinitions.kt` carries a `whyRes`: one

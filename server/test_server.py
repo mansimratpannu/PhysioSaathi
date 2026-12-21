@@ -547,3 +547,705 @@ def test_wrong_join_passwords_do_not_stop_the_owner_starting_fresh(client, googl
     assert google_signin(client, replace_existing=True).status_code == 200
     # Starting fresh clears the count, so the next ordinary Google sign-in is not held up.
     assert google_signin(client).status_code == 200
+
+
+# ----- caregiver links --------------------------------------------------------------------
+#
+# A patient links a caregiver with a one-time code; the caregiver can then read that
+# patient's backup and nothing else. The refusals matter as much as the happy path: this is
+# the one place where one account is allowed anywhere near another's medical history.
+
+PATIENT = {"email": "patient@example.com", "password": "chardikala7"}
+CAREGIVER = {"email": "daughter@example.com", "password": "different99"}
+OTHER_PATIENT = {"email": "neighbour@example.com", "password": "different99"}
+
+
+def invite_code(client, patient_token, role=None):
+    # No body at all when no role is asked for, exactly as the older app sends it.
+    kwargs = {"json": {"role": role}} if role else {}
+    answer = client.post("/v1/caregiver/invites", headers=auth(patient_token), **kwargs)
+    assert answer.status_code == 200
+    return answer.json()
+
+
+def redeem(client, caregiver_token, code):
+    return client.post("/v1/caregiver/redeem", json={"code": code}, headers=auth(caregiver_token))
+
+
+def linked_pair(client):
+    """A patient with a backup, and a caregiver linked to them. Returns both tokens."""
+    patient = token_for(client, PATIENT)
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["patient-plan"]},
+                headers=auth(patient))
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+    assert redeem(client, caregiver, code).status_code == 200
+    return patient, caregiver
+
+
+def test_a_caregiver_links_with_a_code_and_reads_the_backup(client):
+    import time
+
+    import main
+    patient = token_for(client, PATIENT)
+    stamped = client.post("/v1/backup", json={"formatVersion": 1, "plan": ["patient-plan"]},
+                          headers=auth(patient)).json()["updatedAt"]
+    caregiver = token_for(client, CAREGIVER)
+
+    before = int(time.time())
+    invite = invite_code(client, patient)
+    assert len(invite["code"]) == main.INVITE_CODE_LENGTH
+    assert set(invite["code"]) <= set(main.INVITE_CODE_ALPHABET)
+    assert not set(invite["code"]) & set("0O1IL")
+    assert before + main.INVITE_LIFETIME_SECONDS <= invite["expiresAt"] <= int(time.time()) + main.INVITE_LIFETIME_SECONDS
+
+    # Before redeeming, the caregiver sees nobody.
+    assert client.get("/v1/caregiver/patients", headers=auth(caregiver)).json() == {"patients": []}
+
+    assert invite["role"] == "CAREGIVER"  # no role asked for, so a caregiver code
+    linked = redeem(client, caregiver, invite["code"])
+    assert linked.status_code == 200
+    assert linked.json()["patientEmail"] == PATIENT["email"]
+    assert linked.json()["role"] == "CAREGIVER"
+    assert before <= linked.json()["linkedAt"] <= int(time.time())
+
+    patients = client.get("/v1/caregiver/patients", headers=auth(caregiver)).json()["patients"]
+    assert patients == [{
+        "email": PATIENT["email"],
+        "linkedAt": linked.json()["linkedAt"],
+        "backupUpdatedAt": stamped,
+        "role": "CAREGIVER",
+    }]
+
+    read = client.get(f"/v1/caregiver/patients/{PATIENT['email'].upper()}/backup",
+                      headers=auth(caregiver))
+    assert read.status_code == 200
+    assert read.json()["plan"] == ["patient-plan"]
+    assert read.json()["updatedAt"] == stamped
+
+    # The patient sees who is linked, and no invite is left pending.
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()
+    assert links == {
+        "links": [{"email": CAREGIVER["email"], "linkedAt": linked.json()["linkedAt"],
+                   "role": "CAREGIVER"}],
+        "pendingInvites": [],
+    }
+
+
+def test_the_code_is_never_stored_or_shown_again(client):
+    # A copy of the database must not hand out working codes, and asking the server again
+    # must not repeat one: the patient makes a new code instead.
+    import main
+    patient = token_for(client, PATIENT)
+    invite = invite_code(client, patient)
+    with main.closing(main.db()) as connection:
+        row = connection.execute("SELECT * FROM caregiver_invites").fetchone()
+    assert invite["code"] not in [str(value) for value in tuple(row)]
+    assert row["code_hash"] == main._invite_code_hash(invite["code"])
+
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()
+    assert links["pendingInvites"] == [{"role": "CAREGIVER", "expiresAt": invite["expiresAt"]}]
+    assert invite["code"] not in str(links)
+
+
+def test_a_code_typed_the_way_people_type_it_still_works(client):
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+    typed = f" {code[:4].lower()}-{code[4:].lower()} "
+    assert redeem(client, caregiver, typed).status_code == 200
+
+
+def test_a_wrong_expired_and_used_code_all_look_the_same(client):
+    # Telling them apart would tell somebody guessing codes when they had found a real one
+    # that had merely expired or been spent.
+    import main
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+
+    wrong = redeem(client, caregiver, "ZZZZZZZZ" if code != "ZZZZZZZZ" else "YYYYYYYY")
+    assert redeem(client, caregiver, code).status_code == 200
+    used = redeem(client, token_for(client, OTHER_PATIENT), code)
+
+    second = invite_code(client, patient)["code"]
+    with main.closing(main.db()) as connection, connection:
+        connection.execute("UPDATE caregiver_invites SET expires_at = 1")
+    expired = redeem(client, token_for(client, {"email": "son@example.com",
+                                                "password": "different99"}), second)
+
+    for answer in (wrong, used, expired):
+        assert answer.status_code == 400
+        assert answer.json()["detail"] == "invite code is not valid"
+    # An expired invite is not shown as pending either.
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()
+    assert links["pendingInvites"] == []
+
+
+def test_making_a_new_code_cancels_the_old_one(client):
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    first = invite_code(client, patient)["code"]
+    second = invite_code(client, patient)
+
+    assert redeem(client, caregiver, first).status_code == 400
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()
+    assert links["pendingInvites"] == [{"role": "CAREGIVER", "expiresAt": second["expiresAt"]}]
+    assert redeem(client, caregiver, second["code"]).status_code == 200
+
+
+def test_a_pending_invite_can_be_cancelled(client):
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+
+    assert client.delete("/v1/caregiver/invites", headers=auth(patient)).status_code == 204
+    assert redeem(client, caregiver, code).status_code == 400
+    assert client.get("/v1/caregiver/links", headers=auth(patient)).json()["pendingInvites"] == []
+    # Cancelling nothing is the same outcome, not an error.
+    assert client.delete("/v1/caregiver/invites", headers=auth(patient)).status_code == 204
+
+
+def test_a_patient_cannot_link_to_themselves(client):
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+
+    assert redeem(client, patient, code).status_code == 400
+    # The code is not spent by the mistake: the person it was for can still use it.
+    assert redeem(client, caregiver, code).status_code == 200
+
+
+def test_redeeming_again_when_already_linked_is_the_same_link(client):
+    # A caregiver who is not sure whether it worked tries again with a fresh code from the
+    # patient. Same link, same date, and the fresh code is spent so nobody else can use it.
+    patient, caregiver = linked_pair(client)
+    linked_at = client.get("/v1/caregiver/patients",
+                           headers=auth(caregiver)).json()["patients"][0]["linkedAt"]
+
+    code = invite_code(client, patient)["code"]
+    again = redeem(client, caregiver, code)
+    assert again.status_code == 200
+    assert again.json() == {"patientEmail": PATIENT["email"], "linkedAt": linked_at,
+                            "role": "CAREGIVER"}
+    assert len(client.get("/v1/caregiver/patients",
+                          headers=auth(caregiver)).json()["patients"]) == 1
+    assert redeem(client, token_for(client, OTHER_PATIENT), code).status_code == 400
+
+
+def test_a_caregiver_cannot_read_a_patient_they_are_not_linked_to(client):
+    _, caregiver = linked_pair(client)
+    neighbour = token_for(client, OTHER_PATIENT)
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["neighbour-plan"]},
+                headers=auth(neighbour))
+
+    answer = client.get(f"/v1/caregiver/patients/{OTHER_PATIENT['email']}/backup",
+                        headers=auth(caregiver))
+    assert answer.status_code == 404
+    assert "neighbour-plan" not in answer.text
+    # An address with no account at all answers exactly the same way.
+    ghost = client.get("/v1/caregiver/patients/ghost@example.com/backup",
+                       headers=auth(caregiver))
+    assert ghost.status_code == 404
+    assert ghost.json() == answer.json()
+
+
+def test_a_linked_patient_with_no_backup_yet(client):
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    redeem(client, caregiver, invite_code(client, patient)["code"])
+
+    patients = client.get("/v1/caregiver/patients", headers=auth(caregiver)).json()["patients"]
+    assert patients[0]["backupUpdatedAt"] is None
+    assert client.get(f"/v1/caregiver/patients/{PATIENT['email']}/backup",
+                      headers=auth(caregiver)).status_code == 404
+
+
+def test_a_caregiver_cannot_write_the_patients_backup(client):
+    # Read-only means read-only: there is no write route for a patient's backup, and the
+    # ordinary one still writes only the token's own account.
+    patient, caregiver = linked_pair(client)
+    path = f"/v1/caregiver/patients/{PATIENT['email']}/backup"
+    assert client.post(path, json={"plan": ["tampered"]}, headers=auth(caregiver)).status_code == 405
+    assert client.put(path, json={"plan": ["tampered"]}, headers=auth(caregiver)).status_code == 405
+    assert client.delete(path, headers=auth(caregiver)).status_code == 405
+
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["caregivers-own"]},
+                headers=auth(caregiver))
+    assert client.get("/v1/backup", headers=auth(patient)).json()["plan"] == ["patient-plan"]
+    assert client.get(path, headers=auth(caregiver)).json()["plan"] == ["patient-plan"]
+
+
+def test_revoking_a_caregiver_takes_effect_at_once(client):
+    patient, caregiver = linked_pair(client)
+    path = f"/v1/caregiver/patients/{PATIENT['email']}/backup"
+    assert client.get(path, headers=auth(caregiver)).status_code == 200
+
+    assert client.delete(f"/v1/caregiver/links/{CAREGIVER['email']}",
+                         headers=auth(patient)).status_code == 204
+    assert client.get(path, headers=auth(caregiver)).status_code == 404
+    assert client.get("/v1/caregiver/patients", headers=auth(caregiver)).json() == {"patients": []}
+    assert client.get("/v1/caregiver/links", headers=auth(patient)).json()["links"] == []
+    # Revoking somebody who is not linked is the same outcome, not an error.
+    assert client.delete(f"/v1/caregiver/links/{CAREGIVER['email']}",
+                         headers=auth(patient)).status_code == 204
+
+    # And a revoked caregiver can be linked again with a new code, if the patient chooses.
+    code = invite_code(client, patient)["code"]
+    assert redeem(client, caregiver, code).status_code == 200
+    assert client.get(path, headers=auth(caregiver)).status_code == 200
+
+
+def test_one_caregiver_can_follow_two_patients(client):
+    patient, caregiver = linked_pair(client)
+    neighbour = token_for(client, OTHER_PATIENT)
+    redeem(client, caregiver, invite_code(client, neighbour)["code"])
+    emails = [p["email"] for p in
+              client.get("/v1/caregiver/patients", headers=auth(caregiver)).json()["patients"]]
+    assert sorted(emails) == sorted([PATIENT["email"], OTHER_PATIENT["email"]])
+    # Revoking one leaves the other standing.
+    client.delete(f"/v1/caregiver/links/{CAREGIVER['email']}", headers=auth(patient))
+    emails = [p["email"] for p in
+              client.get("/v1/caregiver/patients", headers=auth(caregiver)).json()["patients"]]
+    assert emails == [OTHER_PATIENT["email"]]
+
+
+def test_caregiver_endpoints_need_a_token(client):
+    patient, _ = linked_pair(client)
+    assert client.post("/v1/caregiver/invites").status_code == 401
+    assert client.delete("/v1/caregiver/invites").status_code == 401
+    assert client.post("/v1/caregiver/redeem", json={"code": "ABCDEFGH"}).status_code == 401
+    assert client.get("/v1/caregiver/patients").status_code == 401
+    assert client.get(f"/v1/caregiver/patients/{PATIENT['email']}/backup").status_code == 401
+    assert client.get("/v1/caregiver/links").status_code == 401
+    assert client.delete(f"/v1/caregiver/links/{CAREGIVER['email']}").status_code == 401
+    assert client.get("/v1/caregiver/links", headers=auth("made-up-token")).status_code == 401
+    assert patient  # the pair really was linked; the 401s are not an empty database
+
+
+def test_too_many_wrong_codes_stop_the_caregiver_for_a_while(client, monkeypatch):
+    # Eight characters is a lot of codes, but only if guessing them is slowed down.
+    import main
+    monkeypatch.setattr(main, "MAX_FAILURES_PER_ACCOUNT", 3)
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+
+    for _ in range(3):
+        assert redeem(client, caregiver, "ZZZZZZZZ" if code != "ZZZZZZZZ" else "YYYYYYYY").status_code == 400
+    stopped = redeem(client, caregiver, code)
+    assert stopped.status_code == 429
+    assert 0 < int(stopped.headers["Retry-After"]) <= main.SIGNIN_WINDOW_SECONDS
+    # The counts are the code's own: wrong codes do not lock the caregiver out of signing in.
+    assert client.post("/v1/signin", json=CAREGIVER).status_code == 200
+
+
+def test_deleting_the_patients_account_ends_the_link(client):
+    patient, caregiver = linked_pair(client)
+    code = invite_code(client, patient)["code"]
+    client.delete("/v1/account", headers=auth(patient))
+
+    assert client.get("/v1/caregiver/patients", headers=auth(caregiver)).json() == {"patients": []}
+    assert client.get(f"/v1/caregiver/patients/{PATIENT['email']}/backup",
+                      headers=auth(caregiver)).status_code == 404
+    assert redeem(client, caregiver, code).status_code == 400
+    # The address registering again inherits neither the caregiver nor the old code.
+    fresh = token_for(client, PATIENT)
+    assert client.get("/v1/caregiver/links", headers=auth(fresh)).json() == {
+        "links": [], "pendingInvites": [],
+    }
+
+
+def test_deleting_the_caregivers_account_ends_the_link(client):
+    patient, caregiver = linked_pair(client)
+    client.delete("/v1/account", headers=auth(caregiver))
+    assert client.get("/v1/caregiver/links", headers=auth(patient)).json()["links"] == []
+    # The address registering again can read nobody.
+    fresh = token_for(client, CAREGIVER)
+    assert client.get("/v1/caregiver/patients", headers=auth(fresh)).json() == {"patients": []}
+    assert client.get(f"/v1/caregiver/patients/{PATIENT['email']}/backup",
+                      headers=auth(fresh)).status_code == 404
+
+
+def test_starting_fresh_with_google_ends_caregiver_links(client, google):
+    # replace_existing throws the old account away. Its caregiver links and invites must go
+    # with it, in both directions, or whoever set that account up keeps a view of the new
+    # one -- and the new one keeps a view of whoever the old one could read.
+    patient, caregiver = linked_pair(client)
+    code = invite_code(client, patient)["code"]
+    # The other direction too: this account is itself a caregiver for a neighbour.
+    neighbour = token_for(client, OTHER_PATIENT)
+    redeem(client, patient, invite_code(client, neighbour)["code"])
+    google[VICTIM_GOOGLE] = {"email": PATIENT["email"], "email_verified": True, "sub": "g-patient"}
+
+    fresh = google_signin(client, replace_existing=True)
+    assert fresh.status_code == 200
+    assert client.get("/v1/caregiver/links",
+                      headers=auth(fresh.json()["token"])).json() == {
+        "links": [], "pendingInvites": [],
+    }
+    assert client.get("/v1/caregiver/patients",
+                      headers=auth(fresh.json()["token"])).json() == {"patients": []}
+    assert client.get("/v1/caregiver/patients", headers=auth(caregiver)).json() == {"patients": []}
+    assert client.get("/v1/caregiver/links", headers=auth(neighbour)).json()["links"] == []
+    assert redeem(client, caregiver, code).status_code == 400
+    assert patient  # the old account really existed and was linked
+
+
+# ----- doctor links and plan proposals ----------------------------------------------------
+#
+# A doctor link is a caregiver link plus one thing: the doctor may propose plan changes
+# and the patient accepts or declines them. The role must not leak: a caregiver code must
+# never quietly make somebody a doctor, and a doctor of one patient is a stranger to
+# every other.
+
+DOCTOR = {"email": "doctor@example.com", "password": "different99"}
+
+PROPOSAL = {
+    "note": "Knee is stronger; add heel slides, drop the straight leg raise for now.",
+    "exercises": [
+        {"exerciseId": "heel-slides", "action": "add", "sets": 3, "reps": 10,
+         "timesPerDay": 2, "side": "left"},
+        {"exerciseId": "straight-leg-raise", "action": "remove"},
+        {"exerciseId": "quad-sets", "action": "change", "sets": 2, "reps": 15},
+    ],
+}
+
+
+def linked_doctor(client):
+    """A patient with a backup, and a doctor linked to them. Returns both tokens."""
+    patient = token_for(client, PATIENT)
+    client.post("/v1/backup", json={"formatVersion": 1, "plan": ["patient-plan"]},
+                headers=auth(patient))
+    doctor = token_for(client, DOCTOR)
+    code = invite_code(client, patient, role="DOCTOR")["code"]
+    assert redeem(client, doctor, code).status_code == 200
+    return patient, doctor
+
+
+def propose(client, doctor_token, proposal=PROPOSAL, patient_email=PATIENT["email"]):
+    return client.post(f"/v1/doctor/patients/{patient_email}/proposals",
+                       json={"proposal": proposal}, headers=auth(doctor_token))
+
+
+def test_invites_are_independent_per_role(client):
+    # One pending code per role: making, replacing or cancelling one must not touch the
+    # other, or a patient could not have a daughter and a doctor waiting at the same time.
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    doctor = token_for(client, DOCTOR)
+
+    caregiver_code = invite_code(client, patient)
+    doctor_invite = invite_code(client, patient, role="DOCTOR")
+    assert doctor_invite["role"] == "DOCTOR"
+    pending = client.get("/v1/caregiver/links", headers=auth(patient)).json()["pendingInvites"]
+    assert pending == [
+        {"role": "CAREGIVER", "expiresAt": caregiver_code["expiresAt"]},
+        {"role": "DOCTOR", "expiresAt": doctor_invite["expiresAt"]},
+    ]
+
+    # A fresh doctor code cancels the old doctor code only.
+    second_doctor = invite_code(client, patient, role="DOCTOR")
+    assert redeem(client, doctor, doctor_invite["code"]).status_code == 400
+    assert redeem(client, caregiver, caregiver_code["code"]).json()["role"] == "CAREGIVER"
+
+    # Cancelling names its role; the default is the caregiver invite.
+    assert client.delete("/v1/caregiver/invites?role=DOCTOR",
+                         headers=auth(patient)).status_code == 204
+    assert redeem(client, doctor, second_doctor["code"]).status_code == 400
+    assert client.get("/v1/caregiver/links",
+                      headers=auth(patient)).json()["pendingInvites"] == []
+
+    # And a role that is neither is refused, on both routes.
+    assert client.post("/v1/caregiver/invites", json={"role": "ADMIN"},
+                       headers=auth(patient)).status_code == 422
+    assert client.post("/v1/caregiver/invites", json={"role": "doctor"},
+                       headers=auth(patient)).status_code == 422
+    assert client.delete("/v1/caregiver/invites?role=ADMIN",
+                         headers=auth(patient)).status_code == 422
+
+    # An empty body object is a caregiver invite, like no body at all.
+    empty = client.post("/v1/caregiver/invites", json={}, headers=auth(patient))
+    assert empty.status_code == 200
+    assert empty.json()["role"] == "CAREGIVER"
+
+
+def test_a_caregiver_cannot_propose_and_a_doctor_can_read(client):
+    # The whole point of the role: a caregiver link reads, and that is all. Proposing
+    # with one answers the same 404 as proposing to a patient who does not exist.
+    patient, caregiver = linked_pair(client)
+    assert propose(client, caregiver).status_code == 404
+    assert client.get(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                      headers=auth(caregiver)).status_code == 404
+    ghost = propose(client, caregiver, patient_email="ghost@example.com")
+    assert ghost.status_code == 404
+    assert ghost.json() == propose(client, caregiver).json()
+    # Nothing was stored for the patient to see.
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {"proposals": []}
+
+    # A doctor reads the backup exactly as a caregiver does, and is listed as a doctor.
+    doctor = token_for(client, DOCTOR)
+    linked = redeem(client, doctor, invite_code(client, patient, role="DOCTOR")["code"])
+    assert linked.json()["role"] == "DOCTOR"
+    read = client.get(f"/v1/caregiver/patients/{PATIENT['email']}/backup",
+                      headers=auth(doctor))
+    assert read.status_code == 200
+    assert read.json()["plan"] == ["patient-plan"]
+    patients = client.get("/v1/caregiver/patients", headers=auth(doctor)).json()["patients"]
+    assert [(p["email"], p["role"]) for p in patients] == [(PATIENT["email"], "DOCTOR")]
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()["links"]
+    assert sorted((link["email"], link["role"]) for link in links) == sorted([
+        (CAREGIVER["email"], "CAREGIVER"), (DOCTOR["email"], "DOCTOR"),
+    ])
+
+
+def test_redeeming_the_other_roles_code_changes_the_role(client):
+    # One link per pair of people. A caregiver the patient later wants as their doctor
+    # redeems a doctor code: same link, same date, new role -- and proposing works.
+    patient, caregiver = linked_pair(client)
+    linked_at = client.get("/v1/caregiver/patients",
+                           headers=auth(caregiver)).json()["patients"][0]["linkedAt"]
+    assert propose(client, caregiver).status_code == 404
+
+    code = invite_code(client, patient, role="DOCTOR")["code"]
+    again = redeem(client, caregiver, code)
+    assert again.json() == {"patientEmail": PATIENT["email"], "linkedAt": linked_at,
+                            "role": "DOCTOR"}
+    assert propose(client, caregiver).status_code == 200
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()["links"]
+    assert links == [{"email": CAREGIVER["email"], "linkedAt": linked_at, "role": "DOCTOR"}]
+
+
+def test_a_doctor_proposes_and_the_patient_accepts(client):
+    import time
+    patient, doctor = linked_doctor(client)
+
+    before = int(time.time())
+    made = propose(client, doctor)
+    assert made.status_code == 200
+    proposal_id = made.json()["id"]
+    assert before <= made.json()["createdAt"] <= int(time.time())
+
+    # The patient sees it pending, exactly as sent; the doctor sees it pending too.
+    pending = client.get("/v1/doctor/proposals", headers=auth(patient)).json()["proposals"]
+    assert pending == [{
+        "id": proposal_id,
+        "doctorEmail": DOCTOR["email"],
+        "createdAt": made.json()["createdAt"],
+        "proposal": PROPOSAL,
+    }]
+    own = client.get(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                      headers=auth(doctor)).json()["proposals"]
+    assert own[0]["status"] == "pending"
+    assert own[0]["decidedAt"] is None
+
+    accepted = client.post(f"/v1/doctor/proposals/{proposal_id}/accept",
+                           headers=auth(patient))
+    assert accepted.json() == {"id": proposal_id, "status": "accepted"}
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {"proposals": []}
+    own = client.get(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                      headers=auth(doctor)).json()["proposals"]
+    assert own[0]["status"] == "accepted"
+    assert own[0]["decidedAt"] >= made.json()["createdAt"]
+
+    # Deciding twice is a 409, whichever way the second decision goes.
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/accept",
+                       headers=auth(patient)).status_code == 409
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/decline",
+                       headers=auth(patient)).status_code == 409
+
+
+def test_the_patient_can_decline_a_proposal(client):
+    patient, doctor = linked_doctor(client)
+    proposal_id = propose(client, doctor).json()["id"]
+
+    declined = client.post(f"/v1/doctor/proposals/{proposal_id}/decline",
+                           headers=auth(patient))
+    assert declined.json() == {"id": proposal_id, "status": "declined"}
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {"proposals": []}
+    own = client.get(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                      headers=auth(doctor)).json()["proposals"]
+    assert own[0]["status"] == "declined"
+    assert own[0]["decidedAt"] is not None
+
+
+def test_a_revoked_doctor_cannot_propose_or_be_acted_on(client):
+    # Revoking ends everything at once: no new proposals, no reading their own list, and
+    # a proposal still pending disappears from the patient's list and cannot be decided.
+    patient, doctor = linked_doctor(client)
+    proposal_id = propose(client, doctor).json()["id"]
+    assert client.delete(f"/v1/caregiver/links/{DOCTOR['email']}",
+                         headers=auth(patient)).status_code == 204
+
+    assert propose(client, doctor).status_code == 404
+    assert client.get(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                      headers=auth(doctor)).status_code == 404
+    assert client.get(f"/v1/caregiver/patients/{PATIENT['email']}/backup",
+                      headers=auth(doctor)).status_code == 404
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {"proposals": []}
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/accept",
+                       headers=auth(patient)).status_code == 404
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/decline",
+                       headers=auth(patient)).status_code == 404
+
+
+def test_a_doctor_of_one_patient_is_a_stranger_to_another(client):
+    patient, doctor = linked_doctor(client)
+    neighbour = token_for(client, OTHER_PATIENT)
+    proposal_id = propose(client, doctor).json()["id"]
+
+    # Proposing to, or listing proposals for, a patient they are not linked to: 404,
+    # the same as an address with no account.
+    assert propose(client, doctor, patient_email=OTHER_PATIENT["email"]).status_code == 404
+    assert client.get(f"/v1/doctor/patients/{OTHER_PATIENT['email']}/proposals",
+                      headers=auth(doctor)).status_code == 404
+    # The neighbour cannot decide a proposal that was not addressed to them, nor see it.
+    assert client.get("/v1/doctor/proposals", headers=auth(neighbour)).json() == {"proposals": []}
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/accept",
+                       headers=auth(neighbour)).status_code == 404
+    # Nor can the doctor decide their own proposal, or anybody invent one.
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/accept",
+                       headers=auth(doctor)).status_code == 404
+    assert client.post("/v1/doctor/proposals/no-such-id/accept",
+                       headers=auth(patient)).status_code == 404
+    # Still pending for the patient it belongs to.
+    pending = client.get("/v1/doctor/proposals", headers=auth(patient)).json()["proposals"]
+    assert [p["id"] for p in pending] == [proposal_id]
+
+
+def test_invalid_proposals_are_refused(client):
+    patient, doctor = linked_doctor(client)
+    good = {"exerciseId": "heel-slides", "action": "add", "sets": 3, "reps": 10,
+            "timesPerDay": 2}
+    bad_proposals = [
+        {"exercises": [{**good, "action": "double"}]},          # action not in the enum
+        {"exercises": [{**good, "sets": 0}]},
+        {"exercises": [{**good, "sets": 11}]},
+        {"exercises": [{**good, "reps": 0}]},
+        {"exercises": [{**good, "reps": 101}]},
+        {"exercises": [{**good, "timesPerDay": 0}]},
+        {"exercises": [{**good, "timesPerDay": 7}]},
+        {"exercises": [{**good, "sets": "three"}]},
+        {"exercises": [{**good, "sets": True}]},                # a bool is not a count
+        {"exercises": [{"action": "add"}]},                     # no exerciseId
+        {"exercises": [{**good, "exerciseId": "x" * 81}]},
+        {"exercises": [{**good, "exerciseId": ""}]},
+        {"note": "n" * 1001, "exercises": [good]},
+        {"exercises": [good] * 21},                             # too many exercises
+        {"note": "just a note"},                                # no exercises at all
+        {"exercises": "heel-slides"},                           # not a list
+        {"exercises": [None]},
+    ]
+    for proposal in bad_proposals:
+        assert propose(client, doctor, proposal=proposal).status_code == 422, proposal
+    # No proposal wrapper, and a body that is not JSON, are the same refusal.
+    assert client.post(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                       json=PROPOSAL, headers=auth(doctor)).status_code == 422
+    assert client.post(f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+                       content=b"not json", headers=auth(doctor)).status_code == 422
+    # Over 32 KB is a 413, however well shaped.
+    big = {"note": "n" * 1000, "exercises": [good], "padding": "p" * (33 * 1024)}
+    assert propose(client, doctor, proposal=big).status_code == 413
+    # None of that reached the patient.
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {"proposals": []}
+
+    # The edges of the ranges are fine: 20 exercises, the largest numbers, a long note.
+    edge = {"note": "n" * 1000,
+            "exercises": [{**good, "sets": 10, "reps": 100, "timesPerDay": 6}] * 20}
+    assert propose(client, doctor, proposal=edge).status_code == 200
+
+
+def test_doctor_endpoints_need_a_token(client):
+    patient, doctor = linked_doctor(client)
+    proposal_id = propose(client, doctor).json()["id"]
+    assert propose(client, "made-up-token").status_code == 401
+    assert client.get(f"/v1/doctor/patients/{PATIENT['email']}/proposals").status_code == 401
+    assert client.get("/v1/doctor/proposals").status_code == 401
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/accept").status_code == 401
+    assert client.post(f"/v1/doctor/proposals/{proposal_id}/decline").status_code == 401
+    assert patient  # the pair really was linked; the 401s are not an empty database
+
+
+def test_deleting_an_account_deletes_its_proposals(client):
+    # Both directions: a deleted doctor's proposals go, and a deleted patient's do, so
+    # the next person to register either address inherits none of them.
+    import main
+    patient, doctor = linked_doctor(client)
+    propose(client, doctor)
+    client.delete("/v1/account", headers=auth(doctor))
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {"proposals": []}
+    with main.closing(main.db()) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM doctor_proposals").fetchone()[0] == 0
+
+    # The same doctor address registering again is a stranger: no link, no proposals.
+    fresh_doctor = token_for(client, DOCTOR)
+    assert propose(client, fresh_doctor).status_code == 404
+    assert client.get("/v1/caregiver/patients", headers=auth(fresh_doctor)).json() == {
+        "patients": [],
+    }
+
+    # And the patient's side: proposals addressed to a deleted patient are deleted too.
+    code = invite_code(client, patient, role="DOCTOR")["code"]
+    assert redeem(client, fresh_doctor, code).status_code == 200
+    propose(client, fresh_doctor)
+    client.delete("/v1/account", headers=auth(patient))
+    with main.closing(main.db()) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM doctor_proposals").fetchone()[0] == 0
+    assert propose(client, fresh_doctor).status_code == 404
+
+
+def test_a_database_from_before_roles_is_migrated(client):
+    # A server that ran the caregiver-only version has invites keyed by patient alone and
+    # links with no role. Starting this version on it must keep the rows, call them
+    # caregiver rows, and allow a doctor invite alongside.
+    import main
+    patient = token_for(client, PATIENT)
+    caregiver = token_for(client, CAREGIVER)
+    code = invite_code(client, patient)["code"]
+    assert redeem(client, caregiver, code).status_code == 200
+    invite_code(client, patient)  # a pending caregiver invite, to be carried across
+
+    with main.closing(main.db()) as connection, connection:
+        connection.execute("ALTER TABLE caregiver_invites RENAME TO invites_new")
+        connection.execute("ALTER TABLE caregiver_links RENAME TO links_new")
+        connection.executescript(
+            """
+            CREATE TABLE caregiver_invites (
+                patient_email TEXT PRIMARY KEY REFERENCES accounts(email),
+                code_hash TEXT NOT NULL UNIQUE,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                used_at INTEGER
+            );
+            CREATE TABLE caregiver_links (
+                patient_email TEXT NOT NULL REFERENCES accounts(email),
+                caregiver_email TEXT NOT NULL REFERENCES accounts(email),
+                created_at INTEGER NOT NULL,
+                revoked_at INTEGER,
+                PRIMARY KEY (patient_email, caregiver_email)
+            );
+            INSERT INTO caregiver_invites
+                SELECT patient_email, code_hash, created_at, expires_at, used_at
+                FROM invites_new;
+            INSERT INTO caregiver_links
+                SELECT patient_email, caregiver_email, created_at, revoked_at FROM links_new;
+            DROP TABLE invites_new;
+            DROP TABLE links_new;
+            """
+        )
+
+    main.setup()
+
+    links = client.get("/v1/caregiver/links", headers=auth(patient)).json()
+    assert [(link["email"], link["role"]) for link in links["links"]] == [
+        (CAREGIVER["email"], "CAREGIVER"),
+    ]
+    assert [invite["role"] for invite in links["pendingInvites"]] == ["CAREGIVER"]
+    # The migrated table takes a doctor invite beside the caregiver one.
+    doctor_invite = invite_code(client, patient, role="DOCTOR")
+    doctor = token_for(client, DOCTOR)
+    assert redeem(client, doctor, doctor_invite["code"]).json()["role"] == "DOCTOR"
+    # Running setup again (every restart) changes nothing.
+    main.setup()
+    assert len(client.get("/v1/caregiver/links",
+                          headers=auth(patient)).json()["links"]) == 2

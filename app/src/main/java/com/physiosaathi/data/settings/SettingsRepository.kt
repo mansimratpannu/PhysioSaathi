@@ -146,6 +146,19 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val LAST_AUTO_BACKUP_OK = booleanPreferencesKey("last_auto_backup_ok")
         /** The server token for automatic backup, Keystore-encrypted. See sync/TokenCipher. */
         val BACKUP_TOKEN = stringPreferencesKey("backup_token_encrypted")
+
+        /**
+         * The family-member (caregiver) sign-in on this phone: which server, as whom, and
+         * the token for it, Keystore-encrypted like the backup token.
+         *
+         * Kept in keys of their own, never the backup ones. The family member is a
+         * different person with a different account; sharing the backup address or token
+         * would let a caregiver sign-in quietly become the account this phone backs up
+         * to. See sync/CaregiverRepository.
+         */
+        val CAREGIVER_ADDRESS = stringPreferencesKey("caregiver_server_address")
+        val CAREGIVER_EMAIL = stringPreferencesKey("caregiver_email")
+        val CAREGIVER_TOKEN = stringPreferencesKey("caregiver_token_encrypted")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
@@ -377,6 +390,40 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setStoredBackupToken(encrypted: String?) {
         dataStore.edit { p ->
             if (encrypted == null) p.remove(Keys.BACKUP_TOKEN) else p[Keys.BACKUP_TOKEN] = encrypted
+        }
+    }
+
+    /** Where the family-member sign-in goes. Empty until a family member signs in here. */
+    suspend fun caregiverAddress(): String = dataStore.data.first()[Keys.CAREGIVER_ADDRESS].orEmpty()
+
+    /** The family member's own email, or null if nobody is signed in as one on this phone. */
+    suspend fun caregiverEmail(): String? = dataStore.data.first()[Keys.CAREGIVER_EMAIL]
+
+    /** Their server token, Keystore-encrypted, or null. See [Keys.CAREGIVER_TOKEN]. */
+    suspend fun caregiverToken(): String? = dataStore.data.first()[Keys.CAREGIVER_TOKEN]
+
+    suspend fun setCaregiverSession(address: String, email: String, encryptedToken: String?) {
+        dataStore.edit { p ->
+            p[Keys.CAREGIVER_ADDRESS] = address
+            p[Keys.CAREGIVER_EMAIL] = email
+            if (encryptedToken == null) p.remove(Keys.CAREGIVER_TOKEN)
+            else p[Keys.CAREGIVER_TOKEN] = encryptedToken
+        }
+    }
+
+    suspend fun setCaregiverToken(encryptedToken: String?) {
+        dataStore.edit { p ->
+            if (encryptedToken == null) p.remove(Keys.CAREGIVER_TOKEN)
+            else p[Keys.CAREGIVER_TOKEN] = encryptedToken
+        }
+    }
+
+    /** Forgets the family-member sign-in entirely: address, email and token. */
+    suspend fun clearCaregiverSession() {
+        dataStore.edit { p ->
+            p.remove(Keys.CAREGIVER_ADDRESS)
+            p.remove(Keys.CAREGIVER_EMAIL)
+            p.remove(Keys.CAREGIVER_TOKEN)
         }
     }
 

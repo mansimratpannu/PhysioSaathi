@@ -1,9 +1,11 @@
 """
 Physio Saathi backup server.
 
-One job: hold one JSON backup per account and give it back. It does not read the backup, does
-not run any health logic, and has no idea what an exercise is -- all of that stays on the
-phone, which is where it worked before any of this existed.
+One job: hold one JSON backup per account and give it back -- to its owner, and read-only to
+a caregiver or doctor the owner has linked with an invite code. A linked doctor may also
+leave a plan proposal for the patient to accept or decline on the phone. It does not read
+the backup, does not run any health logic, and has no idea what an exercise is -- all of
+that stays on the phone, which is where it worked before any of this existed.
 
 Deliberately small. There is no framework beyond FastAPI, no ORM, and no user interface. A
 backup server for a rehabilitation app is not where cleverness belongs: it is where somebody's
@@ -19,13 +21,15 @@ import os
 import secrets
 import sqlite3
 import time
+import uuid
 from contextlib import closing
-from hashlib import pbkdf2_hmac
+from hashlib import pbkdf2_hmac, sha256
 from hmac import compare_digest
+from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 import logs
 
@@ -85,6 +89,29 @@ MAX_FAILURES_PER_CLIENT = 50
 # daily sessions should never be told their history is too big to keep.
 MAX_BACKUP_BYTES = 8 * 1024 * 1024
 
+# A caregiver invite: the patient reads an 8-character code to somebody they trust, who types
+# it into their own account to get read-only access to the patient's backup. Seven days is
+# long enough to get round to it, short enough that a code written on a fridge note stops
+# working. The alphabet leaves out 0/O, 1/I and L, the characters people misread aloud or
+# mistype from handwriting; 31 characters, 8 long, is about 850 billion codes, and wrong
+# guesses are limited like wrong passwords (see redeem below).
+INVITE_LIFETIME_SECONDS = 7 * 24 * 60 * 60
+INVITE_CODE_LENGTH = 8
+INVITE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+# Who an invite or link is for. A caregiver only reads. A doctor reads the same way and may
+# also propose plan changes, which the patient accepts or declines; the proposal itself
+# changes nothing here. One active invite per patient per role, so handing a code to a
+# doctor never cancels the one waiting for a daughter, or the other way round.
+ROLES = ("CAREGIVER", "DOCTOR")
+Role = Literal["CAREGIVER", "DOCTOR"]
+
+# A doctor's plan proposal: a note and up to twenty exercise changes. Small on purpose --
+# it is a suggestion typed on a phone, not a document -- and capped so the table cannot be
+# used as free storage by anybody who talks a patient into a doctor link.
+MAX_PROPOSAL_BYTES = 32 * 1024
+MAX_PROPOSAL_EXERCISES = 20
+
 DB_PATH = os.environ.get("PHYSIO_DB", "physio.db")
 
 logs.configure()
@@ -143,6 +170,38 @@ def setup():
                 at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS signin_failures_key ON signin_failures (key, at);
+            CREATE TABLE IF NOT EXISTS caregiver_invites (
+                patient_email TEXT NOT NULL REFERENCES accounts(email),
+                role TEXT NOT NULL DEFAULT 'CAREGIVER',
+                code_hash TEXT NOT NULL UNIQUE,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                used_at INTEGER,
+                PRIMARY KEY (patient_email, role)
+            );
+            CREATE TABLE IF NOT EXISTS caregiver_links (
+                patient_email TEXT NOT NULL REFERENCES accounts(email),
+                caregiver_email TEXT NOT NULL REFERENCES accounts(email),
+                role TEXT NOT NULL DEFAULT 'CAREGIVER',
+                created_at INTEGER NOT NULL,
+                revoked_at INTEGER,
+                PRIMARY KEY (patient_email, caregiver_email)
+            );
+            CREATE INDEX IF NOT EXISTS caregiver_links_caregiver
+                ON caregiver_links (caregiver_email, revoked_at);
+            CREATE TABLE IF NOT EXISTS doctor_proposals (
+                id TEXT PRIMARY KEY,
+                patient_email TEXT NOT NULL REFERENCES accounts(email),
+                doctor_email TEXT NOT NULL REFERENCES accounts(email),
+                payload TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at INTEGER NOT NULL,
+                decided_at INTEGER
+            );
+            CREATE INDEX IF NOT EXISTS doctor_proposals_patient
+                ON doctor_proposals (patient_email, status, created_at);
+            CREATE INDEX IF NOT EXISTS doctor_proposals_doctor
+                ON doctor_proposals (doctor_email, patient_email, created_at);
             """
         )
         # For a server that was already running before Google sign-in existed. SQLite has no
@@ -152,6 +211,58 @@ def setup():
             connection.execute("ALTER TABLE accounts ADD COLUMN google_subject TEXT")
         except sqlite3.OperationalError:
             pass
+        _migrate_caregiver_roles(connection)
+
+
+def _migrate_caregiver_roles(connection) -> None:
+    """
+    Brings a database made before roles existed up to the schema above.
+
+    A deployed server from before caregiver links has neither table, so the CREATEs above
+    already made them correctly and this does nothing. A database that has the caregiver
+    tables without roles needs two things: the links table just gains the column (every
+    existing link was a caregiver), but the invites table's primary key itself changes --
+    one invite per patient becomes one per patient per role -- and SQLite cannot alter a
+    primary key, so that table is rebuilt with its rows carried across.
+    """
+    link_columns = {row["name"] for row in connection.execute("PRAGMA table_info(caregiver_links)")}
+    if link_columns and "role" not in link_columns:
+        connection.execute(
+            "ALTER TABLE caregiver_links ADD COLUMN role TEXT NOT NULL DEFAULT 'CAREGIVER'"
+        )
+
+    invite_info = list(connection.execute("PRAGMA table_info(caregiver_invites)"))
+    if not invite_info:
+        return
+    primary_key = {row["name"] for row in invite_info if row["pk"]}
+    if primary_key == {"patient_email", "role"}:
+        return
+    role = "role" if any(row["name"] == "role" for row in invite_info) else "'CAREGIVER'"
+    # One statement at a time, not executescript: that commits first, and the rebuild
+    # should happen inside setup's transaction or not at all.
+    connection.execute(
+        """
+        CREATE TABLE caregiver_invites_new (
+            patient_email TEXT NOT NULL REFERENCES accounts(email),
+            role TEXT NOT NULL DEFAULT 'CAREGIVER',
+            code_hash TEXT NOT NULL UNIQUE,
+            created_at INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            used_at INTEGER,
+            PRIMARY KEY (patient_email, role)
+        )
+        """
+    )
+    connection.execute(
+        f"""
+        INSERT INTO caregiver_invites_new
+            (patient_email, role, code_hash, created_at, expires_at, used_at)
+            SELECT patient_email, {role}, code_hash, created_at, expires_at, used_at
+            FROM caregiver_invites
+        """
+    )
+    connection.execute("DROP TABLE caregiver_invites")
+    connection.execute("ALTER TABLE caregiver_invites_new RENAME TO caregiver_invites")
 
 
 setup()
@@ -192,27 +303,31 @@ def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _failure_keys(email: str, client: str) -> list[tuple[str, int]]:
+def _failure_keys(email: str, client: str, kind: str = "signin") -> list[tuple[str, int]]:
+    # Sign-in keys keep their original shape so counts already in a running server's database
+    # still count. Caregiver-code guesses get their own "redeem:" keys: guessing codes must
+    # not lock somebody out of signing in, and wrong passwords must not use up code tries.
+    prefix = "" if kind == "signin" else f"{kind}:"
     return [
-        (f"account:{email}", MAX_FAILURES_PER_ACCOUNT),
-        (f"client:{client}", MAX_FAILURES_PER_CLIENT),
+        (f"{prefix}account:{email}", MAX_FAILURES_PER_ACCOUNT),
+        (f"{prefix}client:{client}", MAX_FAILURES_PER_CLIENT),
     ]
 
 
-def refuse_if_too_many_tries(email: str, client: str) -> None:
+def refuse_if_too_many_tries(email: str, client: str, kind: str = "signin") -> None:
     """
     429 with Retry-After when this address or this client has used up its wrong tries.
 
-    Checked before the password is, and a right password is refused too while the limit
-    stands: otherwise the limit only slows down wrong guesses and lets the right one through,
-    which is no limit at all.
+    Checked before the password (or invite code) is, and a right one is refused too while
+    the limit stands: otherwise the limit only slows down wrong guesses and lets the right
+    one through, which is no limit at all.
     """
     current = now()
     with closing(db()) as connection, connection:
         connection.execute(
             "DELETE FROM signin_failures WHERE at <= ?", (current - SIGNIN_WINDOW_SECONDS,)
         )
-        for key, limit in _failure_keys(email, client):
+        for scope, (key, limit) in zip(("account", "client"), _failure_keys(email, client, kind)):
             # The limit-th most recent failure. Once it leaves the window, the count is under
             # the limit again, so that is exactly how long to wait.
             row = connection.execute(
@@ -223,8 +338,8 @@ def refuse_if_too_many_tries(email: str, client: str) -> None:
                 wait = max(1, row["at"] + SIGNIN_WINDOW_SECONDS - current)
                 # Which limit, not whose: the key holds the email or the client's address.
                 log.warning(
-                    "sign-in refused, too many wrong tries",
-                    extra={"event": "signin_limited_" + key.split(":", 1)[0]},
+                    "refused, too many wrong tries",
+                    extra={"event": f"{kind}_limited_{scope}"},
                 )
                 raise HTTPException(
                     status_code=429,
@@ -233,20 +348,23 @@ def refuse_if_too_many_tries(email: str, client: str) -> None:
                 )
 
 
-def record_failure(email: str, client: str) -> None:
+def record_failure(email: str, client: str, kind: str = "signin") -> None:
     current = now()
     with closing(db()) as connection, connection:
         connection.executemany(
             "INSERT INTO signin_failures (key, at) VALUES (?, ?)",
-            [(key, current) for key, _ in _failure_keys(email, client)],
+            [(key, current) for key, _ in _failure_keys(email, client, kind)],
         )
 
 
-def clear_failures(email: str) -> None:
+def clear_failures(email: str, kind: str = "signin") -> None:
     # Only the account's count. The client's stays: one success between many failures on
     # other accounts should not reset the count for whoever is doing that.
+    prefix = "" if kind == "signin" else f"{kind}:"
     with closing(db()) as connection, connection:
-        connection.execute("DELETE FROM signin_failures WHERE key = ?", (f"account:{email}",))
+        connection.execute(
+            "DELETE FROM signin_failures WHERE key = ?", (f"{prefix}account:{email}",)
+        )
 
 
 def issue_token(email: str) -> str:
@@ -408,6 +526,10 @@ def signin_google(body: GoogleToken, request: Request):
     if body.replace_existing:
         with closing(db()) as connection, connection:
             connection.execute("DELETE FROM backups WHERE email = ?", (email,))
+            # Invites, links and doctor proposals go too, in both directions: whoever set
+            # the old account up must not keep a view of the new one, and a patient the
+            # old account could read must not become readable by the new one.
+            _delete_sharing_rows(connection, email)
             connection.execute("DELETE FROM tokens WHERE email = ?", (email,))
             connection.execute("DELETE FROM accounts WHERE email = ?", (email,))
             _create_google_account(connection, email, subject)
@@ -494,6 +616,545 @@ def get_backup(authorization: str | None = Header(default=None)):
     return JSONResponse(content=json.loads(row["payload"]))
 
 
+# ----- caregiver and doctor links ---------------------------------------------------------
+#
+# A patient can let somebody they trust -- a son, a daughter, a spouse, their doctor -- read
+# their backup from that person's own account. The patient makes an invite code for a role
+# (CAREGIVER or DOCTOR) and reads it out; the other person types it in once; from then on
+# they can fetch the patient's backup. That is all a caregiver can do. A doctor may also
+# leave a plan proposal (see the doctor section below), which changes nothing until the
+# patient accepts it on their own phone. There is no route by which either writes, deletes
+# or changes anything of the patient's: POST /v1/backup still only ever writes the token's
+# own account. The patient can revoke at any time and it takes effect on the very next
+# request, because every read checks the link again rather than trusting a token issued
+# while it stood.
+#
+# One link row per pair of people, with one role: somebody who is both family and the
+# treating doctor is one or the other here, whichever code they redeemed most recently.
+
+def _invite_code_hash(code: str) -> str:
+    # Only the hash is stored, so a copy of the database does not hand out working codes.
+    # Plain SHA-256 is enough here, unlike a password: the code is machine-made from about
+    # 850 billion possibilities, not chosen by a person, so there is nothing to guess slowly.
+    return sha256(code.encode("utf-8")).hexdigest()
+
+
+def _delete_sharing_rows(connection, email: str) -> None:
+    """Every invite, link and doctor proposal touching this account, in either direction.
+
+    Used when an account is deleted (and when a Google sign-in replaces one): a link left
+    behind would give the next person to register the same address the previous owner's
+    caregiver, or hand a caregiver the new owner's backup, and a proposal left behind
+    would be a plan suggestion from (or to) somebody who is no longer that account.
+    """
+    connection.execute("DELETE FROM caregiver_invites WHERE patient_email = ?", (email,))
+    connection.execute(
+        "DELETE FROM caregiver_links WHERE patient_email = ? OR caregiver_email = ?",
+        (email, email),
+    )
+    connection.execute(
+        "DELETE FROM doctor_proposals WHERE patient_email = ? OR doctor_email = ?",
+        (email, email),
+    )
+
+
+class InviteRequest(BaseModel):
+    # Optional body, optional field: no body at all, {}, and {"role": "DOCTOR"} are all
+    # ordinary requests. Anything that is not one of the two roles is a 422.
+    role: Role = "CAREGIVER"
+
+
+@app.post("/v1/caregiver/invites")
+def create_caregiver_invite(
+    body: InviteRequest | None = None, authorization: str | None = Header(default=None)
+):
+    """
+    A fresh invite code for the patient, for one role, replacing any unused one for it.
+
+    One active invite per patient per role: making a second caregiver code cancels the
+    first, so a code read out to the wrong person, or written down somewhere it should not
+    be, can be killed by simply making another -- and the doctor code waiting alongside it
+    is untouched. The code is returned this once and never again -- only its hash is kept
+    -- so the phone must show it now or the patient makes a new one.
+    """
+    email = account_for(authorization)
+    role = body.role if body else "CAREGIVER"
+    created_at = now()
+    expires_at = created_at + INVITE_LIFETIME_SECONDS
+    for _ in range(5):
+        code = "".join(secrets.choice(INVITE_CODE_ALPHABET) for _ in range(INVITE_CODE_LENGTH))
+        try:
+            with closing(db()) as connection, connection:
+                connection.execute(
+                    "INSERT INTO caregiver_invites"
+                    " (patient_email, role, code_hash, created_at, expires_at, used_at)"
+                    " VALUES (?, ?, ?, ?, ?, NULL)"
+                    " ON CONFLICT(patient_email, role) DO UPDATE SET"
+                    " code_hash = excluded.code_hash, created_at = excluded.created_at,"
+                    " expires_at = excluded.expires_at, used_at = NULL",
+                    (email, role, _invite_code_hash(code), created_at, expires_at),
+                )
+            break
+        except sqlite3.IntegrityError:
+            # The hash collided with another patient's live code. Vanishingly unlikely at
+            # this alphabet and length, but a 500 for the patient would be worse than a retry.
+            continue
+    else:  # pragma: no cover - five collisions in a row does not happen
+        raise HTTPException(status_code=500, detail="could not make an invite code")
+    log.info("caregiver invite created", extra={"event": "caregiver_invite_created"})
+    return {"code": code, "expiresAt": expires_at, "role": role}
+
+
+@app.delete("/v1/caregiver/invites")
+def cancel_caregiver_invite(
+    role: Role = "CAREGIVER", authorization: str | None = Header(default=None)
+):
+    """
+    Cancels the pending invite for one role, if there is one. 204 either way, like
+    deleting a backup. The other role's invite is left standing.
+    """
+    email = account_for(authorization)
+    with closing(db()) as connection, connection:
+        cancelled = connection.execute(
+            "DELETE FROM caregiver_invites"
+            " WHERE patient_email = ? AND role = ? AND used_at IS NULL",
+            (email, role),
+        ).rowcount
+    if cancelled:
+        log.info("caregiver invite cancelled", extra={"event": "caregiver_invite_cancelled"})
+    return Response(status_code=204)
+
+
+class InviteCode(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+
+@app.post("/v1/caregiver/redeem")
+def redeem_caregiver_invite(
+    body: InviteCode, request: Request, authorization: str | None = Header(default=None)
+):
+    """
+    Links the signed-in person to the patient whose code this is, in the code's role.
+
+    Wrong, expired and already-used codes all answer the same 400: telling them apart would
+    tell somebody guessing codes when they had found a real one that had merely expired.
+    Guesses are limited like wrong passwords, under their own keys, per account and per
+    client. Somebody already linked who redeems a code for the other role keeps the one
+    link, with its original date, and its role becomes the new code's role: that is how a
+    caregiver is made a doctor (or the other way round) without unlinking first.
+    """
+    caregiver = account_for(authorization)
+    client = client_address(request)
+    refuse_if_too_many_tries(caregiver, client, kind="redeem")
+
+    # How a person copies a code off a note or a message: any case, with the spaces or
+    # hyphens they may have put in to read it. None of that is part of the code.
+    code = "".join(body.code.split()).replace("-", "").upper()
+    current = now()
+    with closing(db()) as connection:
+        invite = connection.execute(
+            "SELECT patient_email, role FROM caregiver_invites"
+            " WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?",
+            (_invite_code_hash(code), current),
+        ).fetchone()
+
+    if invite is None:
+        record_failure(caregiver, client, kind="redeem")
+        log.warning("caregiver invite refused", extra={"event": "caregiver_redeem_failed"})
+        raise HTTPException(status_code=400, detail="invite code is not valid")
+
+    patient = invite["patient_email"]
+    role = invite["role"]
+    if patient == caregiver:
+        # Their own code typed into their own account. Not counted as a wrong try and not
+        # used up: they made the code, and it should still work for the person it was for.
+        raise HTTPException(status_code=400, detail="you cannot link to your own account")
+
+    with closing(db()) as connection, connection:
+        # Claiming the code is the conditional update, not the look above: two caregivers
+        # redeeming the same code at the same moment cannot both win, because only one
+        # update finds used_at still empty.
+        claimed = connection.execute(
+            "UPDATE caregiver_invites SET used_at = ?"
+            " WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?",
+            (current, _invite_code_hash(code), current),
+        ).rowcount
+        linked_at = None
+        if claimed:
+            link = connection.execute(
+                "SELECT created_at, revoked_at FROM caregiver_links"
+                " WHERE patient_email = ? AND caregiver_email = ?",
+                (patient, caregiver),
+            ).fetchone()
+            if link is None:
+                connection.execute(
+                    "INSERT INTO caregiver_links"
+                    " (patient_email, caregiver_email, role, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    (patient, caregiver, role, current),
+                )
+                linked_at = current
+            elif link["revoked_at"] is not None:
+                # Linked before and revoked since: this code makes a new link, dated now,
+                # in this code's role whatever the old link's was.
+                connection.execute(
+                    "UPDATE caregiver_links SET created_at = ?, revoked_at = NULL, role = ?"
+                    " WHERE patient_email = ? AND caregiver_email = ?",
+                    (current, role, patient, caregiver),
+                )
+                linked_at = current
+            else:
+                # Already linked. The code is still used up -- it was handed out to be
+                # spent -- but the link keeps the date it first began, and the answer is
+                # the same 200, so somebody who is not sure whether it worked can simply
+                # try again. The role becomes this code's role (see the docstring).
+                connection.execute(
+                    "UPDATE caregiver_links SET role = ?"
+                    " WHERE patient_email = ? AND caregiver_email = ?",
+                    (role, patient, caregiver),
+                )
+                linked_at = link["created_at"]
+
+    if linked_at is None:
+        # Somebody else spent the code between the look and the claim. Recorded here, after
+        # the transaction above has closed: recording opens its own connection, which would
+        # have waited on the write lock that transaction was holding.
+        record_failure(caregiver, client, kind="redeem")
+        log.warning("caregiver invite refused", extra={"event": "caregiver_redeem_failed"})
+        raise HTTPException(status_code=400, detail="invite code is not valid")
+
+    clear_failures(caregiver, kind="redeem")
+    log.info("caregiver linked", extra={"event": "caregiver_linked"})
+    return {"patientEmail": patient, "linkedAt": linked_at, "role": role}
+
+
+@app.get("/v1/caregiver/patients")
+def caregiver_patients(authorization: str | None = Header(default=None)):
+    """
+    The patients this person may read, in which role, and when each last backed up
+    (null: never). Caregivers and doctors are listed together; the role says which.
+    """
+    caregiver = account_for(authorization)
+    with closing(db()) as connection:
+        rows = connection.execute(
+            "SELECT links.patient_email AS email, links.created_at AS linked_at,"
+            " links.role AS role, backups.updated_at AS backup_updated_at"
+            " FROM caregiver_links AS links"
+            " LEFT JOIN backups ON backups.email = links.patient_email"
+            " WHERE links.caregiver_email = ? AND links.revoked_at IS NULL"
+            " ORDER BY links.created_at, links.patient_email",
+            (caregiver,),
+        ).fetchall()
+    return {
+        "patients": [
+            {
+                "email": row["email"],
+                "linkedAt": row["linked_at"],
+                "backupUpdatedAt": row["backup_updated_at"],
+                "role": row["role"],
+            }
+            for row in rows
+        ]
+    }
+
+
+@app.get("/v1/caregiver/patients/{patient_email}/backup")
+def caregiver_patient_backup(
+    patient_email: str, authorization: str | None = Header(default=None)
+):
+    """
+    One linked patient's backup, exactly as stored -- the same answer GET /v1/backup gives
+    the patient. Either role may read. Read-only: there is no matching write route.
+
+    Not linked and no backup yet are the same 404 with the same words, so this cannot be
+    used to find out which addresses have accounts or backups.
+    """
+    caregiver = account_for(authorization)
+    patient = patient_email.strip().lower()
+    with closing(db()) as connection:
+        row = connection.execute(
+            "SELECT backups.payload AS payload"
+            " FROM caregiver_links AS links"
+            " JOIN backups ON backups.email = links.patient_email"
+            " WHERE links.patient_email = ? AND links.caregiver_email = ?"
+            " AND links.revoked_at IS NULL",
+            (patient, caregiver),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="no backup yet")
+    return JSONResponse(content=json.loads(row["payload"]))
+
+
+@app.get("/v1/caregiver/links")
+def caregiver_links(authorization: str | None = Header(default=None)):
+    """
+    Who may read this patient's backup, in which role, and which invites are outstanding.
+
+    A pending invite's code is never returned -- only its hash exists here -- just its
+    role and when it stops working, so the phone can say "a doctor code is waiting, it
+    expires on ...". At most one pending invite per role.
+    """
+    email = account_for(authorization)
+    with closing(db()) as connection:
+        links = connection.execute(
+            "SELECT caregiver_email, created_at, role FROM caregiver_links"
+            " WHERE patient_email = ? AND revoked_at IS NULL"
+            " ORDER BY created_at, caregiver_email",
+            (email,),
+        ).fetchall()
+        invites = connection.execute(
+            "SELECT role, expires_at FROM caregiver_invites"
+            " WHERE patient_email = ? AND used_at IS NULL AND expires_at > ?"
+            " ORDER BY role",
+            (email, now()),
+        ).fetchall()
+    return {
+        "links": [
+            {
+                "email": row["caregiver_email"],
+                "linkedAt": row["created_at"],
+                "role": row["role"],
+            }
+            for row in links
+        ],
+        "pendingInvites": [
+            {"role": row["role"], "expiresAt": row["expires_at"]} for row in invites
+        ],
+    }
+
+
+@app.delete("/v1/caregiver/links/{caregiver_email}")
+def revoke_caregiver_link(
+    caregiver_email: str, authorization: str | None = Header(default=None)
+):
+    """
+    The patient ends somebody's access, whichever role they hold. Immediate: the next read
+    checks the link again, and a revoked doctor's pending proposals stop being listed or
+    actionable at the same moment.
+
+    204 whether or not that person was linked, like deleting a backup: "not linked" and
+    "no longer linked" are the same outcome to the patient asking.
+    """
+    email = account_for(authorization)
+    with closing(db()) as connection, connection:
+        revoked = connection.execute(
+            "UPDATE caregiver_links SET revoked_at = ?"
+            " WHERE patient_email = ? AND caregiver_email = ? AND revoked_at IS NULL",
+            (now(), email, caregiver_email.strip().lower()),
+        ).rowcount
+    if revoked:
+        log.info("caregiver link revoked", extra={"event": "caregiver_link_revoked"})
+    return Response(status_code=204)
+
+
+# ----- doctor plan proposals --------------------------------------------------------------
+#
+# The one thing a doctor link adds over a caregiver link: the doctor may propose changes to
+# the patient's plan -- add this exercise, drop that one, change the sets -- and the patient
+# accepts or declines on their own phone, where the plan actually lives. A proposal is a
+# message, not an edit: nothing here touches the backup, and accepting only records the
+# decision so both phones can show it. The server checks the proposal's shape and size and
+# then stores it as sent; what an exerciseId means is the app's business, as with the backup.
+#
+# Every endpoint checks the link again, like the backup read. No active DOCTOR link -- never
+# linked, linked only as a caregiver, or revoked -- is the same 404 as a patient who does
+# not exist, so these routes cannot be used to probe who has an account or who treats whom.
+# A revoked doctor's still-pending proposals vanish from the patient's list and can no
+# longer be accepted or declined; the rows stay, so re-linking the same doctor makes them
+# visible again, and the doctor can still see what they proposed once re-linked.
+
+class ProposalExercise(BaseModel):
+    # Extra fields are allowed and kept (the payload is stored as sent): a newer app may
+    # add a field this server does not know, and dropping it would silently change what
+    # the patient is asked to accept. What is checked is checked strictly.
+    model_config = ConfigDict(extra="allow")
+
+    exerciseId: str = Field(min_length=1, max_length=80)
+    action: Literal["add", "remove", "change"]
+    sets: int | None = Field(default=None, ge=1, le=10, strict=True)
+    reps: int | None = Field(default=None, ge=1, le=100, strict=True)
+    timesPerDay: int | None = Field(default=None, ge=1, le=6, strict=True)
+    side: str | None = Field(default=None, max_length=32)
+
+
+class Proposal(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    note: str | None = Field(default=None, max_length=1000)
+    exercises: list[ProposalExercise] = Field(max_length=MAX_PROPOSAL_EXERCISES)
+
+
+class ProposalRequest(BaseModel):
+    proposal: Proposal
+
+
+def _require_doctor_link(doctor: str, patient: str) -> None:
+    """404 unless doctor holds an active DOCTOR link to patient. See the section note."""
+    with closing(db()) as connection:
+        row = connection.execute(
+            "SELECT 1 FROM caregiver_links"
+            " WHERE patient_email = ? AND caregiver_email = ?"
+            " AND role = 'DOCTOR' AND revoked_at IS NULL",
+            (patient, doctor),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="no such patient")
+
+
+@app.post("/v1/doctor/patients/{patient_email}/proposals")
+async def create_proposal(
+    patient_email: str, request: Request, authorization: str | None = Header(default=None)
+):
+    """
+    Leaves a plan proposal for a patient this doctor is linked to.
+
+    413 over 32 KB, 422 for a proposal of the wrong shape (too many exercises, an action
+    that is not add/remove/change, sets/reps/timesPerDay out of range, an over-long note
+    or exerciseId), 404 without an active doctor link -- a caregiver link included.
+    """
+    doctor = account_for(authorization)
+    patient = patient_email.strip().lower()
+    _require_doctor_link(doctor, patient)
+
+    raw = await request.body()
+    if len(raw) > MAX_PROPOSAL_BYTES:
+        raise HTTPException(status_code=413, detail="proposal too large")
+    try:
+        body = json.loads(raw)
+        ProposalRequest.model_validate(body)
+    except (json.JSONDecodeError, ValidationError):
+        raise HTTPException(status_code=422, detail="invalid proposal")
+
+    proposal_id = str(uuid.uuid4())
+    created_at = now()
+    with closing(db()) as connection, connection:
+        connection.execute(
+            "INSERT INTO doctor_proposals"
+            " (id, patient_email, doctor_email, payload, status, created_at, decided_at)"
+            " VALUES (?, ?, ?, ?, 'pending', ?, NULL)",
+            (proposal_id, patient, doctor, json.dumps(body["proposal"]), created_at),
+        )
+    log.info("doctor proposal created", extra={"event": "doctor_proposal_created"})
+    return {"id": proposal_id, "createdAt": created_at}
+
+
+@app.get("/v1/doctor/patients/{patient_email}/proposals")
+def doctor_proposals_for_patient(
+    patient_email: str, authorization: str | None = Header(default=None)
+):
+    """
+    This doctor's own proposals for one patient, newest last, with how each was decided
+    (status pending/accepted/declined, decidedAt null while pending). Another doctor's
+    proposals for the same patient are not shown: they are between that doctor and the
+    patient. 404 without an active doctor link, revoked included.
+    """
+    doctor = account_for(authorization)
+    patient = patient_email.strip().lower()
+    _require_doctor_link(doctor, patient)
+    with closing(db()) as connection:
+        rows = connection.execute(
+            "SELECT id, payload, status, created_at, decided_at FROM doctor_proposals"
+            " WHERE patient_email = ? AND doctor_email = ?"
+            " ORDER BY created_at, rowid",
+            (patient, doctor),
+        ).fetchall()
+    return {
+        "proposals": [
+            {
+                "id": row["id"],
+                "doctorEmail": doctor,
+                "createdAt": row["created_at"],
+                "proposal": json.loads(row["payload"]),
+                "status": row["status"],
+                "decidedAt": row["decided_at"],
+            }
+            for row in rows
+        ]
+    }
+
+
+@app.get("/v1/doctor/proposals")
+def pending_proposals_for_patient(authorization: str | None = Header(default=None)):
+    """
+    The pending proposals addressed to this patient, oldest first -- only from doctors
+    whose link is still active. A revoked doctor's proposals are not listed and cannot be
+    acted on, so revoking is also how a patient makes a proposal go away.
+    """
+    patient = account_for(authorization)
+    with closing(db()) as connection:
+        rows = connection.execute(
+            "SELECT proposals.id AS id, proposals.doctor_email AS doctor_email,"
+            " proposals.payload AS payload, proposals.created_at AS created_at"
+            " FROM doctor_proposals AS proposals"
+            " JOIN caregiver_links AS links"
+            " ON links.patient_email = proposals.patient_email"
+            " AND links.caregiver_email = proposals.doctor_email"
+            " AND links.role = 'DOCTOR' AND links.revoked_at IS NULL"
+            " WHERE proposals.patient_email = ? AND proposals.status = 'pending'"
+            " ORDER BY proposals.created_at, proposals.rowid",
+            (patient,),
+        ).fetchall()
+    return {
+        "proposals": [
+            {
+                "id": row["id"],
+                "doctorEmail": row["doctor_email"],
+                "createdAt": row["created_at"],
+                "proposal": json.loads(row["payload"]),
+            }
+            for row in rows
+        ]
+    }
+
+
+def _decide_proposal(proposal_id: str, patient: str, status: str):
+    """
+    The patient accepts or declines one pending proposal.
+
+    404 when there is no such proposal for this patient, or its doctor's link is no longer
+    active -- the two look the same, as everywhere else here. 409 when it was already
+    decided (and the doctor is still linked): a second tap, or a stale screen, should be
+    told the decision already stands rather than that the proposal never existed.
+    Accepting records the decision only; applying it to the plan is the phone's job.
+    """
+    with closing(db()) as connection, connection:
+        row = connection.execute(
+            "SELECT proposals.status AS status"
+            " FROM doctor_proposals AS proposals"
+            " JOIN caregiver_links AS links"
+            " ON links.patient_email = proposals.patient_email"
+            " AND links.caregiver_email = proposals.doctor_email"
+            " AND links.role = 'DOCTOR' AND links.revoked_at IS NULL"
+            " WHERE proposals.id = ? AND proposals.patient_email = ?",
+            (proposal_id, patient),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="no such proposal")
+        if row["status"] != "pending":
+            raise HTTPException(status_code=409, detail="proposal already decided")
+        # The conditional update is the decision, not the look above: an accept and a
+        # decline racing each other cannot both land.
+        decided = connection.execute(
+            "UPDATE doctor_proposals SET status = ?, decided_at = ?"
+            " WHERE id = ? AND patient_email = ? AND status = 'pending'",
+            (status, now(), proposal_id, patient),
+        ).rowcount
+    if not decided:  # pragma: no cover - the race above, lost between look and update
+        raise HTTPException(status_code=409, detail="proposal already decided")
+    log.info(f"doctor proposal {status}", extra={"event": f"doctor_proposal_{status}"})
+    return {"id": proposal_id, "status": status}
+
+
+@app.post("/v1/doctor/proposals/{proposal_id}/accept")
+def accept_proposal(proposal_id: str, authorization: str | None = Header(default=None)):
+    return _decide_proposal(proposal_id, account_for(authorization), "accepted")
+
+
+@app.post("/v1/doctor/proposals/{proposal_id}/decline")
+def decline_proposal(proposal_id: str, authorization: str | None = Header(default=None)):
+    return _decide_proposal(proposal_id, account_for(authorization), "declined")
+
+
 @app.delete("/v1/backup")
 def delete_backup(authorization: str | None = Header(default=None)):
     """
@@ -519,16 +1180,19 @@ def delete_account(authorization: str | None = Header(default=None)):
 
     Google Play requires an app that creates accounts to let people delete them, and a
     rehabilitation app holding somebody's medical history had better honour that properly.
-    This is not a flag or a grace period: the rows go.
+    This is not a flag or a grace period: the rows go. Invites, links and doctor proposals
+    go too, in both directions, so the next person to register this address inherits
+    neither somebody who can read them nor patients they can read or propose to.
 
     The tokens go last, so a crash halfway through cannot leave a usable token pointing at an
-    account whose data is gone. All three in one transaction, so a crash leaves the account
+    account whose data is gone. All of it in one transaction, so a crash leaves the account
     whole instead of in pieces.
     """
     email = account_for(authorization)
     with closing(db()) as connection:
         with connection:
             connection.execute("DELETE FROM backups WHERE email = ?", (email,))
+            _delete_sharing_rows(connection, email)
             connection.execute("DELETE FROM accounts WHERE email = ?", (email,))
             connection.execute("DELETE FROM tokens WHERE email = ?", (email,))
     log.info("account deleted", extra={"event": "account_deleted"})

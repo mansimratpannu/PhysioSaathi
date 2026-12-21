@@ -179,6 +179,24 @@ server does not read inside your backup and has no idea what an exercise is.
 
 [IF YOU RUN THE SERVER: SAY WHETHER THE DISK IS ENCRYPTED, AND WHO CAN REACH IT.]
 
+## Sharing with family and your doctor
+
+If you use **Settings → Family & doctor**, you can invite a family member or your doctor to
+see how you are doing. They sign in on their own phone with their own account and a one-time
+code you share with them, and they can then read the backup described above: your exercises,
+medicines and progress. They cannot change anything themselves. A doctor can suggest changes
+to your exercise plan, which you see in plain language and can accept or decline; nothing
+changes unless you accept, and medicine changes are never made automatically. This only works
+while backup is connected, because what they see is your backup, as of the last time your
+phone backed up -- it is not live.
+
+You can cancel an unused invite, or remove a family member or doctor, at any time in
+Settings → Family & doctor, and removing them stops their access straight away, including
+any suggestions they have already sent. A copy of your progress is kept on their phone so
+they can look while offline; signing out on their phone deletes that copy, but only removing
+them from your phone ends the link itself. Nobody is linked unless you create a code and
+share it, and the code stops working once it is used or expires.
+
 ## Sharing a report with your doctor
 
 The app can make a PDF report of your progress and let you send it to somebody — by email, a

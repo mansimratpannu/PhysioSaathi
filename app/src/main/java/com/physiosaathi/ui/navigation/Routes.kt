@@ -36,6 +36,12 @@ object Routes {
     fun settingsSection(section: String) = "settings/$section"
     const val PROFILE = "profile"
 
+    /** "I'm a family member": sign in as a caregiver and follow a patient's progress. */
+    const val CAREGIVER = "caregiver"
+
+    /** "I'm a doctor": the same screen, framed for a doctor; role comes from the invite. */
+    const val DOCTOR = "doctor"
+
     // The session screen receives which exercise to do, on which side, and how many reps.
     const val ARG_EXERCISE = "exerciseId"
     const val ARG_SIDE = "side"

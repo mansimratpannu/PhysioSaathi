@@ -104,6 +104,208 @@ a backup that was really made later.
 
 → `200` with the snapshot exactly as stored, or `404` if there is none.
 
+## Caregiver and doctor links
+
+A patient can let somebody they trust read their backup from that person's own account. The
+patient makes a one-time invite code and reads it out; the other person types it into their
+own signed-in account; from then on they can fetch that patient's backup.
+
+Every invite and link has a **role**: `CAREGIVER` or `DOCTOR`. A caregiver can read, and
+that is all. A doctor can read the same way and may also propose plan changes for the
+patient to accept or decline (see *Doctor plan proposals*). There is no route by which
+either writes, deletes or changes anything of the patient's, and `POST /v1/backup` still
+only ever writes the token's own account. The patient can revoke at any time and it takes
+effect on the very next request.
+
+One link per pair of people, with one role: somebody who is both family and the treating
+doctor holds whichever role's code they redeemed most recently. Redeeming a code for the
+other role while already linked changes the link's role and keeps its original `linkedAt`.
+
+Both people need ordinary accounts on the same server. Nothing here creates an account or
+signs anybody in.
+
+### POST /v1/caregiver/invites
+
+`Authorization: Bearer <token>` (the patient). Body optional:
+
+```json
+{ "role": "DOCTOR" }
+```
+
+No body, or `{}`, makes a `CAREGIVER` invite. Any other role value is `422`.
+
+→ `200 { "code": "K7QX2M9P", "expiresAt": 1766604800, "role": "DOCTOR" }`. The code is 8
+characters from an alphabet with no `0`/`O`, `1`/`I` or `L`, so it survives being read aloud
+or copied off paper. `expiresAt` is **seconds** since the epoch, 7 days after the code was
+made.
+
+The code is returned this once and never again: the server stores only a hash of it, so a
+copy of the database does not hand out working codes. One invite is active per patient
+**per role** — making a new caregiver code cancels the previous unused caregiver code (which
+is also how a patient kills a code that went to the wrong person) and leaves a pending
+doctor code untouched, and the other way round. A code is single-use.
+
+### DELETE /v1/caregiver/invites
+
+`Authorization: Bearer <token>` (the patient). Cancels the pending invite for one role:
+`DELETE /v1/caregiver/invites?role=DOCTOR`, defaulting to `CAREGIVER`. The other role's
+invite is left standing. An unknown role is `422`.
+
+→ `204`, whether or not an invite was pending. `401` without a valid token.
+
+### POST /v1/caregiver/redeem
+
+`Authorization: Bearer <token>` (the caregiver or doctor).
+
+```json
+{ "code": "K7QX2M9P" }
+```
+
+The code is normalised before it is checked — case does not matter, and spaces and hyphens
+are ignored — because that is how people copy a code off a note. The role comes from the
+code, never from the person redeeming it.
+
+→ `200 { "patientEmail": "patient@example.com", "linkedAt": 1766000000, "role": "DOCTOR" }`
+(`linkedAt` in **seconds** since the epoch). Redeeming a fresh code from a patient the
+person is already linked to answers the same `200` with the original `linkedAt`, and still
+uses the code up, so trying again after an uncertain first attempt is safe. If that code is
+for the other role, the link's role becomes the code's role.
+
+→ `400 { "detail": "invite code is not valid" }` for a wrong, expired, cancelled or
+already-used code. The four are deliberately indistinguishable: telling them apart would
+tell somebody guessing codes when they had found a real one that had merely expired.
+Redeeming your own code into your own account is `400` with a different detail, and does
+not use the code up.
+
+→ `429` with `Retry-After` after too many wrong codes, limited like wrong passwords (10 per
+account and 50 per client address in any 15 minutes in the reference server) but counted
+separately, so wrong codes never lock anybody out of signing in and wrong passwords never
+use up code tries. While the limit stands, the right code is refused too.
+
+### GET /v1/caregiver/patients
+
+`Authorization: Bearer <token>` (the caregiver or doctor).
+
+→ `200 { "patients": [ { "email": "patient@example.com", "linkedAt": 1766000000,
+"backupUpdatedAt": 1766000000000, "role": "DOCTOR" } ] }`, one entry per patient who has
+linked this person and not revoked, caregivers and doctors together with the role saying
+which. `linkedAt` is seconds; `backupUpdatedAt` is **milliseconds**, the same value as that
+backup's `updatedAt`, or `null` when the patient has never backed up. An account linked to
+nobody gets `{ "patients": [] }`.
+
+### GET /v1/caregiver/patients/{patient_email}/backup
+
+`Authorization: Bearer <token>` (the caregiver or doctor). The email is URL-encoded as
+usual.
+
+→ `200` with that patient's snapshot exactly as stored, the same answer `GET /v1/backup`
+gives the patient, provided an active link exists in either role. The server still does not
+read inside it.
+
+→ `404 { "detail": "no backup yet" }` when the patient has no backup, **and the same `404`
+with the same detail when there is no active link** (never linked, or revoked). The two are
+indistinguishable on purpose, so this cannot be used to find out which addresses have
+accounts or backups. There is no `POST`, `PUT` or `DELETE` on this path: reading a
+patient's backup is read-only in both roles.
+
+### GET /v1/caregiver/links
+
+`Authorization: Bearer <token>` (the patient).
+
+→ `200 { "links": [ { "email": "daughter@example.com", "linkedAt": 1766000000,
+"role": "CAREGIVER" } ], "pendingInvites": [ { "role": "DOCTOR",
+"expiresAt": 1766604800 } ] }`. `pendingInvites` holds at most one entry per role and is
+empty when no unused, unexpired invite is outstanding. It never contains a code — only the
+role and when it stops working.
+
+### DELETE /v1/caregiver/links/{caregiver_email}
+
+`Authorization: Bearer <token>` (the patient). Revokes that person's access, whichever role
+they hold, effective on their very next request. For a doctor this also ends proposing and
+makes their still-pending proposals disappear from the patient's list (below).
+
+→ `204`, whether or not that person was linked. `401` without a valid token. A revoked
+person can be linked again later with a new invite code, if the patient chooses.
+
+Every caregiver endpoint answers `401` without a valid token, like the rest of the API.
+Deleting an account (below), or replacing one through Google sign-in's `replace_existing`,
+deletes its invites, its links and its doctor proposals in both directions, so the next
+person to register the same address inherits neither somebody who can read them nor
+patients.
+
+## Doctor plan proposals
+
+The one thing a `DOCTOR` link adds: the doctor may propose changes to the patient's plan,
+and the patient accepts or declines on their own phone, where the plan actually lives. A
+proposal is a message, not an edit — it never touches the backup, and accepting only records
+the decision so both phones can show it. Applying an accepted proposal to the plan is the
+app's job.
+
+Every endpoint here checks the link again. Without an active `DOCTOR` link — never linked,
+linked only as a caregiver, or revoked — the answer is the same `404` as for a patient who
+does not exist, so these routes cannot be used to probe who has an account or who treats
+whom. A revoked doctor's still-pending proposals are not listed for the patient and cannot
+be accepted or declined; if the patient links that doctor again, they become visible again.
+
+### POST /v1/doctor/patients/{patient_email}/proposals
+
+`Authorization: Bearer <token>` (the doctor).
+
+```json
+{
+  "proposal": {
+    "note": "Knee is stronger; add heel slides.",
+    "exercises": [
+      { "exerciseId": "heel-slides", "action": "add", "sets": 3, "reps": 10,
+        "timesPerDay": 2, "side": "left" },
+      { "exerciseId": "straight-leg-raise", "action": "remove" },
+      { "exerciseId": "quad-sets", "action": "change", "sets": 2, "reps": 15 }
+    ]
+  }
+}
+```
+
+`note` is optional. Each exercise needs `exerciseId` and an `action` of `add`, `remove` or
+`change`; `sets`, `reps`, `timesPerDay` and `side` are optional. The server checks the
+shape and then stores the proposal as sent — what an `exerciseId` means is the app's
+business, as with the backup, and fields a newer app adds are kept, not dropped.
+
+→ `200 { "id": "...", "createdAt": 1766000000 }` (`createdAt` in **seconds**).
+
+→ `422` for a proposal of the wrong shape: more than 20 exercises, an unknown `action`,
+`sets` outside 1–10, `reps` outside 1–100 or `timesPerDay` outside 1–6 when present, a
+`note` over 1000 characters, an `exerciseId` that is missing, empty or over 80 characters,
+or a body that is not this shape at all. → `413` when the body is over 32 KB. → `404`
+without an active doctor link to that patient, a caregiver link included.
+
+### GET /v1/doctor/patients/{patient_email}/proposals
+
+`Authorization: Bearer <token>` (the doctor). This doctor's own proposals for that patient,
+oldest first — another doctor's proposals for the same patient are not shown.
+
+→ `200 { "proposals": [ { "id": "...", "doctorEmail": "doctor@example.com",
+"createdAt": 1766000000, "proposal": { ... }, "status": "pending",
+"decidedAt": null } ] }`. `status` is `pending`, `accepted` or `declined`; `decidedAt` is
+seconds, `null` while pending. → `404` without an active doctor link.
+
+### GET /v1/doctor/proposals
+
+`Authorization: Bearer <token>` (the patient). The pending proposals addressed to this
+patient, oldest first, only from doctors whose link is still active.
+
+→ `200 { "proposals": [ { "id": "...", "doctorEmail": "doctor@example.com",
+"createdAt": 1766000000, "proposal": { ... } } ] }`, or `{ "proposals": [] }`.
+
+### POST /v1/doctor/proposals/{id}/accept and /decline
+
+`Authorization: Bearer <token>` (the patient). No body. Records the decision.
+
+→ `200 { "id": "...", "status": "accepted" }` (or `"declined"`).
+
+→ `404` when there is no such proposal for this patient, or its doctor's link is no longer
+active — the two look the same. → `409` when the proposal was already decided and the
+doctor is still linked, so a second tap is told the decision already stands.
+
 ## GET /v1/health
 
 → `200 { "ok": true }`, no token needed, so a deploy can be checked.
@@ -135,6 +337,16 @@ On `/v1/signin/google` some of these mean something else:
 A connection that cannot be made at all becomes "no internet connection" or "could not reach
 that address", which is why `/v1/health` is worth having.
 
+On the caregiver endpoints, `400` from `/v1/caregiver/redeem` means the code was not accepted
+(the detail says whether it was the patient's own code), `404` from a patient's backup means
+"nothing to show" without saying why, `422` means a role that is neither `CAREGIVER` nor
+`DOCTOR`, and `429` means too many wrong codes. See *Caregiver and doctor links* above.
+
+On the doctor endpoints, `404` means "no such patient/proposal for you" without saying why
+(no link, a caregiver link, a revoked link, or no such account), `422` means the proposal
+was the wrong shape, `413` that it was too large, and `409` from accept/decline that the
+proposal was already decided. See *Doctor plan proposals* above.
+
 ## The snapshot
 
 One object per account, replaced whole. The app sends and expects:
@@ -164,7 +376,11 @@ anything from the camera. A backup is not a way to sign in.
 - **Never join a Google sign-in to a password account by email alone.** See
   `/v1/signin/google`.
 - **Scope every backup to its token's account.** The test that matters is
-  `test_one_account_cannot_read_another_persons_backup`.
+  `test_one_account_cannot_read_another_persons_backup`. The one exception is a caregiver
+  or doctor reading a linked patient's backup; check the link (and, for proposals, the
+  `DOCTOR` role) on every request, never let either write the patient's anything, and
+  store invite codes only as hashes. See *Caregiver and doctor links* and *Doctor plan
+  proposals*.
 - **Expire tokens.** The reference server uses 24 hours.
 - **Cap the body size.** The reference server allows 8 MB and answers `413` above that.
 - **Serve https.** The app will not send health records in the clear.
@@ -181,7 +397,8 @@ Deletes the backup and keeps the account.
 
 ## `DELETE /v1/account`
 
-Deletes the account, its backup and all of its tokens, in one transaction.
+Deletes the account, its backup, all of its tokens and its invites, links and doctor
+proposals (in both directions), in one transaction.
 
 - **Headers:** `Authorization: Bearer <token>`
 - **204** with no body.

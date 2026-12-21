@@ -134,6 +134,19 @@ fun HomeScreen(
                 fontWeight = FontWeight.Bold,
             )
 
+            // A doctor's suggestion waiting for a decision outranks everything below
+            // it except the greeting: it is the one thing on Home that asks the
+            // patient to decide something.
+            com.physiosaathi.ui.caregiver.ProposalBanner(
+                onOpen = {
+                    onNavigate(
+                        Routes.settingsSection(
+                            com.physiosaathi.ui.settings.SettingsSection.FAMILY.name,
+                        ),
+                    )
+                },
+            )
+
             // Ask for notifications once there is a plan to be reminded about.
             val notifications = rememberNotificationPermission()
             if (state.hasPlan && !notifications.granted) {

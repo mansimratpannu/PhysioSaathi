@@ -14,7 +14,10 @@ import com.physiosaathi.location.RideTracker
 import com.physiosaathi.reminders.ReminderScheduler
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
+import com.physiosaathi.sync.CaregiverRepository
+import com.physiosaathi.sync.FileCaregiverCache
 import com.physiosaathi.sync.SyncRepository
+import java.io.File
 
 /**
  * Creates every repository exactly once and hands them to ViewModels.
@@ -61,6 +64,18 @@ class AppContainer(context: Context) {
 
     val syncRepository: SyncRepository by lazy {
         SyncRepository(database.backupDao(), settingsRepository)
+    }
+
+    /**
+     * Family links. The cache directory is its own, apart from the database: copies of
+     * a patient's progress held for a family member must be deletable without ever
+     * touching this phone's own records.
+     */
+    val caregiverRepository: CaregiverRepository by lazy {
+        CaregiverRepository(
+            settingsRepository,
+            FileCaregiverCache(File(appContext.filesDir, "caregiver")),
+        )
     }
 
     val dailySteps: DailyStepRecorder by lazy {

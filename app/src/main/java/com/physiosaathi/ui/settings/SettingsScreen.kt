@@ -87,7 +87,7 @@ import java.util.Date
  * One screen with an argument rather than eight routes: every one of these is the same shape
  * -- a title and a handful of controls -- and eight near-identical nav entries would drift.
  */
-enum class SettingsSection { ACCOUNT, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, SOUNDS, CAMERA }
+enum class SettingsSection { ACCOUNT, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, FAMILY, SOUNDS, CAMERA }
 
 /**
  * Settings: a list of rows, each opening one thing.
@@ -106,6 +106,8 @@ fun SettingsScreen(
     onTab: (String) -> Unit,
     onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
+    onOpenCaregiver: () -> Unit = {},
+    onOpenDoctor: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     Scaffold(
@@ -125,6 +127,12 @@ fun SettingsScreen(
             SettingsRow(R.drawable.ic_notification, R.string.settings_reminders) { onOpen(SettingsSection.NOTIFICATIONS) }
             SettingsRow(R.drawable.ic_set_theme, R.string.settings_theme) { onOpen(SettingsSection.THEME) }
             SettingsRow(R.drawable.ic_set_backup, R.string.backup_title) { onOpen(SettingsSection.BACKUP) }
+            SettingsRow(R.drawable.ic_set_family, R.string.family_title) { onOpen(SettingsSection.FAMILY) }
+            // The other side of the same feature: this phone's owner may also be
+            // following a parent or spouse. It is a door of its own, not a section,
+            // because it works with no patient account on this phone at all.
+            SettingsRow(R.drawable.ic_profile, R.string.caregiver_entry) { onOpenCaregiver() }
+            SettingsRow(R.drawable.ic_set_family, R.string.doctor_entry) { onOpenDoctor() }
             SettingsRow(R.drawable.ic_set_sounds, R.string.settings_sounds) { onOpen(SettingsSection.SOUNDS) }
             SettingsRow(R.drawable.ic_set_camera, R.string.settings_camera) { onOpen(SettingsSection.CAMERA) }
 
@@ -217,6 +225,7 @@ fun SettingsDetailScreen(
     section: SettingsSection,
     onBack: () -> Unit,
     onSignedOut: () -> Unit,
+    onOpenBackup: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -244,6 +253,9 @@ fun SettingsDetailScreen(
                 SettingsSection.THEME -> ThemeSettings(s, viewModel)
 
                 SettingsSection.CAMERA -> CameraSettings(s, viewModel)
+                SettingsSection.FAMILY ->
+                    com.physiosaathi.ui.caregiver.FamilySection(onOpenBackup = onOpenBackup)
+
                 SettingsSection.BACKUP -> {
                     BackupSection(s, viewModel)
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -280,6 +292,7 @@ private fun sectionTitle(section: SettingsSection): Int = when (section) {
     SettingsSection.THEME -> R.string.settings_theme
     SettingsSection.CAMERA -> R.string.settings_camera
     SettingsSection.BACKUP -> R.string.backup_title
+    SettingsSection.FAMILY -> R.string.family_title
     SettingsSection.SOUNDS -> R.string.settings_sounds
 }
 
@@ -738,6 +751,9 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.GOOGLE_REFUSED -> R.string.backup_err_google_refused
     SyncErrorKind.GOOGLE_NOT_SET_UP -> R.string.backup_err_google_not_set_up
     SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT -> R.string.backup_err_different_google
+    SyncErrorKind.INVITE_INVALID -> R.string.err_invite_invalid
+    SyncErrorKind.ALREADY_LINKED -> R.string.err_already_linked
+    SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER -> R.string.err_account_exists_server
 }
 
 @Composable

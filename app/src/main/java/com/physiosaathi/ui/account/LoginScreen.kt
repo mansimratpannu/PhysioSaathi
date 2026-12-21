@@ -50,6 +50,10 @@ import com.physiosaathi.ui.theme.StatusColors
 fun LoginScreen(
     onSignedIn: () -> Unit,
     onDataCleared: () -> Unit = {},
+    /** "I'm a family member": follow a patient's progress instead of signing in as them. */
+    onFamilyMember: (() -> Unit)? = null,
+    /** "I'm a doctor": follow a patient and propose plan changes. */
+    onDoctor: (() -> Unit)? = null,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
     embedded: Boolean = false,
 ) {
@@ -90,6 +94,27 @@ fun LoginScreen(
             ErrorText(R.string.err_locked_out, state.lockedOutSeconds.toInt())
         }
         state.problems.forEach { ProblemText(it) }
+
+        // A family member has their own account and no business signing in as the
+        // patient. The door is here, under the patient's own way in, and only on the
+        // standalone screen: embedded in onboarding, that page offers it instead.
+        if (onFamilyMember != null && !embedded) {
+            HorizontalDivider()
+            OutlinedButton(
+                onClick = onFamilyMember,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) {
+                Text(stringResource(R.string.caregiver_entry), style = MaterialTheme.typography.titleMedium)
+            }
+            if (onDoctor != null) {
+                OutlinedButton(
+                    onClick = onDoctor,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                ) {
+                    Text(stringResource(R.string.doctor_entry), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
     }
 }
 

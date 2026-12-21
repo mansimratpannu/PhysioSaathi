@@ -81,6 +81,10 @@ import com.physiosaathi.ui.walk.rememberStepPermission
 @Composable
 fun OnboardingScreen(
     onFinished: () -> Unit,
+    /** "I'm a family member": skip setting up as a patient and follow one instead. */
+    onFamilyMember: () -> Unit = {},
+    /** "I'm a doctor": follow a patient and propose plan changes. */
+    onDoctor: () -> Unit = {},
     viewModel: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -118,22 +122,47 @@ fun OnboardingScreen(
                     onNext = viewModel::next,
                 )
 
-                OnboardingStep.ACCOUNT -> AccountPage(
-                    fields = state.account,
-                    name = state.patientName,
-                    onName = viewModel::setPatientName,
-                    onEmail = viewModel::setAccountEmail,
-                    onPassword = viewModel::setAccountPassword,
-                    onRepeat = viewModel::setAccountRepeat,
-                    onQuestion = viewModel::setSecurityQuestion,
-                    onAnswer = viewModel::setSecurityAnswer,
-                    onRecoveryEnabled = viewModel::setRecoveryEnabled,
-                    onBack = viewModel::back,
-                    onCreate = viewModel::createAccount,
-                    onMode = viewModel::setAccountMode,
-                    onSignedIn = viewModel::loginFinished,
-                    viewModel = viewModel,
-                )
+                OnboardingStep.ACCOUNT -> {
+                    AccountPage(
+                        fields = state.account,
+                        name = state.patientName,
+                        onName = viewModel::setPatientName,
+                        onEmail = viewModel::setAccountEmail,
+                        onPassword = viewModel::setAccountPassword,
+                        onRepeat = viewModel::setAccountRepeat,
+                        onQuestion = viewModel::setSecurityQuestion,
+                        onAnswer = viewModel::setSecurityAnswer,
+                        onRecoveryEnabled = viewModel::setRecoveryEnabled,
+                        onBack = viewModel::back,
+                        onCreate = viewModel::createAccount,
+                        onMode = viewModel::setAccountMode,
+                        onSignedIn = viewModel::loginFinished,
+                        viewModel = viewModel,
+                    )
+                    // Offered on the account step, where a family member who installed
+                    // the app to follow somebody would otherwise be asked to become a
+                    // patient. Their own sign-in is on the other side of this button;
+                    // onboarding is left exactly as it was, so Back returns here.
+                    HorizontalDivider()
+                    OutlinedButton(
+                        onClick = onFamilyMember,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.caregiver_entry),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onDoctor,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.doctor_entry),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
 
                 OnboardingStep.DETAILS -> {
                     Text(stringResource(R.string.details_title), style = MaterialTheme.typography.headlineSmall)
@@ -489,6 +518,10 @@ private fun recoveryErrorText(kind: SyncErrorKind, google: Boolean): Int = when 
     SyncErrorKind.GOOGLE_REFUSED -> R.string.backup_err_google_refused
     SyncErrorKind.GOOGLE_NOT_SET_UP -> R.string.backup_err_google_not_set_up
     SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT -> R.string.backup_err_different_google
+    // Family-link kinds cannot arise while recovering, but the when must stay exhaustive.
+    SyncErrorKind.INVITE_INVALID -> R.string.err_invite_invalid
+    SyncErrorKind.ALREADY_LINKED -> R.string.err_already_linked
+    SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER -> R.string.err_account_exists_server
 }
 
 @Composable

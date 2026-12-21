@@ -28,13 +28,20 @@ sealed interface ApiResult<out T> {
  * The contract these calls expect is written out in `server/API_CONTRACT.md`, so a server can
  * be built against it without reading this file.
  */
-class SyncApi(private val baseUrl: String) : BackupServer {
+class SyncApi(private val baseUrl: String) : CaregiverServer {
 
     /** Registers the account on the server. The password is sent once, over https, and hashed there. */
     override suspend fun register(email: String, password: String): ApiResult<String> =
-        post("/v1/register", JSONObject().put("email", email).put("password", password)) {
-            it.getString("token")
-        }
+        call(
+            "/v1/register",
+            JSONObject().put("email", email).put("password", password),
+            token = null,
+            // On this endpoint 409 is "that email already has an account", not the
+            // "backup too new" it means elsewhere.
+            errorFor = { code, _ ->
+                if (code == 409) SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER else Sync.errorFor(code)
+            },
+        ) { it.getString("token") }
 
     /** Exchanges the password for a token. Only this call and [register] ever send it. */
     override suspend fun signIn(email: String, password: String): ApiResult<String> =
@@ -88,6 +95,190 @@ class SyncApi(private val baseUrl: String) : BackupServer {
     /** Deletes the account, its backup and its tokens. Nothing of it is left on the server. */
     override suspend fun deleteAccount(token: String): ApiResult<Unit> =
         call("/v1/account", null, token, method = "DELETE") { }
+
+    // ----- family/doctor links and proposals ------------------------------------------------
+    // See CaregiverApi.kt for the contract. Timestamps go through epochToMillis: the
+    // invite expiry is epoch seconds, the backup times are milliseconds, and being wrong
+    // by a factor of a thousand on either would show a family member a nonsense date.
+
+    override suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite> =
+        post(
+            "/v1/caregiver/invites",
+            JSONObject().put("role", role.name),
+            token,
+        ) {
+            CaregiverInvite(
+                code = it.getString("code"),
+                expiresAtMillis = epochToMillis(it.getLong("expiresAt")),
+                role = LinkRole.fromWire(it.optString("role").ifBlank { role.name }),
+            )
+        }
+
+    override suspend fun cancelInvite(token: String, role: LinkRole): ApiResult<Unit> =
+        call("/v1/caregiver/invites?role=${role.name}", null, token, method = "DELETE") { }
+
+    override suspend fun redeemInvite(token: String, code: String): ApiResult<RedeemResult> =
+        call(
+            "/v1/caregiver/redeem",
+            JSONObject().put("code", code),
+            token,
+            errorFor = { code_, _ ->
+                when (code_) {
+                    // Wrong, expired and already-used are one answer, on purpose:
+                    // telling a guesser which one it was helps the guessing.
+                    400, 403, 404, 410 -> SyncErrorKind.INVITE_INVALID
+                    409 -> SyncErrorKind.ALREADY_LINKED
+                    else -> Sync.errorFor(code_)
+                }
+            },
+        ) {
+            RedeemResult(
+                patientEmail = it.getString("patientEmail"),
+                linkedAtMillis = epochToMillis(it.optLong("linkedAt")),
+                role = LinkRole.fromWire(it.optString("role")),
+            )
+        }
+
+    override suspend fun linkedPatients(token: String): ApiResult<List<LinkedPatient>> =
+        call("/v1/caregiver/patients", null, token, errorFor = ::familyErrorFor) { json ->
+            val array = json.optJSONArray("patients")
+            buildList {
+                for (i in 0 until (array?.length() ?: 0)) {
+                    val row = array!!.getJSONObject(i)
+                    add(
+                        LinkedPatient(
+                            email = row.getString("email"),
+                            linkedAtMillis = epochToMillis(row.optLong("linkedAt")),
+                            backupUpdatedAtMillis =
+                                if (row.isNull("backupUpdatedAt")) null
+                                else epochToMillis(row.getLong("backupUpdatedAt")),
+                            role = LinkRole.fromWire(row.optString("role")),
+                        ),
+                    )
+                }
+            }
+        }
+
+    override suspend fun patientBackup(token: String, patientEmail: String): ApiResult<JSONObject> =
+        // 404 here is an answer, not a fault: no backup yet, or the link is gone.
+        // Sync.errorFor already reads it as NO_BACKUP_THERE.
+        get("/v1/caregiver/patients/${encodeSegment(patientEmail)}/backup", token) { it }
+
+    override suspend fun caregiverLinks(token: String): ApiResult<CaregiverLinks> =
+        call("/v1/caregiver/links", null, token, errorFor = ::familyErrorFor) { json ->
+            val links = json.optJSONArray("links")
+            val pending = json.optJSONArray("pendingInvites")
+            CaregiverLinks(
+                links = buildList {
+                    for (i in 0 until (links?.length() ?: 0)) {
+                        val row = links!!.getJSONObject(i)
+                        add(
+                            LinkedViewer(
+                                email = row.getString("email"),
+                                linkedAtMillis = epochToMillis(row.optLong("linkedAt")),
+                                role = LinkRole.fromWire(row.optString("role")),
+                            ),
+                        )
+                    }
+                },
+                pendingInvites = buildList {
+                    for (i in 0 until (pending?.length() ?: 0)) {
+                        val row = pending!!.getJSONObject(i)
+                        if (!row.isNull("expiresAt")) {
+                            add(
+                                PendingInvite(
+                                    role = LinkRole.fromWire(row.optString("role")),
+                                    expiresAtMillis = epochToMillis(row.getLong("expiresAt")),
+                                ),
+                            )
+                        }
+                    }
+                },
+            )
+        }
+
+    override suspend fun revokeCaregiver(token: String, email: String): ApiResult<Unit> =
+        // Default error mapping on purpose: a 404 (already removed) arrives as
+        // NO_BACKUP_THERE and the repository reads it as the success it is.
+        call(
+            "/v1/caregiver/links/${encodeSegment(email)}",
+            null,
+            token,
+            method = "DELETE",
+        ) { }
+
+    override suspend fun sendProposal(
+        token: String,
+        patientEmail: String,
+        proposal: com.physiosaathi.domain.DoctorProposal,
+    ): ApiResult<String> =
+        call(
+            "/v1/doctor/patients/${encodeSegment(patientEmail)}/proposals",
+            JSONObject().put("proposal", ProposalJson.write(proposal)),
+            token,
+            errorFor = ::proposalErrorFor,
+        ) { row ->
+            // The id may come back as a number or a string; either is kept as text.
+            row.optString("id").ifBlank { row.optLong("id").toString() }
+        }
+
+    override suspend fun sentProposals(
+        token: String,
+        patientEmail: String,
+    ): ApiResult<List<com.physiosaathi.domain.StoredProposal>> =
+        call(
+            "/v1/doctor/patients/${encodeSegment(patientEmail)}/proposals",
+            null,
+            token,
+            errorFor = ::proposalErrorFor,
+        ) { ProposalJson.readStoredList(it) }
+
+    override suspend fun pendingProposals(
+        token: String,
+    ): ApiResult<List<com.physiosaathi.domain.StoredProposal>> =
+        call("/v1/doctor/proposals", null, token, errorFor = ::proposalErrorFor) {
+            ProposalJson.readStoredList(it)
+        }
+
+    override suspend fun acceptProposal(token: String, proposalId: String): ApiResult<Unit> =
+        call(
+            "/v1/doctor/proposals/${encodeSegment(proposalId)}/accept",
+            JSONObject(),
+            token,
+            errorFor = ::proposalErrorFor,
+        ) { }
+
+    override suspend fun declineProposal(token: String, proposalId: String): ApiResult<Unit> =
+        call(
+            "/v1/doctor/proposals/${encodeSegment(proposalId)}/decline",
+            JSONObject(),
+            token,
+            errorFor = ::proposalErrorFor,
+        ) { }
+
+    /**
+     * Errors on the family list endpoints, where 404 does not mean "no backup".
+     * A 404 there is the server not having the endpoint (an older server), which is a
+     * server problem from the patient's side of the glass.
+     */
+    private fun familyErrorFor(code: Int, @Suppress("UNUSED_PARAMETER") detail: String?): SyncErrorKind =
+        if (code == 404) SyncErrorKind.SERVER_PROBLEM else Sync.errorFor(code)
+
+    /**
+     * Errors on proposal endpoints. 403/404 mean the link or proposal is gone -- most
+     * importantly a proposal from a doctor the patient has since removed, which must
+     * come back as not actionable rather than applied. Read as NO_BACKUP_THERE, whose
+     * wording the screens replace with proposal-specific text.
+     */
+    private fun proposalErrorFor(code: Int, @Suppress("UNUSED_PARAMETER") detail: String?): SyncErrorKind =
+        when (code) {
+            403, 404, 409, 410 -> SyncErrorKind.NO_BACKUP_THERE
+            else -> Sync.errorFor(code)
+        }
+
+    /** An email as one path segment: the @ and any + must not be read as URL punctuation. */
+    private fun encodeSegment(value: String): String =
+        java.net.URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
 
     // ----- the plumbing ------------------------------------------------------------------
 

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.physiosaathi.sync.SyncOutcome
+import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.SyncRepository
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.UserSettings
@@ -41,6 +42,10 @@ class SettingsViewModel(
     private val accounts: AccountRepository,
     private val sync: SyncRepository,
     private val google: GoogleAccounts,
+    // Nullable only so tests that build this ViewModel without the family feature
+    // still compile; the factory always passes the real one. It is used to forget
+    // the family-member session when this phone signs out or is cleared.
+    private val caregiver: CaregiverRepository? = null,
 ) : ViewModel() {
 
     /** Holds a Google id token only while the patient decides about an older password account. */
@@ -232,6 +237,9 @@ class SettingsViewModel(
         // The token goes with the sign-out. The backup on the server stays where it is.
         sync.forgetToken()
         googleBackup.cancel()
+        // The family-member session and its saved copies go too: signing out is this
+        // phone changing hands, and it must not keep following somebody's recovery.
+        caregiver?.clearLocal()
         accounts.signOut()
         onDone()
     }
@@ -316,11 +324,15 @@ class SettingsViewModel(
         // says clearing removes everything the app holds. It should be true, not nearly true.
         sync.forgetToken()
         googleBackup.cancel()
+        // The caregiver cache is files, not tables or settings, so neither clear above
+        // touches it. Without this, "clear all data" would leave a patient's saved
+        // progress on a phone that claims to hold nothing.
+        caregiver?.clearLocal()
         onDone()
     }
 
     companion object {
-        val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database, it.accountRepository, it.syncRepository, it.googleAccounts) }
+        val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database, it.accountRepository, it.syncRepository, it.googleAccounts, it.caregiverRepository) }
     }
 }
 

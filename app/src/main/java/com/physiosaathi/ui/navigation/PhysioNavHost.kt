@@ -20,6 +20,7 @@ import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
 import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.ui.account.LoginScreen
+import com.physiosaathi.ui.caregiver.CaregiverScreen
 import com.physiosaathi.ui.advisor.AdvisorScreen
 import com.physiosaathi.ui.history.AwardsScreen
 import com.physiosaathi.ui.history.ProgressScreen
@@ -78,12 +79,18 @@ fun PhysioNavHost() {
 
     NavHost(navController = nav, startDestination = startDestination) {
         composable(Routes.ONBOARDING) {
-            OnboardingScreen(onFinished = { nav.navigateClearingBackStack(Routes.HOME) })
+            OnboardingScreen(
+                onFinished = { nav.navigateClearingBackStack(Routes.HOME) },
+                onFamilyMember = { nav.navigate(Routes.CAREGIVER) },
+                onDoctor = { nav.navigate(Routes.DOCTOR) },
+            )
         }
         composable(Routes.LOGIN) {
             LoginScreen(
                 onSignedIn = { nav.navigateClearingBackStack(Routes.HOME) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
+                onFamilyMember = { nav.navigate(Routes.CAREGIVER) },
+                onDoctor = { nav.navigate(Routes.DOCTOR) },
             )
         }
         composable(Routes.HOME) {
@@ -99,6 +106,8 @@ fun PhysioNavHost() {
                 onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
                 onOpen = { section -> nav.navigate(Routes.settingsSection(section.name)) },
+                onOpenCaregiver = { nav.navigate(Routes.CAREGIVER) },
+                onOpenDoctor = { nav.navigate(Routes.DOCTOR) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
             )
         }
@@ -115,6 +124,18 @@ fun PhysioNavHost() {
                 section = section,
                 onBack = { nav.popBackStack() },
                 onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
+                onOpenBackup = {
+                    nav.navigate(Routes.settingsSection(SettingsSection.BACKUP.name))
+                },
+            )
+        }
+        composable(Routes.CAREGIVER) {
+            CaregiverScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.DOCTOR) {
+            CaregiverScreen(
+                onBack = { nav.popBackStack() },
+                entryRole = com.physiosaathi.sync.LinkRole.DOCTOR,
             )
         }
         composable(Routes.PROFILE) {

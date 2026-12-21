@@ -121,6 +121,23 @@ enum class SyncErrorKind {
      * somebody else's Google account is never what was meant.
      */
     DIFFERENT_GOOGLE_ACCOUNT,
+
+    /**
+     * An invite code was refused: wrong, expired, or already used. The server does not
+     * say which, on purpose -- telling a guesser "that code existed but expired" helps
+     * the guessing. The family member is told to ask for a new code.
+     */
+    INVITE_INVALID,
+
+    /** Redeeming an invite for somebody this family member is already linked to. */
+    ALREADY_LINKED,
+
+    /**
+     * Registering met an account that already holds this email. Its own case so a family
+     * member creating an account is told to sign in instead, rather than that the server
+     * is broken (which is what a bare 409 used to become).
+     */
+    ACCOUNT_EXISTS_ON_SERVER,
 }
 
 /** What to do when the phone and the server disagree. */
