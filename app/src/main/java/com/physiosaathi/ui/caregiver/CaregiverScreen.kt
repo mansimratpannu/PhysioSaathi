@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -53,7 +54,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
-import java.util.Locale
 
 /**
  * "I'm a family member": sign in with your own account, then follow their progress.
@@ -245,6 +245,9 @@ private fun Dashboard(state: CaregiverUiState, viewModel: CaregiverViewModel) {
 /** One patient's progress. No edit controls anywhere: this screen only looks. */
 @Composable
 private fun PatientCard(patient: DashboardPatient) {
+    // LocalConfiguration, not Locale.getDefault(): the latter is not observed by
+    // composition, so dates/numbers would keep the old language (lint: NonObservableLocale).
+    val locale = LocalConfiguration.current.locales[0]
     val summary = patient.summary
 
     Text(
@@ -334,7 +337,7 @@ private fun PatientCard(patient: DashboardPatient) {
                 label = stringResource(R.string.caregiver_last_session),
                 value = summary.lastSessionDay?.let { day ->
                     LocalDate.ofEpochDay(day)
-                        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
                 } ?: stringResource(R.string.caregiver_never_session),
             )
             if (summary.latestPainScore == null &&
@@ -355,13 +358,13 @@ private fun PatientCard(patient: DashboardPatient) {
                 summary.painAverageWeek?.let { average ->
                     SummaryRow(
                         label = stringResource(R.string.caregiver_pain_avg_7),
-                        value = String.format(Locale.getDefault(), "%.1f", average),
+                        value = String.format(locale, "%.1f", average),
                     )
                 }
                 summary.painAveragePreviousWeek?.let { average ->
                     SummaryRow(
                         label = stringResource(R.string.caregiver_pain_avg_prev),
-                        value = String.format(Locale.getDefault(), "%.1f", average),
+                        value = String.format(locale, "%.1f", average),
                     )
                 }
             }
@@ -369,7 +372,7 @@ private fun PatientCard(patient: DashboardPatient) {
                 SummaryRow(
                     label = stringResource(R.string.caregiver_next_visit),
                     value = LocalDate.ofEpochDay(day)
-                        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
                 )
             }
             if (patient.patient.role == LinkRole.DOCTOR) {
