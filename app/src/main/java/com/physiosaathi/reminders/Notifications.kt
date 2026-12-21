@@ -21,9 +21,8 @@ import com.physiosaathi.data.db.MedicineEntity
 object Notifications {
     private const val CHANNEL_EXERCISE = "exercise_reminders"
     private const val CHANNEL_MEDICINE = "medicine_reminders"
-    private const val ID_EXERCISE = 1000
-    private const val ID_TEST = 1001
-    private const val ID_MEDICINE_BASE = 2000   // + minute of day, so each time slot has its own notification
+    private const val ID_EXERCISE = ReminderDecisions.ID_EXERCISE
+    private const val ID_TEST = ReminderDecisions.ID_TEST
 
     /** Safe to call many times (Android updates the names if the language changed). */
     fun createChannels(context: Context) {
@@ -68,7 +67,7 @@ object Notifications {
     fun showMedicineReminder(context: Context, day: Long, minuteOfDay: Int, medicines: List<MedicineEntity>, timeText: String) {
         if (!canNotify(context) || medicines.isEmpty()) return
         val text = medicines.joinToString(", ") { "${it.name} (${it.dose})" }
-        val notificationId = ID_MEDICINE_BASE + minuteOfDay
+        val notificationId = ReminderDecisions.medicineNotificationId(minuteOfDay)
         val markTaken = DoseTakenReceiver.pendingIntent(context, notificationId, medicines.map { it.id }, day, minuteOfDay)
         val notification = NotificationCompat.Builder(context, CHANNEL_MEDICINE)
             .setSmallIcon(R.drawable.ic_notification)

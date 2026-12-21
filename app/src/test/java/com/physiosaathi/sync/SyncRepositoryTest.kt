@@ -10,6 +10,7 @@ import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.db.WalkEntity
+import com.physiosaathi.data.db.WeightEntity
 import com.physiosaathi.data.settings.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,7 +91,9 @@ class SyncRepositoryTest {
         repo.sync(ServerCredential.Google("t2", replaceExisting = true))
 
         assertEquals("google:t1:old-password:false", server.calls[0])
-        assertEquals("google:t2:null:true", server.calls[2])
+        // Forgetting the token between the two also revokes it on the server.
+        assertEquals("logout:server-token", server.calls[2])
+        assertEquals("google:t2:null:true", server.calls[3])
     }
 
     @Test
@@ -110,6 +113,21 @@ class SyncRepositoryTest {
         repo.sync(ServerCredential.Google("never-sent"))
 
         assertEquals(1, server.calls.count { it.startsWith("google:") })
+    }
+
+    @Test
+    fun `forgetting the token revokes it on the server, keeping it does not`() = runTest {
+        inStep()
+        repo.sync(ServerCredential.Google("id-token"))
+        // Onboarding drops the in-memory token so the Google sheet opens again; the
+        // stored session is meant to keep working, so nothing is revoked.
+        repo.forgetToken(keepStored = true)
+        assertTrue(server.calls.none { it.startsWith("logout") })
+
+        repo.sync(ServerCredential.Google("id-token"))
+        repo.forgetToken()
+        assertEquals("logout:server-token", server.calls.last())
+        assertFalse(repo.hasSession())
     }
 
     @Test
@@ -250,6 +268,11 @@ private class FakeServer : BackupServer {
         else ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
     }
 
+    override suspend fun logout(token: String): ApiResult<Unit> {
+        calls += "logout:$token"
+        return ApiResult.Ok(Unit)
+    }
+
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> {
         calls += "meta:$token"
         return metaAnswer ?: ApiResult.Ok(updatedAt)
@@ -296,6 +319,7 @@ private class FakeBackupDao : BackupDao {
     override suspend fun doseLogs(): List<DoseLogEntity> = emptyList()
     override suspend fun walks(): List<WalkEntity> = emptyList()
     override suspend fun daySteps(): List<DayStepsEntity> = emptyList()
+    override suspend fun weights(): List<WeightEntity> = emptyList()
     override suspend fun lastRecordedAtMillis(): Long? = lastRecorded
     override suspend fun putPlanExercises(rows: List<PlanExerciseEntity>) = Unit
     override suspend fun putMedicines(rows: List<MedicineEntity>) = Unit
@@ -303,10 +327,12 @@ private class FakeBackupDao : BackupDao {
     override suspend fun putDoseLogs(rows: List<DoseLogEntity>) = Unit
     override suspend fun putWalks(rows: List<WalkEntity>) = Unit
     override suspend fun putDaySteps(rows: List<DayStepsEntity>) = Unit
+    override suspend fun putWeights(rows: List<WeightEntity>) = Unit
     override suspend fun clearPlanExercises() = Unit
     override suspend fun clearMedicines() = Unit
     override suspend fun clearSessions() = Unit
     override suspend fun clearDoseLogs() = Unit
     override suspend fun clearWalks() = Unit
     override suspend fun clearDaySteps() = Unit
+    override suspend fun clearWeights() = Unit
 }

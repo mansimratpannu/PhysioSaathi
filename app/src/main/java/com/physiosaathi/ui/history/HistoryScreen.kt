@@ -1,7 +1,6 @@
 package com.physiosaathi.ui.history
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,8 +46,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.DayDetails
 import com.physiosaathi.domain.Award
-import com.physiosaathi.domain.DayKind
-import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.Level
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.BottomTab
@@ -62,7 +58,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 
 internal val PartialColor = Color(0xFFF9A825)
@@ -177,70 +172,12 @@ private fun MonthHeader(month: YearMonth, onPrevious: () -> Unit, onNext: () -> 
     }
 }
 
-/** 7 columns (one per weekday). Each day is coloured by how much of the plan was done. */
 /** One figure with its label above it, as on the mock-up. */
 @Composable
 private fun Headline(label: String, value: String) {
     Column {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun CalendarGrid(month: YearMonth, statuses: Map<Long, DayStatus>, today: Long, selected: Long, onSelect: (Long) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
-    val weekdays = (0 until 7).map { firstDayOfWeek.plus(it.toLong()) }
-    // How many empty cells before the 1st of the month.
-    val leadingBlanks = (month.atDay(1).dayOfWeek.value - firstDayOfWeek.value + 7) % 7
-    val cells: List<LocalDate?> = List(leadingBlanks) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            weekdays.forEach { d ->
-                Text(d.getDisplayName(TextStyle.SHORT, locale), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-            }
-        }
-        cells.chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                week.forEach { date ->
-                    Box(Modifier.weight(1f).aspectRatio(1f)) {
-                        if (date != null) DayCell(date, statuses[date.toEpochDay()], today, selected == date.toEpochDay(), onSelect)
-                    }
-                }
-                repeat(7 - week.size) { Box(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DayCell(date: LocalDate, status: DayStatus?, today: Long, isSelected: Boolean, onSelect: (Long) -> Unit) {
-    val day = date.toEpochDay()
-    val isFuture = day > today
-    val color = when {
-        isFuture || status == null -> Color.Transparent
-        status.kind == DayKind.COMPLETE -> StatusColors.goodFill
-        status.kind == DayKind.PARTIAL -> PartialColor
-        // Today is not "missed" yet.
-        status.kind == DayKind.MISSED && day < today -> MissedColor
-        else -> Color.Transparent
-    }
-    val textColor = if (color == Color.Transparent) MaterialTheme.colorScheme.onSurface else Color.White
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(color, CircleShape)
-            .then(if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-            .clickable(enabled = !isFuture) { onSelect(day) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            date.dayOfMonth.toString() + if (status?.kind == DayKind.COMPLETE && !isFuture) "✓" else "",
-            color = if (isFuture) MaterialTheme.colorScheme.outline else textColor,
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
 }
 
@@ -336,39 +273,6 @@ fun AwardsScreen(
             Spacer(Modifier.padding(top = 4.dp))
             AwardsSection(awards)
             Spacer(Modifier.padding(bottom = 24.dp))
-        }
-    }
-}
-
-/**
- * The button on the profile: how many have been earned, and a way in.
- *
- * It says the count rather than just "Awards" because that is the part worth knowing at a
- * glance, and because a bare chevron gives no reason to tap it.
- */
-@Composable
-fun AwardsButton(state: AwardsState, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(
-            Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_award),
-                contentDescription = null,
-                tint = StatusColors.brand,
-                modifier = Modifier.size(28.dp),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.awards_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.awards_progress, state.earned.size, Award.entries.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text("\u203A", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

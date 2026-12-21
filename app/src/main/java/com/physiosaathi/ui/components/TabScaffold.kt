@@ -28,7 +28,9 @@ fun PhysioTabBar(current: BottomTab?, onNavigate: (String) -> Unit) {
         AddSheet(
             onDismiss = { adding = false },
             onAddExercise = { adding = false; onNavigate(Routes.PLAN) },
-            onAddMedicine = { adding = false; onNavigate(Routes.MEDICINES) },
+            // Straight to the editor: "add a medicine" landing on today's doses,
+            // where nothing can be added, was a dead end.
+            onAddMedicine = { adding = false; onNavigate(Routes.PLAN_ADD_MEDICINE) },
         )
     }
 }

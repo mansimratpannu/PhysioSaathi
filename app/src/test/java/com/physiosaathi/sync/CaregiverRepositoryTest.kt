@@ -84,6 +84,25 @@ class CaregiverRepositoryTest {
     }
 
     @Test
+    fun `a refused stale token does not clear the rotated stored one`() = runTest {
+        // Refreshing rotates: automatic backup may already have replaced the stored
+        // token while this repository still holds the old one in memory. Refusing the
+        // old one must not clear the live stored copy.
+        connectBackup()
+        settings.setStoredBackupToken("enc:old-token")
+        assertTrue(repo.links() is CaregiverResult.Ok)
+        settings.setStoredBackupToken("enc:rotated-token")
+        server.linksAnswers += ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        server.refreshAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+
+        assertEquals(CaregiverResult.NeedsSignIn, repo.links())
+        assertEquals("enc:rotated-token", settings.storedBackupToken())
+        // And the next call picks the stored token up and works.
+        assertTrue(repo.links() is CaregiverResult.Ok)
+        assertEquals("links:rotated-token", server.calls.last())
+    }
+
+    @Test
     fun `with no token and no credential the screen is told to ask`() = runTest {
         connectBackup()
         assertEquals(CaregiverResult.NeedsSignIn, repo.links())
@@ -252,6 +271,8 @@ class CaregiverRepositoryTest {
 
         repo.signOutCaregiver()
 
+        // The session is revoked on the server too, not just forgotten here.
+        assertEquals("logout:server-token", server.calls.last())
         assertNull(repo.caregiverSession())
         assertTrue(repo.cachedPatients().isEmpty())
         assertNull(cache.backup("mother@example.com"))
@@ -291,6 +312,11 @@ private class FakeCaregiverServer : CaregiverServer {
     override suspend fun refreshToken(token: String): ApiResult<String> {
         calls += "refresh:$token"
         return refreshAnswer
+    }
+
+    override suspend fun logout(token: String): ApiResult<Unit> {
+        calls += "logout:$token"
+        return ApiResult.Ok(Unit)
     }
 
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> = ApiResult.Ok(null)

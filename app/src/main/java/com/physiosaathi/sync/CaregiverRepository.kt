@@ -391,9 +391,15 @@ class CaregiverRepository(
      * Only the patient can end the link, from their own phone.
      */
     suspend fun signOutCaregiver() {
+        val held = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
+        val address = settings.caregiverAddress()
         caregiverToken = null
         settings.clearCaregiverSession()
         cache.clear()
+        // Revoke on the server too, best-effort, so signing out ends the session there
+        // and a token copied off this phone stops working at once. Local sign-out above
+        // does not wait on it succeeding; an unrevoked token expires within a day.
+        if (held != null && address.isNotBlank()) apiFactory(address).logout(held)
     }
 
     /**
@@ -403,10 +409,25 @@ class CaregiverRepository(
      * there; [signOutCaregiver] clears the family ones itself.)
      */
     suspend fun clearLocal() {
+        val heldPatient = patientToken
+        val patientAddress = settings.serverAddress()
+        val heldCaregiver = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
+        val caregiverAddress = settings.caregiverAddress()
         patientToken = null
         caregiverToken = null
         settings.clearCaregiverSession()
         cache.clear()
+        // As in signOutCaregiver: revoke both tokens on the server, best-effort. The
+        // patient's may already have been revoked by SyncRepository.forgetToken on the
+        // same sign-out; asking again is a harmless 401.
+        if (heldPatient != null && patientAddress.isNotBlank()) {
+            apiFactory(patientAddress).logout(heldPatient)
+        }
+        if (heldCaregiver != null && caregiverAddress.isNotBlank() &&
+            !(heldCaregiver == heldPatient && caregiverAddress == patientAddress)
+        ) {
+            apiFactory(caregiverAddress).logout(heldCaregiver)
+        }
     }
 
     // ----- getting a token, and keeping it alive --------------------------------------------
@@ -456,8 +477,14 @@ class CaregiverRepository(
         if (refreshed is ApiResult.Failed) {
             patientToken = null
             // The stored copy is dead too; keeping it would fail automatic backup
-            // every day until the patient happened to back up by hand.
-            settings.setStoredBackupToken(null)
+            // every day until the patient happened to back up by hand. Unless it is a
+            // different token from the one just refused: refreshing rotates, so another
+            // part of the app may already have replaced the stored copy with a live
+            // one, and clearing that would sign automatic backup out for no reason.
+            // The next call picks the stored token up.
+            if (settings.storedBackupToken()?.let(decryptToken) == token) {
+                settings.setStoredBackupToken(null)
+            }
             return if (credential == null) CaregiverResult.NeedsSignIn
             else CaregiverResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         }
@@ -503,7 +530,12 @@ class CaregiverRepository(
      */
     private suspend fun rememberPatientToken(fresh: String) {
         patientToken = fresh
-        if (settings.autoBackupOn() && settings.backupAllowed()) {
+        // The automatic-backup slot, under the same rule SyncRepository applies -- and
+        // also when a token is already stored there: refreshing rotates, so leaving the
+        // old token in the slot would leave a dead one for automatic backup to fail on.
+        if ((settings.autoBackupOn() && settings.backupAllowed()) ||
+            settings.storedBackupToken() != null
+        ) {
             encryptToken(fresh)?.let { settings.setStoredBackupToken(it) }
         }
     }
@@ -528,7 +560,12 @@ class CaregiverRepository(
         val refreshed = api.refreshToken(token)
         if (refreshed is ApiResult.Failed) {
             caregiverToken = null
-            settings.setCaregiverToken(null)
+            // Only forget the stored copy if it is the token just refused. Refreshing
+            // rotates, so a different stored token is a live replacement another call
+            // already stored; the next call picks it up.
+            if (settings.caregiverToken()?.let(decryptToken) == token) {
+                settings.setCaregiverToken(null)
+            }
             return CaregiverResult.NeedsSignIn
         }
         val freshToken = (refreshed as ApiResult.Ok).value

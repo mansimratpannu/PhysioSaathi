@@ -270,6 +270,9 @@ fun PasswordField(
     onChange: (String) -> Unit,
     @StringRes label: Int,
     imeAction: ImeAction = ImeAction.Next,
+    /** Inline validation under the field, for forms that check before sending. */
+    isError: Boolean = false,
+    supportingText: String? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
@@ -284,6 +287,8 @@ fun PasswordField(
                 Text(stringResource(if (visible) R.string.action_hide else R.string.action_show))
             }
         },
+        isError = isError,
+        supportingText = supportingText?.let { text -> { Text(text) } },
         modifier = Modifier.fillMaxWidth(),
     )
 }

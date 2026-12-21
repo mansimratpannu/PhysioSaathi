@@ -19,6 +19,12 @@ Read the limits first, because they shape everything below:
   always-on cost.
 - **You now hold patients' backups.** They are one JSON snapshot per
   account. The privacy policy and Play data-safety answers must say so.
+- **Body-size limits are the server's, not the platform's.** Cloud Run has
+  its own request-size limit, but it is coarser than the app's caps and
+  does not know one route from another. The server enforces 8 MB for a
+  backup, 32 KB for a proposal and 64 KB for anything else before reading
+  the body, so nothing needs configuring here -- and nothing here should
+  be relied on instead.
 
 ## Prerequisites
 
@@ -139,7 +145,12 @@ see README) before real patients depend on it.
 
 - **Update:** change the code, run `./deploy-cloudrun.sh` again. Each run
   builds a new timestamped image and creates a new Cloud Run revision;
-  traffic moves to it automatically.
+  traffic moves to it automatically. One update is not invisible: the
+  first version that stores tokens only as hashes invalidates every
+  existing token (rather than hashing plain-text tokens in place, which
+  would keep a copied token working), so everybody signs in once by hand
+  afterwards and automatic backup pauses until they do. Accounts and
+  backups in the bucket are untouched.
 - **Roll back:** Console → Cloud Run → `physiosaathi-backup` → Revisions →
   pick the previous revision → "Manage traffic" → send 100% to it. Or:
   `gcloud run services update-traffic physiosaathi-backup --region asia-south1 --to-revisions REVISION=100`.

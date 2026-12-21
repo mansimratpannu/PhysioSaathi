@@ -24,6 +24,8 @@ data class ExerciseDetailUiState(
     val recent: List<PastSession> = emptyList(),
     /** Null until the patient has given one. Without it there is no calorie figure. */
     val weightKg: Float? = null,
+    /** The patient's Settings choice, so the timer tab's beep obeys it like the session's. */
+    val soundOn: Boolean = true,
 ) {
     /**
      * What this much work would burn, or null when it cannot be known.
@@ -70,6 +72,7 @@ class ExerciseDetailViewModel(
                 )
             },
             weightKg = s.profile.weightKg,
+            soundOn = s.soundOn,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseDetailUiState())
 

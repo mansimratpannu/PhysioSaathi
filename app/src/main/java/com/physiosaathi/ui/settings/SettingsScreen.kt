@@ -53,22 +53,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.settings.UserSettings
-import com.physiosaathi.domain.Goal
-import com.physiosaathi.domain.Walking
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncOutcome
 import com.physiosaathi.ui.account.PasswordField
 import com.physiosaathi.ui.account.ProblemText
-import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.LanguagePicker
-import com.physiosaathi.ui.components.PatientDetailsForm
 import com.physiosaathi.ui.components.PermissionState
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
-import com.physiosaathi.ui.components.StandingFields
-import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.rememberCameraPermission
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
@@ -78,7 +72,6 @@ import com.physiosaathi.ui.theme.ThemeChoice
 import com.physiosaathi.ui.walk.rememberLocationPermission
 import com.physiosaathi.ui.walk.rememberStepPermission
 import java.text.DateFormat
-import java.time.LocalDate
 import java.util.Date
 
 /**
@@ -92,8 +85,8 @@ enum class SettingsSection { ACCOUNT, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEM
 /**
  * Settings: a list of rows, each opening one thing.
  *
- * It used to be every control on one scrolling page, which meant the step goal and the
- * medical disclaimer sat the same distance from the patient's eye. A list says what the app
+ * It used to be every control on one scrolling page, which meant a control used every day
+ * and one touched once sat the same distance from the patient's eye. A list says what the app
  * can be told without making anybody read it all.
  *
  * What is NOT here is as deliberate as what is. Who the patient is, their measurements and

@@ -26,13 +26,7 @@
 
     <!-- ===== Onboarding ===== -->
     <!-- TODO: native speaker check -->
-    <string name="disclaimer_title">ਸ਼ੁਰੂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ</string>
-    <!-- TODO: native speaker check -->
     <string name="disclaimer_text">ਫਿਜ਼ੀਓ ਸਾਥੀ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਦੀ ਪਾਲਣਾ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਦਾ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਡਾਕਟਰ ਜਾਂ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="disclaimer_privacy">ਸਾਰੀ ਜਾਣਕਾਰੀ ਇਸੇ ਫ਼ੋਨ ਵਿੱਚ ਰਹਿੰਦੀ ਹੈ। ਕੈਮਰਾ ਸਿਰਫ਼ ਲਾਈਵ, ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ ਗਿਣਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਕੋਈ ਫ਼ੋਟੋ ਜਾਂ ਵੀਡੀਓ ਨਾ ਸੇਵ ਹੁੰਦੀ ਹੈ, ਨਾ ਕਿਤੇ ਭੇਜੀ ਜਾਂਦੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_i_understand">ਮੈਨੂੰ ਸਮਝ ਆ ਗਈ</string>
     <!-- TODO: native speaker check -->
     <string name="language_title">ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ</string>
     <!-- TODO: native speaker check -->
@@ -53,11 +47,6 @@
     <string name="action_get_started">ਸ਼ੁਰੂ ਕਰੋ</string>
 
     <!-- ===== Home ===== -->
-    <!-- TODO: native speaker check -->
-    <plurals name="home_visit_in_days">
-        <item quantity="one">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨ ਵਿੱਚ</item>
-        <item quantity="other">ਡਾਕਟਰ ਨਾਲ ਅਗਲੀ ਮੁਲਾਕਾਤ %d ਦਿਨਾਂ ਵਿੱਚ</item>
-    </plurals>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -217,8 +206,6 @@
     <string name="side_either">ਕੋਈ ਵੀ ਪਾਸਾ</string>
     <!-- TODO: native speaker check -->
     <string name="action_start">ਸ਼ੁਰੂ ਕਰੋ</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_finish">ਖ਼ਤਮ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
     <string name="action_stop_pain">ਰੁਕੋ – ਦਰਦ</string>
     <!-- TODO: native speaker check -->
@@ -592,7 +579,7 @@
     <!-- TODO: native speaker check -->
     <string name="advisor_add">ਮੇਰੇ ਪਲਾਨ ਵਿੱਚ ਪਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_in_plan">ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਪਲਾਨ ਵਿੱਚ ਹੈ</string>
+    <string name="advisor_in_plan">ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਪਲਾਨ ਵਿੱਚ ਹੈ (%1$d)</string>
     <!-- TODO: native speaker check -->
     <string name="advisor_why">ਇਹ ਕਿਉਂ</string>
     <!-- TODO: native speaker check -->
@@ -972,8 +959,6 @@
     <!-- TODO: native speaker check -->
     <string name="auth_password_current">ਮੌਜੂਦਾ ਪਾਸਵਰਡ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_security_question">ਜੇ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਵੇ</string>
-    <!-- TODO: native speaker check -->
     <string name="auth_security_question_pick">ਉਹ ਸਵਾਲ ਚੁਣੋ ਜਿਸ ਦਾ ਜਵਾਬ ਸਿਰਫ਼ ਤੁਸੀਂ ਜਾਣਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="auth_security_answer">ਤੁਹਾਡਾ ਜਵਾਬ</string>
@@ -995,10 +980,6 @@
     <string name="auth_account">ਖਾਤਾ</string>
     <!-- TODO: native speaker check -->
     <string name="auth_password_changed">ਪਾਸਵਰਡ ਬਦਲ ਗਿਆ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_local_note">ਇਹ ਖਾਤਾ ਸਿਰਫ਼ ਇਸੇ ਫ਼ੋਨ ਵਿੱਚ ਹੈ। ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ, ਅਤੇ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ ਤੋਂ ਇਸ ਨੂੰ ਵਾਪਸ ਨਹੀਂ ਲਿਆ ਜਾ ਸਕਦਾ — ਇਸੇ ਕਰਕੇ ਤੁਹਾਡੇ ਸਿਹਤ ਰਿਕਾਰਡ ਤੱਕ ਕੋਈ ਹੋਰ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦਾ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_why_password">ਤਾਂ ਜੋ ਤੁਹਾਡਾ ਫ਼ੋਨ ਚੁੱਕਣ ਵਾਲਾ ਤੁਹਾਡੇ ਸਿਹਤ ਰਿਕਾਰਡ ਨਾ ਪੜ੍ਹ ਸਕੇ।</string>
     <!-- TODO: native speaker check -->
     <string name="err_email_empty">ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ ਪਤਾ ਭਰੋ।</string>
     <!-- TODO: native speaker check -->
@@ -1076,8 +1057,6 @@
     <string name="auth_recover_address">ਬੈਕਅੱਪ ਦਾ ਪਤਾ</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_action">ਮੇਰਾ ਰਿਕਾਰਡ ਵਾਪਸ ਲਿਆਓ</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_question_note">ਜੇ ਤੁਸੀਂ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਓ ਤਾਂ ਇਸ ਫ਼ੋਨ ਨੂੰ ਤੁਹਾਨੂੰ ਵਾਪਸ ਅੰਦਰ ਆਉਣ ਦੇਣ ਦਾ ਆਪਣਾ ਤਰੀਕਾ ਚਾਹੀਦਾ ਹੈ, ਇਸ ਲਈ ਇੱਕ ਸਵਾਲ ਅਤੇ ਜਵਾਬ ਚੁਣੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_no_backup">ਉਹ ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਠੀਕ ਸਨ, ਪਰ ਉਨ੍ਹਾਂ ਹੇਠ ਹਾਲੇ ਕੋਈ ਬੈਕਅੱਪ ਨਹੀਂ ਹੈ।</string>
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
@@ -1348,7 +1327,6 @@
     <string name="backup_allowed_off">ਕੁਝ ਵੀ ਇਸ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ। ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਸਿਰਫ਼ ਇੱਥੇ ਰਹਿੰਦਾ ਹੈ, ਸੋ ਫ਼ੋਨ ਗੁਆਚਣ ਉੱਤੇ ਉਹ ਵੀ ਚਲਾ ਜਾਵੇਗਾ।</string> <!-- TODO: native speaker check -->
     <string name="nav_workout">ਕਸਰਤ</string> <!-- TODO: native speaker check -->
     <string name="workout_exercises">ਕਸਰਤਾਂ</string> <!-- TODO: native speaker check -->
-    <string name="workout_activities">ਸੈਰ, ਦੌੜ ਅਤੇ ਹੋਰ</string> <!-- TODO: native speaker check -->
     <string name="awards_title">ਇਨਾਮ</string> <!-- TODO: native speaker check -->
     <string name="awards_none_yet">ਤੁਹਾਡਾ ਪਹਿਲਾ ਇਨਾਮ ਇੱਕ ਕਸਰਤ ਦੂਰ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="awards_working_towards">ਰਾਹ ਵਿੱਚ</string> <!-- TODO: native speaker check -->
@@ -1417,7 +1395,7 @@
     <string name="home_streak_none">ਅਜੇ ਕੋਈ ਲੜੀ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
     <string name="home_streak_hint">ਲਗਾਤਾਰ ਦਿਨ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy">ਸਹੀਪਣ</string> <!-- TODO: native speaker check -->
-    <string name="home_accuracy_hint">Clean reps, last %1$d days</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_hint">ਪਿਛਲੇ %1$d ਦਿਨਾਂ ਵਿੱਚ ਸਹੀ ਵਾਰ</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_value">%1$d%%</string> <!-- TODO: native speaker check -->
     <string name="home_next_exercise">ਅਗਲੀ</string> <!-- TODO: native speaker check -->
     <string name="home_next_detail">%2$d ਦੇ %1$d ਸੈਟ</string> <!-- TODO: native speaker check -->
@@ -1446,47 +1424,46 @@
     <string name="notif_reminder_at">ਹਰ ਰੋਜ਼ %1$02d:%2$02d ਵਜੇ</string> <!-- TODO: native speaker check -->
     <string name="notif_exercises_left_title">ਅੱਜ ਅਜੇ ਕਰਨੀਆਂ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="notif_exercises_left">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</string> <!-- TODO: native speaker check -->
-    <string name="notif_nothing">ਕੁਝ ਬਾਕੀ ਨਹੀਂ। ਸੈਟਿੰਗਾਂ ਵਿਚ ਲਾਈਆਂ ਯਾਦਾਂ ਇੱਥੇ ਦਿਖਣਗੀਆਂ।</string> <!-- TODO: native speaker check -->
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
     <string name="home_affirmation_named">%1$s, %2$s</string> <!-- TODO: native speaker check -->
-    <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string> <!-- TODO: native speaker check -->
-    <string name="detail_tab_practise">Practise</string> <!-- TODO: native speaker check -->
-    <string name="detail_tab_timer">Timer</string> <!-- TODO: native speaker check -->
-    <string name="detail_tab_checkin">Check in</string> <!-- TODO: native speaker check -->
-    <string name="detail_how">How to do it</string> <!-- TODO: native speaker check -->
-    <string name="detail_why">Why this one</string> <!-- TODO: native speaker check -->
+    <string name="home_accuracy_spoken">ਪਿਛਲੇ %2$d ਦਿਨਾਂ ਵਿੱਚ %1$d%% ਵਾਰ ਸਹੀ ਕੀਤੇ ਗਏ</string> <!-- TODO: native speaker check -->
+    <string name="detail_tab_practise">ਅਭਿਆਸ</string> <!-- TODO: native speaker check -->
+    <string name="detail_tab_timer">ਟਾਈਮਰ</string> <!-- TODO: native speaker check -->
+    <string name="detail_tab_checkin">ਰਿਕਾਰਡ</string> <!-- TODO: native speaker check -->
+    <string name="detail_how">ਕਿਵੇਂ ਕਰੋ</string> <!-- TODO: native speaker check -->
+    <string name="detail_why">ਇਹ ਕਿਉਂ</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_sets">%1$d × %2$d</string> <!-- TODO: native speaker check -->
-    <string name="detail_stat_kcal">%1$d kcal</string> <!-- TODO: native speaker check -->
-    <string name="detail_stat_minutes">~%1$d min</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_title">What you are about to do</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_sets">Sets</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_reps">Repetitions in each set</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_rest">Rest between sets</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_seconds">%1$d seconds</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_estimate">This is a rough guide, not a target. Going slower than this is fine.</string> <!-- TODO: native speaker check -->
-    <string name="detail_checkin_title">Last few times</string> <!-- TODO: native speaker check -->
-    <string name="detail_checkin_none">You have not done this one yet.</string> <!-- TODO: native speaker check -->
-    <string name="detail_checkin_reps">%1$d of %2$d reps</string> <!-- TODO: native speaker check -->
-    <string name="body_knee">Knee</string> <!-- TODO: native speaker check -->
-    <string name="body_ankle">Ankle</string> <!-- TODO: native speaker check -->
-    <string name="body_hip">Hip</string> <!-- TODO: native speaker check -->
-    <string name="body_shoulder">Shoulder</string> <!-- TODO: native speaker check -->
-    <string name="body_neck">Neck</string> <!-- TODO: native speaker check -->
-    <string name="home_overview_title">Health overview</string> <!-- TODO: native speaker check -->
-    <string name="home_overview_visit">Visit %1$s</string> <!-- TODO: native speaker check -->
-    <string name="home_calories_title">Calories</string> <!-- TODO: native speaker check -->
-    <string name="home_calories_unit">kcal</string> <!-- TODO: native speaker check -->
-    <string name="home_calories_hint">Burnt today</string> <!-- TODO: native speaker check -->
-    <string name="home_calories_no_weight">Add your weight to see this</string> <!-- TODO: native speaker check -->
-    <string name="home_calories_spoken">%1$d kilocalories burnt today</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_title">Medicines</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_of">of %1$d</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_hint">Tap to log a dose</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_spoken">%1$d of %2$d doses taken today</string> <!-- TODO: native speaker check -->
-    <string name="detail_when_today">Today</string> <!-- TODO: native speaker check -->
-    <string name="detail_when_yesterday">Yesterday</string> <!-- TODO: native speaker check -->
-    <string name="detail_when_days">%1$d days ago</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_none">Tap to add a medicine</string> <!-- TODO: native speaker check -->
+    <string name="detail_stat_kcal">%1$d ਕੈਲੋਰੀ</string> <!-- TODO: native speaker check -->
+    <string name="detail_stat_minutes">~%1$d ਮਿੰਟ</string> <!-- TODO: native speaker check -->
+    <string name="detail_timer_title">ਤੁਸੀਂ ਕੀ ਕਰਨ ਜਾ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
+    <string name="detail_timer_sets">ਸੈੱਟ</string> <!-- TODO: native speaker check -->
+    <string name="detail_timer_reps">ਹਰ ਸੈੱਟ ਵਿੱਚ ਵਾਰ</string> <!-- TODO: native speaker check -->
+    <string name="detail_timer_rest">ਸੈੱਟਾਂ ਵਿਚਕਾਰ ਆਰਾਮ</string> <!-- TODO: native speaker check -->
+    <string name="detail_timer_seconds">%1$d ਸਕਿੰਟ</string> <!-- TODO: native speaker check -->
+    <string name="detail_timer_estimate">ਇਹ ਇੱਕ ਮੋਟਾ ਅੰਦਾਜ਼ਾ ਹੈ, ਟੀਚਾ ਨਹੀਂ। ਇਸ ਤੋਂ ਹੌਲੀ ਕਰਨਾ ਠੀਕ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="detail_checkin_title">ਪਿਛਲੀਆਂ ਕੁਝ ਵਾਰ</string> <!-- TODO: native speaker check -->
+    <string name="detail_checkin_none">ਤੁਸੀਂ ਇਹ ਹਾਲੇ ਤੱਕ ਨਹੀਂ ਕੀਤਾ।</string> <!-- TODO: native speaker check -->
+    <string name="detail_checkin_reps">%2$d ਵਿੱਚੋਂ %1$d ਵਾਰ</string> <!-- TODO: native speaker check -->
+    <string name="body_knee">ਗੋਡਾ</string> <!-- TODO: native speaker check -->
+    <string name="body_ankle">ਗਿੱਟਾ</string> <!-- TODO: native speaker check -->
+    <string name="body_hip">ਚੂਲਾ</string> <!-- TODO: native speaker check -->
+    <string name="body_shoulder">ਮੋਢਾ</string> <!-- TODO: native speaker check -->
+    <string name="body_neck">ਗਰਦਨ</string> <!-- TODO: native speaker check -->
+    <string name="home_overview_title">ਸਿਹਤ ਦੀ ਝਲਕ</string> <!-- TODO: native speaker check -->
+    <string name="home_overview_visit">ਮੁਲਾਕਾਤ %1$s</string> <!-- TODO: native speaker check -->
+    <string name="home_calories_title">ਕੈਲੋਰੀ</string> <!-- TODO: native speaker check -->
+    <string name="home_calories_unit">ਕੈਲੋਰੀ</string> <!-- TODO: native speaker check -->
+    <string name="home_calories_hint">ਅੱਜ ਖਰਚ ਹੋਈਆਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_calories_no_weight">ਇਹ ਵੇਖਣ ਲਈ ਆਪਣਾ ਭਾਰ ਪਾਓ</string> <!-- TODO: native speaker check -->
+    <string name="home_calories_spoken">ਅੱਜ %1$d ਕਿਲੋਕੈਲੋਰੀ ਖਰਚ ਹੋਈਆਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_meds_title">ਦਵਾਈਆਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_meds_of">%1$d ਵਿੱਚੋਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_meds_hint">ਖੁਰਾਕ ਦਰਜ ਕਰਨ ਲਈ ਛੂਹੋ</string> <!-- TODO: native speaker check -->
+    <string name="home_meds_spoken">ਅੱਜ %2$d ਵਿੱਚੋਂ %1$d ਖੁਰਾਕਾਂ ਲਈਆਂ ਗਈਆਂ</string> <!-- TODO: native speaker check -->
+    <string name="detail_when_today">ਅੱਜ</string> <!-- TODO: native speaker check -->
+    <string name="detail_when_yesterday">ਕੱਲ੍ਹ</string> <!-- TODO: native speaker check -->
+    <string name="detail_when_days">%1$d ਦਿਨ ਪਹਿਲਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="home_meds_none">ਦਵਾਈ ਪਾਉਣ ਲਈ ਛੂਹੋ</string> <!-- TODO: native speaker check -->
 
     <!-- ===== Added 2026-12-20: onboarding skip, lying exercises, tap counting, custom exercise, snooze/test reminder, battery, tablet stock, missed dose, pain scale, auto backup, account recovery, animations/text size, locked export copy ===== -->
     <!-- TODO: native speaker check -->
@@ -1590,8 +1567,6 @@
     <!-- TODO: native speaker check -->
     <string name="auth_recover_not_now">ਹਾਲੇ ਨਹੀਂ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_none">ਉਹ ਸਾਈਨ-ਇਨ ਕੰਮ ਕਰ ਗਿਆ, ਪਰ ਉਸ ਹੇਠ ਹਾਲੇ ਕੁਝ ਵੀ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋਇਆ।</string>
-    <!-- TODO: native speaker check -->
     <string name="settings_animations_on">ਹਿਲਦੀਆਂ ਕਸਰਤ ਦੀਆਂ ਤਸਵੀਰਾਂ</string>
     <!-- TODO: native speaker check -->
     <string name="settings_animations_detail">ਹਰ ਕਸਰਤ ਵਿਖਾਉਣ ਵਾਲੀ ਛੜੀ-ਆਕ੍ਰਿਤੀ ਹਿਲਜੁਲ ਵਿਖਾਉਣ ਲਈ ਹਿਲਦੀ ਹੈ। ਇਸ ਦੀ ਥਾਂ ਠਹਿਰੀ ਹੋਈ ਤਸਵੀਰ ਵੇਖਣ ਲਈ ਇਸ ਨੂੰ ਬੰਦ ਕਰੋ।</string>
@@ -1656,7 +1631,6 @@
     <string name="family_invite_code_detail">ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ Physio Saathi ਖੋਲ੍ਹ ਕੇ \'ਮੈਂ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਹਾਂ\' ਉੱਤੇ ਟੈਪ ਕਰੇਗਾ, ਸਾਈਨ ਇਨ ਕਰੇਗਾ ਅਤੇ ਇਹ ਕੋਡ ਲਿਖੇਗਾ। ਕੋਡ ਇੱਕ ਵਾਰ ਕੰਮ ਕਰਦਾ ਹੈ ਅਤੇ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ।</string>
     <string name="family_share">ਕੋਡ ਸਾਂਝਾ ਕਰੋ</string>
     <string name="family_share_text">ਮੈਂ ਚਾਹੁੰਦਾ ਹਾਂ ਕਿ ਤੁਸੀਂ Physio Saathi ਵਿੱਚ ਮੇਰੀ ਰਿਕਵਰੀ ਦੇਖੋ।\n1. ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ \'ਮੈਂ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਹਾਂ\' ਉੱਤੇ ਟੈਪ ਕਰੋ।\n2. ਇਸ ਸਰਵਰ ਪਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ ਜਾਂ ਖਾਤਾ ਬਣਾਓ: %2$s\n3. ਇਹ ਸੱਦਾ ਕੋਡ ਲਿਖੋ: %1$s\nਕੋਡ %3$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਤੁਸੀਂ ਮੇਰੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕੋਗੇ।</string>
-    <string name="family_pending_invite">ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="family_cancel_invite">ਸੱਦਾ ਰੱਦ ਕਰੋ</string>
     <string name="family_invite_cancelled">ਸੱਦਾ ਰੱਦ ਹੋ ਗਿਆ।</string>
     <string name="family_linked_title">ਪਰਿਵਾਰ ਜੋ ਤੁਹਾਡੀ ਤਰੱਕੀ ਦੇਖ ਸਕਦਾ ਹੈ</string>
@@ -1757,4 +1731,33 @@
     <string name="family_pending_family">ਪਰਿਵਾਰ ਦਾ ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="family_pending_doctor">ਡਾਕਟਰ ਦਾ ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="doctor_no_plan">ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਕਸਰਤ ਨਹੀਂ ਹੈ।</string>
+    <string name="detail_timer_reset">ਟਾਈਮਰ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ</string> <!-- TODO: native speaker check -->
+    <string name="notif_medicine_reminders_off">ਦਵਾਈ ਦੀ ਯਾਦ ਬੰਦ ਹੈ। ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_loading">ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_patients_title">ਜਿਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਤੁਸੀਂ ਦੇਖ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_patients_title">ਤੁਹਾਡੇ ਮਰੀਜ਼</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_week_title">ਪਿਛਲੇ 7 ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_pain_title">ਦਰਦ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_pain_lower">ਪਿਛਲੇ ਹਫ਼ਤੇ ਨਾਲੋਂ ਘੱਟ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_pain_higher">ਪਿਛਲੇ ਹਫ਼ਤੇ ਨਾਲੋਂ ਵੱਧ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_pain_same">ਪਿਛਲੇ ਹਫ਼ਤੇ ਦੇ ਲਗਭਗ ਬਰਾਬਰ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_nothing_planned">ਕੁਝ ਵੀ ਤੈਅ ਨਹੀਂ ਹੈ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_last_session_on">ਆਖਰੀ ਸੈਸ਼ਨ %1$s</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_backup_on">ਆਖਰੀ ਬੈਕਅੱਪ %1$s</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_no_backup_short">ਅਜੇ ਕੋਈ ਬੈਕਅੱਪ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_of_10">10 ਵਿੱਚੋਂ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_in_plan">ਮੌਜੂਦਾ ਯੋਜਨਾ ਵਿੱਚ ਹੈ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_not_in_plan">ਮੌਜੂਦਾ ਯੋਜਨਾ ਵਿੱਚ ਨਹੀਂ ਹੈ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_diff_title">ਮਰੀਜ਼ ਨੂੰ ਕੀ ਦਿਖੇਗਾ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_diff_now">ਹੁਣ: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="doctor_diff_proposed">ਪ੍ਰਸਤਾਵਿਤ: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="doctor_diff_removed">ਯੋਜਨਾ ਵਿੱਚੋਂ ਹਟਾਇਆ ਜਾਵੇਗਾ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_diff_no_change">ਇਹ ਮੌਜੂਦਾ ਯੋਜਨਾ ਵਰਗਾ ਹੀ ਹੈ, ਇਸ ਲਈ ਇਸ ਨਾਲ ਕੁਝ ਨਹੀਂ ਬਦਲੇਗਾ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_note_too_long">ਨੋਟ ਬਹੁਤ ਲੰਮਾ ਹੈ। ਇਸ ਨੂੰ %1$d ਅੱਖਰਾਂ ਜਾਂ ਇਸ ਤੋਂ ਘੱਟ ਵਿੱਚ ਛੋਟਾ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_proposal_too_many">ਇੱਕ ਪ੍ਰਸਤਾਵ ਵਿੱਚ ਬਹੁਤ ਜ਼ਿਆਦਾ ਕਸਰਤ ਬਦਲਾਅ ਹਨ। ਕੁਝ ਨੂੰ ਵੱਖਰੇ ਤੌਰ \'ਤੇ ਭੇਜੋ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_proposal_duplicate">ਇੱਕੋ ਕਸਰਤ ਦੋ ਵਾਰ ਆ ਗਈ ਹੈ। ਹਰ ਕਸਰਤ ਅਤੇ ਪਾਸੇ ਲਈ ਇੱਕੋ ਬਦਲਾਅ ਰੱਖੋ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_proposal_unknown">ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਇੱਕ ਕਸਰਤ ਐਪ ਵਿੱਚ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇਸ ਨੂੰ ਜੋੜਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_proposal_numbers">ਸੈੱਟ, ਦੁਹਰਾਅ ਅਤੇ ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ — ਇਨ੍ਹਾਂ ਨੂੰ ਜਾਂਚੋ, ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਇੱਕ ਮਨਜ਼ੂਰ ਹੱਦ ਤੋਂ ਬਾਹਰ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_proposal_note_count">%2$d ਵਿੱਚੋਂ %1$d ਅੱਖਰ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_rom_values">ਸਭ ਤੋਂ ਨਵਾਂ %1$d°, ਪਹਿਲਾਂ ਦਾ ਔਸਤ %2$d°</string> <!-- TODO: native speaker check -->
 </resources>

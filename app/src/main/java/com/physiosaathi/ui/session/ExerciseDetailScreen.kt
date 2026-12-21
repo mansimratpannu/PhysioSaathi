@@ -24,10 +24,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,10 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
@@ -50,6 +57,7 @@ import com.physiosaathi.ui.components.CardArt
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.cardArt
 import com.physiosaathi.ui.theme.StatusColors
+import kotlinx.coroutines.delay
 
 /**
  * One exercise, opened by tapping it, with the Start button that was previously the whole
@@ -95,6 +103,34 @@ fun ExerciseDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(DetailTab.PRACTISE) }
 
+    // The Timer tab's countdown lives here, not in the tab: looking at the instructions
+    // while resting must not reset the rest, and the beep at the end must still arrive.
+    // It starts at the rest the plan intends between sets, and can be adjusted for a
+    // hold or a longer breather.
+    var timerSeconds by rememberSaveable {
+        mutableIntStateOf(com.physiosaathi.domain.Exercising.REST_SECONDS)
+    }
+    var timerLeft by rememberSaveable {
+        mutableIntStateOf(com.physiosaathi.domain.Exercising.REST_SECONDS)
+    }
+    var timerRunning by rememberSaveable { mutableStateOf(false) }
+    val sounds = rememberSessionSounds(state.soundOn)
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(timerRunning) {
+        while (timerRunning && timerLeft > 0) {
+            delay(1_000L)
+            if (!timerRunning) break
+            timerLeft -= 1
+            if (timerLeft == 0) {
+                timerRunning = false
+                // The same "set done" note the session uses, plus a buzz for a phone
+                // in a pocket. Sound still obeys the Settings switch.
+                sounds.setDone()
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             PhysioTopBar(
@@ -138,7 +174,30 @@ fun ExerciseDetailScreen(
 
             when (tab) {
                 DetailTab.PRACTISE -> PractiseTab(exercise, onStart)
-                DetailTab.TIMER -> TimerTab(sets, repsPerSet)
+                DetailTab.TIMER -> TimerTab(
+                    sets = sets,
+                    repsPerSet = repsPerSet,
+                    timerSeconds = timerSeconds,
+                    timerLeft = timerLeft,
+                    timerRunning = timerRunning,
+                    onAdjust = { delta ->
+                        timerRunning = false
+                        timerSeconds = (timerSeconds + delta).coerceIn(TIMER_MIN_SECONDS, TIMER_MAX_SECONDS)
+                        timerLeft = timerSeconds
+                    },
+                    onStartPause = {
+                        if (timerRunning) {
+                            timerRunning = false
+                        } else {
+                            if (timerLeft == 0) timerLeft = timerSeconds
+                            timerRunning = true
+                        }
+                    },
+                    onReset = {
+                        timerRunning = false
+                        timerLeft = timerSeconds
+                    },
+                )
                 DetailTab.CHECK_IN -> CheckInTab(state)
             }
         }
@@ -337,11 +396,80 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: () -> Unit) {
     }
 }
 
-/** What the work is: sets, reps, rest, and how long that comes to. */
+/**
+ * A real countdown, then what the work is: sets, reps, rest, and how long that comes to.
+ *
+ * The tab was called Timer and only listed figures, which is a label promising a thing
+ * the page did not do. The countdown defaults to the rest between sets -- the one
+ * duration this page already names -- and adjusts in quarter-minutes for a hold.
+ * The state itself lives in [ExerciseDetailScreen] so switching tabs does not lose it.
+ */
 @Composable
-private fun TimerTab(sets: Int, repsPerSet: Int) {
+private fun TimerTab(
+    sets: Int,
+    repsPerSet: Int,
+    timerSeconds: Int,
+    timerLeft: Int,
+    timerRunning: Boolean,
+    onAdjust: (Int) -> Unit,
+    onStartPause: () -> Unit,
+    onReset: () -> Unit,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(R.string.detail_timer_rest),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            // Big enough to read from where the exercise happens, like the session's
+            // own countdown.
+            Text(
+                "%d:%02d".format(timerLeft / 60, timerLeft % 60),
+                fontSize = 84.sp,
+                fontWeight = FontWeight.Bold,
+                color = StatusColors.brand,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = { onAdjust(-TIMER_STEP_SECONDS) },
+                    enabled = timerSeconds > TIMER_MIN_SECONDS,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                ) { Text("−$TIMER_STEP_SECONDS") }
+                Button(
+                    onClick = onStartPause,
+                    shape = CircleShape,
+                    modifier = Modifier.weight(2f).height(52.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            when {
+                                timerRunning -> R.string.session_pause
+                                timerLeft in 1 until timerSeconds -> R.string.session_resume
+                                else -> R.string.action_start
+                            },
+                        ),
+                    )
+                }
+                OutlinedButton(
+                    onClick = { onAdjust(TIMER_STEP_SECONDS) },
+                    enabled = timerSeconds < TIMER_MAX_SECONDS,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                ) { Text("+$TIMER_STEP_SECONDS") }
+            }
+            OutlinedButton(
+                onClick = onReset,
+                enabled = timerRunning || timerLeft != timerSeconds,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(stringResource(R.string.detail_timer_reset)) }
+
+            HorizontalDivider()
             Text(
                 stringResource(R.string.detail_timer_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -367,6 +495,11 @@ private fun TimerTab(sets: Int, repsPerSet: Int) {
         }
     }
 }
+
+/** Quarter-minute steps: fine enough for a hold, coarse enough to tap without looking. */
+private const val TIMER_STEP_SECONDS = 15
+private const val TIMER_MIN_SECONDS = 15
+private const val TIMER_MAX_SECONDS = 600
 
 /** The last few times this exercise was actually done. */
 @Composable

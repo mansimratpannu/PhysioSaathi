@@ -403,7 +403,7 @@ def test_somebody_who_registered_your_email_first_does_not_get_your_backups(clie
     assert client.post("/v1/signin", json=GOOD).status_code == 401
 
     client.post("/v1/backup", json={"formatVersion": 1, "plan": ["real"]}, headers=patient)
-    assert client.post("/v1/register", json=GOOD).status_code == 401
+    assert client.post("/v1/register", json=GOOD).status_code == 409
 
 
 def test_the_owner_can_join_google_to_their_own_password_account(client, google):
@@ -510,7 +510,7 @@ def test_an_account_made_by_google_has_no_password_anybody_can_use(client, googl
     assert google_signin(client).status_code == 200
     # Nobody can sign in to it with a password, or take the address over by registering it.
     assert client.post("/v1/signin", json=GOOD).status_code == 401
-    assert client.post("/v1/register", json=GOOD).status_code == 401
+    assert client.post("/v1/register", json=GOOD).status_code == 409
 
 
 def test_starting_fresh_on_a_new_address_just_makes_the_account(client, google):
@@ -1249,3 +1249,286 @@ def test_a_database_from_before_roles_is_migrated(client):
     main.setup()
     assert len(client.get("/v1/caregiver/links",
                           headers=auth(patient)).json()["links"]) == 2
+
+
+# ----- hardening: register answers, limits, tokens, body size ------------------------------
+#
+# The refusals that keep one source from making accounts by script, a doctor link from
+# filling the disk, a copied database from being a set of working keys, and a huge body
+# from being held in memory before anybody decides it is too huge.
+
+def test_registering_an_existing_email_is_a_409(client):
+    # The app reads 409 here as "that email already has an account" and tells the patient
+    # to sign in instead. It does reveal the address is registered; API_CONTRACT.md records
+    # that trade and what bounds it. The existing account is untouched either way.
+    token_for(client)
+    again = client.post(
+        "/v1/register",
+        json={"email": GOOD["email"].upper(), "password": "a-different-password"},
+    )
+    assert again.status_code == 409
+    assert again.json()["detail"] == "account already exists"
+    assert "token" not in again.json()
+    assert client.post("/v1/signin", json=GOOD).status_code == 200
+    assert client.post(
+        "/v1/signin",
+        json={"email": GOOD["email"], "password": "a-different-password"},
+    ).status_code == 401
+
+
+def test_registering_is_limited_per_client(client, monkeypatch):
+    # Every attempt counts -- successes and probes of taken addresses alike -- or the
+    # limit would only slow down the half of the abuse that fails. Sign-in tries are a
+    # separate count: hitting this limit must not lock anybody out of their account.
+    import main
+    clock = [1_800_000_000]
+    monkeypatch.setattr(main, "now", lambda: clock[0])
+    monkeypatch.setattr(main, "MAX_REGISTRATIONS_PER_CLIENT", 3)
+
+    assert client.post("/v1/register", json=GOOD).status_code == 200
+    assert client.post("/v1/register", json=GOOD).status_code == 409
+    other = {"email": "other@example.com", "password": "chardikala7"}
+    assert client.post("/v1/register", json=other).status_code == 200
+
+    stopped = client.post(
+        "/v1/register", json={"email": "third@example.com", "password": "chardikala7"}
+    )
+    assert stopped.status_code == 429
+    assert 0 < int(stopped.headers["Retry-After"]) <= main.SIGNIN_WINDOW_SECONDS
+    assert client.post("/v1/signin", json=GOOD).status_code == 200
+
+    clock[0] += main.SIGNIN_WINDOW_SECONDS + 1
+    assert client.post(
+        "/v1/register", json={"email": "third@example.com", "password": "chardikala7"}
+    ).status_code == 200
+
+
+def test_a_doctor_cannot_leave_unbounded_pending_proposals(client, monkeypatch):
+    import main
+    monkeypatch.setattr(main, "MAX_PENDING_PROPOSALS_PER_PAIR", 2)
+    patient, doctor = linked_doctor(client)
+
+    first = propose(client, doctor).json()["id"]
+    assert propose(client, doctor).status_code == 200
+    assert propose(client, doctor).status_code == 429
+
+    # Deciding one frees a place: the quota is on what is waiting, not on the doctor.
+    assert client.post(f"/v1/doctor/proposals/{first}/accept",
+                       headers=auth(patient)).status_code == 200
+    assert propose(client, doctor).status_code == 200
+
+
+def test_decided_proposals_still_count_towards_the_total_quota(client, monkeypatch):
+    # Kept history is storage too. Past the total, even with nothing pending, no more.
+    import main
+    monkeypatch.setattr(main, "MAX_PROPOSALS_PER_PAIR", 2)
+    patient, doctor = linked_doctor(client)
+
+    for decision in ("accept", "decline"):
+        proposal_id = propose(client, doctor).json()["id"]
+        assert client.post(f"/v1/doctor/proposals/{proposal_id}/{decision}",
+                           headers=auth(patient)).status_code == 200
+    assert propose(client, doctor).status_code == 429
+    assert client.get("/v1/doctor/proposals", headers=auth(patient)).json() == {
+        "proposals": []
+    }
+
+
+def test_an_oversized_body_is_refused_before_it_is_read(client):
+    # A declared length over the limit, on an ordinary endpoint as well as the big ones:
+    # refused by size, not parsed and then refused for its shape.
+    import main
+    huge_credentials = b'{"email":"a@b.com","password":"' + b"x" * main.MAX_REQUEST_BYTES + b'"}'
+    answer = client.post(
+        "/v1/register", content=huge_credentials,
+        headers={"Content-Type": "application/json"},
+    )
+    assert answer.status_code == 413
+    # Refused by the middleware, but still logged and identified like any answer.
+    assert answer.headers["X-Request-ID"]
+
+    # Sent chunked, with no declared length to check, it is still a 413.
+    _, doctor = linked_doctor(client)
+
+    def chunks():
+        yield b'{"proposal":{"exercises":[],"pad":"' + b"x" * (20 * 1024)
+        yield b"y" * (20 * 1024)
+        yield b'"}}'
+
+    answer = client.post(
+        f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+        content=chunks(),
+        headers={**auth(doctor), "Content-Type": "application/json"},
+    )
+    assert answer.status_code == 413
+    assert answer.json()["detail"] == "proposal too large"
+
+    # And the cut-off is as it streams, not after the whole body arrives: driven
+    # directly, the middleware stops asking for chunks once the limit is passed.
+    # (Through TestClient this cannot be seen -- it gathers the body first.)
+    import asyncio
+
+    consumed = []
+    pieces = [b"x" * (20 * 1024), b"y" * (20 * 1024), b"z" * (20 * 1024)]
+
+    async def receive():
+        piece = pieces[len(consumed)]
+        consumed.append(piece)
+        return {"type": "http.request", "body": piece, "more_body": True}
+
+    async def reading_app(scope, receive, send):
+        while True:
+            message = await receive()
+            if not message.get("more_body"):
+                break
+
+    sent_messages = []
+
+    async def send(message):
+        sent_messages.append(message)
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": f"/v1/doctor/patients/{PATIENT['email']}/proposals",
+        "headers": [],
+    }
+    asyncio.run(main.BodySizeLimitMiddleware(reading_app)(scope, receive, send))
+    assert len(consumed) == 2
+    assert sent_messages[0]["status"] == 413
+
+
+def test_a_backup_at_exactly_the_limit_is_accepted(client):
+    # 8 MB means 8 MB: at the cap is a large history, over it is refused (see
+    # test_an_enormous_backup_is_refused).
+    import main
+    token = token_for(client)
+    skeleton = b'{"formatVersion":1,"pad":""}'
+    body = b'{"formatVersion":1,"pad":"' + b"x" * (main.MAX_BACKUP_BYTES - len(skeleton)) + b'"}'
+    assert len(body) == main.MAX_BACKUP_BYTES
+    answer = client.post(
+        "/v1/backup", content=body,
+        headers={**auth(token), "Content-Type": "application/json"},
+    )
+    assert answer.status_code == 200
+
+
+def test_only_the_hash_of_a_token_is_stored(client):
+    # A copy of the database must not be a set of working keys, as it was when the token
+    # itself was the row.
+    import hashlib
+    import time
+
+    import main
+    before = int(time.time())
+    token = token_for(client)
+    with main.closing(main.db()) as connection:
+        row = connection.execute("SELECT * FROM tokens").fetchone()
+    assert token not in [str(value) for value in tuple(row)]
+    assert row["token_hash"] == hashlib.sha256(token.encode("utf-8")).hexdigest()
+    assert before <= row["session_started_at"] <= int(time.time())
+    assert row["expires_at"] == row["session_started_at"] + main.TOKEN_LIFETIME_SECONDS
+
+
+def test_logout_revokes_only_the_token_presented(client):
+    first = token_for(client)
+    second = client.post("/v1/signin", json=GOOD).json()["token"]
+
+    assert client.post("/v1/logout", headers=auth(first)).status_code == 204
+    assert client.get("/v1/backup/meta", headers=auth(first)).status_code == 401
+    # The other session -- another phone, say -- is untouched.
+    assert client.get("/v1/backup/meta", headers=auth(second)).status_code == 200
+    # Logging out with a token that is already dead, or none, is a plain 401.
+    assert client.post("/v1/logout", headers=auth(first)).status_code == 401
+    assert client.post("/v1/logout").status_code == 401
+
+
+def test_refreshing_rotates_the_token(client):
+    # The old token dies the moment the new one is issued: a copy taken off the phone is
+    # worth nothing once the phone refreshes, and the copy cannot refresh itself back.
+    import main
+    token = token_for(client)
+    with main.closing(main.db()) as connection:
+        started = connection.execute(
+            "SELECT session_started_at FROM tokens"
+        ).fetchone()["session_started_at"]
+
+    fresh = client.post("/v1/token/refresh", headers=auth(token)).json()["token"]
+    assert fresh != token
+    assert client.get("/v1/backup/meta", headers=auth(token)).status_code == 401
+    assert client.post("/v1/token/refresh", headers=auth(token)).status_code == 401
+    assert client.get("/v1/backup/meta", headers=auth(fresh)).status_code == 200
+    # Same session, new token: the start the cap is measured from does not move.
+    with main.closing(main.db()) as connection:
+        rows = connection.execute("SELECT session_started_at FROM tokens").fetchall()
+    assert [row["session_started_at"] for row in rows] == [started]
+
+
+def test_a_session_cannot_be_refreshed_past_its_absolute_cap(client, monkeypatch):
+    # Automatic backup refreshes daily and the sign-in stays alive -- for 90 days from
+    # the original sign-in, and not a day longer, however faithfully it refreshes.
+    import main
+    clock = [1_800_000_000]
+    monkeypatch.setattr(main, "now", lambda: clock[0])
+    token = token_for(client)
+    cap = clock[0] + main.SESSION_LIFETIME_SECONDS
+
+    for _ in range(89):
+        clock[0] += 24 * 60 * 60
+        answer = client.post("/v1/token/refresh", headers=auth(token))
+        assert answer.status_code == 200
+        token = answer.json()["token"]
+
+    # The token issued a day before the cap expires at the cap, not a day after it.
+    with main.closing(main.db()) as connection:
+        row = connection.execute("SELECT expires_at FROM tokens").fetchone()
+    assert row["expires_at"] == cap
+    assert client.get("/v1/backup/meta", headers=auth(token)).status_code == 200
+
+    clock[0] = cap
+    assert client.get("/v1/backup/meta", headers=auth(token)).status_code == 401
+    assert client.post("/v1/token/refresh", headers=auth(token)).status_code == 401
+    # Signing in by hand starts a new session, as it should.
+    fresh = client.post("/v1/signin", json=GOOD).json()["token"]
+    assert client.get("/v1/backup/meta", headers=auth(fresh)).status_code == 200
+
+
+def test_tokens_from_before_hashing_are_invalidated_not_kept(client):
+    # A database from the old version holds working tokens in plain text. Starting this
+    # version on it throws them away rather than hashing them in place -- hashing would
+    # keep a token somebody already copied working. One sign-in by hand is the cost.
+    import time
+
+    import main
+    token_for(client)
+    with main.closing(main.db()) as connection, connection:
+        connection.execute("DROP TABLE tokens")
+        connection.execute(
+            "CREATE TABLE tokens (token TEXT PRIMARY KEY,"
+            " email TEXT NOT NULL, expires_at INTEGER NOT NULL)"
+        )
+        connection.execute(
+            "INSERT INTO tokens VALUES (?, ?, ?)",
+            ("a-plaintext-token-from-before", GOOD["email"], int(time.time()) + 3600),
+        )
+
+    main.setup()
+
+    assert client.get(
+        "/v1/backup/meta", headers=auth("a-plaintext-token-from-before")
+    ).status_code == 401
+    with main.closing(main.db()) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM tokens").fetchone()[0] == 0
+    # The account itself is untouched, and signing in again works at once.
+    fresh = client.post("/v1/signin", json=GOOD).json()["token"]
+    assert client.get("/v1/backup/meta", headers=auth(fresh)).status_code == 200
+    # Running setup again (every restart) does not invalidate the new tokens.
+    main.setup()
+    assert client.get("/v1/backup/meta", headers=auth(fresh)).status_code == 200
+
+
+def test_the_api_schema_and_docs_are_not_served(client):
+    # No public map of the routes: not the docs pages, not the schema behind them.
+    assert client.get("/openapi.json").status_code == 404
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404

@@ -18,6 +18,7 @@ Run it:
 
 import json
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -68,8 +69,14 @@ SALT_BYTES = 16
 TOKEN_BYTES = 32
 
 # Tokens last a day. Long enough that a patient backing up twice in an evening signs in once;
-# short enough that a token taken off a phone stops being useful.
+# short enough that a token taken off a phone stops being useful. Refreshing exchanges a token
+# for a new one and kills the old one (see /v1/token/refresh), so automatic backup can keep a
+# sign-in alive -- but only up to an absolute cap measured from the original sign-in. Without
+# the cap, one token taken off a phone and refreshed daily would work for ever; with it, every
+# session ends within 90 days and the patient signs in by hand again, which is also the moment
+# a stolen token finally stops being useful.
 TOKEN_LIFETIME_SECONDS = 24 * 60 * 60
+SESSION_LIFETIME_SECONDS = 90 * 24 * 60 * 60
 
 # Wrong sign-in tries. Counted per email address and per client address, over a sliding window.
 #
@@ -84,6 +91,15 @@ TOKEN_LIFETIME_SECONDS = 24 * 60 * 60
 SIGNIN_WINDOW_SECONDS = 15 * 60
 MAX_FAILURES_PER_ACCOUNT = 10
 MAX_FAILURES_PER_CLIENT = 50
+
+# Registering is limited per client address too, counted the same way and over the same
+# window, but under its own keys and counting every attempt, not just failures: the abuse is
+# making accounts (and probing which addresses already have one, which /v1/register now
+# answers plainly -- see there), and a successful registration is exactly what has to be
+# slowed down. The number matches the per-client sign-in limit for the same reason that one
+# is high: many phones share one public address, and a clinic signing a waiting room up
+# should not be stopped. What it stops is one source creating or probing accounts by script.
+MAX_REGISTRATIONS_PER_CLIENT = 50
 
 # A snapshot of one person's plan and history. Generous, because a patient with three years of
 # daily sessions should never be told their history is too big to keep.
@@ -112,12 +128,119 @@ Role = Literal["CAREGIVER", "DOCTOR"]
 MAX_PROPOSAL_BYTES = 32 * 1024
 MAX_PROPOSAL_EXERCISES = 20
 
+# How many proposals one doctor may leave for one patient. Pending is the live one: ten
+# unanswered suggestions is already more than a patient can act on, and a doctor who has
+# reached it needs the patient to decide some, not an eleventh. Total is the storage bound:
+# decided proposals are kept so both phones can show the history, but not for ever -- 200
+# at 32 KB is about 6 MB for one pair, and at one a week it is nearly four years of them.
+# Past either, proposing answers 429 until (for pending) the patient decides some.
+MAX_PENDING_PROPOSALS_PER_PAIR = 10
+MAX_PROPOSALS_PER_PAIR = 200
+
+# Every other request body is credentials, an invite code or a Google id token (at most
+# 8 KB by its field limit). 64 KB is far more than any of them and far less than anything
+# worth sending to make the server hold it in memory. Enforced by the middleware below,
+# before the body is read, not after: see BodySizeLimitMiddleware.
+MAX_REQUEST_BYTES = 64 * 1024
+
 DB_PATH = os.environ.get("PHYSIO_DB", "physio.db")
 
 logs.configure()
 log = logs.log
 
-app = FastAPI(title="Physio Saathi backup", docs_url=None, redoc_url=None)
+# No docs, no schema: /docs and /redoc were already off, and openapi_url=None turns
+# /openapi.json off too. Nothing here needs a public map of the routes.
+app = FastAPI(title="Physio Saathi backup", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+class _BodyTooLarge(Exception):
+    """Raised into the app when a streamed body passes its limit; caught by the middleware."""
+
+
+_PROPOSAL_PATH = re.compile(r"^/v1/doctor/patients/[^/]+/proposals$")
+
+
+def _body_limit(method: str, path: str) -> tuple[int, str]:
+    if method == "POST" and path == "/v1/backup":
+        return MAX_BACKUP_BYTES, "backup too large"
+    if method == "POST" and _PROPOSAL_PATH.match(path):
+        return MAX_PROPOSAL_BYTES, "proposal too large"
+    return MAX_REQUEST_BYTES, "request too large"
+
+
+class BodySizeLimitMiddleware:
+    """
+    Refuses an over-large body before it is read into memory, answering 413.
+
+    Checking the length after `await request.body()` -- which is what the endpoints used to
+    do on their own -- only decides whether to keep a body the server has already held
+    whole, so anybody could make it hold as much as they cared to send. Two checks instead:
+    a declared Content-Length over the limit is refused without reading a byte, and a body
+    sent without one (chunked) is counted as it streams and cut off the moment it passes
+    the limit, so at most one chunk over the limit is ever held.
+
+    The limit depends on the route (see _body_limit): 8 MB for a backup, 32 KB for a
+    proposal, 64 KB for everything else. The endpoints keep their own checks as well, so
+    the limit holds even if this middleware is ever taken out.
+
+    A proxy in front may refuse sooner -- Caddy is set to 10 MB (see Caddyfile), and Cloud
+    Run has its own platform limit -- but both are coarser than these and neither knows
+    which route is which, so the server does not rely on them.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        limit, detail = _body_limit(scope.get("method", ""), scope.get("path", ""))
+        for name, value in scope.get("headers", []):
+            if name == b"content-length":
+                try:
+                    declared = int(value)
+                except ValueError:
+                    declared = None
+                if declared is not None and declared > limit:
+                    await JSONResponse(status_code=413, content={"detail": detail})(
+                        scope, receive, send
+                    )
+                    return
+                break
+
+        received = 0
+
+        async def counting_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    raise _BodyTooLarge
+            return message
+
+        response_started = False
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counting_receive, tracking_send)
+        except _BodyTooLarge:
+            if response_started:  # pragma: no cover - no endpoint answers before reading
+                raise
+            await JSONResponse(status_code=413, content={"detail": detail})(
+                scope, receive, send
+            )
+
+
+# Added before the request-logging middleware at the bottom of this file, so logging wraps
+# this one and a 413 is logged and carries an X-Request-ID like every other answer.
+app.add_middleware(BodySizeLimitMiddleware)
 
 
 def db():
@@ -161,9 +284,10 @@ def setup():
                 updated_at INTEGER NOT NULL
             );
             CREATE TABLE IF NOT EXISTS tokens (
-                token TEXT PRIMARY KEY,
+                token_hash TEXT PRIMARY KEY,
                 email TEXT NOT NULL REFERENCES accounts(email),
-                expires_at INTEGER NOT NULL
+                expires_at INTEGER NOT NULL,
+                session_started_at INTEGER NOT NULL
             );
             CREATE TABLE IF NOT EXISTS signin_failures (
                 key TEXT NOT NULL,
@@ -212,6 +336,7 @@ def setup():
         except sqlite3.OperationalError:
             pass
         _migrate_caregiver_roles(connection)
+        _migrate_tokens(connection)
 
 
 def _migrate_caregiver_roles(connection) -> None:
@@ -263,6 +388,39 @@ def _migrate_caregiver_roles(connection) -> None:
     )
     connection.execute("DROP TABLE caregiver_invites")
     connection.execute("ALTER TABLE caregiver_invites_new RENAME TO caregiver_invites")
+
+
+def _migrate_tokens(connection) -> None:
+    """
+    Brings a database made before tokens were hashed up to the schema above.
+
+    The old table held the token itself, so a copy of the database was a set of working
+    keys to every backup. The new one holds only SHA-256 hashes (see _token_hash) and when
+    the session began, for the absolute cap.
+
+    The old rows are thrown away, not hashed in place. Hashing them would keep every
+    existing sign-in working, but it would also keep working any token somebody had
+    already copied out of the old database -- and a token copied out is exactly what
+    hashing at rest is meant to make useless. Invalidating them costs each patient one
+    sign-in by hand (automatic backup pauses until they do; the app records the failure
+    and a manual backup or sign-in starts it again), and it is the only version that
+    closes the hole rather than papering over it. API_CONTRACT.md says the same to
+    whoever deploys this, so the re-login is expected, not a surprise.
+    """
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(tokens)")}
+    if not columns or columns == {"token_hash", "email", "expires_at", "session_started_at"}:
+        return
+    connection.execute("DROP TABLE tokens")
+    connection.execute(
+        """
+        CREATE TABLE tokens (
+            token_hash TEXT PRIMARY KEY,
+            email TEXT NOT NULL REFERENCES accounts(email),
+            expires_at INTEGER NOT NULL,
+            session_started_at INTEGER NOT NULL
+        )
+        """
+    )
 
 
 setup()
@@ -328,14 +486,8 @@ def refuse_if_too_many_tries(email: str, client: str, kind: str = "signin") -> N
             "DELETE FROM signin_failures WHERE at <= ?", (current - SIGNIN_WINDOW_SECONDS,)
         )
         for scope, (key, limit) in zip(("account", "client"), _failure_keys(email, client, kind)):
-            # The limit-th most recent failure. Once it leaves the window, the count is under
-            # the limit again, so that is exactly how long to wait.
-            row = connection.execute(
-                "SELECT at FROM signin_failures WHERE key = ? ORDER BY at DESC LIMIT 1 OFFSET ?",
-                (key, limit - 1),
-            ).fetchone()
-            if row is not None:
-                wait = max(1, row["at"] + SIGNIN_WINDOW_SECONDS - current)
+            wait = _wait_until_under_limit(connection, key, limit, current)
+            if wait is not None:
                 # Which limit, not whose: the key holds the email or the client's address.
                 log.warning(
                     "refused, too many wrong tries",
@@ -346,6 +498,68 @@ def refuse_if_too_many_tries(email: str, client: str, kind: str = "signin") -> N
                     detail="too many tries, wait and try again",
                     headers={"Retry-After": str(wait)},
                 )
+
+
+def _wait_until_under_limit(connection, key: str, limit: int, current: int) -> int | None:
+    """
+    Seconds until this key is under its limit again, or None if it already is.
+
+    The limit-th most recent try in the window is the one that has to leave it before the
+    count drops under the limit, so that is exactly how long to wait.
+    """
+    row = connection.execute(
+        "SELECT at FROM signin_failures WHERE key = ? AND at > ?"
+        " ORDER BY at DESC LIMIT 1 OFFSET ?",
+        (key, current - SIGNIN_WINDOW_SECONDS, limit - 1),
+    ).fetchone()
+    if row is None:
+        return None
+    return max(1, row["at"] + SIGNIN_WINDOW_SECONDS - current)
+
+
+def record_registration_attempt(client: str) -> None:
+    """
+    Counts one /v1/register attempt from this client, or refuses it with 429.
+
+    Counted before the account is looked at or the password hashed, and counted whether it
+    succeeds, finds the address taken, or fails any other way: probing and account-making
+    are the abuse, and both should cost the same. The check and the count happen in one
+    immediate transaction so a burst sent in parallel cannot all pass the check before any
+    of them is counted. Its own "register:" key, so registering never uses up sign-in
+    tries and wrong passwords never use up registrations.
+    """
+    current = now()
+    key = f"register:client:{client}"
+    with closing(db()) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            connection.execute(
+                "DELETE FROM signin_failures WHERE at <= ?",
+                (current - SIGNIN_WINDOW_SECONDS,),
+            )
+            wait = _wait_until_under_limit(
+                connection, key, MAX_REGISTRATIONS_PER_CLIENT, current
+            )
+            if wait is not None:
+                connection.rollback()
+                log.warning(
+                    "refused, too many registrations",
+                    extra={"event": "register_limited_client"},
+                )
+                raise HTTPException(
+                    status_code=429,
+                    detail="too many tries, wait and try again",
+                    headers={"Retry-After": str(wait)},
+                )
+            connection.execute(
+                "INSERT INTO signin_failures (key, at) VALUES (?, ?)", (key, current)
+            )
+            connection.commit()
+        except HTTPException:
+            raise
+        except BaseException:
+            connection.rollback()
+            raise
 
 
 def record_failure(email: str, client: str, kind: str = "signin") -> None:
@@ -367,27 +581,64 @@ def clear_failures(email: str, kind: str = "signin") -> None:
         )
 
 
-def issue_token(email: str) -> str:
+def _token_hash(token: str) -> str:
+    # Only the hash is stored, so a copy of the database does not hand out working tokens.
+    # Plain SHA-256 is enough here, as with invite codes: the token is 32 random bytes, not
+    # chosen by a person, so there is nothing to guess slowly.
+    return sha256(token.encode("utf-8")).hexdigest()
+
+
+def _insert_token(connection, email: str, session_started_at: int) -> str:
+    """A new token for this session, stored as its hash. The caller owns the transaction."""
+    current = now()
     token = secrets.token_urlsafe(TOKEN_BYTES)
-    with closing(db()) as connection, connection:
-        connection.execute("DELETE FROM tokens WHERE expires_at < ?", (int(time.time()),))
-        connection.execute(
-            "INSERT INTO tokens (token, email, expires_at) VALUES (?, ?, ?)",
-            (token, email, int(time.time()) + TOKEN_LIFETIME_SECONDS),
-        )
+    expires_at = min(
+        current + TOKEN_LIFETIME_SECONDS,
+        session_started_at + SESSION_LIFETIME_SECONDS,
+    )
+    connection.execute("DELETE FROM tokens WHERE expires_at < ?", (current,))
+    connection.execute(
+        "INSERT INTO tokens (token_hash, email, expires_at, session_started_at)"
+        " VALUES (?, ?, ?, ?)",
+        (_token_hash(token), email, expires_at, session_started_at),
+    )
     return token
+
+
+def issue_token(email: str) -> str:
+    """A token for a session starting now: a register, a sign-in, a Google sign-in."""
+    with closing(db()) as connection, connection:
+        return _insert_token(connection, email, now())
+
+
+def _bearer_token(authorization: str | None) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="not signed in")
+    return authorization[len("Bearer "):]
+
+
+def _live_token_row(connection, token: str):
+    """The token's row if it is still live -- unexpired and inside its session cap."""
+    row = connection.execute(
+        "SELECT email, expires_at, session_started_at FROM tokens WHERE token_hash = ?",
+        (_token_hash(token),),
+    ).fetchone()
+    current = now()
+    if (
+        row is None
+        or row["expires_at"] < current
+        or row["session_started_at"] + SESSION_LIFETIME_SECONDS <= current
+    ):
+        return None
+    return row
 
 
 def account_for(authorization: str | None) -> str:
     """The email behind a bearer token, or 401."""
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="not signed in")
-    token = authorization[len("Bearer "):]
+    token = _bearer_token(authorization)
     with closing(db()) as connection:
-        row = connection.execute(
-            "SELECT email, expires_at FROM tokens WHERE token = ?", (token,)
-        ).fetchone()
-    if row is None or row["expires_at"] < int(time.time()):
+        row = _live_token_row(connection, token)
+    if row is None:
         raise HTTPException(status_code=401, detail="not signed in")
     return row["email"]
 
@@ -400,22 +651,37 @@ class Credentials(BaseModel):
 
 
 @app.post("/v1/register")
-def register(credentials: Credentials):
+def register(credentials: Credentials, request: Request):
+    # Counted first, before the address is looked up: see record_registration_attempt.
+    record_registration_attempt(client_address(request))
     email = credentials.email.strip().lower()
     salt = os.urandom(SALT_BYTES)
-    with closing(db()) as connection, connection:
-        existing = connection.execute(
-            "SELECT email FROM accounts WHERE email = ?", (email,)
-        ).fetchone()
-        if existing is not None:
-            # Not "this email is taken": on a server, that answer tells whoever is asking
-            # which addresses are registered. The phone tries signing in first anyway.
-            raise HTTPException(status_code=401, detail="could not register")
-        connection.execute(
-            "INSERT INTO accounts (email, password_hash, password_salt, iterations, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (email, hash_password(credentials.password, salt), salt, ITERATIONS, int(time.time())),
-        )
+    try:
+        with closing(db()) as connection, connection:
+            existing = connection.execute(
+                "SELECT email FROM accounts WHERE email = ?", (email,)
+            ).fetchone()
+            if existing is not None:
+                # Plainly "already registered", which the app turns into "that email
+                # already has an account -- sign in instead". This does tell whoever is
+                # asking that the address has an account here. That trade is made on
+                # purpose, and API_CONTRACT.md records it: without it, a patient whose
+                # sign-in fails and whose register then fails the same way has no idea
+                # whether they mistyped, already have an account, or the server is
+                # broken -- and this app's patients are the ones who pay for the secrecy.
+                # What bounds the probing is the per-client limit above, and what an
+                # address having an account reveals is only that: sign-in still answers
+                # a wrong password and an unknown address identically.
+                raise HTTPException(status_code=409, detail="account already exists")
+            connection.execute(
+                "INSERT INTO accounts (email, password_hash, password_salt, iterations, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (email, hash_password(credentials.password, salt), salt, ITERATIONS, int(time.time())),
+            )
+    except sqlite3.IntegrityError:
+        # Registered by somebody else between the look and the insert. The same answer as
+        # finding it there, not a 500.
+        raise HTTPException(status_code=409, detail="account already exists")
     log.info("account created", extra={"event": "account_created"})
     return {"token": issue_token(email)}
 
@@ -556,14 +822,59 @@ def signin_google(body: GoogleToken, request: Request):
 
 @app.post("/v1/token/refresh")
 def refresh_token(authorization: str | None = Header(default=None)):
-    """A fresh token for a still-valid one.
+    """A fresh token for a still-valid one, and the old one stops working.
 
     Automatic daily backup keeps its sign-in alive this way instead of storing the
-    patient's password. An expired token refreshes nothing: the patient signs in
-    again by hand, which is also the moment a stolen token stops being useful.
+    patient's password. Rotating -- killing the token that was presented -- means a token
+    copied off the phone is worth nothing once the phone next refreshes, and two copies
+    cannot both keep a session alive: whichever refreshes first wins and the other is
+    signed out. The app stores the new token wherever it kept the old one (see
+    API_CONTRACT.md), which is what makes rotation safe to do.
+
+    The session's start carries across, so refreshing never extends a session past
+    SESSION_LIFETIME_SECONDS from the original sign-in. An expired token, and one whose
+    session has reached the cap, refresh nothing: the patient signs in again by hand.
     """
-    email = account_for(authorization)
-    return {"token": issue_token(email)}
+    token = _bearer_token(authorization)
+    with closing(db()) as connection:
+        # One immediate transaction, so two refreshes of the same token sent together
+        # cannot both succeed: the second finds the old row already gone.
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            row = _live_token_row(connection, token)
+            if row is None:
+                connection.rollback()
+                raise HTTPException(status_code=401, detail="not signed in")
+            connection.execute(
+                "DELETE FROM tokens WHERE token_hash = ?", (_token_hash(token),)
+            )
+            fresh = _insert_token(connection, row["email"], row["session_started_at"])
+            connection.commit()
+        except HTTPException:
+            raise
+        except BaseException:
+            connection.rollback()
+            raise
+    return {"token": fresh}
+
+
+@app.post("/v1/logout")
+def logout(authorization: str | None = Header(default=None)):
+    """
+    Revokes the token presented, and only that one. 204; 401 if it was not a live token.
+
+    Signing out on the phone used to only forget the token there, leaving it working for
+    whoever had copied it until it expired. Now the phone asks the server to kill it.
+    Other tokens for the same account -- another phone, a caregiver sign-in -- are
+    separate sessions and are untouched.
+    """
+    token = _bearer_token(authorization)
+    with closing(db()) as connection, connection:
+        if _live_token_row(connection, token) is None:
+            raise HTTPException(status_code=401, detail="not signed in")
+        connection.execute("DELETE FROM tokens WHERE token_hash = ?", (_token_hash(token),))
+    log.info("signed out", extra={"event": "logout"})
+    return Response(status_code=204)
 
 
 @app.get("/v1/backup/meta")
@@ -1010,7 +1321,8 @@ async def create_proposal(
 
     413 over 32 KB, 422 for a proposal of the wrong shape (too many exercises, an action
     that is not add/remove/change, sets/reps/timesPerDay out of range, an over-long note
-    or exerciseId), 404 without an active doctor link -- a caregiver link included.
+    or exerciseId), 404 without an active doctor link -- a caregiver link included -- and
+    429 past this doctor's quota for this patient (see MAX_PENDING_PROPOSALS_PER_PAIR).
     """
     doctor = account_for(authorization)
     patient = patient_email.strip().lower()
@@ -1027,13 +1339,39 @@ async def create_proposal(
 
     proposal_id = str(uuid.uuid4())
     created_at = now()
-    with closing(db()) as connection, connection:
-        connection.execute(
-            "INSERT INTO doctor_proposals"
-            " (id, patient_email, doctor_email, payload, status, created_at, decided_at)"
-            " VALUES (?, ?, ?, ?, 'pending', ?, NULL)",
-            (proposal_id, patient, doctor, json.dumps(body["proposal"]), created_at),
-        )
+    with closing(db()) as connection:
+        # Counted and inserted in one immediate transaction, so proposals sent in parallel
+        # cannot all pass the count before any of them lands.
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            counts = connection.execute(
+                "SELECT COUNT(*) AS total,"
+                " SUM(status = 'pending') AS pending FROM doctor_proposals"
+                " WHERE patient_email = ? AND doctor_email = ?",
+                (patient, doctor),
+            ).fetchone()
+            if (
+                (counts["pending"] or 0) >= MAX_PENDING_PROPOSALS_PER_PAIR
+                or counts["total"] >= MAX_PROPOSALS_PER_PAIR
+            ):
+                connection.rollback()
+                log.warning(
+                    "refused, too many proposals",
+                    extra={"event": "doctor_proposal_quota"},
+                )
+                raise HTTPException(status_code=429, detail="too many proposals")
+            connection.execute(
+                "INSERT INTO doctor_proposals"
+                " (id, patient_email, doctor_email, payload, status, created_at, decided_at)"
+                " VALUES (?, ?, ?, ?, 'pending', ?, NULL)",
+                (proposal_id, patient, doctor, json.dumps(body["proposal"]), created_at),
+            )
+            connection.commit()
+        except HTTPException:
+            raise
+        except BaseException:
+            connection.rollback()
+            raise
     log.info("doctor proposal created", extra={"event": "doctor_proposal_created"})
     return {"id": proposal_id, "createdAt": created_at}
 

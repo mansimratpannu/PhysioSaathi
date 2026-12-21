@@ -19,14 +19,12 @@ class PoseAnalyzer(
     maxFps: Int = 15,
 ) : ImageAnalysis.Analyzer {
 
-    private val minIntervalMs = 1000L / maxFps
-    private var lastSentMs = 0L
+    private val throttle = FrameThrottle(maxFps)
 
     override fun analyze(image: ImageProxy) {
         image.use { frame ->
             val now = SystemClock.uptimeMillis()
-            if (now - lastSentMs < minIntervalMs) return   // too soon: skip this frame
-            lastSentMs = now
+            if (!throttle.shouldSend(now)) return   // too soon: skip this frame
 
             val upright = frame.toBitmap().rotate(frame.imageInfo.rotationDegrees)
             detector.detect(upright, now)

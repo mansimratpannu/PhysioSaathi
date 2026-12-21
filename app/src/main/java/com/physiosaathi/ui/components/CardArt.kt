@@ -1,7 +1,5 @@
 package com.physiosaathi.ui.components
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -89,22 +87,6 @@ enum class CardArt {
  */
 private const val MAX_DARK = 0.14f
 private const val MAX_LIGHT = 0.10f
-
-/**
- * A card with [art] behind its content.
- *
- * The artwork is drawn by the Box itself rather than by a sibling composable, so it cannot
- * end up on top of the content however the caller lays it out, and it is clipped by the
- * card's own shape without anything here having to know what that shape is.
- */
-@Composable
-fun ArtBox(
-    art: CardArt,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(modifier.cardArt(art), content = content)
-}
 
 /** Draws [art] behind whatever this modifier is applied to. */
 @Composable

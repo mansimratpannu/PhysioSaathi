@@ -22,11 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,10 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.ExerciseProgress
-import com.physiosaathi.engine.CameraView
-import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
-import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
@@ -331,18 +325,6 @@ private fun PlannedCard(progress: ExerciseProgress, onClick: () -> Unit) {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.cd_done), tint = StatusColors.good)
             }
         }
-    }
-}
-
-/** One thing somebody can go and record, named plainly and nothing else. */
-@Composable
-private fun ActivityRow(type: ActivityType, onPick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onPick)) {
-        Text(
-            stringResource(activityLabel(type)),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        )
     }
 }
 

@@ -3,7 +3,9 @@
 # machine and ports 80 and 443 are open. See README.md, "Putting it online".
 
 {$DOMAIN} {
-	# Backups are capped at 8 MB by the server; refuse anything far bigger before it gets there.
+	# An outer guard only. The server enforces its own per-route caps before reading a
+	# body (8 MB backup, 32 KB proposal, 64 KB anything else); this just refuses anything
+	# far bigger before it gets there. Keep it above the server's 8 MB backup cap.
 	request_body {
 		max_size 10MB
 	}

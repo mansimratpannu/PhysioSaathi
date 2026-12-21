@@ -8,9 +8,11 @@ object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
     const val PLAN = "plan"
+
+    /** The plan with the add-a-medicine editor already open, for the plus button. */
+    const val PLAN_ADD_MEDICINE = "plan/add_medicine"
     const val EXERCISE_PICKER = "exercise_picker"
     const val ADVISOR = "advisor"
-    const val WALK = "walk"
 
     /** The plan for today, opened from the Exercises card on the Workout tab. */
     const val EXERCISE_LIST = "exercise_list"

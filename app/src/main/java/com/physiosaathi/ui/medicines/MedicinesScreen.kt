@@ -69,7 +69,7 @@ fun MedicinesScreen(
             }
             // Tablets left, for the medicines due today. Counting is optional; when
             // it is on, marking a dose taken counts down and a low strip warns here.
-            val medicinesToday = doses.map { it.medicine }.distinctBy { it.id }
+            val medicinesToday = medicinesDueToday(doses)
             var counting by remember { mutableStateOf<MedicineEntity?>(null) }
             if (medicinesToday.isNotEmpty()) {
                 Text(stringResource(R.string.med_tablets_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
@@ -172,7 +172,7 @@ private fun CountTabletsDialog(
                 Text(stringResource(R.string.med_tablets_hint), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.filter { c -> c.isDigit() }.take(4) },
+                    onValueChange = { text = tabletCountInput(it) },
                     label = { Text(stringResource(R.string.med_tablets_title)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -181,8 +181,8 @@ private fun CountTabletsDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { text.toIntOrNull()?.let(onSave) },
-                enabled = text.toIntOrNull() != null,
+                onClick = { tabletCount(text)?.let(onSave) },
+                enabled = tabletCount(text) != null,
             ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
@@ -195,3 +195,13 @@ private fun CountTabletsDialog(
         },
     )
 }
+
+/** The medicines due today, once each however many doses of them there are. */
+fun medicinesDueToday(doses: List<DoseSlot>): List<MedicineEntity> =
+    doses.map { it.medicine }.distinctBy { it.id }
+
+/** What the tablet-count field accepts: digits only, at most four of them. */
+fun tabletCountInput(text: String): String = text.filter { it.isDigit() }.take(4)
+
+/** The count typed, or null while the field is empty (Save stays disabled). */
+fun tabletCount(text: String): Int? = text.toIntOrNull()

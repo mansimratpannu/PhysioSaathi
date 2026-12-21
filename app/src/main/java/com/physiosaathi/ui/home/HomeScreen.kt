@@ -13,11 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,14 +49,12 @@ import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.rememberNotificationPermission
-import com.physiosaathi.ui.history.ProgressContent
 import com.physiosaathi.ui.medicines.DoseRow
 import com.physiosaathi.ui.components.CardArt
 import com.physiosaathi.ui.components.cardArt
 import com.physiosaathi.ui.navigation.Routes
 import com.physiosaathi.ui.settings.WarningCard
 import com.physiosaathi.ui.theme.StatusColors
-import com.physiosaathi.util.VisitStatus
 
 /** Home: greeting, today's plan and the main buttons. The streak sits up in the bar. */
 @Composable
@@ -302,19 +296,6 @@ fun HomeScreen(
         }
     }
 }
-
-/** One line of today's plan: name, detail, and a green check mark when done. */
-@Composable
-private fun CheckRow(text: String, detail: String, done: Boolean) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.cd_done), tint = StatusColors.good)
-    }
-}
-
 
 /**
  * The streak: a flame with the number of days inside it.

@@ -8,7 +8,6 @@ import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
-import com.physiosaathi.engine.Landmark
 import com.physiosaathi.engine.PoseFrame
 import java.io.Closeable
 
@@ -53,11 +52,15 @@ class PoseDetector(
 
     override fun close() = landmarker.close()
 
-    private fun toPoseFrame(result: PoseLandmarkerResult, width: Int, height: Int): PoseFrame? {
-        val person = result.landmarks().firstOrNull() ?: return null
-        val landmarks = person.map { lm -> Landmark(lm.x(), lm.y(), lm.visibility().orElse(0f)) }
-        return PoseFrame(landmarks, width, height, result.timestampMs())
-    }
+    private fun toPoseFrame(result: PoseLandmarkerResult, width: Int, height: Int): PoseFrame? =
+        poseFrameFrom(
+            people = result.landmarks().map { person ->
+                person.map { lm -> RawLandmark(lm.x(), lm.y(), lm.visibility().orElse(null)) }
+            },
+            imageWidth = width,
+            imageHeight = height,
+            timestampMs = result.timestampMs(),
+        )
 
     companion object {
         /** The "lite" model is the smallest and fastest: best for budget phones. Stored in app/src/main/assets. */

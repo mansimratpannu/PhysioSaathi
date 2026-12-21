@@ -154,10 +154,10 @@
 
         <!--
           AppCompat brings in androidx.emoji2, which starts itself at app launch and tries to
-          DOWNLOAD an emoji font from Google Play services. We have no INTERNET permission, so
-          that attempt kills the app before the first screen appears. Switching the automatic
-          start-up off removes the attempt. Nothing is lost: the font could never have been
-          downloaded on this app, and our screens use plain text, not emoji.
+          DOWNLOAD an emoji font from Google Play services. Our screens use plain text, not
+          emoji, so there is nothing to gain from that download, and the INTERNET permission
+          above is for backup and restore, not for fetching fonts. Switching the automatic
+          start-up off removes the attempt.
         -->
         <!--
           tools:ignore="MissingClass": androidx.startup is a runtime-only dependency of

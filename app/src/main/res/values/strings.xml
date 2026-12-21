@@ -24,10 +24,7 @@
     <string name="cd_navigate_back">Go back</string>
 
     <!-- ===== Onboarding ===== -->
-    <string name="disclaimer_title">Before you start</string>
     <string name="disclaimer_text">Physio Saathi helps you follow your doctor\'s plan. It does not replace your doctor or physiotherapist.</string>
-    <string name="disclaimer_privacy">Everything stays on this phone. The camera is used only live, to count your exercises. No photos or videos are saved or sent anywhere.</string>
-    <string name="action_i_understand">I understand</string>
     <string name="onboarding_step_of">Step %1$d of %2$d</string>
     <string name="action_look_around_first">Look around first — set up later</string>
     <string name="onboarding_skip_detail">You can add your name, plan and medicines any time from inside the app.</string>
@@ -42,10 +39,6 @@
     <string name="action_get_started">Get started</string>
 
     <!-- ===== Home ===== -->
-    <plurals name="home_visit_in_days">
-        <item quantity="one">Next doctor visit in %d day</item>
-        <item quantity="other">Next doctor visit in %d days</item>
-    </plurals>
     <plurals name="home_streak">
         <item quantity="one">%d-day streak</item>
         <item quantity="other">%d-day streak</item>
@@ -140,7 +133,6 @@
     <string name="action_count_rep">Count rep</string>
     <string name="action_undo_rep">Undo last tap</string>
     <string name="summary_tap_counted">Counted by tapping, so form and range of motion were not checked.</string>
-    <string name="action_finish">Finish</string>
     <string name="action_stop_pain">STOP – PAIN</string>
     <string name="session_rep_counter" translatable="false">%1$d / %2$d</string>
     <string name="session_good_form">Good form</string>
@@ -370,7 +362,7 @@
     <string name="advisor_bad_number">Please check this number.</string>
     <string name="advisor_dose">Suggested start: %1$d sets of %2$d, %3$d times a day</string>
     <string name="advisor_add">Add to my plan</string>
-    <string name="advisor_in_plan">Already in your plan</string>
+    <string name="advisor_in_plan">Already in your plan (%1$d)</string>
     <string name="advisor_why">Why this one</string>
     <string name="advisor_care">Take care</string>
     <string name="stage_unknown">An old problem, or I am not sure</string>
@@ -564,7 +556,6 @@
     <string name="auth_password_repeat">Password again</string>
     <string name="auth_password_new">New password</string>
     <string name="auth_password_current">Current password</string>
-    <string name="auth_security_question">If you forget your password</string>
     <string name="auth_security_question_pick">Choose a question only you can answer.</string>
     <string name="auth_security_answer">Your answer</string>
     <string name="auth_forgot_title">Forgotten password</string>
@@ -575,8 +566,6 @@
     <string name="auth_change_password">Change password</string>
     <string name="auth_account">Account</string>
     <string name="auth_password_changed">Password changed.</string>
-    <string name="auth_local_note">This account lives on this phone only. Nothing is sent anywhere, and there is no way to recover it from another device — which is also why nobody else can reach your health records.</string>
-    <string name="auth_why_password">So that somebody who picks up your phone cannot read your health records.</string>
     <string name="err_email_empty">Please enter an email address.</string>
     <string name="err_email_malformed">That does not look like an email address.</string>
     <string name="err_password_short">Use at least %1$d characters.</string>
@@ -606,7 +595,6 @@
     <string name="auth_recover_note">If you backed up on another phone, put the same address, email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
     <string name="auth_recover_address">Backup address</string>
     <string name="auth_recover_action">Bring my records back</string>
-    <string name="auth_recover_question_note">This phone still needs its own way to let you back in if you forget your password, so please pick a question and answer for it.</string>
     <string name="backup_err_no_backup">That email and password worked, but nothing has been backed up under them yet.</string>
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
     <string name="backup_explain">Keep a copy of your plan and history, so a lost or broken phone does not take your records with it. Everything in the app works without this.</string>
@@ -624,7 +612,6 @@
     <string name="auth_recover_found_body">Your records were backed up on %1$s. Bring them back onto this phone? Anything already on this phone will be replaced.</string>
     <string name="auth_recover_bring_back">Bring them back</string>
     <string name="auth_recover_not_now">Not now</string>
-    <string name="auth_recover_none">That sign-in worked, but nothing has been backed up under it yet.</string>
     <string name="backup_never">Not backed up yet.</string>
     <string name="backup_last">Last backed up %1$s</string>
     <string name="backup_uploaded">Backed up.</string>
@@ -811,7 +798,6 @@
     <string name="backup_allowed_off">Nothing leaves this phone. Your records stay here only, so if you lose the phone they are gone with it.</string>
     <string name="nav_workout">Workout</string>
     <string name="workout_exercises">Exercises</string>
-    <string name="workout_activities">Walking, running and more</string>
     <string name="awards_title">Awards</string>
     <string name="awards_none_yet">Your first award is one exercise away.</string>
     <string name="awards_working_towards">On the way</string>
@@ -910,7 +896,6 @@
     <string name="notif_reminder_at">Every day at %1$02d:%2$02d</string>
     <string name="notif_exercises_left_title">Still to do today</string>
     <string name="notif_exercises_left">%1$d exercises left in today\'s plan</string>
-    <string name="notif_nothing">Nothing waiting. Reminders you set in Settings will be listed here.</string>
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
     <string name="home_affirmation_named">%1$s, %2$s</string>
     <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string>
@@ -980,7 +965,6 @@
     <string name="family_invite_code_detail">Your family member opens Physio Saathi, taps \'I\'m a family member\', signs in and types this code. The code works once and expires %1$s.</string>
     <string name="family_share">Share code</string>
     <string name="family_share_text">I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap \'I\'m a family member\'.\n2. Sign in, or create an account, using this server address: %2$s\n3. Type this invite code: %1$s\nThe code expires %3$s. You will be able to see my exercises, medicines and progress, but not change anything.</string>
-    <string name="family_pending_invite">An invite is waiting to be used. It expires %1$s. If you have lost the code, cancel it and create a new one.</string>
     <string name="family_cancel_invite">Cancel invite</string>
     <string name="family_invite_cancelled">Invite cancelled.</string>
     <string name="family_linked_title">Family who can see your progress</string>
@@ -1080,4 +1064,33 @@
     <string name="family_pending_family">A family invite is waiting to be used. It expires %1$s. If you have lost the code, cancel it and create a new one.</string>
     <string name="family_pending_doctor">A doctor invite is waiting to be used. It expires %1$s. If you have lost the code, cancel it and create a new one.</string>
     <string name="doctor_no_plan">No exercises in the plan.</string>
+    <string name="detail_timer_reset">Reset timer</string>
+    <string name="notif_medicine_reminders_off">Medicine reminders are turned off. Turn them on in Settings.</string>
+    <string name="caregiver_loading">Loading…</string>
+    <string name="caregiver_patients_title">People you follow</string>
+    <string name="doctor_patients_title">Your patients</string>
+    <string name="caregiver_week_title">Last 7 days</string>
+    <string name="caregiver_pain_title">Pain</string>
+    <string name="caregiver_pain_lower">Lower than the week before.</string>
+    <string name="caregiver_pain_higher">Higher than the week before.</string>
+    <string name="caregiver_pain_same">About the same as the week before.</string>
+    <string name="caregiver_nothing_planned">Nothing planned</string>
+    <string name="caregiver_last_session_on">Last session %1$s</string>
+    <string name="caregiver_backup_on">Last backup %1$s</string>
+    <string name="caregiver_no_backup_short">No backup yet</string>
+    <string name="caregiver_of_10">of 10</string>
+    <string name="doctor_in_plan">In the current plan</string>
+    <string name="doctor_not_in_plan">Not in the current plan</string>
+    <string name="doctor_diff_title">What the patient will see</string>
+    <string name="doctor_diff_now">Now: %1$s</string>
+    <string name="doctor_diff_proposed">Proposed: %1$s</string>
+    <string name="doctor_diff_removed">Removed from the plan</string>
+    <string name="doctor_diff_no_change">This is the same as the current plan, so it changes nothing.</string>
+    <string name="doctor_note_too_long">The note is too long. Shorten it to %1$d characters or fewer.</string>
+    <string name="doctor_proposal_too_many">Too many exercise changes in one proposal. Send some of them separately.</string>
+    <string name="doctor_proposal_duplicate">The same exercise appears twice. Keep one change for each exercise and side.</string>
+    <string name="doctor_proposal_unknown">One of these exercises is not in the app, so it cannot be added.</string>
+    <string name="doctor_proposal_numbers">Check the sets, reps and times a day — one of them is outside the allowed range.</string>
+    <string name="doctor_proposal_note_count">%1$d of %2$d characters</string>
+    <string name="doctor_rom_values">%1$d° latest, %2$d° earlier average</string>
 </resources>

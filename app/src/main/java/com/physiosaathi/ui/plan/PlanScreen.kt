@@ -62,6 +62,8 @@ fun PlanScreen(
     onBack: () -> Unit,
     onTab: (String) -> Unit,
     onOpenAdvisor: () -> Unit,
+    /** True when arrived from "+ → A medicine": the editor is the point of the visit. */
+    openMedicineEditor: Boolean = false,
     viewModel: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
 ) {
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
@@ -70,7 +72,7 @@ fun PlanScreen(
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PlanExerciseEntity?>(null) }
     var removing by remember { mutableStateOf<PlanExerciseEntity?>(null) }
-    var medicineEditorOpen by rememberSaveable { mutableStateOf(false) }
+    var medicineEditorOpen by rememberSaveable { mutableStateOf(openMedicineEditor) }
     var customOpen by rememberSaveable { mutableStateOf(false) }
     var editingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }
     var removingMedicine by remember { mutableStateOf<MedicineEntity?>(null) }

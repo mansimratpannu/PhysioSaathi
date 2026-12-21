@@ -8,6 +8,7 @@ import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.db.WalkEntity
+import com.physiosaathi.data.db.WeightEntity
 import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Mobility
@@ -50,6 +51,7 @@ object BackupJson {
         put(Backup.Keys.DOSES, array(snapshot.doseLogs) { it.toJson() })
         put(Backup.Keys.WALKS, array(snapshot.walks) { it.toJson() })
         put(Backup.Keys.DAY_STEPS, array(snapshot.daySteps) { it.toJson() })
+        put(Backup.Keys.WEIGHTS, array(snapshot.weights) { it.toJson() })
     }
 
     /**
@@ -71,6 +73,9 @@ object BackupJson {
             doseLogs = list(json, Backup.Keys.DOSES) { toDoseLog() },
             walks = list(json, Backup.Keys.WALKS) { toWalk() },
             daySteps = list(json, Backup.Keys.DAY_STEPS) { toDaySteps() },
+            // Absent in backups made before weighings were carried: list() reads a
+            // missing key as empty, so those restore everything else as before.
+            weights = list(json, Backup.Keys.WEIGHTS) { toWeight() },
         )
     }
 
@@ -217,6 +222,16 @@ object BackupJson {
     private fun DayStepsEntity.toJson() = JSONObject().put("day", day).put("steps", steps)
 
     private fun JSONObject.toDaySteps() = DayStepsEntity(day = getLong("day"), steps = getInt("steps"))
+
+    private fun WeightEntity.toJson() = JSONObject()
+        .put("day", day).put("kilograms", kilograms.toDouble())
+        .put("recordedAtMillis", recordedAtMillis)
+
+    private fun JSONObject.toWeight() = WeightEntity(
+        day = getLong("day"),
+        kilograms = getDouble("kilograms").toFloat(),
+        recordedAtMillis = getLong("recordedAtMillis"),
+    )
 
     // ----- helpers ------------------------------------------------------------------------
 

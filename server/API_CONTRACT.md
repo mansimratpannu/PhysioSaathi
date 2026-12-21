@@ -12,9 +12,30 @@ except `localhost`, `127.0.0.1` and `10.0.2.2` for development.
 { "email": "someone@example.com", "password": "..." }
 ```
 
-→ `200 { "token": "..." }`. Any failure, including an email that already exists, answers
-`401`. Deliberately: a distinct "already registered" tells whoever is asking which addresses
-have accounts.
+→ `200 { "token": "..." }`.
+
+→ `409 { "detail": "account already exists" }` when the email already has an account here.
+The app reads this as `ACCOUNT_EXISTS_ON_SERVER` and tells the patient that email already
+has an account, so they should sign in instead (with the password they used before, or
+Google). The existing account is not changed by the attempt.
+
+**The enumeration trade-off, made on purpose.** A distinct 409 tells whoever is asking
+which addresses have accounts on this server. That was weighed against the alternative
+and accepted: with an indistinguishable failure, a patient whose sign-in has just failed
+and whose register then fails the same way cannot tell whether they mistyped, already
+have an account under a password they have forgotten, or the server is broken -- and it
+is this app's patients, not an attacker, who pay for that secrecy every day. What bounds
+the probing is the rate limit below, and what it reveals is only that an account exists:
+`/v1/signin` still answers a wrong password and an unknown address identically, in the
+answer and in how long it takes, so nothing here helps guess a password or read a backup.
+
+→ `429` with a `Retry-After` header (seconds) once one client address has made too many
+register attempts. The reference server allows 50 attempts per client address in any
+15 minutes -- the same window and per-client number as the sign-in limit, counted
+separately -- and counts every attempt, successful, already-registered and failed alike,
+because making accounts and probing addresses are the abuse being slowed. It is per
+client address only, never per email, so nobody can use it to stop a particular patient
+registering; and it does not use up sign-in tries, or the other way round.
 
 ## POST /v1/signin
 
@@ -81,6 +102,40 @@ Header `Authorization: Bearer <token>`. Returns `{ "token": "..." }`, a fresh to
 the same account, so automatic daily backup can stay signed in without the app storing
 a password. An expired or unknown token gets `401`, like everywhere else.
 
+**Refreshing rotates: the token presented stops working the moment the new one is
+issued.** The app must store the new token everywhere it kept the old one -- the
+automatic-backup slot, the family-member session -- and forget the old one; a copy of
+the old token kept anywhere (including a second place in the same app) is dead, and
+refreshing it gets `401`. That is the point: a token copied off a phone is worth
+nothing once the phone next refreshes, and two copies cannot both keep a session alive.
+
+**A session also has an absolute cap.** Each token lasts 24 hours, and refreshing can
+keep a session going for at most 90 days from the original sign-in (register, sign-in
+or Google sign-in), however often it refreshes. A token issued near the cap expires at
+the cap, not 24 hours later, and at the cap refresh answers `401` like an expired
+token: the patient signs in by hand, automatic backup resumes from that sign-in, and a
+token stolen at any point in the 90 days is finally useless.
+
+The server stores only a SHA-256 hash of each token, never the token itself, so a copy
+of the database does not hand out working tokens. (Upgrading a server whose database
+still holds plain-text tokens invalidates all of them rather than hashing them in
+place -- hashing would keep a token somebody had already copied working. Everybody
+signs in once by hand after that upgrade, and automatic backup pauses until they do.)
+
+## POST /v1/logout
+
+Header `Authorization: Bearer <token>`. Revokes that token -- only that one; other
+sessions for the same account (another phone, a family-member sign-in) are untouched.
+
+→ `204`. A token that is unknown, expired or already revoked gets `401`.
+
+The app calls this, best-effort, when the patient signs out or clears their data and
+when a family member signs out, before forgetting the token on the phone. Best-effort:
+signing out must not fail because the server could not be reached, and a token that
+could not be revoked still expires within 24 hours and cannot be refreshed past its
+session cap. A server that does not offer this endpoint answers a failure and the app
+carries on the same way.
+
 ## GET /v1/backup/meta
 
 `Authorization: Bearer <token>`.
@@ -97,6 +152,15 @@ backup yet. Milliseconds since the epoch.
 **The server stamps `updatedAt` itself and overwrites whatever the app sent.** A phone with a
 wrong clock would otherwise claim its backup is the newer one and win every comparison against
 a backup that was really made later.
+
+→ `413` when the body is over 8 MB. The limit is enforced before the body is read into
+memory -- a declared `Content-Length` over the limit is refused unread, and a chunked
+body is cut off as it streams past it -- not checked after the whole body has been held.
+The same applies to every endpoint, with its own limit: 32 KB for a doctor proposal
+(below) and 64 KB for everything else, which is far more than credentials, an invite
+code or a Google id token ever need. A proxy in front may refuse sooner (the reference
+Caddyfile caps bodies at 10 MB; Cloud Run has its own platform limit), but those are
+coarser than the per-route limits and a server must not rely on them.
 
 ## GET /v1/backup
 
@@ -278,6 +342,14 @@ business, as with the backup, and fields a newer app adds are kept, not dropped.
 or a body that is not this shape at all. → `413` when the body is over 32 KB. → `404`
 without an active doctor link to that patient, a caregiver link included.
 
+→ `429 { "detail": "too many proposals" }` past this doctor's quota for this patient:
+at most 10 proposals waiting undecided, and at most 200 in total counting decided ones,
+per doctor-patient pair in the reference server. Ten unanswered suggestions is already
+more than a patient can act on -- deciding some frees places -- and the total bounds
+the storage a link can use, since decided proposals are kept as history. There is no
+`Retry-After`: a pending place frees when the patient decides, not when a clock runs
+out, and a total-quota refusal does not free at all.
+
 ### GET /v1/doctor/patients/{patient_email}/proposals
 
 `Authorization: Bearer <token>` (the doctor). This doctor's own proposals for that patient,
@@ -312,6 +384,9 @@ doctor is still linked, so a second tap is told the decision already stands.
 `503` if the server cannot read its database (a missing or broken data disk), so a
 container healthcheck catches it.
 
+There is no API documentation or schema endpoint: `/docs`, `/redoc` and `/openapi.json`
+all answer `404`. Nothing here needs a public map of the routes.
+
 Every response carries an `X-Request-ID` header, also in the server's log line for that request,
 so a failure somebody reports can be found in the log without logging who they are.
 
@@ -324,6 +399,10 @@ so a failure somebody reports can be found in the log without logging who they a
 | 409 | "That backup was made by a newer version of the app" |
 | 429 | "Too many wrong passwords for this email. Wait 15 minutes and try again." |
 | anything else | "Something went wrong on the server. Nothing was changed." |
+
+On `/v1/register`, `409` means something else: the email already has an account
+(`ACCOUNT_EXISTS_ON_SERVER` in the app -- see *POST /v1/register*), and `429` means too
+many register attempts from this client address, with the same wait-and-retry message.
 
 On `/v1/signin/google` some of these mean something else:
 
@@ -344,7 +423,8 @@ On the caregiver endpoints, `400` from `/v1/caregiver/redeem` means the code was
 
 On the doctor endpoints, `404` means "no such patient/proposal for you" without saying why
 (no link, a caregiver link, a revoked link, or no such account), `422` means the proposal
-was the wrong shape, `413` that it was too large, and `409` from accept/decline that the
+was the wrong shape, `413` that it was too large, `429` that this doctor has reached
+their proposal quota for this patient, and `409` from accept/decline that the
 proposal was already decided. See *Doctor plan proposals* above.
 
 ## The snapshot
@@ -372,7 +452,8 @@ anything from the camera. A backup is not a way to sign in.
 - **Hash passwords.** PBKDF2-HMAC-SHA256, a per-account random salt, and a constant-time
   comparison. Never store the password.
 - **Limit wrong sign-in tries,** per email address whether or not it has an account, and per
-  client. See `/v1/signin`.
+  client. See `/v1/signin`. **Limit registering per client** the same way, counting every
+  attempt. See `/v1/register`.
 - **Never join a Google sign-in to a password account by email alone.** See
   `/v1/signin/google`.
 - **Scope every backup to its token's account.** The test that matters is
@@ -381,8 +462,15 @@ anything from the camera. A backup is not a way to sign in.
   `DOCTOR` role) on every request, never let either write the patient's anything, and
   store invite codes only as hashes. See *Caregiver and doctor links* and *Doctor plan
   proposals*.
-- **Expire tokens.** The reference server uses 24 hours.
-- **Cap the body size.** The reference server allows 8 MB and answers `413` above that.
+- **Expire tokens, hash them at rest, and let them be revoked.** The reference server
+  uses 24 hours per token, a 90-day absolute cap per session that refreshing cannot
+  extend, rotation on refresh (the old token dies), `POST /v1/logout` to revoke the
+  current token, and stores only SHA-256 hashes. See `/v1/token/refresh`.
+- **Cap the body size before reading it.** The reference server allows 8 MB for a
+  backup, 32 KB for a proposal and 64 KB for anything else, enforced from the declared
+  length or as the body streams, and answers `413` above that. Cap stored proposals per
+  doctor-patient pair too (10 pending, 200 total). See `/v1/backup` and *Doctor plan
+  proposals*.
 - **Serve https.** The app will not send health records in the clear.
 
 ## `DELETE /v1/backup`

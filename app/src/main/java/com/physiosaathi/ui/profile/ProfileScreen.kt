@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,18 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
-import com.physiosaathi.domain.Goal
-import com.physiosaathi.ui.account.PasswordField
-import com.physiosaathi.ui.account.ProblemText
 import com.physiosaathi.ui.components.BodyMeasurementFields
 import com.physiosaathi.ui.components.PhysioTopBar
-import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.StandingFields
 import com.physiosaathi.ui.history.AwardBadgeRow
 import com.physiosaathi.ui.history.LevelCard
 import com.physiosaathi.ui.history.HistoryViewModel
-import com.physiosaathi.ui.settings.PasswordChangeState
-import com.physiosaathi.ui.settings.Section
 import com.physiosaathi.ui.settings.SettingsViewModel
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.Instant
@@ -183,15 +173,6 @@ fun ProfileScreen(
     }
 }
 
-
-/** The same wording as the onboarding question, so the two screens cannot drift apart. */
-private fun goalLabel(goal: Goal): Int = when (goal) {
-    Goal.RECOVER -> R.string.goal_recover
-    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight
-    Goal.GET_STRONGER -> R.string.goal_get_stronger
-    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy
-    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition
-}
 
 /**
  * The patient's initial in a ring, in place of the photograph the design asks for.

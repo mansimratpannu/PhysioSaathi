@@ -126,6 +126,7 @@ fun SessionScreen(
                     seconds = state.secondsLeft,
                     actionLabel = stringResource(R.string.action_start_now),
                     onSkip = viewModel::skipCountdown,
+                    onStopPain = { viewModel.finish(stoppedForPain = true) },
                 )
                 SessionPhase.ACTIVE -> ActivePage(viewModel, state, voice)
                 SessionPhase.RESTING -> CountdownPage(
@@ -134,6 +135,7 @@ fun SessionScreen(
                     seconds = state.secondsLeft,
                     actionLabel = stringResource(R.string.action_skip_rest),
                     onSkip = viewModel::skipCountdown,
+                    onStopPain = { viewModel.finish(stoppedForPain = true) },
                 )
                 SessionPhase.SUMMARY -> state.result?.let {
                     SummaryPage(it, state.painLevel, viewModel::setPainLevel, onDone = onClose)
@@ -415,11 +417,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
         // the first would cost a patient in pain the half second it takes to tell them
         // apart. Pause and End session are ordinary buttons underneath.
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { viewModel.finish(stoppedForPain = true) },
-                colors = ButtonDefaults.buttonColors(containerColor = StatusColors.stopFill, contentColor = Color.White),
-                modifier = Modifier.fillMaxWidth().height(72.dp),
-            ) { Text(stringResource(R.string.action_stop_pain), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+            StopPainButton(onClick = { viewModel.finish(stoppedForPain = true) })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
                     onClick = viewModel::togglePause,
@@ -562,9 +560,28 @@ private fun SummaryPage(
 }
 
 /**
+ * STOP – PAIN, the same button in every phase a session is running in.
+ *
+ * Solid red is reserved for this and nothing else, and it never moves or shrinks:
+ * it is tapped mid-exercise, often without looking, by somebody who is hurting.
+ */
+@Composable
+private fun StopPainButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(containerColor = StatusColors.stopFill, contentColor = Color.White),
+        modifier = Modifier.fillMaxWidth().height(72.dp),
+    ) { Text(stringResource(R.string.action_stop_pain), fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+}
+
+/**
  * A full-screen pause with a big countdown, used before the first repetition and between sets.
  * Nothing is counted while this is on screen, so walking back to the phone costs the patient
  * nothing and the rest the doctor asked for actually happens.
+ *
+ * STOP – PAIN is here too, in the flow under the skip button rather than over the
+ * countdown: pain does not wait for the rest to end, and a patient who hurts during
+ * it should not have to skip into the next set to reach the button that stops.
  */
 @Composable
 private fun CountdownPage(
@@ -573,6 +590,7 @@ private fun CountdownPage(
     seconds: Int,
     actionLabel: String,
     onSkip: () -> Unit,
+    onStopPain: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -592,6 +610,8 @@ private fun CountdownPage(
             onClick = onSkip,
             modifier = Modifier.padding(top = 32.dp).fillMaxWidth().height(64.dp),
         ) { Text(actionLabel, style = MaterialTheme.typography.titleMedium) }
+        Spacer(Modifier.height(12.dp))
+        StopPainButton(onClick = onStopPain)
     }
 }
 

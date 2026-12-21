@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,8 +28,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.HistoryRepository
+import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.NextDose
+import com.physiosaathi.domain.ReminderPlanner
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.formatDate
+import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.ui.settings.WarningCard
 import com.physiosaathi.ui.components.rememberNotificationPermission
@@ -58,29 +64,40 @@ data class NotificationsUiState(
     val exerciseRemindersOn: Boolean = true,
     val reminderTimes: List<Int> = emptyList(),
     val exercisesLeft: Int = 0,
+    val medicineRemindersOn: Boolean = true,
+    /** The next dose still to take, or null when no medicine is active. */
+    val nextDose: NextDose? = null,
+    /** Today, so the screen can tell a dose due today from one due tomorrow. */
+    val today: Long = 0,
 )
 
 class NotificationsViewModel(
     settings: SettingsRepository,
     history: HistoryRepository,
+    plan: PlanRepository,
 ) : ViewModel() {
     private val today = todayEpochDay()
 
     val state: StateFlow<NotificationsUiState> = combine(
         settings.settings,
         history.observeDay(today),
-    ) { s, day ->
+        plan.medicines,
+    ) { s, day, medicines ->
         NotificationsUiState(
             loading = false,
             exerciseRemindersOn = s.exerciseRemindersOn,
             reminderTimes = s.exerciseReminderTimes.sorted(),
             exercisesLeft = day.exercises.count { !it.finished },
+            medicineRemindersOn = s.medicineRemindersOn,
+            // Read from the same plan the scheduler reads; showing it sets nothing.
+            nextDose = ReminderPlanner.nextDose(day.doses, medicines, today),
+            today = today,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationsUiState())
 
     companion object {
         val Factory = physioViewModelFactory {
-            NotificationsViewModel(it.settingsRepository, it.historyRepository)
+            NotificationsViewModel(it.settingsRepository, it.historyRepository, it.planRepository)
         }
     }
 }
@@ -88,6 +105,7 @@ class NotificationsViewModel(
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
+    onManageMedicines: () -> Unit,
     viewModel: NotificationsViewModel = viewModel(factory = NotificationsViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -131,16 +149,38 @@ fun NotificationsScreen(
                 }
             }
 
-            if (!state.loading &&
-                state.exercisesLeft == 0 &&
-                (!state.exerciseRemindersOn || state.reminderTimes.isEmpty()) &&
-                permission.granted
-            ) {
+            // Medicines were the half of the reminders this screen never mentioned:
+            // whether they are on, what is due next, and where to change them. The
+            // times come from each medicine in the plan, the same ones the scheduler
+            // already uses -- nothing new is scheduled from here.
+            if (!state.loading) {
                 item {
-                    Text(
-                        stringResource(R.string.notif_nothing),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    val next = state.nextDose
+                    NoticeCard(
+                        title = stringResource(R.string.settings_medicine_reminders),
+                        detail = when {
+                            !state.medicineRemindersOn ->
+                                stringResource(R.string.notif_medicine_reminders_off)
+                            next == null -> stringResource(R.string.med_empty)
+                            else -> {
+                                val names = next.medicines.joinToString(", ") { it.name }
+                                val whenText = stringResource(
+                                    R.string.notif_medicine_title,
+                                    formatTimeOfDay(next.minuteOfDay),
+                                )
+                                if (next.day == state.today) {
+                                    "$whenText · $names"
+                                } else {
+                                    // Tomorrow's first dose, dated so the time is not
+                                    // mistaken for one still owed today.
+                                    "$whenText · $names · " +
+                                        formatDate(java.time.LocalDate.ofEpochDay(next.day))
+                                }
+                            }
+                        },
+                        icon = R.drawable.ic_medicine,
+                        actionLabel = stringResource(R.string.action_manage_medicines),
+                        onAction = onManageMedicines,
                     )
                 }
             }
@@ -149,7 +189,13 @@ fun NotificationsScreen(
 }
 
 @Composable
-private fun NoticeCard(title: String, detail: String, icon: Int) {
+private fun NoticeCard(
+    title: String,
+    detail: String,
+    icon: Int,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
     Card(Modifier.fillMaxWidth()) {
         androidx.compose.foundation.layout.Row(
             Modifier.padding(16.dp),
@@ -168,6 +214,9 @@ private fun NoticeCard(title: String, detail: String, icon: Int) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (actionLabel != null && onAction != null) {
+                    TextButton(onClick = onAction) { Text(actionLabel) }
+                }
             }
         }
     }

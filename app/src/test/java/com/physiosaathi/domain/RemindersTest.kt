@@ -103,4 +103,35 @@ class RemindersTest {
         val slots = listOf(DoseSlot(pill, timeOfDay = 480, taken = true))
         assertTrue(MissedDoses.missed(slots, nowMinuteOfDay = 1200).isEmpty())
     }
+
+    @Test fun `next dose is the earliest untaken one today, overdue included`() {
+        val slots = listOf(
+            DoseSlot(pill, timeOfDay = 480, taken = false),
+            DoseSlot(pill, timeOfDay = 1260, taken = false),
+        )
+        assertEquals(NextDose(day, 480, listOf(pill)), ReminderPlanner.nextDose(slots, listOf(pill), day))
+    }
+
+    @Test fun `next dose groups medicines due at the same time`() {
+        val other = MedicineEntity(id = 5, name = "Iron", dose = "1 tablet", timesOfDay = listOf(480), startDay = day - 5)
+        val slots = listOf(
+            DoseSlot(pill, timeOfDay = 480, taken = true),
+            DoseSlot(pill, timeOfDay = 1260, taken = false),
+            DoseSlot(other, timeOfDay = 480, taken = false),
+        )
+        assertEquals(NextDose(day, 480, listOf(other)), ReminderPlanner.nextDose(slots, listOf(pill, other), day))
+    }
+
+    @Test fun `when today is done the next dose is tomorrow's first`() {
+        val slots = listOf(
+            DoseSlot(pill, timeOfDay = 480, taken = true),
+            DoseSlot(pill, timeOfDay = 1260, taken = true),
+        )
+        assertEquals(NextDose(day + 1, 480, listOf(pill)), ReminderPlanner.nextDose(slots, listOf(pill, stopped), day))
+    }
+
+    @Test fun `no active medicine means no next dose`() {
+        assertNull(ReminderPlanner.nextDose(emptyList(), listOf(stopped), day))
+        assertNull(ReminderPlanner.nextDose(emptyList(), emptyList(), day))
+    }
 }

@@ -7,6 +7,7 @@ import com.physiosaathi.R
 import com.physiosaathi.account.Credentials
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.account.GoogleSignInResult
+import com.physiosaathi.data.TrendData
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.domain.CaregiverSummary
@@ -15,6 +16,7 @@ import com.physiosaathi.domain.ProposalAction
 import com.physiosaathi.domain.ProposalExercise
 import com.physiosaathi.domain.ProposalProblem
 import com.physiosaathi.domain.StoredProposal
+import com.physiosaathi.domain.Trends
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.LinkRole
@@ -333,6 +335,15 @@ class CaregiverViewModel(
         fetchedAtMillis: Long?,
     ): DashboardPatient {
         val today = LocalDate.now().toEpochDay()
+        // The same charts the patient sees on Progress, over the same 90 days, built
+        // from the snapshot with the same Trends rules -- so family/doctor and patient
+        // are never shown two different lines for the same joint. The patient's own
+        // week-start setting does not travel in the backup, so weeks start on Monday
+        // (the Trends default); the figures are the same either way, only the bars'
+        // edges move.
+        val fromDay = today - CHART_DAYS
+        val sessions = snapshot.snapshot.sessions.filter { it.day in fromDay..today }
+        val walks = snapshot.snapshot.walks.filter { it.day in fromDay..today }
         return DashboardPatient(
             patient = patient,
             name = snapshot.profile?.patientName?.takeIf { it.isNotBlank() },
@@ -342,6 +353,11 @@ class CaregiverViewModel(
             fetchedAtMillis = fetchedAtMillis,
             planItems = snapshot.snapshot.planExercises.filter { it.activeOn(today) },
             medicines = snapshot.snapshot.medicines.filter { it.activeOn(today) },
+            trends = TrendData(
+                rom = Trends.rom(sessions),
+                weeks = Trends.weeks(fromDay, today, snapshot.snapshot.planExercises, sessions),
+                stepWeeks = Trends.stepWeeks(fromDay, today, walks),
+            ),
         )
     }
 
@@ -440,6 +456,9 @@ class CaregiverViewModel(
     }
 
     companion object {
+        /** Chart window, matching the patient Progress screen (HistoryViewModel.CHART_DAYS). */
+        const val CHART_DAYS = 90L
+
         val Factory = physioViewModelFactory {
             CaregiverViewModel(it.caregiverRepository, it.googleAccounts)
         }
@@ -466,6 +485,12 @@ data class DashboardPatient(
     /** The plan as of the backup, for the doctor's clinical view and proposal prefill. */
     val planItems: List<PlanExerciseEntity> = emptyList(),
     val medicines: List<MedicineEntity> = emptyList(),
+    /**
+     * The Progress charts (range of motion, weekly adherence, steps) over the last
+     * 90 days of the backup, for the dashboard to draw with the patient's own chart
+     * components. Null when there is no backup to draw from.
+     */
+    val trends: TrendData? = null,
 )
 
 /** The family member screens while somebody is using them. */

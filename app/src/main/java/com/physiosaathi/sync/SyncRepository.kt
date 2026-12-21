@@ -71,10 +71,15 @@ class SyncRepository(
     /**
      * Keeps [fresh] for automatic backup, if it is on. Called whenever a sign-in the
      * patient did themselves produces a token, so connecting backup once is enough.
+     * Also replaces a token already in the stored slot even if automatic backup has
+     * since been paused: refreshing rotates, so leaving the old token stored would
+     * leave a dead one there for the next automatic run to fail on.
      */
     private suspend fun rememberToken(fresh: String) {
         token = fresh
-        if (settings.autoBackupOn() && settings.backupAllowed()) {
+        if ((settings.autoBackupOn() && settings.backupAllowed()) ||
+            settings.storedBackupToken() != null
+        ) {
             encryptToken(fresh)?.let { settings.setStoredBackupToken(it) }
         }
     }
@@ -351,6 +356,7 @@ class SyncRepository(
             doseLogs = backupDao.doseLogs(),
             walks = backupDao.walks(),
             daySteps = backupDao.daySteps(),
+            weights = backupDao.weights(),
         )
         val me = settings.settings.first()
         val profile = BackupProfile(
@@ -419,9 +425,7 @@ class SyncRepository(
                     ?: return failed(SyncErrorKind.BACKUP_TOO_NEW)
                 // One transaction: a restore that stops halfway leaves the phone as it was.
                 backupDao.replaceAll(snapshot)
-                // The restore replaced every medicine, sample ones included. Forget their ids,
-                // or a restored medicine that happens to reuse one would be taken for a sample.
-                        // Then the patient themselves. A backup from before the profile was included
+                // Then the patient themselves. A backup from before the profile was included
                 // has none, and that is fine: the plan and history come back and the details
                 // on this phone are left alone rather than blanked.
                 BackupJson.readProfile(result.value)?.let { p ->
@@ -458,9 +462,23 @@ class SyncRepository(
      * Forgets the token. Called on sign-out; the data itself is untouched. The stored
      * copy for automatic backup goes too, unless [keepStored] -- onboarding drops the
      * in-memory token so the Google sheet opens again, and that is not a sign-out.
+     *
+     * Unless [keepStored], the tokens held are also revoked on the server, best-effort,
+     * so signing out ends the session there and not just on this phone: a token copied
+     * off the phone stops working at once instead of at its expiry. Best-effort because
+     * signing out must not fail for want of a connection; an unrevoked token still
+     * expires within a day. With [keepStored] nothing is revoked -- the stored token
+     * may be the very one in memory, and it is meant to keep working.
      */
     suspend fun forgetToken(keepStored: Boolean = false) {
+        val held = token
         token = null
-        if (!keepStored) settings.setStoredBackupToken(null)
+        if (keepStored) return
+        val stored = settings.storedBackupToken()?.let(decryptToken)
+        settings.setStoredBackupToken(null)
+        val address = settings.serverAddress()
+        if (address.isBlank()) return
+        val api = apiFactory(address)
+        listOfNotNull(held, stored).distinct().forEach { api.logout(it) }
     }
 }

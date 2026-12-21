@@ -8,8 +8,8 @@ import com.physiosaathi.domain.PatientProfile
  * What a backup is, and what it is not.
  *
  * A backup is **one JSON snapshot of everything the patient has entered**: their plan, their
- * finished sessions, their medicines and doses, their walks and their daily step totals. It is
- * sent whole and restored whole.
+ * finished sessions, their medicines and doses, their walks, their daily step totals and
+ * their weighings. It is sent whole and restored whole.
  *
  * This is on purpose, and the reason is the shape of the problem rather than laziness. One
  * person uses this app on one phone. The thing being guarded against is a lost, broken or
@@ -48,6 +48,7 @@ object Backup {
         const val DOSES = "doses"
         const val WALKS = "walks"
         const val DAY_STEPS = "daySteps"
+        const val WEIGHTS = "weights"
     }
 }
 

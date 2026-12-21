@@ -307,9 +307,12 @@ fun AccuracyCard(percent: Int, modifier: Modifier = Modifier) {
  *
  * Everything is sized for half the width of a phone, which is why the dial is 112dp rather
  * than the 180dp it was when the steps card had the screen to itself.
+ *
+ * Internal rather than private: the caregiver/doctor dashboard shows the same today-tiles
+ * about the patient, and a second tile drawn to look like this one would drift from it.
  */
 @Composable
-private fun DialTile(
+internal fun DialTile(
     title: String,
     @DrawableRes icon: Int,
     /**

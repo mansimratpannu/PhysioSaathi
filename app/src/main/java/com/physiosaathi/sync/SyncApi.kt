@@ -72,9 +72,16 @@ class SyncApi(private val baseUrl: String) : CaregiverServer {
         ) { it.getString("token") }
     }
 
-    /** A fresh token in exchange for a valid one; keeps automatic backup signed in. */
+    /**
+     * A fresh token in exchange for a valid one; keeps automatic backup signed in. The
+     * old token is revoked by the exchange, so the new one must replace it everywhere.
+     */
     override suspend fun refreshToken(token: String): ApiResult<String> =
         post("/v1/token/refresh", JSONObject(), token) { it.getString("token") }
+
+    /** Revokes this token on the server. 204, like the deletes. */
+    override suspend fun logout(token: String): ApiResult<Unit> =
+        post("/v1/logout", JSONObject(), token) { }
 
     /** When the stored backup was last written, or null if the account has none yet. */
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> =

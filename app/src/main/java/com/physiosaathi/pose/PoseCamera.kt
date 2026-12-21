@@ -42,12 +42,11 @@ suspend fun startPoseCamera(
     // Use the preferred camera; if the phone does not have it, use the other one.
     val front = CameraSelector.DEFAULT_FRONT_CAMERA
     val back = CameraSelector.DEFAULT_BACK_CAMERA
-    val (selector, isFront) = when {
-        preferFront && provider.hasCamera(front) -> front to true
-        !preferFront && provider.hasCamera(back) -> back to false
-        provider.hasCamera(front) -> front to true
-        provider.hasCamera(back) -> back to false
-        else -> null to false
+    val isFront = chooseCamera(preferFront, provider.hasCamera(front), provider.hasCamera(back))
+    val selector = when (isFront) {
+        true -> front
+        false -> back
+        null -> null
     }
 
     if (selector == null) {
@@ -77,7 +76,7 @@ suspend fun startPoseCamera(
 
         provider.unbindAll()
         provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
-        CameraStartResult.Started(isFront, analysis)
+        CameraStartResult.Started(isFront == true, analysis)
     }
 } catch (e: CancellationException) {
     throw e   // the screen was closed while starting: not an error

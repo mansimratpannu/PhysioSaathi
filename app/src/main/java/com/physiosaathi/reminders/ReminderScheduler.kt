@@ -12,7 +12,6 @@ import com.physiosaathi.domain.ReminderPlanner
 import com.physiosaathi.domain.ReminderSlot
 import com.physiosaathi.util.todayEpochDay
 import kotlinx.coroutines.flow.first
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -47,14 +46,12 @@ class ReminderScheduler(
         val dao = database.planDao()
         val times = ReminderPlanner.reminderTimes(
             s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
-            // Sample medicines loaded for a demo ring no reminders.
             dao.getExercises(), dao.getMedicines(), today,
         )
-        val slots = ReminderPlanner.nextSlots(LocalDateTime.now(), times, count = SLOTS_AHEAD)
+        val slots = ReminderPlanner.nextSlots(LocalDateTime.now(), times, count = ReminderDecisions.SLOTS_AHEAD)
         // Every place is written every time: a place we no longer need must be cancelled,
         // or an alarm set earlier would still go off.
-        for (index in 0 until SLOTS_AHEAD) {
-            val slot = slots.getOrNull(index)
+        ReminderDecisions.alarmPlaces(slots).forEachIndexed { index, slot ->
             if (slot == null) cancel(index) else set(index, slot)
         }
         Log.d(TAG, if (slots.isEmpty()) "No reminders to schedule" else "Next reminders: $slots")
@@ -62,8 +59,7 @@ class ReminderScheduler(
 
     /** Sets the alarm in place [index] to [slot], replacing whatever was there before. */
     private fun set(index: Int, slot: ReminderSlot) {
-        val triggerAt = LocalDate.ofEpochDay(slot.day).atStartOfDay(ZoneId.systemDefault())
-            .plusMinutes(slot.minuteOfDay.toLong()).toInstant().toEpochMilli()
+        val triggerAt = ReminderDecisions.triggerAtMillis(slot, ZoneId.systemDefault())
         val pending = alarmIntent(index, slot)
         try {
             if (canScheduleExact()) {
@@ -118,11 +114,5 @@ class ReminderScheduler(
 
     private companion object {
         const val TAG = "ReminderScheduler"
-
-        /**
-         * How many reminders ahead we keep set. One would be enough while everything works;
-         * the spares are what stop a single dropped alarm from ending the chain.
-         */
-        const val SLOTS_AHEAD = 3
     }
 }

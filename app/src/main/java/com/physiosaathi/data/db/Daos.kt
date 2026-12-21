@@ -185,6 +185,9 @@ interface BackupDao {
     @Query("SELECT * FROM day_steps ORDER BY day")
     suspend fun daySteps(): List<DayStepsEntity>
 
+    @Query("SELECT * FROM weights ORDER BY day")
+    suspend fun weights(): List<WeightEntity>
+
     /** The most recent moment anything was recorded, used to decide which side is ahead. */
     @Query(
         """
@@ -192,6 +195,7 @@ interface BackupDao {
             SELECT MAX(startedAtMillis) AS t FROM sessions
             UNION ALL SELECT MAX(startedAtMillis) FROM walks
             UNION ALL SELECT MAX(takenAtMillis) FROM dose_logs
+            UNION ALL SELECT MAX(recordedAtMillis) FROM weights
         )
         """,
     )
@@ -215,6 +219,9 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putDaySteps(rows: List<DayStepsEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putWeights(rows: List<WeightEntity>)
+
     @Query("DELETE FROM plan_exercises")
     suspend fun clearPlanExercises()
 
@@ -233,6 +240,9 @@ interface BackupDao {
     @Query("DELETE FROM day_steps")
     suspend fun clearDaySteps()
 
+    @Query("DELETE FROM weights")
+    suspend fun clearWeights()
+
     /**
      * Replaces everything with [snapshot], or changes nothing at all.
      *
@@ -247,12 +257,14 @@ interface BackupDao {
         clearMedicines()
         clearWalks()
         clearDaySteps()
+        clearWeights()
         putMedicines(snapshot.medicines)
         putPlanExercises(snapshot.planExercises)
         putSessions(snapshot.sessions)
         putDoseLogs(snapshot.doseLogs)
         putWalks(snapshot.walks)
         putDaySteps(snapshot.daySteps)
+        putWeights(snapshot.weights)
     }
 }
 
@@ -264,6 +276,8 @@ data class BackupSnapshot(
     val doseLogs: List<DoseLogEntity> = emptyList(),
     val walks: List<WalkEntity> = emptyList(),
     val daySteps: List<DayStepsEntity> = emptyList(),
+    /** The weighings behind the profile's current weight. Empty in backups made before these were carried. */
+    val weights: List<WeightEntity> = emptyList(),
 )
 
 @Dao

@@ -24,7 +24,56 @@ data class PoseGauge(
     val anchor: List<Int>,
     val progress: Float,
     val atTarget: Boolean,
-)
+) {
+    /** How much of the ring is bright, in degrees. Progress outside 0..1 is clamped. */
+    val sweepDegrees: Float get() = 360f * progress.coerceIn(0f, 1f)
+}
+
+/**
+ * Where camera points land on the screen.
+ *
+ * The preview fills the screen and crops the picture ("FILL_CENTER"), so points are
+ * scaled by whichever dimension needs the larger scale and shifted by half the crop;
+ * the front camera preview is mirrored, so the drawing is too. Plain numbers, apart
+ * from the Canvas, so the mapping can be unit-tested: a skeleton drawn in the wrong
+ * place is worse than none, because the patient lines themselves up against it.
+ */
+class OverlayMapping(
+    private val frame: PoseFrame,
+    private val screenWidth: Float,
+    private val screenHeight: Float,
+    private val mirror: Boolean,
+) {
+    private val scale = max(screenWidth / frame.imageWidth, screenHeight / frame.imageHeight)
+    private val dx = (screenWidth - frame.imageWidth * scale) / 2f
+    private val dy = (screenHeight - frame.imageHeight * scale) / 2f
+
+    /** Landmark [index] in screen pixels. */
+    fun screenPoint(index: Int): Offset {
+        val lm = frame.landmarks[index]
+        val x = lm.x * frame.imageWidth * scale + dx
+        val y = lm.y * frame.imageHeight * scale + dy
+        return Offset(if (mirror) screenWidth - x else x, y)
+    }
+
+    /** True when landmark [index] is seen well enough to draw. Missing points are not drawn. */
+    fun visible(index: Int): Boolean =
+        frame.landmarks.getOrNull(index)?.let { it.visibility >= PoseFrame.MIN_VISIBILITY } ?: false
+
+    /**
+     * The centre of the gauge ring for [gauge], or null when it must not be drawn:
+     * no anchor, or an anchor joint that cannot be seen. A ring floating over the
+     * room is worse than no ring.
+     */
+    fun gaugeCentre(gauge: PoseGauge): Offset? {
+        if (gauge.anchor.isEmpty() || !gauge.anchor.all { visible(it) }) return null
+        val points = gauge.anchor.map { screenPoint(it) }
+        return Offset(
+            points.sumOf { it.x.toDouble() }.toFloat() / points.size,
+            points.sumOf { it.y.toDouble() }.toFloat() / points.size,
+        )
+    }
+}
 
 /** Amber while the patient is still moving towards the target angle. */
 private val GaugeMoving = Color(0xFFFFB300)
@@ -55,17 +104,9 @@ fun PoseOverlay(
 ) {
     Canvas(modifier) {
         if (frame == null) return@Canvas
-        val scale = max(size.width / frame.imageWidth, size.height / frame.imageHeight)
-        val dx = (size.width - frame.imageWidth * scale) / 2f
-        val dy = (size.height - frame.imageHeight * scale) / 2f
-
-        fun screenPoint(i: Int): Offset {
-            val lm = frame.landmarks[i]
-            val x = lm.x * frame.imageWidth * scale + dx
-            val y = lm.y * frame.imageHeight * scale + dy
-            return Offset(if (mirror) size.width - x else x, y)
-        }
-        fun visible(i: Int) = frame.landmarks.getOrNull(i)?.let { it.visibility >= PoseFrame.MIN_VISIBILITY } ?: false
+        val mapping = OverlayMapping(frame, size.width, size.height, mirror)
+        fun screenPoint(i: Int): Offset = mapping.screenPoint(i)
+        fun visible(i: Int) = mapping.visible(i)
 
         val lineWidth = 5.dp.toPx()
         for ((a, b) in PoseIndex.SKELETON) {
@@ -79,11 +120,8 @@ fun PoseOverlay(
 
         // The gauge. Skipped when the joint itself cannot be seen, rather than drawn in the
         // wrong place: a ring floating over the room is worse than no ring.
-        if (gauge == null || gauge.anchor.isEmpty()) return@Canvas
-        if (!gauge.anchor.all { visible(it) }) return@Canvas
-
-        val points = gauge.anchor.map { screenPoint(it) }
-        val centre = Offset(points.sumOf { it.x.toDouble() }.toFloat() / points.size, points.sumOf { it.y.toDouble() }.toFloat() / points.size)
+        if (gauge == null) return@Canvas
+        val centre = mapping.gaugeCentre(gauge) ?: return@Canvas
         val radius = 40.dp.toPx()
         val topLeft = Offset(centre.x - radius, centre.y - radius)
         val arcSize = Size(radius * 2, radius * 2)
@@ -96,7 +134,7 @@ fun PoseOverlay(
         drawArc(
             color = if (gauge.atTarget) GaugeReached else GaugeMoving,
             startAngle = -90f,
-            sweepAngle = 360f * gauge.progress.coerceIn(0f, 1f),
+            sweepAngle = gauge.sweepDegrees,
             useCenter = false,
             topLeft = topLeft,
             size = arcSize,

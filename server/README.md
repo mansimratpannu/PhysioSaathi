@@ -27,7 +27,7 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-86 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup`,
+98 tests. The ones to care about are `test_one_account_cannot_read_another_persons_backup`,
 `test_somebody_who_registered_your_email_first_does_not_get_your_backups`,
 `test_a_caregiver_cannot_read_a_patient_they_are_not_linked_to`,
 `test_a_caregiver_cannot_propose_and_a_doctor_can_read`, and in
@@ -213,6 +213,26 @@ claim any address it likes. The limit of 10 per email address does not depend on
 - Somebody else can use this to keep one person out for 15 minutes at a time by guessing at
   their address. That is the price of the limit, and it is much smaller than letting the
   guessing run.
+- Registering is limited per client address the same way -- 50 attempts in any 15 minutes,
+  counting successes and already-registered answers as well as failures, under its own
+  count so it never locks anybody out of signing in. Registering an address that already
+  has an account answers `409` plainly, so the app can tell the patient to sign in
+  instead; that does reveal the address is registered, and `API_CONTRACT.md` records why
+  that trade was made and what bounds it.
+- A doctor may leave at most 10 undecided proposals, and 200 in total, for one patient.
+  Past that, proposing answers `429`.
+- Request bodies are capped before they are read into memory: 8 MB for a backup, 32 KB
+  for a proposal, 64 KB for anything else, answering `413`. Caddy's 10 MB cap in front
+  (and Cloud Run's platform limit, where that is the host) are only outer guards; the
+  per-route limits are the server's own and do not depend on the proxy.
+- Tokens are stored only as SHA-256 hashes. Each lasts 24 hours; refreshing rotates it
+  (the old one stops working) and can keep a session alive for at most 90 days from the
+  original sign-in, after which the patient signs in by hand again. `POST /v1/logout`
+  revokes the token presented, and the app calls it when somebody signs out.
+  **Upgrading from a version that stored tokens in plain text invalidates every existing
+  token** rather than hashing them in place, so a token copied out of the old database
+  stops working too. Everybody signs in once by hand after that upgrade and automatic
+  backup pauses until they do. Accounts and backups are untouched.
 - A Google sign-in is never joined to a password account just because the address matches. See
   `API_CONTRACT.md`.
 

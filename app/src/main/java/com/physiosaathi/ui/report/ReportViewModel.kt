@@ -38,6 +38,20 @@ class ReportViewModel(
     private val appContext: Context,
     private val settings: SettingsRepository,
     private val history: HistoryRepository,
+    /**
+     * Builds the PDF for a period and renders its preview. A seam only so tests can
+     * check the period/state logic without Android's PDF machinery; the factory
+     * always uses the real builder below.
+     */
+    private val buildReport: suspend (fromDay: Long, toDay: Long) -> Pair<File, Bitmap> = { from, to ->
+        val s = settings.settings.first()
+        withContext(Dispatchers.IO) {
+            val data = history.buildReport(s.patientName, s.doctorName, from, to, todayEpochDay())
+            val file = ReportFiles.newReportFile(appContext, to)
+            PdfReportWriter(appContext, english = s.reportInEnglish).write(data, file)
+            file to ReportFiles.renderPreview(file)
+        }
+    },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ReportUiState())
@@ -61,13 +75,7 @@ class ReportViewModel(
         job?.cancel()
         job = viewModelScope.launch {
             try {
-                val s = settings.settings.first()
-                val (file, preview) = withContext(Dispatchers.IO) {
-                    val data = history.buildReport(s.patientName, s.doctorName, fromDay, toDay, todayEpochDay())
-                    val file = ReportFiles.newReportFile(appContext, toDay)
-                    PdfReportWriter(appContext, english = s.reportInEnglish).write(data, file)
-                    file to ReportFiles.renderPreview(file)
-                }
+                val (file, preview) = buildReport(fromDay, toDay)
                 _state.update { it.copy(creating = false, preview = preview, file = file) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

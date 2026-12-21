@@ -108,7 +108,7 @@ class WalkViewModel(
         // A measurement beats both of the alternatives. Where the satellites are working, the
         // distance is theirs; where they are not, a step activity still has its steps and a
         // ride still has whatever the rider typed, exactly as before.
-        val measured = if (hasFix && gpsMetres > 0) gpsMetres else null
+        val measured = WalkDecisions.measuredMetres(hasFix, gpsMetres)
         val live = if (state == WalkState.IDLE) {
             null
         } else {
@@ -156,15 +156,14 @@ class WalkViewModel(
 
     /** The distance the rider gives, in kilometres. Blank or nonsense clears it. */
     fun setEnteredKilometres(text: String) {
-        val km = text.replace(',', '.').trim().toFloatOrNull()
-        enteredMetres.value = if (km == null || km <= 0f || km > MAX_ENTERED_KM) null else (km * 1000).toInt()
+        enteredMetres.value = WalkDecisions.enteredMetres(text)
     }
 
     fun start() {
         if (state.value == WalkState.TRACKING) return
         // Cycling and swimming have no steps to count, so the sensor is not needed and its
         // absence must not stop the recording: the clock is the measurement for those.
-        if (activity.value.countsSteps && sensor.availability() != StepSensor.Availability.READY) {
+        if (!WalkDecisions.canStart(activity.value, sensor.availability())) {
             refreshAvailability()
             return
         }
@@ -217,13 +216,7 @@ class WalkViewModel(
         val type = activity.value
         // A tap on Start and then Stop is not an activity. Steps are the test where there are
         // steps; for a bicycle, the only thing that happened is the time.
-        val worthKeeping = if (satelliteMetres > 0) {
-            true
-        } else if (type.countsSteps) {
-            walkedSteps >= MIN_SAVEABLE_STEPS
-        } else {
-            duration >= MIN_SAVEABLE_MS
-        }
+        val worthKeeping = WalkDecisions.worthKeeping(type, walkedSteps, duration, satelliteMetres)
         if (!worthKeeping) return
 
         viewModelScope.launch {
@@ -265,10 +258,10 @@ class WalkViewModel(
         private const val TICK_MS = 1_000L
 
         /** Fewer than this and there is nothing worth keeping in the history. */
-        const val MIN_SAVEABLE_STEPS = 10
+        const val MIN_SAVEABLE_STEPS = WalkDecisions.MIN_SAVEABLE_STEPS
 
         /** For an activity with no steps, a minute is the shortest thing worth recording. */
-        const val MIN_SAVEABLE_MS = 60_000L
+        const val MIN_SAVEABLE_MS = WalkDecisions.MIN_SAVEABLE_MS
 
         val Factory = physioViewModelFactory {
             WalkViewModel(
@@ -291,5 +284,63 @@ private data class Live(
     val hasFix: Boolean,
 )
 
-/** The longest ride the app will accept as typed rather than mistyped. */
-private const val MAX_ENTERED_KM = 500f
+
+/**
+ * The walk screen's decisions that need no sensor, clock or satellites, kept apart
+ * from the ViewModel so they can be unit-tested: what a typed distance means, when
+ * a recording may start, which distance wins, and whether a finished recording is
+ * worth keeping in the history.
+ */
+object WalkDecisions {
+
+    /** Fewer steps than this and there is nothing worth keeping in the history. */
+    const val MIN_SAVEABLE_STEPS = 10
+
+    /** For an activity with no steps, a minute is the shortest thing worth recording. */
+    const val MIN_SAVEABLE_MS = 60_000L
+
+    /** The longest ride the app will accept as typed rather than mistyped. */
+    const val MAX_ENTERED_KM = 500f
+
+    /**
+     * The distance the rider gives, in kilometres, as metres. A comma decimal
+     * separator is accepted (many keyboards offer it); blank, nonsense, zero,
+     * negative and implausibly long rides clear it rather than being saved.
+     */
+    fun enteredMetres(text: String): Int? {
+        val km = text.replace(',', '.').trim().toFloatOrNull()
+        return if (km == null || km <= 0f || km > MAX_ENTERED_KM) null else (km * 1000).toInt()
+    }
+
+    /**
+     * Whether a recording may start. Cycling has no steps to count, so the sensor
+     * is not needed and its absence must not stop the recording: the clock is the
+     * measurement for those.
+     */
+    fun canStart(activity: ActivityType, availability: StepSensor.Availability): Boolean =
+        !activity.countsSteps || availability == StepSensor.Availability.READY
+
+    /**
+     * The satellite distance, when there is one worth trusting. A measurement beats
+     * both alternatives (steps, a typed distance); no fix, or a fix that has not
+     * moved yet, is not a measurement.
+     */
+    fun measuredMetres(hasFix: Boolean, gpsMetres: Int): Int? =
+        if (hasFix && gpsMetres > 0) gpsMetres else null
+
+    /**
+     * Whether a finished recording is kept. A tap on Start and then Stop is not an
+     * activity: steps are the test where there are steps, time where there are not,
+     * and a satellite-measured distance is proof something happened either way.
+     */
+    fun worthKeeping(
+        activity: ActivityType,
+        steps: Int,
+        durationMs: Long,
+        satelliteMetres: Int,
+    ): Boolean = when {
+        satelliteMetres > 0 -> true
+        activity.countsSteps -> steps >= MIN_SAVEABLE_STEPS
+        else -> durationMs >= MIN_SAVEABLE_MS
+    }
+}

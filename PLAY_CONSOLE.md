@@ -183,7 +183,9 @@ Limits: name 30 characters, short description 80, full description 4000.
 >
 > **Private by design**
 > The app works without internet. Your records stay on your phone unless you choose to back
-> them up. No ads, no tracking.
+> them up or share them with family or your doctor. No ads, and no analytics about how you
+> use the app. (The camera pose-detection library includes a Google component that can send
+> usage statistics about that feature to Google; see the privacy policy.)
 >
 > **Important:** Physio Saathi helps you follow your doctor's plan. It does not diagnose, prescribe
 > or replace your doctor or physiotherapist. Stop any exercise that hurts and ask them.
@@ -209,7 +211,7 @@ read these aloud before pasting them in.
 > • ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਲਈ ਯਾਦ-ਦਹਾਨੀਆਂ।
 > • ਰੋਜ਼ਾਨਾ ਕਦਮ, ਸੈਰ ਅਤੇ ਸਾਈਕਲ ਦੀ ਦੂਰੀ।
 > • ਤੁਹਾਡੀ ਤਰੱਕੀ ਦੇ ਚਾਰਟ, ਅਤੇ ਡਾਕਟਰ ਲਈ ਇੱਕ ਸਫ਼ੇ ਦੀ PDF ਰਿਪੋਰਟ, ਜੋ WhatsApp 'ਤੇ ਭੇਜੀ ਜਾ ਸਕਦੀ ਹੈ।
-> • ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦਾ ਹੈ। ਤੁਹਾਡਾ ਡਾਟਾ ਤੁਹਾਡੇ ਫ਼ੋਨ 'ਤੇ ਹੀ ਰਹਿੰਦਾ ਹੈ। ਕੋਈ ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ।
+> • ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦਾ ਹੈ। ਤੁਹਾਡਾ ਡਾਟਾ ਤੁਹਾਡੇ ਫ਼ੋਨ 'ਤੇ ਰਹਿੰਦਾ ਹੈ, ਜਦ ਤੱਕ ਤੁਸੀਂ ਖ਼ੁਦ ਬੈਕਅੱਪ ਜਾਂ ਪਰਿਵਾਰ/ਡਾਕਟਰ ਨਾਲ ਸਾਂਝਾ ਨਾ ਕਰੋ। ਕੋਈ ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ। <!-- TODO native-speaker check: backup/sharing caveat added -->
 >
 > ਜ਼ਰੂਰੀ: ਫਿਜ਼ੀਓ ਸਾਥੀ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਮੰਨਣ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ। ਇਹ ਡਾਕਟਰ ਜਾਂ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ।
 > ਜੇ ਕੋਈ ਕਸਰਤ ਕਰਦਿਆਂ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਪੁੱਛੋ।
@@ -230,7 +232,7 @@ read these aloud before pasting them in.
 > • एक्सरसाइज़ और दवाइयों के लिए रिमाइंडर।
 > • रोज़ के कदम, सैर और साइकिल की दूरी।
 > • आपकी प्रगति के चार्ट, और डॉक्टर के लिए एक पन्ने की PDF रिपोर्ट, जिसे WhatsApp पर भेजा जा सकता है।
-> • बिना इंटरनेट के चलता है। आपका डेटा आपके फ़ोन पर ही रहता है। कोई विज्ञापन नहीं।
+> • बिना इंटरनेट के चलता है। आपका डेटा आपके फ़ोन पर रहता है, जब तक आप खुद बैकअप या परिवार/डॉक्टर के साथ साझा न करें। कोई विज्ञापन नहीं। <!-- TODO native-speaker check: backup/sharing caveat added -->
 >
 > ज़रूरी: फ़िज़ियो साथी आपके डॉक्टर की योजना का पालन करने में मदद करता है। यह डॉक्टर या फ़िज़ियोथेरेपिस्ट की जगह नहीं लेता।
 > अगर किसी एक्सरसाइज़ में दर्द हो तो रुक जाएँ और उनसे पूछें।

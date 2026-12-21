@@ -42,7 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val day = intent.getLongExtra(EXTRA_DAY, -1)
         val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
         runAsync {
-            if (day >= 0 && minute >= 0) {
+            if (ReminderDecisions.isValidSlot(day, minute)) {
                 val s = container.settingsRepository.settings.first()
                 val db = container.database
                 val content = ReminderPlanner.content(
@@ -106,7 +106,7 @@ class DoseTakenReceiver : BroadcastReceiver() {
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Only react to the system events we listen for (ignore anything else).
-        if (intent.action !in HANDLED_ACTIONS) return
+        if (!ReminderDecisions.shouldReschedule(intent.action)) return
         val container = (context.applicationContext as PhysioApp).container
         // The step alarm is forgotten on a restart too, and a step total that quietly stopped
         // growing after a reboot would be worse than one that was never offered.
@@ -118,16 +118,6 @@ class RescheduleReceiver : BroadcastReceiver() {
             // The counter restarted with the phone, so take a reading now to set the baseline.
             container.dailySteps.sample()
         }
-    }
-
-    private companion object {
-        val HANDLED_ACTIONS = setOf(
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_TIME_CHANGED,          // "android.intent.action.TIME_SET"
-            Intent.ACTION_TIMEZONE_CHANGED,
-            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
-        )
     }
 }
 
@@ -145,46 +135,49 @@ class SnoozeReceiver : BroadcastReceiver() {
         val day = intent.getLongExtra(EXTRA_DAY, -1)
         val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
-        when (intent.action) {
-            ACTION_SNOOZE -> {
+        when (val decision = ReminderDecisions.snoozeDecision(intent.action, kind, day, minute)) {
+            ReminderDecisions.SnoozeDecision.ScheduleSnooze -> {
                 Notifications.cancel(context, notificationId)
                 val fire = pendingIntent(context, notificationId, kind, day, minute, emptyList(), ACTION_FIRE)
                 container.reminderScheduler.scheduleOneOff(SNOOZE_MS, fire)
             }
-            ACTION_FIRE -> runAsync {
-                if (kind == KIND_TEST) {
-                    Notifications.showTestReminder(context)
-                    return@runAsync
-                }
-                if (day < 0 || minute < 0) return@runAsync
+            ReminderDecisions.SnoozeDecision.ShowTest -> runAsync {
+                Notifications.showTestReminder(context)
+            }
+            is ReminderDecisions.SnoozeDecision.ShowReminder -> runAsync {
                 val s = container.settingsRepository.settings.first()
                 val db = container.database
                 val content = ReminderPlanner.content(
-                    ReminderSlot(day, minute),
+                    ReminderSlot(decision.day, decision.minuteOfDay),
                     s.exerciseRemindersOn, s.exerciseReminderTimes, s.medicineRemindersOn,
-                    db.planDao().getExercises(), db.sessionDao().getBetween(day, day),
-                    db.planDao().getMedicines(), db.doseDao().getBetween(day, day),
+                    db.planDao().getExercises(), db.sessionDao().getBetween(decision.day, decision.day),
+                    db.planDao().getMedicines(), db.doseDao().getBetween(decision.day, decision.day),
                 )
-                if (kind == KIND_EXERCISE) {
-                    content.exerciseSessionsLeft?.let { Notifications.showExerciseReminder(context, it, day, minute) }
-                } else if (kind == KIND_MEDICINE) {
-                    val timeText = LocalTime.of(minute / 60, minute % 60)
+                if (decision.kind == KIND_EXERCISE) {
+                    content.exerciseSessionsLeft?.let {
+                        Notifications.showExerciseReminder(context, it, decision.day, decision.minuteOfDay)
+                    }
+                } else if (decision.kind == KIND_MEDICINE) {
+                    val timeText = LocalTime.of(decision.minuteOfDay / 60, decision.minuteOfDay % 60)
                         .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(context.resources.configuration.locales[0]))
-                    Notifications.showMedicineReminder(context, day, minute, content.medicinesDue, timeText)
+                    Notifications.showMedicineReminder(
+                        context, decision.day, decision.minuteOfDay, content.medicinesDue, timeText,
+                    )
                 }
             }
+            ReminderDecisions.SnoozeDecision.Ignore -> Unit
         }
     }
 
     companion object {
-        const val KIND_EXERCISE = "exercise"
-        const val KIND_MEDICINE = "medicine"
-        const val KIND_TEST = "test"
-        const val SNOOZE_MS = 15 * 60 * 1000L
-        const val TEST_DELAY_MS = 60 * 1000L
+        const val KIND_EXERCISE = ReminderDecisions.KIND_EXERCISE
+        const val KIND_MEDICINE = ReminderDecisions.KIND_MEDICINE
+        const val KIND_TEST = ReminderDecisions.KIND_TEST
+        const val SNOOZE_MS = ReminderDecisions.SNOOZE_MS
+        const val TEST_DELAY_MS = ReminderDecisions.TEST_DELAY_MS
 
-        private const val ACTION_SNOOZE = "com.physiosaathi.SNOOZE"
-        private const val ACTION_FIRE = "com.physiosaathi.SNOOZE_FIRE"
+        private const val ACTION_SNOOZE = ReminderDecisions.ACTION_SNOOZE
+        private const val ACTION_FIRE = ReminderDecisions.ACTION_FIRE
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_DAY = "day"
         private const val EXTRA_MINUTE = "minute"
@@ -206,7 +199,7 @@ class SnoozeReceiver : BroadcastReceiver() {
                 .putExtra(EXTRA_MINUTE, minute)
                 .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             // Distinct request codes for snooze vs fire, per notification.
-            val requestCode = notificationId * 2 + if (action == ACTION_FIRE) 1 else 0
+            val requestCode = ReminderDecisions.snoozeRequestCode(notificationId, action)
             return PendingIntent.getBroadcast(
                 context, requestCode, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

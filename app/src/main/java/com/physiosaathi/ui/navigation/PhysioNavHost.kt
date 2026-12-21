@@ -198,8 +198,19 @@ fun PhysioNavHost() {
                 onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
             )
         }
+        composable(Routes.PLAN_ADD_MEDICINE) {
+            PlanScreen(
+                onBack = { nav.popBackStack() },
+                onTab = { route -> nav.switchTab(route) },
+                onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
+                openMedicineEditor = true,
+            )
+        }
         composable(Routes.NOTIFICATIONS) {
-            NotificationsScreen(onBack = { nav.popBackStack() })
+            NotificationsScreen(
+                onBack = { nav.popBackStack() },
+                onManageMedicines = { nav.navigate(Routes.PLAN) },
+            )
         }
         composable(Routes.AWARDS) {
             AwardsScreen(onBack = { nav.popBackStack() })
@@ -225,9 +236,6 @@ fun PhysioNavHost() {
         }
         composable(Routes.ADVISOR) {
             AdvisorScreen(onBack = { nav.popBackStack() })
-        }
-        composable(Routes.WALK) {
-            WalkScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.MEDICINES) {
             MedicinesScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate(Routes.PLAN) })

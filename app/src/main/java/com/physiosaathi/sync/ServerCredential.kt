@@ -51,10 +51,21 @@ interface BackupServer {
     ): ApiResult<String>
     /**
      * Exchanges a still-valid token for a fresh one, so automatic daily backup can keep
-     * its sign-in alive without storing a password. Servers that do not offer it answer
+     * its sign-in alive without storing a password. The exchange rotates: the token
+     * presented stops working, so whoever refreshes must store the new token everywhere
+     * the old one was kept and forget the old one. Servers that do not offer it answer
      * a failure, and automatic backup then asks for a manual sign-in in Settings.
      */
     suspend fun refreshToken(token: String): ApiResult<String> =
+        ApiResult.Failed(SyncErrorKind.CANNOT_REACH_SERVER)
+
+    /**
+     * Revokes [token] on the server, so signing out ends the session there too and not
+     * just on this phone. Best-effort wherever it is called: a server that does not
+     * offer it, or cannot be reached, answers a failure and signing out carries on --
+     * the token still expires within a day either way.
+     */
+    suspend fun logout(token: String): ApiResult<Unit> =
         ApiResult.Failed(SyncErrorKind.CANNOT_REACH_SERVER)
 
     suspend fun backupUpdatedAt(token: String): ApiResult<Long?>
