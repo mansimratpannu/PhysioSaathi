@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -241,6 +244,13 @@ private fun AccountPage(
     }
 
     if (loggingIn) {
+        if (fields.accountExists) {
+            Text(
+                stringResource(R.string.auth_account_exists),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         LoginScreen(onSignedIn = onSignedIn, embedded = true)
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         // New phone, records on a backup server: connect here, as a normal part of
@@ -328,8 +338,29 @@ private fun AccountPage(
     )
     PasswordField(fields.password, onPassword, R.string.auth_password)
     PasswordField(fields.repeatPassword, onRepeat, R.string.auth_password_repeat)
-    TextButton(onClick = { onRecoveryEnabled(!fields.recoveryEnabled) }) {
+    var confirmSkipRecovery by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.auth_recovery_recommended), style = MaterialTheme.typography.bodyMedium)
+    TextButton(onClick = {
+        if (fields.recoveryEnabled) confirmSkipRecovery = true else onRecoveryEnabled(true)
+    }) {
         Text(stringResource(if (fields.recoveryEnabled) R.string.auth_skip_recovery else R.string.auth_setup_recovery))
+    }
+    if (confirmSkipRecovery) {
+        AlertDialog(
+            onDismissRequest = { confirmSkipRecovery = false },
+            title = { Text(stringResource(R.string.auth_skip_recovery_title)) },
+            text = { Text(stringResource(R.string.auth_skip_recovery_text)) },
+            confirmButton = {
+                Button(onClick = { confirmSkipRecovery = false }) {
+                    Text(stringResource(R.string.auth_setup_recovery_instead))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSkipRecovery = false; onRecoveryEnabled(false) }) {
+                    Text(stringResource(R.string.auth_skip_recovery_confirm))
+                }
+            },
+        )
     }
     if (fields.recoveryEnabled) {
         Text(stringResource(R.string.auth_security_question_pick), style = MaterialTheme.typography.bodySmall)

@@ -98,7 +98,7 @@ class LoginScreenTest {
         passwordBox().performTextInput("chardikala7")
         signInButton().performClick()
 
-        eventually { vm.state.value.let { it.signedIn || it.wrongCredentials } }
+        eventually { vm.state.value.let { it.signedIn || it.wrongField != null } }
         assertTrue("the screen ended in ${vm.state.value}", vm.state.value.signedIn)
         eventually { signedIn }
     }
@@ -113,9 +113,9 @@ class LoginScreenTest {
         signInButton().performClick()
 
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText(text(R.string.err_wrong_credentials))).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText(text(R.string.err_wrong_password))).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNode(hasText(text(R.string.err_wrong_credentials))).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText(text(R.string.err_wrong_password))).performScrollTo().assertIsDisplayed()
         assertTrue(!signedIn)
     }
 

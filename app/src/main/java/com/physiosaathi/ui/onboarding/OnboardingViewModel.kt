@@ -90,7 +90,10 @@ data class AccountFields(
     val repeatPassword: String = "",
     val questionId: String = SecurityQuestions.DEFAULT.id,
     val answer: String = "",
-    val recoveryEnabled: Boolean = false,
+    /** On by default: skipping recovery must be a decision, not the easy path. */
+    val recoveryEnabled: Boolean = true,
+    /** Sign-up found an account already on this phone; guide to Log in. */
+    val accountExists: Boolean = false,
     val problems: List<CredentialProblem> = emptyList(),
     val created: Boolean = false,
     val busy: Boolean = false,
@@ -105,9 +108,10 @@ data class AccountFields(
     val readyToRecoverWithGoogle: Boolean get() = serverAddress.isNotBlank()
 
     /** Enough typed to ask the server. The password's strength is the server's business. */
+    // No answer required here: the question fields live on the Create tab, and recovery
+    // being on by default must not silently block bringing records back.
     val readyToRecover: Boolean
-        get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty() &&
-            (!recoveryEnabled || answer.isNotBlank())
+        get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty()
 
     val complete: Boolean
         get() = email.isNotBlank() && password.isNotBlank() &&
@@ -186,7 +190,7 @@ class OnboardingViewModel(
      */
     fun setAccountMode(mode: AccountMode) = updateAccount {
         // Clearing the errors too: a problem reported about the other job is just noise here.
-        it.copy(mode = mode, problems = emptyList(), recoveryError = null, googleProblem = null)
+        it.copy(mode = mode, problems = emptyList(), recoveryError = null, googleProblem = null, accountExists = if (mode == AccountMode.CREATE) false else it.accountExists)
     }
 
     fun setRecoveryServerAddress(value: String) = updateAccount {
@@ -215,9 +219,7 @@ class OnboardingViewModel(
             Credentials.checkEmail(fields.email)?.let { add(it) }
             if (fields.password.isEmpty()) add(CredentialProblem.PASSWORD_TOO_SHORT)
         }
-        if (problems.isNotEmpty() || fields.serverAddress.isBlank() ||
-            (fields.recoveryEnabled && fields.answer.isBlank())
-        ) {
+        if (problems.isNotEmpty() || fields.serverAddress.isBlank()) {
             updateAccount { it.copy(problems = problems) }
             return
         }
@@ -293,8 +295,8 @@ class OnboardingViewModel(
                 email = fields.email,
                 password = fields.password,
                 repeatPassword = fields.password,
-                securityQuestion = if (fields.recoveryEnabled) fields.questionId else "",
-                securityAnswer = if (fields.recoveryEnabled) fields.answer else "",
+                securityQuestion = if (fields.recoveryEnabled && fields.answer.isNotBlank()) fields.questionId else "",
+                securityAnswer = if (fields.recoveryEnabled && fields.answer.isNotBlank()) fields.answer else "",
             )
             if (result is AuthResult.Invalid) {
                 updateAccount { it.copy(busy = false, problems = result.problems) }
@@ -411,11 +413,10 @@ class OnboardingViewModel(
                     next()
                 }
                 is AuthResult.Invalid -> updateAccount { it.copy(busy = false, problems = result.problems) }
-                // An account already here means onboarding is being run again over an existing
-                // one. Nothing is overwritten; we simply move on.
-                AuthResult.AccountExists -> {
-                    updateAccount { it.copy(busy = false, created = true) }
-                    next()
+                // An account already here: nothing is overwritten, and marching on as if
+                // sign-up worked strands them. Send them to Log in and say why.
+                AuthResult.AccountExists -> updateAccount {
+                    it.copy(busy = false, accountExists = true, mode = AccountMode.RECOVER, password = "", repeatPassword = "")
                 }
                 else -> updateAccount { it.copy(busy = false) }
             }

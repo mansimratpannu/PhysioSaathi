@@ -13,10 +13,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Signing in, or recovering a forgotten password. */
 enum class LoginMode { SIGN_IN, FORGOTTEN }
+
+/** Which field was wrong, said plainly: see AuthResult.WrongEmail for why. */
+enum class WrongField { EMAIL, PASSWORD, ANSWER }
 
 /** What went wrong with the Google sheet, when something did. */
 enum class GoogleProblem { NO_ACCOUNT, FAILED, DIFFERENT_ACCOUNT }
@@ -30,7 +34,9 @@ data class LoginUiState(
     val newPassword: String = "",
     val repeatPassword: String = "",
     val problems: List<CredentialProblem> = emptyList(),
-    val wrongCredentials: Boolean = false,
+    val wrongField: WrongField? = null,
+    /** Start-fresh finished: the screen should send the patient to setup. */
+    val dataCleared: Boolean = false,
     val lockedOutSeconds: Long = 0,
     /** The stored id of the question to ask, where we recognise it. */
     val securityQuestionId: String? = null,
@@ -47,6 +53,8 @@ data class LoginUiState(
 class LoginViewModel(
     private val accounts: AccountRepository,
     private val google: GoogleAccounts,
+    /** Deletes everything on this phone (start fresh). Wired in the factory. */
+    private val clearData: suspend () -> Unit = {},
 ) : ViewModel() {
 
     /** Whether to draw the Google button: only when this build has a client id. */
@@ -59,7 +67,7 @@ class LoginViewModel(
      * itself over and the application context will not do.
      */
     fun signInWithGoogle(activityContext: Context) {
-        _state.update { it.copy(busy = true, wrongCredentials = false, problems = emptyList()) }
+        _state.update { it.copy(busy = true, wrongField = null, problems = emptyList()) }
         viewModelScope.launch {
             when (val result = google.signIn(activityContext)) {
                 is GoogleSignInResult.Ok -> apply(accounts.signInWithGoogle(result.identity))
@@ -89,6 +97,7 @@ class LoginViewModel(
             }
             // Pre-filled, because there is one account on this phone and making its owner
             // type their own address to get into their own app is pointless friction.
+            tickLockoutDown()
             accounts.account.collect { a ->
                 if (a != null && _state.value.email.isEmpty()) {
                     _state.update { it.copy(email = a.email) }
@@ -97,16 +106,31 @@ class LoginViewModel(
         }
     }
 
-    fun setEmail(value: String) = _state.update { it.copy(email = value, wrongCredentials = false) }
-    fun setPassword(value: String) = _state.update { it.copy(password = value, wrongCredentials = false) }
-    fun setAnswer(value: String) = _state.update { it.copy(answer = value, wrongCredentials = false) }
+    /**
+     * Counts the lockout down on screen; a frozen "wait 60 seconds" with a dead button
+     * reads as the app being broken. Stops at zero rather than polling forever.
+     */
+    private fun tickLockoutDown() {
+        viewModelScope.launch {
+            // Count down locally from the starting value: bounded, and immune to a
+            // clock that does not move. The repository is re-read on the next attempt.
+            while (_state.value.lockedOutSeconds > 0) {
+                delay(1_000)
+                _state.update { it.copy(lockedOutSeconds = (it.lockedOutSeconds - 1).coerceAtLeast(0)) }
+            }
+        }
+    }
+
+    fun setEmail(value: String) = _state.update { it.copy(email = value, wrongField = null) }
+    fun setPassword(value: String) = _state.update { it.copy(password = value, wrongField = null) }
+    fun setAnswer(value: String) = _state.update { it.copy(answer = value, wrongField = null) }
     fun setNewPassword(value: String) = _state.update { it.copy(newPassword = value, problems = emptyList()) }
     fun setRepeatPassword(value: String) = _state.update { it.copy(repeatPassword = value, problems = emptyList()) }
 
-    fun forgotten() = _state.update { it.copy(mode = LoginMode.FORGOTTEN, wrongCredentials = false) }
+    fun forgotten() = _state.update { it.copy(mode = LoginMode.FORGOTTEN, wrongField = null) }
 
     fun backToSignIn() = _state.update {
-        it.copy(mode = LoginMode.SIGN_IN, wrongCredentials = false, problems = emptyList())
+        it.copy(mode = LoginMode.SIGN_IN, wrongField = null, problems = emptyList())
     }
 
     fun signIn() {
@@ -125,19 +149,33 @@ class LoginViewModel(
         }
     }
 
+    /** Last resort when there is no recovery question and no other way in. */
+    fun startFresh() {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            clearData()
+            _state.update { it.copy(busy = false, dataCleared = true) }
+        }
+    }
+
     private suspend fun apply(result: AuthResult) {
         val locked = accounts.lockoutSecondsLeft()
         _state.update { s ->
             when (result) {
                 AuthResult.Ok -> s.copy(busy = false, signedIn = true, password = "")
                 is AuthResult.Invalid -> s.copy(busy = false, problems = result.problems)
+                AuthResult.WrongEmail ->
+                    s.copy(busy = false, wrongField = WrongField.EMAIL, lockedOutSeconds = locked)
+                AuthResult.WrongPassword ->
+                    s.copy(busy = false, wrongField = WrongField.PASSWORD, password = "", lockedOutSeconds = locked)
                 AuthResult.WrongCredentials ->
-                    s.copy(busy = false, wrongCredentials = true, password = "", lockedOutSeconds = locked)
+                    s.copy(busy = false, wrongField = WrongField.ANSWER, lockedOutSeconds = locked)
                 is AuthResult.LockedOut -> s.copy(busy = false, lockedOutSeconds = result.secondsLeft)
                 // No account on a sign-in screen should be impossible: the screen is only
                 // reached when one exists. Treated as a wrong password rather than a crash.
                 AuthResult.NoAccount ->
-                    s.copy(busy = false, wrongCredentials = true)
+                    s.copy(busy = false, wrongField = WrongField.PASSWORD)
                 // A Google sign-in for somebody else than the account on this phone. Refused
                 // by the repository so their plan and history are never replaced; say so
                 // plainly instead of calling it a wrong password.
@@ -145,9 +183,21 @@ class LoginViewModel(
                     s.copy(busy = false, googleProblem = GoogleProblem.DIFFERENT_ACCOUNT)
             }
         }
+        if (_state.value.lockedOutSeconds > 0) tickLockoutDown()
     }
 
     companion object {
-        val Factory = physioViewModelFactory { LoginViewModel(it.accountRepository, it.googleAccounts) }
+        val Factory = physioViewModelFactory { container ->
+            LoginViewModel(container.accountRepository, container.googleAccounts) {
+                // Same wipe as Settings -> Clear all data, so "start fresh" means the
+                // same thing in both places.
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    container.database.clearAllTables()
+                    com.physiosaathi.report.ReportFiles.deleteAll(container.appContext)
+                }
+                container.settingsRepository.clear()
+                container.syncRepository.forgetToken()
+            }
+        }
     }
 }

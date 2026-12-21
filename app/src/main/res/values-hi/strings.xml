@@ -1625,4 +1625,18 @@
     <string name="import_done">फ़ाइल से वापस आ गया।</string>
     <!-- TODO: native speaker check -->
     <string name="import_failed">वह फ़ाइल खुल नहीं सकी। पासवर्ड गलत हो सकता है, या फ़ाइल फ़िज़ियो साथी की नकल न हो।</string>
+    <!-- TODO: native speaker check (machine-drafted login/signup strings) -->
+    <string name="err_wrong_email">यह ईमेल इस फ़ोन के खाते से मेल नहीं खाता। खाते का ईमेल आपके लिए पहले से भरा होता है — देखें कि वह बदला तो नहीं गया।</string>
+    <string name="err_wrong_password">इस खाते के लिए यह पासवर्ड सही नहीं है। आपने क्या लिखा है, यह देखने के लिए ‘दिखाएँ’ दबाएँ।</string>
+    <string name="auth_no_recovery_next">आप किसी और तरीके से भी अंदर जा सकते हैं:</string>
+    <string name="auth_no_recovery_backup">अगर आपने अपने रिकॉर्ड सर्वर पर बैकअप किए थे, तो सेटअप के समय ‘लॉग इन’ टैब से उन्हें वापस ला सकते हैं। बंद (लॉक) कॉपी फ़ाइल नई शुरुआत के बाद बहाल की जा सकती है।</string>
+    <string name="auth_start_fresh">इस फ़ोन पर नई शुरुआत करें</string>
+    <string name="auth_start_fresh_title">नई शुरुआत करें?</string>
+    <string name="auth_start_fresh_text">इससे इस फ़ोन का खाता, प्लान, दवाइयाँ और इतिहास मिट जाएगा ताकि आप फिर से सेटअप कर सकें। यह वापस नहीं हो सकता। यह तभी करें जब आप किसी और तरीके से साइन इन न कर सकें।</string>
+    <string name="auth_skip_recovery_title">पासवर्ड रिकवरी छोड़ें?</string>
+    <string name="auth_skip_recovery_text">रिकवरी प्रश्न के बिना भूला हुआ पासवर्ड रीसेट नहीं हो सकता। आप इस फ़ोन पर इस खाते से हमेशा के लिए बाहर रह सकते हैं। इसे सेट करने में कुछ ही सेकंड लगते हैं।</string>
+    <string name="auth_skip_recovery_confirm">फिर भी छोड़ें</string>
+    <string name="auth_setup_recovery_instead">रिकवरी सेट करें</string>
+    <string name="auth_recovery_recommended">सलाह: अगर आप पासवर्ड भूल जाएँ, तो यही प्रश्न आपको वापस अंदर लाएगा।</string>
+    <string name="auth_account_exists">इस फ़ोन पर पहले से एक खाता है। नया बनाने के बजाय नीचे उसी में साइन इन करें।</string>
 </resources>

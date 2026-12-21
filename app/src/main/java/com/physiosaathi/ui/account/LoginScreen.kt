@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -48,12 +49,14 @@ import com.physiosaathi.ui.theme.StatusColors
 @Composable
 fun LoginScreen(
     onSignedIn: () -> Unit,
+    onDataCleared: () -> Unit = {},
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
     embedded: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.signedIn) { if (state.signedIn) onSignedIn() }
+    LaunchedEffect(state.dataCleared) { if (state.dataCleared) onDataCleared() }
 
     Column(
         if (embedded) Modifier.fillMaxWidth() else
@@ -74,10 +77,13 @@ fun LoginScreen(
             LoginMode.FORGOTTEN -> ForgottenFields(state, viewModel)
         }
 
-        if (state.wrongCredentials) {
+        state.wrongField?.let { field ->
             ErrorText(
-                if (state.mode == LoginMode.SIGN_IN) R.string.err_wrong_credentials
-                else R.string.err_wrong_answer,
+                when (field) {
+                    WrongField.EMAIL -> R.string.err_wrong_email
+                    WrongField.PASSWORD -> R.string.err_wrong_password
+                    WrongField.ANSWER -> R.string.err_wrong_answer
+                },
             )
         }
         if (state.lockedOutSeconds > 0) {
@@ -94,7 +100,11 @@ private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel, embedde
         onValueChange = viewModel::setEmail,
         label = { Text(stringResource(R.string.auth_email)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            autoCorrectEnabled = false,
+        ),
         modifier = Modifier.fillMaxWidth(),
     )
     PasswordField(state.password, viewModel::setPassword, R.string.auth_password)
@@ -140,7 +150,55 @@ private fun SignInFields(state: LoginUiState, viewModel: LoginViewModel, embedde
 @Composable
 private fun ForgottenFields(state: LoginUiState, viewModel: LoginViewModel) {
     if (state.securityQuestionId.isNullOrBlank()) {
+        // No recovery question was set up. This used to be a dead end; give the ways
+        // forward that actually exist, in the order to try them.
         Text(stringResource(R.string.auth_cannot_recover))
+        Text(stringResource(R.string.auth_no_recovery_next), style = MaterialTheme.typography.titleMedium)
+        if (viewModel.googleOffered) {
+            val context = LocalContext.current
+            OutlinedButton(
+                onClick = { viewModel.signInWithGoogle(context) },
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.auth_google), style = MaterialTheme.typography.titleMedium) }
+            state.googleProblem?.let { problem ->
+                Text(
+                    stringResource(
+                        when (problem) {
+                            GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
+                            GoogleProblem.FAILED -> R.string.auth_google_failed
+                            GoogleProblem.DIFFERENT_ACCOUNT -> R.string.auth_google_different_account
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        Text(stringResource(R.string.auth_no_recovery_backup), style = MaterialTheme.typography.bodyMedium)
+        var confirmFresh by remember { mutableStateOf(false) }
+        OutlinedButton(
+            onClick = { confirmFresh = true },
+            enabled = !state.busy,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) { Text(stringResource(R.string.auth_start_fresh)) }
+        if (confirmFresh) {
+            AlertDialog(
+                onDismissRequest = { confirmFresh = false },
+                title = { Text(stringResource(R.string.auth_start_fresh_title)) },
+                text = { Text(stringResource(R.string.auth_start_fresh_text)) },
+                confirmButton = {
+                    Button(onClick = { confirmFresh = false; viewModel.startFresh() }) {
+                        Text(stringResource(R.string.auth_start_fresh))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmFresh = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
         TextButton(onClick = viewModel::backToSignIn) {
             Text(stringResource(R.string.auth_sign_in))
         }

@@ -19,12 +19,20 @@ sealed interface AuthResult {
     data object AccountExists : AuthResult
 
     /**
-     * Wrong email or wrong password -- deliberately not said which.
+     * The typed email is not the account on this phone.
      *
-     * On this app it changes little, since there is one account on one phone. It is written
-     * this way because the day a server exists, "no such email" tells whoever is guessing
-     * which addresses are registered, and the habit is better formed now than retrofitted.
+     * Said plainly, unlike a server login: there is exactly one account here, its email is
+     * already filled in on the sign-in screen for whoever holds the phone, and the lockout
+     * still limits guessing. Not saying which field was wrong locked the real owner out in
+     * testing (2026-12-20) without protecting anything the screen does not already show.
+     * The server backup sign-in keeps its vaguer errors; this is only the local unlock.
      */
+    data object WrongEmail : AuthResult
+
+    /** The email matches the account on this phone; the password does not. See [WrongEmail]. */
+    data object WrongPassword : AuthResult
+
+    /** Wrong answer/password where there is only one field to be wrong (reset, change). */
     data object WrongCredentials : AuthResult
 
     /** Signing in is refused for a while after too many wrong tries. */
@@ -107,7 +115,7 @@ class AccountRepository(
         val passwordMatches = Passwords.matches(password, account.stored())
         if (!emailMatches || !passwordMatches) {
             settings.setFailedSignIns(settings.failedSignIns() + 1, now())
-            return@withContext AuthResult.WrongCredentials
+            return@withContext if (!emailMatches) AuthResult.WrongEmail else AuthResult.WrongPassword
         }
         settings.setFailedSignIns(0, 0L)
         settings.setSignedIn(true)

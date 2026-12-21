@@ -1625,4 +1625,18 @@
     <string name="import_done">ਫ਼ਾਈਲ ਤੋਂ ਵਾਪਸ ਆ ਗਿਆ।</string>
     <!-- TODO: native speaker check -->
     <string name="import_failed">ਉਹ ਫ਼ਾਈਲ ਖੁੱਲ੍ਹ ਨਹੀਂ ਸਕੀ। ਪਾਸਵਰਡ ਗਲਤ ਹੋ ਸਕਦਾ ਹੈ, ਜਾਂ ਫ਼ਾਈਲ ਫਿਜ਼ੀਓ ਸਾਥੀ ਦੀ ਨਕਲ ਨਾ ਹੋਵੇ।</string>
+    <!-- TODO: native speaker check (machine-drafted login/signup strings) -->
+    <string name="err_wrong_email">ਇਹ ਈਮੇਲ ਇਸ ਫ਼ੋਨ ਦੇ ਖਾਤੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਖਾਤੇ ਦੀ ਈਮੇਲ ਤੁਹਾਡੇ ਲਈ ਪਹਿਲਾਂ ਤੋਂ ਭਰੀ ਹੁੰਦੀ ਹੈ — ਵੇਖੋ ਕਿ ਉਹ ਬਦਲੀ ਤਾਂ ਨਹੀਂ ਗਈ।</string>
+    <string name="err_wrong_password">ਇਸ ਖਾਤੇ ਲਈ ਇਹ ਪਾਸਵਰਡ ਸਹੀ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਕੀ ਲਿਖਿਆ ਹੈ, ਇਹ ਵੇਖਣ ਲਈ ‘ਵਿਖਾਓ’ ਦਬਾਓ।</string>
+    <string name="auth_no_recovery_next">ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਵੀ ਅੰਦਰ ਜਾ ਸਕਦੇ ਹੋ:</string>
+    <string name="auth_no_recovery_backup">ਜੇ ਤੁਸੀਂ ਆਪਣੇ ਰਿਕਾਰਡ ਸਰਵਰ ਉੱਤੇ ਬੈਕਅੱਪ ਕੀਤੇ ਸਨ, ਤਾਂ ਸੈੱਟਅੱਪ ਵੇਲੇ ‘ਲੌਗ ਇਨ’ ਟੈਬ ਤੋਂ ਉਨ੍ਹਾਂ ਨੂੰ ਵਾਪਸ ਲਿਆ ਸਕਦੇ ਹੋ। ਬੰਦ (ਲਾਕ) ਕਾਪੀ ਫ਼ਾਈਲ ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਤੋਂ ਬਾਅਦ ਬਹਾਲ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।</string>
+    <string name="auth_start_fresh">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਕਰੋ</string>
+    <string name="auth_start_fresh_title">ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਕਰੀਏ?</string>
+    <string name="auth_start_fresh_text">ਇਸ ਨਾਲ ਇਸ ਫ਼ੋਨ ਦਾ ਖਾਤਾ, ਪਲਾਨ, ਦਵਾਈਆਂ ਅਤੇ ਇਤਿਹਾਸ ਮਿਟ ਜਾਵੇਗਾ ਤਾਂ ਜੋ ਤੁਸੀਂ ਫਿਰ ਸੈੱਟਅੱਪ ਕਰ ਸਕੋ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਇਹ ਸਿਰਫ਼ ਤਦ ਕਰੋ ਜਦ ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਸਾਈਨ ਇਨ ਨਾ ਕਰ ਸਕੋ।</string>
+    <string name="auth_skip_recovery_title">ਪਾਸਵਰਡ ਰਿਕਵਰੀ ਛੱਡੀਏ?</string>
+    <string name="auth_skip_recovery_text">ਰਿਕਵਰੀ ਸਵਾਲ ਤੋਂ ਬਿਨਾਂ ਭੁੱਲਿਆ ਪਾਸਵਰਡ ਰੀਸੈੱਟ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਇਸ ਖਾਤੇ ਤੋਂ ਹਮੇਸ਼ਾ ਲਈ ਬਾਹਰ ਰਹਿ ਸਕਦੇ ਹੋ। ਇਸ ਨੂੰ ਸੈੱਟ ਕਰਨ ਵਿੱਚ ਕੁਝ ਹੀ ਸਕਿੰਟ ਲੱਗਦੇ ਹਨ।</string>
+    <string name="auth_skip_recovery_confirm">ਫਿਰ ਵੀ ਛੱਡੋ</string>
+    <string name="auth_setup_recovery_instead">ਰਿਕਵਰੀ ਸੈੱਟ ਕਰੋ</string>
+    <string name="auth_recovery_recommended">ਸਲਾਹ: ਜੇ ਤੁਸੀਂ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਓ, ਤਾਂ ਇਹੀ ਸਵਾਲ ਤੁਹਾਨੂੰ ਵਾਪਸ ਅੰਦਰ ਲਿਆਵੇਗਾ।</string>
+    <string name="auth_account_exists">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਪਹਿਲਾਂ ਹੀ ਇੱਕ ਖਾਤਾ ਹੈ। ਨਵਾਂ ਬਣਾਉਣ ਦੀ ਬਜਾਏ ਹੇਠਾਂ ਉਸੇ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
 </resources>

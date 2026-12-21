@@ -81,7 +81,10 @@ fun PhysioNavHost() {
             OnboardingScreen(onFinished = { nav.navigateClearingBackStack(Routes.HOME) })
         }
         composable(Routes.LOGIN) {
-            LoginScreen(onSignedIn = { nav.navigateClearingBackStack(Routes.HOME) })
+            LoginScreen(
+                onSignedIn = { nav.navigateClearingBackStack(Routes.HOME) },
+                onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
+            )
         }
         composable(Routes.HOME) {
             HomeScreen(

@@ -951,4 +951,17 @@
     <string name="detail_when_yesterday">Yesterday</string>
     <string name="detail_when_days">%1$d days ago</string>
     <string name="home_meds_none">Tap to add a medicine</string>
+    <string name="err_wrong_email">That email does not match the account on this phone. The account email is filled in for you — check it has not been changed.</string>
+    <string name="err_wrong_password">That password is not right for this account. Tap Show to check what you typed.</string>
+    <string name="auth_no_recovery_next">You can still get in another way:</string>
+    <string name="auth_no_recovery_backup">If you backed up your records to a server, you can bring them back from the Log in tab when setting up. A locked copy file can be restored after starting fresh.</string>
+    <string name="auth_start_fresh">Start fresh on this phone</string>
+    <string name="auth_start_fresh_title">Start fresh?</string>
+    <string name="auth_start_fresh_text">This deletes the account, plan, medicines and history on this phone so you can set up again. It cannot be undone. Only do this if you cannot sign in any other way.</string>
+    <string name="auth_skip_recovery_title">Skip password recovery?</string>
+    <string name="auth_skip_recovery_text">Without a recovery question, a forgotten password cannot be reset. You could be locked out of this account on this phone for good. Setting one up takes a few seconds.</string>
+    <string name="auth_skip_recovery_confirm">Skip anyway</string>
+    <string name="auth_setup_recovery_instead">Set up recovery</string>
+    <string name="auth_recovery_recommended">Recommended: if you forget your password, this question is how you get back in.</string>
+    <string name="auth_account_exists">This phone already has an account. Sign in to it below instead of creating a new one.</string>
 </resources>

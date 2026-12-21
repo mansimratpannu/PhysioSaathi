@@ -109,12 +109,43 @@ class LoginViewModelTest {
         val state = vm.settled()
 
         assertFalse(state.signedIn)
-        assertTrue(state.wrongCredentials)
+        assertEquals(WrongField.PASSWORD, state.wrongField)
         assertEquals("", state.password)
         assertFalse(settings.isSignedIn())
 
         vm.setPassword("c")
-        assertFalse("typing again clears the message", vm.state.value.wrongCredentials)
+        assertNull("typing again clears the message", vm.state.value.wrongField)
+    }
+
+    @Test
+    fun `a wrong email is told apart from a wrong password`() = runTest(main.dispatcher.scheduler) {
+        passwordAccount()
+        val vm = viewModel()
+        vm.setEmail("someone-else@example.com")
+        vm.setPassword("chardikala7")
+
+        vm.signIn()
+
+        val state = vm.settled()
+        assertFalse(state.signedIn)
+        assertEquals(WrongField.EMAIL, state.wrongField)
+        assertEquals(
+            AuthResult.WrongEmail,
+            accounts.signIn("someone-else@example.com", "chardikala7"),
+        )
+    }
+
+    @Test
+    fun `start fresh clears data and says so`() = runTest(main.dispatcher.scheduler) {
+        passwordAccount()
+        var cleared = false
+        val vm = LoginViewModel(accounts, FakeGoogleAccounts(context)) { cleared = true }
+            .also { made += it; runCurrent() }
+
+        vm.startFresh()
+
+        assertTrue(vm.settled().dataCleared)
+        assertTrue(cleared)
     }
 
     @Test
@@ -162,7 +193,7 @@ class LoginViewModelTest {
         assertTrue(vm.settled().signedIn)
         accounts.signOut()
         assertEquals("the new password works", AuthResult.Ok, accounts.signIn("mansi@example.com", "navapassword1"))
-        assertEquals(AuthResult.WrongCredentials, accounts.signIn("mansi@example.com", "chardikala7"))
+        assertEquals(AuthResult.WrongPassword, accounts.signIn("mansi@example.com", "chardikala7"))
     }
 
     @Test
@@ -178,7 +209,7 @@ class LoginViewModelTest {
 
         val state = vm.settled()
         assertFalse(state.signedIn)
-        assertTrue(state.wrongCredentials)
+        assertEquals(WrongField.ANSWER, state.wrongField)
         assertEquals(AuthResult.Ok, accounts.signIn("mansi@example.com", "chardikala7"))
     }
 
@@ -239,7 +270,7 @@ class LoginViewModelTest {
         // Said plainly: this Google account is not the account on this phone. It is
         // not a wrong password, and must not be reported as one.
         assertEquals(GoogleProblem.DIFFERENT_ACCOUNT, state.googleProblem)
-        assertFalse(state.wrongCredentials)
+        assertNull(state.wrongField)
         assertNull("the account is left exactly as it was", dao.get()!!.googleSubject)
         assertEquals("mansi@example.com", dao.get()!!.email)
     }
@@ -267,6 +298,6 @@ class LoginViewModelTest {
         val closed = vm.settled()
         assertNull(closed.googleProblem)
         assertFalse(closed.signedIn)
-        assertFalse(closed.wrongCredentials)
+        assertNull(closed.wrongField)
     }
 }
