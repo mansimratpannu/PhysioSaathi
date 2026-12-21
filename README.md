@@ -8,11 +8,12 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each of the 10 prescribed exercises step by step, with a moving stick figure, in English, Punjabi (Gurmukhi) or Hindi. |
-| **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"). |
+| **Guide** | Shows each of the 12 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. Custom exercises can be added by name and counted by tapping. |
+| **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); or counts by tapping when the camera cannot be used (no form or range-of-motion claim then). |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Suggest** | Asks a few questions (what is being treated, height, weight, age, pain, what the patient can do today) and sorts the exercises for that patient, with the reason for every line. |
-| **Remind** | Alarms for exercises and medicines, plus a medicine tracker. |
+| **Remind** | Alarms for exercises and medicines (with snooze), a medicine tracker with tablet-stock warnings, and a missed-dose prompt that never advises taking a dose late. |
+| **Back up & share** | Optional daily auto-backup to a server the patient connects, an encrypted export file, and linked family/doctor accounts: family see a read-only dashboard, the doctor can propose plan changes the patient accepts or declines. Needs the backup server (in `server/`, not yet publicly deployed). |
 | **Motivate** | A daily streak, plus charts of how far the joint moves and how much of the plan was done each week. |
 | **Report** | A one-page PDF summary, with a range-of-motion line per exercise, to share with the doctor on WhatsApp. |
 
@@ -38,11 +39,12 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 ## 1. Rules we follow: privacy and safety
 
-- **Online only for backup.** No analytics, and nothing is sent unless the
-  patient connects a backup themselves, after which it also runs daily unless switched off (see *Backing up, and what that costs*).
-  Every exercise, angle and figure is worked out on the phone. The app holds the `INTERNET`
-  permission for that one feature; it used to hold none at all, and the consequences of the change
-  are written out rather than glossed over.
+- **Online only for backup and linked family/doctor accounts.** No analytics of our own, and
+  nothing is sent unless the patient connects a backup themselves, after which it also runs
+  daily unless switched off, and family/doctor the patient invites can read that backup
+  (see *Backing up, and what that costs*). Every exercise, angle and figure is worked out on
+  the phone. The app holds the `INTERNET` permission for those features; it used to hold none
+  at all, and the consequences of the change are written out rather than glossed over.
 - **No images are stored.** Camera frames are processed in memory and thrown away. Only numbers are
   saved: reps, form warnings, times, pain stops and medicines taken.
 - **No cloud backup.** `allowBackup="false"` and `data_extraction_rules.xml` keep the data on the phone.
@@ -50,10 +52,14 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
   it can measure distance, listens only between Start and Stop with a notification showing, and keeps
   the total in metres and nothing else -- no coordinates, no route, no map, no background permission.
   It is optional: refuse it and walks fall back to the step counter as before (see section 8).
-- **The app never prescribes.** Exercises can only be chosen from the built-in list, with the sets,
-  reps and times per day that the patient copies from the doctor's sheet. The app never changes them.
-- **Disclaimer on first launch**, repeated in Settings → About and at the bottom of the PDF report.
-- **A large "STOP – PAIN" button is always visible during a session.** It ends the session at once and
+- **The app never prescribes.** Exercises are chosen from the built-in list (or added by name as
+  custom exercises, counted by tapping only), with the sets, reps and times per day that the
+  patient copies from the doctor's sheet. The app never changes them by itself: a linked doctor
+  may *propose* a change, and only the patient accepting it applies it.
+- **Disclaimer.** The "does not replace your doctor" text is at the top of this README and at the
+  bottom of the PDF report. It is **not** currently shown as an onboarding step or a Settings page.
+- **A large "STOP – PAIN" button is visible while repetitions are being counted** (the active
+  phase of a session; not on the countdown or rest pages). It ends the session at once and
   records a pain stop, which appears in History and in the report.
 - **All angle thresholds are placeholders** and must be reviewed by a physiotherapist before real use.
 
@@ -149,9 +155,12 @@ The build also writes the database layout to `app/schemas/` as JSON. Those files
 migration is written against the previous version's layout, and Room checks the migrated database
 against the new one.
 
-Screens: **Onboarding** (disclaimer → language → goal → details → about you → starting plan → permissions), **Home**, **My plan**,
+Screens: **Onboarding** (language → account → goal → details → about you → starting plan → permissions, with a "look around first" skip), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
-**Report**, **Settings**, **Exercise advisor**, **Walk or run**.
+**Report**, **Settings**, **Exercise advisor**, **Walk or run**, and the **family/doctor**
+dashboard for a linked relative or doctor. Settings rows are: Account, Language, Permissions,
+Reminders, Theme (animations and text size), Backup, Family & doctor, I'm a family member,
+I'm a doctor, Sounds, Camera, and Clear all data.
 The history screen also holds the **Progress** charts, and the instructions page of a session holds the
 moving demo figure and a **Listen to the steps** button. The advisor opens from the bottom of **My plan**,
 and **Walk or run** from a tile on Home.
@@ -258,18 +267,20 @@ test in `ExerciseEngineTest.kt`.
 | 8 | Heel raise (calf) | side, hip height | ankle | heel up **above 130°**, back **below 105°** | knee < 150° ("Keep your knees straight"); trunk lean > 20° ("Keep your back straighter") |
 | 9 | Arm raise to the front (shoulder flexion) | side, waist height | hip–shoulder–elbow | raise **above 80°**, back **below 30°** | elbow < 150° ("Keep your elbow straight"); trunk lean > 15° ("Don't lean back") |
 | 10 | Neck side bend | front, waist height | head vs trunk | tilt **above 25°**, back **below 8°** | trunk lean > 15° ("Move only your head") |
+| 11 | Straight leg raise (lying on the back) | side | leg vs trunk | raise **above 30°**, back **below 12°** | knee < 150° ("Keep your knee straight") |
+| 12 | Knee bend lying face down (prone) | side | knee | bend **below 105°**, back **above 160°** | — |
 
 Sit to stand is there because it is the movement patients lose after a hip or knee injury, and the one a
 physiotherapist times to judge whether someone can manage at home. The calf raise watches the knees,
 because bending them lifts the heels without using the calf at all.
 
-Standing and sitting exercises were chosen because one phone camera sees them well; lying-down exercises are harder.
+Most exercises are standing or sitting because one phone camera sees them well; the two lying-down exercises (11–12) are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Custom exercises added by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
 The leg raise is measured against the **trunk**, not the floor. Because of that, leaning the body cannot "fake" a rep (this is tested).
 
 ## 6. Plan, streak, voice, charts, reminders and report
 
-**Plan.** Exercises (from the built-in list) with sets, reps per set and times per day; medicines with
-name, dose and times of day. Edits **keep history**: each item has a start and end day. Editing ends the
+**Plan.** Exercises (from the built-in list, or custom exercises added by name) with sets, reps per set and times per day — animated stick-figure thumbnails beside each; medicines with
+name, dose, times of day and an optional tablet count that warns when stock runs low (about a week left). Edits **keep history**: each item has a start and end day. Editing ends the
 old version and starts a new one today, so past days and reports keep the plan they really had.
 
 **Medicine names.** Typing in the medicine name field suggests common names used after injuries and
@@ -280,11 +291,13 @@ The dose is always copied from the doctor's sheet.
 **Sessions.** A session asks for sets × reps. It is **done** when all reps were completed without a
 pain stop. Practice sessions (exercises not in the plan) are saved but do not count for the plan.
 
+**Home** leads with the next exercise due (tap to start it) and a doctor-report entry.
+
 **Streak.** A day is **complete** when every planned exercise session **and** every scheduled medicine
 dose was done. The streak counts complete days in a row up to today. If today is not finished yet, it
 counts up to yesterday, so the streak does not "break" in the morning.
 
-**A session.** Start with camera, or count by tapping when the camera cannot be used (permission refused, poor light, no room to stand back; tap-counted sessions claim no form check and no range of motion) → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks how much pain there was (none / some / bad).
+**A session.** Start with camera, or count by tapping when the camera cannot be used (permission refused, poor light, no room to stand back; tap-counted sessions claim no form check and no range of motion) → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks for a pain score from 0 to 10.
 
 Throughout, the app records the **furthest the joint moved**: the smallest angle for a bending exercise, the largest for a raising one. That is the patient's range of motion, and it is the number that says whether the treatment is *working*, where the repetition count only says whether the exercises were *done*. It goes on the report beside the counts.
 
@@ -328,6 +341,11 @@ the app looks up what is still to do before it shows anything.
 Exact alarms are used when Android allows them (Android 12+: Settings → "Alarms & reminders"). Otherwise
 there's an inexact fallback that may be a few minutes late, and Settings shows a button to allow exact
 alarms. Alarms are set again after a **reboot**, an app update, and a time or time-zone change.
+A reminder can be **snoozed** for 15 minutes; Settings → Reminders has a test reminder (fires in
+about a minute) and a battery-optimisation warning, because some phone makers quietly drop alarms.
+A dose still unmarked an hour after its time prompts on Home and Medicines; the prompt asks whether
+it was taken and never advises taking a missed dose late. The Reminders settings screen itself
+covers exercise reminders; medicine times live with each medicine in the plan.
 
 **Report.** One A4 page, black and white: patient, doctor, period; per exercise sessions done/planned,
 total reps, reps with form warnings, the most common warning and the **best angle reached**; doses
@@ -337,7 +355,7 @@ pain stop (date, time, exercise); and, in whatever room is genuinely left at the
 Saathi on the patient's phone. No video is recorded."*. The default period is **since the last doctor
 visit**. The app remembers the old date when the patient moves the next-visit date on. Otherwise it uses
 the period since the plan started. Long lists shrink to "…and N more" so it always fits one page. The PDF
-is English by default (Settings → Report language). **Share on WhatsApp** opens Android's share sheet
+is in English. **Share on WhatsApp** opens Android's share sheet
 through a `FileProvider`, so only that one file is shared, never storage access.
 
 ## 7. The exercise advisor: which exercises suit whom
@@ -375,11 +393,11 @@ Three things about this are deliberate:
   a question deferred, so the camera is left to the exercise session for anyone who is not
   there to exercise in front of it.
 
-The goal can be changed afterwards in Settings → About you, along with the measurements.
+The measurements can be edited afterwards in Profile; the goal and the next-visit date are asked in onboarding and cannot currently be changed afterwards.
 
 
 Many patients reach us with no written sheet, or with one they cannot read. The advisor
-(**My plan → Which exercises suit me?**) asks a few questions and sorts the same ten built-in
+(**My plan → Which exercises suit me?**) asks a few questions and sorts the same twelve built-in
 exercises for that person, saying why for every line.
 
 **What it asks.** Age; height in centimetres and weight in kilograms (from which it works out BMI);
@@ -488,7 +506,7 @@ Only two things are measured. Everything else is worked out from them.
 | **Time** | Measured with the clock that does not jump when the time zone changes. |
 | **Walking or running** | From **cadence** (steps a minute): 130 or more is counted as running. |
 | **Distance** | Steps × step length. |
-| **Step length** | The patient's own measured figure if they typed one in Settings; else about 0.41 of their height walking and 0.50 running; else an adult average. The screen says which of the three was used. |
+| **Step length** | The patient's own measured figure if they typed one in the plan; else about 0.41 of their height walking and 0.50 running; else an adult average. The screen says which of the three was used. |
 | **Speed and pace** | Distance ÷ time. Pace is withheld below 100 m, where it is noise. |
 | **Calories** | MET value for the speed × weight in kilograms × hours. **No weight, no figure** — the screen asks for the weight instead of printing a guess. |
 
@@ -559,8 +577,7 @@ still install the app and use the exercises, the reminders and the report.
   is whether they are walking more than they were.
 - **The PDF report** — one line with the walks, steps, distance and calories over the period, next to the
   adherence figures. "Walking: none recorded" when there were none, so its absence is on the record too.
-- **Settings → Walking and running** — the daily step goal (default 3,000, deliberately low) and the
-  optional measured step length.
+- **My plan** — the daily step goal (default 3,000, deliberately low) and the optional measured step length live with the plan they belong to, not in Settings.
 
 ### Backing up, and what that costs
 
@@ -583,7 +600,7 @@ somebody's medical history, with their name on it, leaving their phone.
 | Sent | the patient (name, doctor's name, appointments, age, height, weight, goal, affected part, side, pain, stage, mobility), plus plan, medicines, finished sessions, dose logs, walks, daily step totals and step goal |
 | Not sent | the password, its hash, the security answer, anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times, server address |
 | When | automatically about once a day once backup is connected (switchable off in Settings), and on a button press |
-| Where | an address the patient types, which must be `https` |
+| Where | an address the patient types, which must be `https` (plain `http` is allowed only to `localhost`/emulator addresses, for trying the server on a development machine) |
 
 **The profile travels, and that was a decision.** It was left out at first, which made the restore
 useless in a quiet way: the plan came back but height did not, so steps no longer became a
@@ -594,7 +611,8 @@ new handset has its own volume and its own language, and a backup has no busines
 them. A backup written before this reads as "no profile" and leaves the details alone rather than
 blanking them.
 
-**Plain `http` is refused outright**, not warned about. A warning tapped past once sends a medical
+**Plain `http` is refused outright** for any real address, not warned about; the only exception
+is a development machine (`localhost`, `127.0.0.1`, the emulator's `10.0.2.2`, `[::1]`). A warning tapped past once sends a medical
 history across a village wi-fi in the clear, and there is no taking it back. The host is matched
 whole, so `http://localhost.someone-elses-domain.com` is not mistaken for a development machine --
 a test exists for that exactly because the first version of the check got it wrong.
@@ -602,6 +620,11 @@ a test exists for that exactly because the first version of the check got it wro
 **When both sides have changed, the app asks.** It never picks. Choosing wrongly deletes somebody's
 exercise history, and they would not find out until they went looking for a month that is no longer
 there. `domain`-level rules are in `sync/Backup.kt` with a test per case.
+
+**A locked copy without any server.** Settings → Backup can also save the same snapshot as a
+password-encrypted file ("Keep a locked copy yourself", AES-256-GCM with a PBKDF2-derived key in
+`sync/ExportCrypto.kt`) and restore from one. The password is not stored anywhere and cannot be
+recovered: lose it and the file is unreadable, which the screen says before saving.
 
 **Deleting is part of the feature, not an afterthought.** Settings → Backup can delete the backup
 (keeping the account) or the account outright, both needing the password (or Google), both confirming first,
@@ -723,17 +746,25 @@ password covers both; see *Backing up, and what that costs*, and `server/` for t
 - **Eight characters, not twelve.** This is one phone, one person, no network: the realistic threat
   is somebody picking the phone up, not a cracking rig. A rule long enough to force a written-down
   password would make things worse.
-- **Five wrong tries, then a minute's wait.** Short, because the likeliest person being kept out is
-  the owner, mistyping.
-- **Wrong email and wrong password give the same message.** It changes little here, but the day a
-  server exists, "no such email" tells whoever is guessing which addresses are registered.
+- **Five wrong tries, then a minute's wait**, counted down on screen. Short, because the
+  likeliest person being kept out is the owner, mistyping.
+- **The recovery question is on by default** at sign-up; turning it off needs confirming a warning
+  that a forgotten password then cannot be reset on the phone. Forgot-password without a question
+  offers the other real routes instead of a dead end: sign in with Google, restore from a backup,
+  or start fresh (which wipes the phone's data, confirmed first). Google sign-up/sign-in is also
+  offered directly.
+- **Wrong email and wrong password give different messages**, naming the field that is wrong.
+  That is deliberate here: there is one account on the phone, its email is shown on the sign-in
+  screen anyway, and the lockout (with an on-screen countdown) limits guessing. Server sign-in
+  errors stay vague. Signing up with an email that already has an account switches to the log-in
+  tab with an explanation instead of silently continuing.
 - **Signing out deletes nothing**, and the screen says so. The plan and the history are the point of
   the app.
 - **An app upgraded from before accounts has no account and is not locked out by one.** The account
   screens appear only for somebody who has not finished onboarding.
 
-Database at **version 5**. The account step sits in onboarding after the name is known and after the
-disclaimer has been shown, so nobody is asked to set a password before being told what the app is.
+Database at **version 8** (v8 added tablet stock on medicines and the 0–10 pain score on
+sessions). The account step sits in onboarding after the language step.
 
 ### Counting all day, and what else can be recorded
 
@@ -786,7 +817,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **218 JUnit tests**:
+`.\gradlew.bat testDebugUnitTest` runs **567 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The backup server has **86** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -808,7 +839,7 @@ Without that pause, the smoothing delay would hide the last rep.
 
 ### The migration tests (need a phone or emulator)
 
-`.\gradlew.bat connectedDebugAndroidTest` runs `data/db/MigrationTest`, **7 tests** covering what happens
+`.\gradlew.bat connectedDebugAndroidTest` runs **30 instrumented tests** (`@Test` in `app/src/androidTest`), including `data/db/MigrationTest`, **7 tests** covering what happens
 when a patient who has been using the app for months installs a new version:
 
 | Test | What it proves |
@@ -845,7 +876,7 @@ message and the disclaimer).
 
 ## 11. Manual test checklist (emulator or phone)
 
-1. **First launch:** disclaimer → choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → details (empty name shows an error; doctor and next visit can be left blank) → about you (injury questions appear only for the recovery goal) → **a starting plan** (change the numbers, remove a line, or refuse it entirely) → permissions (only the ones that goal needs; all skippable) → Home.
+1. **First launch:** choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → details (empty name shows an error; doctor and next visit can be left blank) → about you (injury questions appear only for the recovery goal) → **a starting plan** (change the numbers, remove a line, or refuse it entirely) → permissions (only the ones that goal needs; all skippable) → Home.
 2. **My plan:** add a mini squat (2 sets × 5 reps, 2 times a day) and a medicine with two times. Editing and removing should work, and the same exercise on the same side can't be added twice.
 3. **Home:** shows today's exercises and medicines with check marks; tap a medicine to mark it taken; a banner asks for notification permission.
 4. **Start exercise:** pick the planned squat → instructions → Start → allow the camera.
@@ -884,20 +915,20 @@ message and the disclaimer).
      and the card should read **Walking**. Jog on the spot and check it switches to **Running**.
    - With a height entered in the advisor, the line under the figures should say the distance came from
      your height; clear the height and check it says an average was used instead. Type your own step
-     length in Settings → Walking and running and check it says "measured".
+     length in My plan and check it says "measured".
    - With no weight entered, **Calories** should read "Add weight" with a line explaining why, not a zero.
    - Tap **Stop**: the walk is saved, appears in **Today's walks**, and Home shows the steps against the goal.
    - Tap Start then Stop immediately: it should say the walk was too short to keep, and save nothing.
    - Turn the phone sideways mid-walk: the walk must keep running, not restart.
    - Check the walk in **History** on that day, and after two weeks of walks, the **Steps each week** chart.
-   - Change the **daily step goal** in Settings and check Home and the walk screen follow it.
+   - Change the **daily step goal** in My plan and check Home and the walk screen follow it.
 8. **Reminders:**
    - In Settings, set an exercise reminder 2 minutes from now and wait for the notification.
    - Set a medicine time 2 minutes ahead, then tap **Mark as taken** on the notification.
    - Restart the emulator: the next reminder still comes.
 9. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
    The walking line should appear next to the adherence figures, and read "none recorded" if there were no walks.
-10. **Settings:** language, camera, report language, step goal, step length, reminder switches/times, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
+10. **Settings:** Account, Language, Permissions, Reminders (snooze/test/battery warning), Theme (animations, text size), Backup, Family & doctor, I'm a family member, I'm a doctor, Sounds, Camera, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
 
 ## 12. Known limitations
 
@@ -935,8 +966,15 @@ message and the disclaimer).
 - **2D angles from one camera** depend on where the phone stands: side view for knee exercises, front view
   for raises. A badly placed phone gives wrong angles. That's why the instructions show the phone position.
 - **The emulator is slow** for pose detection (it uses your PC's CPU through emulation). Real phones are faster.
-- "Today" on Home, Medicines and the exercise list rolls over at midnight while the app is open.
 - Thresholds are placeholders and translations are machine-drafted (see above).
+- **Linked family/doctor accounts need the backup server**, which is not yet publicly deployed;
+  they work against a locally run server. The dashboard shows the last backup, never live data.
+- **The goal and next-visit date cannot be changed after onboarding**, and the weigh-in history
+  is not included in the backup snapshot or the encrypted export (the current weight is), so a
+  restore loses past weigh-ins.
+- The exercise detail **Timer** tab is a summary of sets/reps/rest and a rough duration estimate,
+  not a running countdown timer.
+- Home, Medicines and the exercise list roll "today" over at midnight while the app is open.
 
 ## 13. Open-source libraries and licences
 
