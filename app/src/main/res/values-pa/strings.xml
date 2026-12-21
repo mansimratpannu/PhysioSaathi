@@ -1487,4 +1487,142 @@
     <string name="detail_when_yesterday">Yesterday</string> <!-- TODO: native speaker check -->
     <string name="detail_when_days">%1$d days ago</string> <!-- TODO: native speaker check -->
     <string name="home_meds_none">Tap to add a medicine</string> <!-- TODO: native speaker check -->
+
+    <!-- ===== Added 2026-12-20: onboarding skip, lying exercises, tap counting, custom exercise, snooze/test reminder, battery, tablet stock, missed dose, pain scale, auto backup, account recovery, animations/text size, locked export copy ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="onboarding_step_of">ਕਦਮ %1$d / %2$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_look_around_first">ਪਹਿਲਾਂ ਐਪ ਵੇਖ ਲਓ — ਸੈੱਟਅੱਪ ਬਾਅਦ ਵਿੱਚ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="onboarding_skip_detail">ਤੁਸੀਂ ਆਪਣਾ ਨਾਮ, ਯੋਜਨਾ ਅਤੇ ਦਵਾਈਆਂ ਕਦੇ ਵੀ ਐਪ ਦੇ ਅੰਦਰੋਂ ਜੋੜ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_straight_leg_raise">ਸਿੱਧੀ ਲੱਤ ਚੁੱਕਣਾ (ਲੇਟ ਕੇ)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_straight_leg_raise_steps">1. ਪਿੱਠ ਦੇ ਭਾਰ ਲੇਟੋ, ਇੱਕ ਗੋਡਾ ਮੋੜ ਕੇ ਰੱਖੋ ਅਤੇ ਉਸ ਪੈਰ ਦਾ ਤਲਾ ਬਿਸਤਰੇ ਉੱਤੇ ਸਪਾਟ ਰੱਖੋ।\n2. ਦੂਜੀ ਲੱਤ ਸਿੱਧੀ ਰੱਖੋ ਅਤੇ ਹੌਲੀ-ਹੌਲੀ ਉੱਪਰ ਚੁੱਕੋ, ਪੈਰ ਦੀਆਂ ਉਂਗਲਾਂ ਛੱਤ ਵੱਲ ਰੱਖੋ।\n3. ਗੋਡਾ ਸਿੱਧਾ ਰੱਖਦੇ ਹੋਏ ਸਿਰਫ਼ ਉੱਨਾ ਚੁੱਕੋ ਜਿੰਨਾ ਆਰਾਮਦਾਇਕ ਹੋਵੇ।\n4. ਹੌਲੀ-ਹੌਲੀ ਬਿਸਤਰੇ ਉੱਤੇ ਵਾਪਸ ਹੇਠਾਂ ਲਿਆਓ। ਇਹ ਇੱਕ ਵਾਰੀ ਹੋਈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_prone_knee_bend">ਗੋਡਾ ਮੋੜਨਾ (ਪੇਟ ਦੇ ਭਾਰ ਲੇਟ ਕੇ)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_prone_knee_bend_steps">1. ਪੇਟ ਦੇ ਭਾਰ ਲੇਟੋ; ਜੇ ਆਰਾਮਦਾਇਕ ਹੋਵੇ ਤਾਂ ਕੁੱਲ੍ਹਿਆਂ ਹੇਠ ਛੋਟਾ ਸਿਰਹਾਣਾ ਰੱਖ ਲਓ।\n2. ਹੌਲੀ-ਹੌਲੀ ਗੋਡਾ ਮੋੜੋ ਅਤੇ ਅੱਡੀ ਉੱਪਰ, ਸਰੀਰ ਵੱਲ ਚੁੱਕੋ।\n3. ਸਿਰਫ਼ ਉੱਨਾ ਜਾਓ ਜਿੰਨਾ ਆਰਾਮਦਾਇਕ ਹੋਵੇ।\n4. ਪੈਰ ਹੌਲੀ-ਹੌਲੀ ਬਿਸਤਰੇ ਉੱਤੇ ਵਾਪਸ ਹੇਠਾਂ ਲਿਆਓ। ਇਹ ਇੱਕ ਵਾਰੀ ਹੋਈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start_camera">ਕੈਮਰੇ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start_tapping">ਇਸ ਦੀ ਥਾਂ ਛੂਹ ਕੇ ਗਿਣੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_tap_note">ਕੈਮਰੇ ਦੀ ਲੋੜ ਨਹੀਂ। ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਵੱਡੇ ਬਟਨ ਨੂੰ ਛੂਹੋ। ਤੁਹਾਡੇ ਤਰੀਕੇ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਵੇਗੀ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_tap_hint">ਕਸਰਤ ਕਰੋ, ਫਿਰ ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਛੂਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_count_rep">ਇੱਕ ਵਾਰੀ ਗਿਣੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_undo_rep">ਪਿਛਲਾ ਛੂਹਣਾ ਵਾਪਸ ਲਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_tap_counted">ਛੂਹ ਕੇ ਗਿਣਿਆ ਗਿਆ, ਇਸ ਲਈ ਤਰੀਕੇ ਅਤੇ ਹਿਲਜੁਲ ਦੀ ਹੱਦ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_add_custom">ਆਪਣੇ ਡਾਕਟਰ ਦੀ ਆਪਣੀ ਕਸਰਤ ਜੋੜੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_custom_detail">ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਸ਼ੀਟ ਉੱਤੇ ਲਿਖੀ ਉਸ ਕਸਰਤ ਲਈ ਜੋ ਸੂਚੀ ਵਿੱਚ ਨਹੀਂ ਹੈ। ਕੈਮਰਾ ਇਸ ਨੂੰ ਨਹੀਂ ਵੇਖ ਸਕਦਾ, ਇਸ ਲਈ ਤੁਸੀਂ ਦੁਹਰਾਅ ਛੂਹ ਕੇ ਗਿਣੋਗੇ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_custom_name">ਕਸਰਤ ਦਾ ਨਾਮ, ਜਿਵੇਂ ਤੁਹਾਡੇ ਡਾਕਟਰ ਨੇ ਲਿਖਿਆ</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_custom_detail">ਇਹ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਆਪਣੀ ਕਸਰਤ ਹੈ, ਇਸ ਲਈ ਐਪ ਵਿੱਚ ਇਸ ਦੀ ਤਸਵੀਰ ਨਹੀਂ ਹੈ ਅਤੇ ਕੈਮਰਾ ਤੁਹਾਡੇ ਤਰੀਕੇ ਦੀ ਜਾਂਚ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਇਸ ਨੂੰ ਉਵੇਂ ਹੀ ਕਰੋ ਜਿਵੇਂ ਤੁਹਾਨੂੰ ਵਿਖਾਇਆ ਗਿਆ ਸੀ, ਅਤੇ ਗਿਣਨ ਲਈ ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਬਟਨ ਛੂਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_snooze">15 ਮਿੰਟਾਂ ਵਿੱਚ ਫਿਰ ਯਾਦ ਕਰਾਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_test_title">ਜਾਂਚ ਵਾਲੀ ਯਾਦ</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_test_text">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਯਾਦਾਂ ਕੰਮ ਕਰ ਰਹੀਆਂ ਹਨ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_test_reminder">1 ਮਿੰਟ ਵਿੱਚ ਜਾਂਚ ਵਾਲੀ ਯਾਦ ਭੇਜੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_test_reminder_detail">ਇਸ ਨਾਲ ਵੇਖੋ ਕਿ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਯਾਦਾਂ ਆਉਂਦੀਆਂ ਹਨ ਜਾਂ ਨਹੀਂ। ਫ਼ੋਨ ਬੰਦ (ਲਾਕ) ਕਰੋ ਅਤੇ ਇੱਕ ਮਿੰਟ ਰੁਕੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_battery_warning">ਇਹ ਫ਼ੋਨ ਬੈਟਰੀ ਬਚਾਉਣ ਲਈ ਯਾਦਾਂ ਰੋਕ ਸਕਦਾ ਹੈ। ਜੇ ਯਾਦਾਂ ਨਾ ਆਉਣ, ਤਾਂ ਬੈਟਰੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਫਿਜ਼ੀਓ ਸਾਥੀ ਨੂੰ ਪਿੱਛੇ (ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ) ਚੱਲਣ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_open_battery_settings">ਬੈਟਰੀ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_left">%1$d ਗੋਲੀਆਂ ਬਚੀਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_low">ਸਿਰਫ਼ %1$d ਗੋਲੀਆਂ ਬਚੀਆਂ — ਹੋਰ ਲਿਆਉਣ ਦਾ ਸਮਾਂ ਹੈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_not_counted">ਗੋਲੀਆਂ ਨਹੀਂ ਗਿਣੀਆਂ ਜਾ ਰਹੀਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_title">ਬਚੀਆਂ ਗੋਲੀਆਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_count_tablets">ਗੋਲੀਆਂ ਗਿਣੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_hint">ਕਿੰਨੀਆਂ ਗੋਲੀਆਂ ਬਚੀਆਂ ਹਨ? ਜਿਵੇਂ-ਜਿਵੇਂ ਤੁਸੀਂ ਖ਼ੁਰਾਕ ਲਈ ਹੋਈ ਦਰਜ ਕਰਦੇ ਹੋ, ਐਪ ਗਿਣਤੀ ਘਟਾਉਂਦੀ ਹੈ, ਅਤੇ ਖ਼ਤਮ ਹੋਣ ਤੋਂ ਕਰੀਬ ਇੱਕ ਹਫ਼ਤਾ ਪਹਿਲਾਂ ਤੁਹਾਨੂੰ ਚੇਤਾਵਨੀ ਦਿੰਦੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_stop_counting">ਗਿਣਨਾ ਬੰਦ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_missed_title">ਪਹਿਲਾਂ ਵਾਲੀ ਖ਼ੁਰਾਕ ਹਾਲੇ ਦਰਜ ਨਹੀਂ ਹੋਈ</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_missed_line">%1$s · %2$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_missed_detail">ਜੇ ਤੁਸੀਂ ਉਹ ਪਹਿਲਾਂ ਹੀ ਲੈ ਲਈ ਹੈ, ਤਾਂ ਦਰਜ ਕਰਨ ਲਈ ਹੇਠਾਂ ਉਸ ਨੂੰ ਛੂਹੋ। ਇਹ ਐਪ ਇਹ ਨਹੀਂ ਦੱਸ ਸਕਦੀ ਕਿ ਰਹਿ ਗਈ ਖ਼ੁਰਾਕ ਦੇਰ ਨਾਲ ਲੈਣੀ ਚਾਹੀਦੀ ਹੈ ਜਾਂ ਨਹੀਂ — ਆਪਣੀ ਪਰਚੀ (ਪ੍ਰਿਸਕ੍ਰਿਪਸ਼ਨ) ਦੀ ਪਾਲਣਾ ਕਰੋ, ਜਾਂ ਆਪਣੇ ਡਾਕਟਰ ਜਾਂ ਫਾਰਮਾਸਿਸਟ ਨੂੰ ਪੁੱਛੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_pain_scale">ਇੱਕ ਨੰਬਰ ਛੂਹੋ: 0 ਦਾ ਮਤਲਬ ਦਰਦ ਨਹੀਂ, 10 ਦਾ ਮਤਲਬ ਸਭ ਤੋਂ ਵੱਧ ਦਰਦ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="pain_worst">ਸਭ ਤੋਂ ਵੱਧ ਦਰਦ</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_pain_score">ਸੈਸ਼ਨਾਂ ਤੋਂ ਬਾਅਦ ਦਰਦ ਦਾ ਸਕੋਰ (0-10) — ਔਸਤ %1$s, ਸਭ ਤੋਂ ਵੱਧ %2$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_straight_leg_raise_why">ਇਹ ਲੱਤ ਉੱਤੇ ਭਾਰ ਪਾਏ ਬਿਨਾਂ ਕੁੱਲ੍ਹੇ ਅਤੇ ਪੱਟ ਦੇ ਅੱਗੇ ਦੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ ਤੋਂ ਕੰਮ ਕਰਵਾਉਂਦੀ ਹੈ। ਇਹ ਬਿਸਤਰੇ ਵਿੱਚ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ, ਇਸ ਲਈ ਅਕਸਰ ਸ਼ੁਰੂ ਵਿੱਚ, ਖੜ੍ਹੇ ਹੋ ਕੇ ਕੀਤੀਆਂ ਜਾਣ ਵਾਲੀਆਂ ਕਸਰਤਾਂ ਤੋਂ ਪਹਿਲਾਂ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_prone_knee_bend_why">ਇਹ ਬਿਸਤਰੇ ਉੱਤੇ ਲੱਤ ਦਾ ਭਾਰ ਰਹਿੰਦੇ ਹੋਏ ਗੋਡੇ ਨੂੰ ਹੌਲੀ-ਹੌਲੀ ਮੋੜਨ ਨੂੰ ਕਹਿੰਦੀ ਹੈ। ਇਹ ਹਿਲਜੁਲ ਲਈ ਹੈ, ਤਾਕਤ ਲਈ ਨਹੀਂ: ਇਹ ਉਸ ਆਕੜੇ ਗੋਡੇ ਲਈ ਹੈ ਜੋ ਹਾਲੇ ਭਾਰ ਚੁੱਕਣ ਲਈ ਤਿਆਰ ਨਹੀਂ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto">ਹਰ ਰੋਜ਼ ਆਪਣੇ-ਆਪ ਬੈਕਅੱਪ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_on">ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦਾ ਬੈਕਅੱਪ ਕਰੀਬ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਜੋ ਗੁਆਚਿਆ ਜਾਂ ਟੁੱਟਿਆ ਫ਼ੋਨ ਉਨ੍ਹਾਂ ਨੂੰ ਨਾਲ ਨਾ ਲੈ ਜਾਵੇ। ਤੁਸੀਂ ਕਦੇ ਵੀ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_waiting">ਇਹ ਤਦ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਬੈਕਅੱਪ ਜੁੜ ਜਾਵੇ: ਉੱਪਰ ਸਰਵਰ ਦਾ ਪਤਾ ਪਾਓ ਅਤੇ ਇੱਕ ਵਾਰ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾਓ। ਉਸ ਤੋਂ ਬਾਅਦ ਇਹ ਹਰ ਰੋਜ਼ ਆਪਣੇ-ਆਪ ਹੁੰਦਾ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_off">ਆਪਣੇ-ਆਪ ਬੈਕਅੱਪ ਬੰਦ ਹੈ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦਾ ਬੈਕਅੱਪ ਸਿਰਫ਼ ਤਦ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾਉਂਦੇ ਹੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_last_ok">ਆਪਣੇ-ਆਪ ਬੈਕਅੱਪ ਪਿਛਲੀ ਵਾਰ %1$s ਨੂੰ ਕੰਮ ਕੀਤਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_last_failed">ਆਪਣੇ-ਆਪ ਬੈਕਅੱਪ ਦੀ ਪਿਛਲੀ ਵਾਰ %1$s ਨੂੰ ਕੋਸ਼ਿਸ਼ ਹੋਈ ਅਤੇ ਕੰਮ ਨਹੀਂ ਕੀਤਾ। ਫਿਰ ਸਾਈਨ ਇਨ ਕਰਨ ਲਈ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾਓ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_found_title">ਸਾਨੂੰ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਮਿਲ ਗਏ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_found_body">ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦਾ ਬੈਕਅੱਪ %1$s ਨੂੰ ਹੋਇਆ ਸੀ। ਉਨ੍ਹਾਂ ਨੂੰ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਵਾਪਸ ਲਿਆਈਏ? ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਪਹਿਲਾਂ ਤੋਂ ਜੋ ਕੁਝ ਹੈ, ਉਹ ਬਦਲ ਦਿੱਤਾ ਜਾਵੇਗਾ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_bring_back">ਉਨ੍ਹਾਂ ਨੂੰ ਵਾਪਸ ਲਿਆਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_not_now">ਹਾਲੇ ਨਹੀਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_none">ਉਹ ਸਾਈਨ-ਇਨ ਕੰਮ ਕਰ ਗਿਆ, ਪਰ ਉਸ ਹੇਠ ਹਾਲੇ ਕੁਝ ਵੀ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋਇਆ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_animations_on">ਹਿਲਦੀਆਂ ਕਸਰਤ ਦੀਆਂ ਤਸਵੀਰਾਂ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_animations_detail">ਹਰ ਕਸਰਤ ਵਿਖਾਉਣ ਵਾਲੀ ਛੜੀ-ਆਕ੍ਰਿਤੀ ਹਿਲਜੁਲ ਵਿਖਾਉਣ ਲਈ ਹਿਲਦੀ ਹੈ। ਇਸ ਦੀ ਥਾਂ ਠਹਿਰੀ ਹੋਈ ਤਸਵੀਰ ਵੇਖਣ ਲਈ ਇਸ ਨੂੰ ਬੰਦ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_size">ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_normal">ਆਮ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_large">ਵੱਡਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_extra_large">ਬਹੁਤ ਵੱਡਾ</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_title">ਆਪਣੀ ਬੰਦ (ਲਾਕ ਕੀਤੀ) ਨਕਲ ਆਪ ਰੱਖੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_detail">ਐਪ ਦੀ ਹਰ ਚੀਜ਼ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਸੇਵ ਕਰੋ, ਤੁਹਾਡੇ ਚੁਣੇ ਪਾਸਵਰਡ ਨਾਲ ਬੰਦ (ਲਾਕ) ਕਰਕੇ। ਉਸ ਨੂੰ ਮੈਮੋਰੀ ਕਾਰਡ ਉੱਤੇ ਜਾਂ ਪਰਿਵਾਰ ਕੋਲ ਰੱਖੋ। ਕਿਸੇ ਖਾਤੇ ਅਤੇ ਕਿਸੇ ਸਰਵਰ ਦੀ ਲੋੜ ਨਹੀਂ। ਜੇ ਤੁਸੀਂ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਓ, ਤਾਂ ਫ਼ਾਈਲ ਕੋਈ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ — ਅਸੀਂ ਵੀ ਨਹੀਂ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_export_file">ਬੰਦ ਨਕਲ ਫ਼ਾਈਲ ਵਿੱਚ ਸੇਵ ਕਰੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_import_file">ਬੰਦ ਨਕਲ ਤੋਂ ਵਾਪਸ ਲਿਆਓ</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_password_title">ਫ਼ਾਈਲ ਲਈ ਪਾਸਵਰਡ ਚੁਣੋ</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_password_title">ਇਸ ਫ਼ਾਈਲ ਦਾ ਪਾਸਵਰਡ</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_warning">ਵਾਪਸ ਲਿਆਉਣ ਨਾਲ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਐਪ ਦੀ ਹਰ ਚੀਜ਼ ਫ਼ਾਈਲ ਵਿੱਚ ਜੋ ਹੈ ਉਸ ਨਾਲ ਬਦਲ ਜਾਂਦੀ ਹੈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_done">ਬੰਦ ਨਕਲ ਸੇਵ ਹੋ ਗਈ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_failed">ਨਕਲ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_done">ਫ਼ਾਈਲ ਤੋਂ ਵਾਪਸ ਆ ਗਿਆ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_failed">ਉਹ ਫ਼ਾਈਲ ਖੁੱਲ੍ਹ ਨਹੀਂ ਸਕੀ। ਪਾਸਵਰਡ ਗਲਤ ਹੋ ਸਕਦਾ ਹੈ, ਜਾਂ ਫ਼ਾਈਲ ਫਿਜ਼ੀਓ ਸਾਥੀ ਦੀ ਨਕਲ ਨਾ ਹੋਵੇ।</string>
 </resources>

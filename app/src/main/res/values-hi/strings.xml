@@ -1487,4 +1487,142 @@
     <string name="detail_when_yesterday">Yesterday</string> <!-- TODO: native speaker check -->
     <string name="detail_when_days">%1$d days ago</string> <!-- TODO: native speaker check -->
     <string name="home_meds_none">Tap to add a medicine</string> <!-- TODO: native speaker check -->
+
+    <!-- ===== Added 2026-12-20: onboarding skip, lying exercises, tap counting, custom exercise, snooze/test reminder, battery, tablet stock, missed dose, pain scale, auto backup, account recovery, animations/text size, locked export copy ===== -->
+    <!-- TODO: native speaker check -->
+    <string name="onboarding_step_of">चरण %1$d / %2$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_look_around_first">पहले ऐप देख लें — सेटअप बाद में करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="onboarding_skip_detail">आप अपना नाम, योजना और दवाइयाँ कभी भी ऐप के अंदर से जोड़ सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_straight_leg_raise">सीधी टाँग उठाना (लेटकर)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_straight_leg_raise_steps">1. पीठ के बल लेटें, एक घुटना मोड़कर रखें और उस पैर का तलवा बिस्तर पर सपाट रखें।\n2. दूसरी टाँग सीधी रखें और धीरे-धीरे ऊपर उठाएँ, पैर की उँगलियाँ छत की ओर रखें।\n3. घुटना सीधा रखते हुए सिर्फ़ उतना उठाएँ जितना आरामदायक हो।\n4. धीरे-धीरे बिस्तर पर वापस नीचे लाएँ। यह एक बार हुआ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_prone_knee_bend">घुटना मोड़ना (पेट के बल लेटकर)</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_prone_knee_bend_steps">1. पेट के बल लेटें; अगर आरामदायक हो तो कूल्हों के नीचे छोटा तकिया रख लें।\n2. धीरे-धीरे घुटना मोड़ें और एड़ी ऊपर, शरीर की ओर उठाएँ।\n3. सिर्फ़ उतना जाएँ जितना आरामदायक हो।\n4. पैर धीरे-धीरे बिस्तर पर वापस नीचे लाएँ। यह एक बार हुआ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start_camera">कैमरे से शुरू करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_start_tapping">इसके बजाय छूकर गिनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_tap_note">कैमरे की ज़रूरत नहीं। हर दोहराव के बाद बड़े बटन को छुएँ। आपके तरीके की जाँच नहीं होगी।</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_tap_hint">कसरत करें, फिर हर दोहराव के बाद छुएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_count_rep">एक बार गिनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_undo_rep">पिछला छूना वापस लें</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_tap_counted">छूकर गिना गया, इसलिए तरीके और गति की सीमा की जाँच नहीं हुई।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_add_custom">अपने डॉक्टर की अपनी कसरत जोड़ें</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_custom_detail">आपके डॉक्टर की शीट पर लिखी उस कसरत के लिए जो सूची में नहीं है। कैमरा इसे नहीं देख सकता, इसलिए आप दोहराव छूकर गिनेंगे।</string>
+    <!-- TODO: native speaker check -->
+    <string name="plan_custom_name">कसरत का नाम, जैसा आपके डॉक्टर ने लिखा</string>
+    <!-- TODO: native speaker check -->
+    <string name="session_custom_detail">यह आपके डॉक्टर की अपनी कसरत है, इसलिए ऐप में इसकी तस्वीर नहीं है और कैमरा आपके तरीके की जाँच नहीं कर सकता। इसे वैसे ही करें जैसा आपको दिखाया गया था, और गिनने के लिए हर दोहराव के बाद बटन छुएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_snooze">15 मिनट में फिर याद दिलाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_test_title">जाँच वाला रिमाइंडर</string>
+    <!-- TODO: native speaker check -->
+    <string name="notif_test_text">इस फ़ोन पर रिमाइंडर काम कर रहे हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_test_reminder">1 मिनट में जाँच वाला रिमाइंडर भेजें</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_test_reminder_detail">इससे देखें कि इस फ़ोन पर रिमाइंडर आते हैं या नहीं। फ़ोन बंद (लॉक) करें और एक मिनट रुकें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_battery_warning">यह फ़ोन बैटरी बचाने के लिए रिमाइंडर रोक सकता है। अगर रिमाइंडर न आएँ, तो बैटरी सेटिंग्स में फ़िज़ियो साथी को पीछे (बैकग्राउंड में) चलने की अनुमति दें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_open_battery_settings">बैटरी सेटिंग्स खोलें</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_left">%1$d गोलियाँ बचीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_low">सिर्फ़ %1$d गोलियाँ बचीं — और लाने का समय है</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_not_counted">गोलियाँ नहीं गिनी जा रहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_title">बची हुई गोलियाँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_count_tablets">गोलियाँ गिनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_tablets_hint">कितनी गोलियाँ बची हैं? जैसे-जैसे आप खुराक ली हुई दर्ज करते हैं, ऐप गिनती घटाती है, और खत्म होने से करीब एक हफ्ता पहले आपको चेतावनी देती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_stop_counting">गिनना बंद करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_missed_title">पहले वाली खुराक अभी दर्ज नहीं हुई</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_missed_line">%1$s · %2$s</string>
+    <!-- TODO: native speaker check -->
+    <string name="med_missed_detail">अगर आपने वह पहले ही ले ली है, तो दर्ज करने के लिए नीचे उसे छुएँ। यह ऐप यह नहीं बता सकती कि छूटी हुई खुराक देर से लेनी चाहिए या नहीं — अपने पर्चे (प्रिस्क्रिप्शन) का पालन करें, या अपने डॉक्टर या फार्मासिस्ट से पूछें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="summary_pain_scale">एक नंबर छुएँ: 0 का मतलब दर्द नहीं, 10 का मतलब सबसे ज़्यादा दर्द।</string>
+    <!-- TODO: native speaker check -->
+    <string name="pain_worst">सबसे ज़्यादा दर्द</string>
+    <!-- TODO: native speaker check -->
+    <string name="report_pain_score">सत्रों के बाद दर्द का स्कोर (0-10) — औसत %1$s, सबसे ज़्यादा %2$d</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_straight_leg_raise_why">यह टाँग पर भार डाले बिना कूल्हे और जाँघ के आगे की मांसपेशियों से काम करवाती है। यह बिस्तर में की जा सकती है, इसलिए अक्सर शुरुआत में, खड़े होकर की जाने वाली कसरतों से पहले दी जाती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="ex_prone_knee_bend_why">यह बिस्तर पर टाँग का भार रहते हुए घुटने को धीरे-धीरे मोड़ने को कहती है। यह गति के लिए है, ताकत के लिए नहीं: यह उस अकड़े घुटने के लिए है जो अभी भार उठाने के लिए तैयार नहीं है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto">हर दिन अपने-आप बैकअप करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_on">आपके रिकॉर्ड का बैकअप करीब दिन में एक बार होता है, ताकि खोया या टूटा फ़ोन उन्हें साथ न ले जाए। आप कभी भी \"अभी बैकअप करें\" दबा सकते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_waiting">यह तब शुरू होता है जब बैकअप जुड़ जाए: ऊपर सर्वर का पता डालें और एक बार \"अभी बैकअप करें\" दबाएँ। उसके बाद यह हर दिन अपने-आप होता है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_off">अपने-आप बैकअप बंद है। आपके रिकॉर्ड का बैकअप सिर्फ़ तब होता है जब आप \"अभी बैकअप करें\" दबाते हैं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_last_ok">अपने-आप बैकअप पिछली बार %1$s को काम किया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="backup_auto_last_failed">अपने-आप बैकअप पिछली बार %1$s को कोशिश हुई और काम नहीं किया। फिर से साइन इन करने के लिए \"अभी बैकअप करें\" दबाएँ।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_found_title">हमें आपके रिकॉर्ड मिल गए</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_found_body">आपके रिकॉर्ड का बैकअप %1$s को हुआ था। उन्हें इस फ़ोन पर वापस लाएँ? इस फ़ोन पर पहले से जो कुछ है, वह बदल दिया जाएगा।</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_bring_back">उन्हें वापस लाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_not_now">अभी नहीं</string>
+    <!-- TODO: native speaker check -->
+    <string name="auth_recover_none">वह साइन-इन काम कर गया, पर उसके नीचे अभी कुछ भी बैकअप नहीं हुआ है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_animations_on">हिलती हुई कसरत की तस्वीरें</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_animations_detail">हर कसरत दिखाने वाली छड़ी-आकृति गति दिखाने के लिए हिलती है। इसकी जगह ठहरी हुई तस्वीर देखने के लिए इसे बंद करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_size">अक्षरों का आकार</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_normal">सामान्य</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_large">बड़ा</string>
+    <!-- TODO: native speaker check -->
+    <string name="settings_text_extra_large">बहुत बड़ा</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_title">अपनी बंद (लॉक की हुई) नकल खुद रखें</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_detail">ऐप की हर चीज़ एक फ़ाइल में सेव करें, आपके चुने पासवर्ड से बंद (लॉक) करके। उसे मेमोरी कार्ड पर या परिवार के पास रखें। किसी खाते और किसी सर्वर की ज़रूरत नहीं। अगर आप पासवर्ड भूल जाएँ, तो फ़ाइल कोई नहीं खोल सकता — हम भी नहीं।</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_export_file">बंद नकल फ़ाइल में सेव करें</string>
+    <!-- TODO: native speaker check -->
+    <string name="action_import_file">बंद नकल से वापस लाएँ</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_password_title">फ़ाइल के लिए पासवर्ड चुनें</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_password_title">इस फ़ाइल का पासवर्ड</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_warning">वापस लाने से इस फ़ोन पर ऐप की हर चीज़ फ़ाइल में जो है उससे बदल जाती है।</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_done">बंद नकल सेव हो गई।</string>
+    <!-- TODO: native speaker check -->
+    <string name="export_failed">नकल सेव नहीं हो सकी। फिर कोशिश करें।</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_done">फ़ाइल से वापस आ गया।</string>
+    <!-- TODO: native speaker check -->
+    <string name="import_failed">वह फ़ाइल खुल नहीं सकी। पासवर्ड गलत हो सकता है, या फ़ाइल फ़िज़ियो साथी की नकल न हो।</string>
 </resources>
