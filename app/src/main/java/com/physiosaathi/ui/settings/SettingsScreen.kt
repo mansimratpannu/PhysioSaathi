@@ -106,8 +106,6 @@ fun SettingsScreen(
     onTab: (String) -> Unit,
     onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
-    onOpenCaregiver: () -> Unit = {},
-    onOpenDoctor: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     Scaffold(
@@ -128,11 +126,9 @@ fun SettingsScreen(
             SettingsRow(R.drawable.ic_set_theme, R.string.settings_theme) { onOpen(SettingsSection.THEME) }
             SettingsRow(R.drawable.ic_set_backup, R.string.backup_title) { onOpen(SettingsSection.BACKUP) }
             SettingsRow(R.drawable.ic_set_family, R.string.family_title) { onOpen(SettingsSection.FAMILY) }
-            // The other side of the same feature: this phone's owner may also be
-            // following a parent or spouse. It is a door of its own, not a section,
-            // because it works with no patient account on this phone at all.
-            SettingsRow(R.drawable.ic_profile, R.string.caregiver_entry) { onOpenCaregiver() }
-            SettingsRow(R.drawable.ic_set_family, R.string.doctor_entry) { onOpenDoctor() }
+            // No "I'm a family member / I'm a doctor" rows here: those are sign-in
+            // doors for a different person, and they live on the login/onboarding
+            // screens. On the patient's side they only confuse whose account this is.
             SettingsRow(R.drawable.ic_set_sounds, R.string.settings_sounds) { onOpen(SettingsSection.SOUNDS) }
             SettingsRow(R.drawable.ic_set_camera, R.string.settings_camera) { onOpen(SettingsSection.CAMERA) }
 

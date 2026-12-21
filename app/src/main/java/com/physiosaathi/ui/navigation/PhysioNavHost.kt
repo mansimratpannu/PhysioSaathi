@@ -106,8 +106,6 @@ fun PhysioNavHost() {
                 onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
                 onOpen = { section -> nav.navigate(Routes.settingsSection(section.name)) },
-                onOpenCaregiver = { nav.navigate(Routes.CAREGIVER) },
-                onOpenDoctor = { nav.navigate(Routes.DOCTOR) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
             )
         }
