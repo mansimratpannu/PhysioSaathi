@@ -15,6 +15,7 @@ class HomeUiStateLevelTest {
     fun `the level follows the awards earned`() {
         assertEquals(Level.FINDING_FEET, HomeUiState(awardsEarned = 1).level)
         assertEquals(Level.STEADY, HomeUiState(awardsEarned = 3).level)
-        assertEquals(Level.UNSTOPPABLE, HomeUiState(awardsEarned = 9).level)
+        assertEquals(Level.DEDICATED, HomeUiState(awardsEarned = 9).level)
+        assertEquals(Level.LEGEND, HomeUiState(awardsEarned = 22).level)
     }
 }

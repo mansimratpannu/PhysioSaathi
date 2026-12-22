@@ -26,23 +26,27 @@ class LevelTest {
         assertEquals(Level.STEADY, Level.forAwards(4))
         assertEquals(Level.STRONG, Level.forAwards(5))
         assertEquals(Level.DEDICATED, Level.forAwards(7))
+        assertEquals(Level.DEDICATED, Level.forAwards(10))
+        assertEquals(Level.UNSTOPPABLE, Level.forAwards(11))
+        assertEquals(Level.CHAMPION, Level.forAwards(16))
+        assertEquals(Level.LEGEND, Level.forAwards(22))
     }
 
     @Test
     fun `every award earned is the top level`() {
-        assertEquals(Level.UNSTOPPABLE, Level.forAwards(Award.entries.size))
+        assertEquals(Level.LEGEND, Level.forAwards(Award.entries.size))
     }
 
     @Test
     fun `the top level is reachable, and is not past the number of awards there are`() {
         // A level nobody can ever reach would be a promise the app cannot keep.
-        assertTrue(Level.UNSTOPPABLE.awardsNeeded <= Award.entries.size)
+        assertTrue(Level.LEGEND.awardsNeeded <= Award.entries.size)
     }
 
     @Test
     fun `more than every award is still the top level`() {
         // Should awards ever be added without the levels being revisited, this must not fall over.
-        assertEquals(Level.UNSTOPPABLE, Level.forAwards(99))
+        assertEquals(Level.LEGEND, Level.forAwards(99))
     }
 
     @Test

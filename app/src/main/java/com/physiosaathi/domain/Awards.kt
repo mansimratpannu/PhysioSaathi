@@ -340,7 +340,7 @@ enum class Level(val awardsNeeded: Int) {
     LEGEND(22),
     ;
 
-    /** 1 to 6, for showing. Levels counted from zero would be a strange thing to be told. */
+    /** 1 to 8, for showing. Levels counted from zero would be a strange thing to be told. */
     val number: Int get() = ordinal + 1
 
     companion object {
