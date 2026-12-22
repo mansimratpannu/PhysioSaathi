@@ -176,7 +176,11 @@ service cloud.firestore {
       // left by a partial delete grants nothing.
       match /patients/{patient} {
         allow get, list: if signedIn() && uid == request.auth.uid;
-        allow create: if verified()
+        // uid == request.auth.uid: without it the mirror may be written into
+        // anybody's account, because redeeming() only proves the caller
+        // consumed the invite, not whose shelf the row lands on. A valid
+        // redeemer could otherwise put the patient's email in a stranger's app.
+        allow create: if verified() && uid == request.auth.uid
           && request.resource.data.keys().hasOnly(
                ['role', 'inviteHash', 'patientEmail', 'createdAt'])
           && request.resource.data.createdAt == request.time
@@ -228,7 +232,15 @@ service cloud.firestore {
           && request.resource.data.at == request.time
           && resource.data.at < request.time - duration.value(
                kind == 'proposal' ? 30 : kind == 'backup' ? 20 : 10, 's');
-        allow delete: if signedIn() && uid == request.auth.uid;
+        // Only as part of deleting the account itself. These documents ARE the
+        // rate limit, and `create` cannot impose an interval because a fresh
+        // create has no earlier `at` to compare against -- so a freely
+        // deletable throttle document is no throttle at all: delete, create,
+        // and the clock is back to zero. FirebaseServer.deleteAllData puts
+        // these in the same final batch as the user document, which is what
+        // makes existsAfter false here.
+        allow delete: if signedIn() && uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/users/$(uid));
       }
     }
 

@@ -165,7 +165,7 @@ class HomeViewModel(
             walkToday = walked,
             stepGoal = s.stepGoal,
             stepsToday = stepsToday,
-            caloriesToday = caloriesToday(sessions, walked, stepsToday, s.profile, today),
+            caloriesToday = caloriesToday(sessions, walked, stepsToday, s.profile, today, s.strideCm),
             recentSteps = recent,
         )
         }.combine(awardsEarned(today)) { home, awards -> home.copy(awardsEarned = awards) }
@@ -201,9 +201,17 @@ private fun caloriesToday(
     stepsToday: Int,
     profile: com.physiosaathi.domain.PatientProfile,
     today: Long,
+    measuredStrideCm: Float?,
 ): Int? {
+    // The same floor Walking.kilocalories enforces, not merely "above zero". Below it
+    // that function answers null, both walking parts fall to 0 through their `?: 0`,
+    // and the tile would show exercise calories alone as though it were the whole day:
+    // a wrong total read as a right one. A mistyped 7 for 70 belongs on the "add your
+    // weight" path with a missing weight, not on the confident one.
     val weightKg = profile.weightKg
-    if (weightKg == null || weightKg <= 0f) return null
+    if (weightKg == null || weightKg < com.physiosaathi.domain.PatientProfile.MIN_WEIGHT_KG) {
+        return null
+    }
 
     // [sessions] arrives as a wider window than today -- the accuracy figure needs several
     // weeks of it -- so it is filtered here rather than fetched a second time.
@@ -223,7 +231,8 @@ private fun caloriesToday(
     // already inside the day's total, because the counter does not know or care that a walk
     // was being recorded while they were taken.
     val ambientSteps = (stepsToday - walked.steps).coerceAtLeast(0)
-    val fromAmbient = Walking.kilocaloriesFromSteps(ambientSteps, weightKg, profile.heightCm)
+    val fromAmbient =
+        Walking.kilocaloriesFromSteps(ambientSteps, weightKg, profile.heightCm, measuredStrideCm)
 
     return fromExercise + (walked.kilocalories ?: 0) + fromAmbient
 }

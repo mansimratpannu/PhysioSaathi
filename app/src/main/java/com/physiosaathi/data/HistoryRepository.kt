@@ -107,15 +107,15 @@ class HistoryRepository(private val db: PhysioDatabase) {
         Progress.dayStatuses(fromDay, toDay, exercises, sessions, medicines, doses)
     }
 
-    /** Full details of one day. */
-    /** Raw sessions over a range. Used for the accuracy figure, which needs the rep counts. */
     /** One exercise's own recent sessions, newest first. */
     fun observeSessionsFor(exerciseId: String, limit: Int = 5): Flow<List<SessionEntity>> =
         sessionDao.observeForExercise(exerciseId, limit)
 
+    /** Raw sessions over a range. Used for the accuracy figure, which needs the rep counts. */
     fun observeSessions(fromDay: Long, toDay: Long): Flow<List<SessionEntity>> =
         sessionDao.observeBetween(fromDay, toDay)
 
+    /** Full details of one day. */
     fun observeDay(day: Long): Flow<DayDetails> = combine(
         planDao.observeExercises(),
         planDao.observeMedicines(),

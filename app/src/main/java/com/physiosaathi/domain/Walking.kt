@@ -194,10 +194,20 @@ object Walking {
      *
      * Zero without a body weight, as everywhere else: the caller decides whether that means
      * "nothing" or "cannot say".
+     *
+     * [measuredStrideCm] is the patient's measured stride when they have set one, and is
+     * preferred over the height estimate exactly as it is for a recorded walk. Leaving it
+     * out would put the two halves of one calorie total on different distances, and
+     * understate the half belonging to whoever took the trouble to measure.
      */
-    fun kilocaloriesFromSteps(steps: Int, weightKg: Float?, heightCm: Int?): Int {
+    fun kilocaloriesFromSteps(
+        steps: Int,
+        weightKg: Float?,
+        heightCm: Int?,
+        measuredStrideCm: Float? = null,
+    ): Int {
         if (steps <= 0) return 0
-        val strideCm = stride(heightCm, Gait.WALK).centimetres
+        val strideCm = stride(heightCm, Gait.WALK, measuredStrideCm).centimetres
         val metres = steps * strideCm / 100f
         val hours = (metres / 1000f) / AMBIENT_PACE_KMH
         return kilocalories(

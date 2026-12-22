@@ -421,10 +421,19 @@ class FirebaseServer(
             .documents.forEach { refs += it.reference }
         db.collectionGroup(PROPOSALS).whereEqualTo("doctorUid", uid).get(Source.SERVER).await()
             .documents.forEach { refs += it.reference }
+        // The throttle documents and the user document go together, in one last
+        // batch of their own. The rules only allow a throttle document to be
+        // deleted by a commit that also removes the user document -- otherwise
+        // deleting and recreating it would reset the rate limit it exists to
+        // impose. Chunking these in with everything else could put them in
+        // separate commits, and the throttle deletes would then be refused.
+        val last = mutableListOf<DocumentReference>()
         db.collection(USERS).document(uid).collection(THROTTLE).get(Source.SERVER).await()
-            .documents.forEach { refs += it.reference }
-        refs += db.collection(USERS).document(uid)
-        refs.distinctBy { it.path }.chunked(400).forEach { part ->
+            .documents.forEach { last += it.reference }
+        last += db.collection(USERS).document(uid)
+        val earlier = refs.distinctBy { it.path }.filterNot { ref -> last.any { it.path == ref.path } }
+        (earlier.chunked(400) + listOf(last.distinctBy { it.path })).forEach { part ->
+            if (part.isEmpty()) return@forEach
             val batch = db.batch()
             part.forEach { batch.delete(it) }
             batch.commit().await()

@@ -35,7 +35,7 @@ class AiRecommendationsTest {
 
     @Test fun `valid AI reply is accepted and merged first`() {
         val picks = AiRecommendations.parse(
-            """{"suggestions":[{"exerciseId":"mini_squat","sets":2,"reps":8,"timesPerDay":1,"side":"EITHER","reason":"Suits your knee goal."}]}""",
+            """{"suggestions":[{"exerciseId":"mini_squat","sets":2,"reps":8,"timesPerDay":1,"side":"EITHER","reason":"Suits your knee goal.","reasonEn":"Suits your knee goal."}]}""",
             gate(), emptySet(),
         )
         assertNotNull(picks)
@@ -47,8 +47,8 @@ class AiRecommendationsTest {
     @Test fun `unknown, custom and invented exercises are rejected`() {
         val picks = AiRecommendations.parse(
             """{"suggestions":[
-              {"exerciseId":"backflip","sets":1,"reps":5,"timesPerDay":1,"side":"EITHER","reason":"Fun."},
-              {"exerciseId":"custom:Wall slides","sets":1,"reps":5,"timesPerDay":1,"side":"EITHER","reason":"Fun."}
+              {"exerciseId":"backflip","sets":1,"reps":5,"timesPerDay":1,"side":"EITHER","reason":"Fun.","reasonEn":"Fun."},
+              {"exerciseId":"custom:Wall slides","sets":1,"reps":5,"timesPerDay":1,"side":"EITHER","reason":"Fun.","reasonEn":"Fun."}
             ]}""",
             gate(), emptySet(),
         )
@@ -64,7 +64,7 @@ class AiRecommendationsTest {
             freshGate.suggestions.first { it.exercise.id == "step_up" }.verdict,
         )
         val picks = AiRecommendations.parse(
-            """{"suggestions":[{"exerciseId":"step_up","sets":3,"reps":20,"timesPerDay":3,"side":"LEFT","reason":"Great for you."}]}""",
+            """{"suggestions":[{"exerciseId":"step_up","sets":3,"reps":20,"timesPerDay":3,"side":"LEFT","reason":"Great for you.","reasonEn":"Great for you."}]}""",
             freshGate, emptySet(),
         )
         assertNull(picks)
@@ -74,7 +74,7 @@ class AiRecommendationsTest {
         val g = gate()
         val ceiling = g.suggestions.first { it.exercise.id == "mini_squat" }.dose
         val picks = AiRecommendations.parse(
-            """{"suggestions":[{"exerciseId":"mini_squat","sets":99,"reps":99,"timesPerDay":99,"side":"EITHER","reason":"More is better."}]}""",
+            """{"suggestions":[{"exerciseId":"mini_squat","sets":99,"reps":99,"timesPerDay":99,"side":"EITHER","reason":"More is better.","reasonEn":"More is better."}]}""",
             g, emptySet(),
         )!!
         assertTrue(picks.first().dose.sets <= ceiling.sets)
@@ -87,7 +87,7 @@ class AiRecommendationsTest {
         assertNull(AiRecommendations.parse(null, gate(), emptySet()))
         assertNull(
             AiRecommendations.parse(
-                """{"suggestions":[{"exerciseId":"mini_squat","sets":1,"reps":5,"timesPerDay":1,"side":"EITHER","reason":"You have arthritis, this will cure it."}]}""",
+                """{"suggestions":[{"exerciseId":"mini_squat","sets":1,"reps":5,"timesPerDay":1,"side":"EITHER","reason":"You have arthritis, this will cure it.","reasonEn":"You have arthritis, this will cure it."}]}""",
                 gate(), emptySet(),
             ),
         )
@@ -120,7 +120,7 @@ class AiRecommendationsTest {
         val good = AiAdvisorRepository(
             AiModel {
                 calls++
-                """{"suggestions":[{"exerciseId":"heel_slide","sets":1,"reps":8,"timesPerDay":2,"side":"LEFT","reason":"Gentle for your knee."}]}"""
+                """{"suggestions":[{"exerciseId":"heel_slide","sets":1,"reps":8,"timesPerDay":2,"side":"LEFT","reason":"Gentle for your knee.","reasonEn":"Gentle for your knee."}]}"""
             },
             cache,
         ) { 100L }
@@ -131,6 +131,46 @@ class AiRecommendationsTest {
         assertEquals(AdviceSource.AI_CACHED, second.source)
         assertEquals(callsAfterFirst, calls)
         cache.delete()
+    }
+
+    @Test fun `diagnosis language is caught in a Punjabi reply through its English copy`() {
+        // The shown sentence is Gurmukhi, which no BANNED substring can match. The
+        // English copy is the only thing standing between the patient and a diagnosis.
+        assertNull(
+            AiRecommendations.parse(
+                """{"suggestions":[{"exerciseId":"mini_squat","sets":1,"reps":5,"timesPerDay":1,
+                   "side":"EITHER","reason":"ਤੁਹਾਡੇ ਗੋਡੇ ਲਈ ਵਧੀਆ ਹੈ।",
+                   "reasonEn":"You have arthritis and this will cure it."}]}""",
+                gate(), emptySet(),
+            ),
+        )
+    }
+
+    @Test fun `a pick with no English reason is discarded`() {
+        assertNull(
+            AiRecommendations.parse(
+                """{"suggestions":[{"exerciseId":"mini_squat","sets":1,"reps":5,"timesPerDay":1,
+                   "side":"EITHER","reason":"ਤੁਹਾਡੇ ਗੋਡੇ ਲਈ ਵਧੀਆ ਹੈ।"}]}""",
+                gate(), emptySet(),
+            ),
+        )
+    }
+
+    @Test fun `merge re-ranks without relabelling an OPTIONAL exercise`() {
+        val g = gate()
+        val optional = g.suggestions.first { it.verdict == Verdict.OPTIONAL }
+        val picks = AiRecommendations.parse(
+            """{"suggestions":[{"exerciseId":"${optional.exercise.id}","sets":1,"reps":5,
+               "timesPerDay":1,"side":"EITHER","reason":"Worth a try.","reasonEn":"Worth a try."}]}""",
+            g, emptySet(),
+        )
+        assertNotNull(picks)
+        val merged = AiRecommendations.merge(g, picks!!)
+        val first = merged.suggestions.first()
+        // Moved to the front, which is the whole point -- but still OPTIONAL, because
+        // the gate said this is not what the patient came for and the AI does not vote.
+        assertEquals(optional.exercise.id, first.exercise.id)
+        assertEquals(Verdict.OPTIONAL, first.verdict)
     }
 
     @Test fun `high activity gating - blocked early, in pain, and without a record`() {

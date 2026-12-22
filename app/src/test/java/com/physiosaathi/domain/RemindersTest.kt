@@ -99,6 +99,25 @@ class RemindersTest {
         assertEquals(listOf(480), MissedDoses.missed(slots, nowMinuteOfDay = 540).map { it.timeOfDay })
     }
 
+    @Test fun `a bedtime dose is still asked about before midnight`() {
+        // 23:00 plus a grace hour lands at minute 1440, which the clock never reaches,
+        // so the full hour would mean never asking about the dose most easily forgotten.
+        val slots = listOf(DoseSlot(pill, timeOfDay = 1380, taken = false))
+        assertTrue(MissedDoses.missed(slots, nowMinuteOfDay = 1438).isEmpty())
+        assertEquals(
+            listOf(1380),
+            MissedDoses.missed(slots, nowMinuteOfDay = MissedDoses.LAST_MINUTE_OF_DAY)
+                .map { it.timeOfDay },
+        )
+    }
+
+    @Test fun `an evening dose still gets its full grace hour`() {
+        // The end-of-day clamp must not make earlier doses missed any sooner.
+        val slots = listOf(DoseSlot(pill, timeOfDay = 1260, taken = false))
+        assertTrue(MissedDoses.missed(slots, nowMinuteOfDay = 1319).isEmpty())
+        assertEquals(listOf(1260), MissedDoses.missed(slots, nowMinuteOfDay = 1320).map { it.timeOfDay })
+    }
+
     @Test fun `a taken dose is never missed`() {
         val slots = listOf(DoseSlot(pill, timeOfDay = 480, taken = true))
         assertTrue(MissedDoses.missed(slots, nowMinuteOfDay = 1200).isEmpty())
