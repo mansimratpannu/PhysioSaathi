@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.plan
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,8 @@ fun PlanScreen(
     onBack: () -> Unit,
     onTab: (String) -> Unit,
     onOpenAdvisor: () -> Unit,
+    /** Opens one exercise's own screen (demo/video/start; no medicines or walking goals there). */
+    onOpenExercise: (PlanExerciseEntity) -> Unit = {},
     /** True when arrived from "+ → A medicine": the editor is the point of the visit. */
     openMedicineEditor: Boolean = false,
     viewModel: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
@@ -93,6 +96,7 @@ fun PlanScreen(
             exercises.forEach { item ->
                 PlanExerciseCard(
                     item = item,
+                    onOpen = { onOpenExercise(item) },
                     onEdit = { editing = item; editorOpen = true },
                     onRemove = { removing = item },
                 )
@@ -179,9 +183,17 @@ fun PlanScreen(
 }
 
 @Composable
-private fun PlanExerciseCard(item: PlanExerciseEntity, onEdit: () -> Unit, onRemove: () -> Unit) {
+private fun PlanExerciseCard(
+    item: PlanExerciseEntity,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val def = Exercises.byId(item.exerciseId)
-    Card(Modifier.fillMaxWidth()) {
+    Card(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onOpen),
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

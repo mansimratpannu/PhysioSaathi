@@ -53,7 +53,11 @@ data class Suggestion(
     val cautions: List<Reason>,
     val blockers: List<Reason>,
     val score: Int,
-)
+    /** Plain-language reason from the optional AI layer, already validated. */
+    val aiReason: String? = null,
+) {
+    val advanced: Boolean get() = exercise.effort == Effort.HIGH_ACTIVITY
+}
 
 /** Everything the advisor screen shows. */
 data class Advice(
@@ -84,17 +88,21 @@ object Recommender {
      * Pure function: same answers in, same advice out, which is what makes it testable
      * and what lets a physiotherapist check it without running the app.
      */
-    fun advise(profile: PatientProfile, exercises: List<ExerciseDefinition> = Exercises.ALL): Advice {
+    fun advise(
+        profile: PatientProfile,
+        exercises: List<ExerciseDefinition> = Exercises.ALL,
+        signals: AdvisorSignals = AdvisorSignals(),
+    ): Advice {
         val suggestions = exercises
-            .map { judge(it, profile) }
+            .map { judge(it, profile, signals) }
             .sortedWith(compareBy({ it.verdict.ordinal }, { -it.score }))
-        return Advice(suggestions, notes(profile, suggestions))
+        return Advice(suggestions, notes(profile, suggestions, signals))
     }
 
-    private fun judge(exercise: ExerciseDefinition, profile: PatientProfile): Suggestion {
-        val blockers = blockers(exercise, profile)
-        val cautions = if (blockers.isEmpty()) cautions(exercise, profile) else emptyList()
-        val reasons = if (blockers.isEmpty()) reasons(exercise, profile) else emptyList()
+    private fun judge(exercise: ExerciseDefinition, profile: PatientProfile, signals: AdvisorSignals): Suggestion {
+        val blockers = blockers(exercise, profile, signals)
+        val cautions = if (blockers.isEmpty()) cautions(exercise, profile, signals) else emptyList()
+        val reasons = if (blockers.isEmpty()) reasons(exercise, profile, signals) else emptyList()
         val verdict = when {
             blockers.isNotEmpty() -> Verdict.NOT_NOW
             profile.affectedAreas.isEmpty() ->
@@ -103,6 +111,10 @@ object Recommender {
                 // for somebody here to get stronger, suggesting only gentle movement would be
                 // useless advice politely given.
                 if (suitsGoal(exercise, profile.goal)) Verdict.RECOMMENDED else Verdict.OPTIONAL
+            exercise.effort == Effort.HIGH_ACTIVITY ->
+                if (profile.affects(exercise.bodyPart) || suitsGoal(exercise, profile.goal)) {
+                    Verdict.RECOMMENDED
+                } else Verdict.OPTIONAL
             profile.affects(exercise.bodyPart) -> Verdict.RECOMMENDED
             else -> Verdict.OPTIONAL
         }
@@ -110,11 +122,11 @@ object Recommender {
             exercise = exercise,
             verdict = verdict,
             side = suggestedSide(exercise, profile),
-            dose = dose(exercise, profile),
+            dose = dose(exercise, profile, signals),
             reasons = reasons,
             cautions = cautions,
             blockers = blockers,
-            score = score(exercise, profile, cautions.size),
+            score = score(exercise, profile, cautions.size, signals),
         )
     }
 
@@ -124,7 +136,7 @@ object Recommender {
      * The only hard rules. Each one answers "what would hurt this patient today", and each is
      * a thing the patient told us about themselves — never a thing we inferred.
      */
-    private fun blockers(exercise: ExerciseDefinition, profile: PatientProfile): List<Reason> {
+    private fun blockers(exercise: ExerciseDefinition, profile: PatientProfile, signals: AdvisorSignals): List<Reason> {
         val out = mutableListOf<Reason>()
         if (exercise.posture.needsStanding && profile.mobility == Mobility.SITTING_ONLY) {
             out += Reason(R.string.rec_block_standing)
@@ -138,11 +150,45 @@ object Recommender {
         if (exercise.carriesBodyWeight && profile.stage == RecoveryStage.FRESH) {
             out += Reason(R.string.rec_block_weight_fresh)
         }
+        // Recent pain the record itself reports: strengthening waits, gentle movement does not.
+        if (signals.painHigh && exercise.effort != Effort.GENTLE_RANGE) {
+            out += Reason(R.string.rec_block_recent_pain)
+        }
+        if (exercise.effort == Effort.HIGH_ACTIVITY) {
+            out += highActivityBlockers(profile, signals)
+        }
+        return out
+    }
+
+    /**
+     * The advanced tier's gate. High activity is earned by the record, not
+     * assumed: settled stage (or a non-recovery goal), no pain at rest, a
+     * settled recent pain record, and — for somebody recovering — a real
+     * track record of doing the plan. A healthy goal with no injury history
+     * may start advanced work without a track record, but never with pain,
+     * unsteadiness, or a sitting-only mobility answer (those block above).
+     */
+    private fun highActivityBlockers(profile: PatientProfile, signals: AdvisorSignals): List<Reason> {
+        val out = mutableListOf<Reason>()
+        val recovering = profile.goal == Goal.RECOVER || profile.goal == null ||
+            profile.affectedAreas.isNotEmpty()
+        if (recovering && profile.stage != RecoveryStage.SETTLED) {
+            out += Reason(R.string.rec_block_advanced_early)
+        }
+        if (profile.painAtRest != PainAtRest.NONE || !signals.painSettled) {
+            out += Reason(R.string.rec_block_advanced_pain)
+        }
+        if (recovering && !signals.goodAdherence) {
+            out += Reason(R.string.rec_block_advanced_record)
+        }
+        if (profile.mobility != Mobility.STANDS_FREELY || profile.unsteady) {
+            out += Reason(R.string.rec_block_advanced_steady)
+        }
         return out
     }
 
     /** Things to do differently, rather than reasons to wait. */
-    private fun cautions(exercise: ExerciseDefinition, profile: PatientProfile): List<Reason> {
+    private fun cautions(exercise: ExerciseDefinition, profile: PatientProfile, signals: AdvisorSignals): List<Reason> {
         val out = mutableListOf<Reason>()
         if (exercise.carriesBodyWeight && profile.carriesExtraWeight) {
             out += Reason(R.string.rec_caution_weight)
@@ -153,11 +199,26 @@ object Recommender {
         if (exercise.effort == Effort.STRENGTHENING && profile.painAtRest == PainAtRest.SOME) {
             out += Reason(R.string.rec_caution_pain)
         }
+        if (exercise.effort == Effort.HIGH_ACTIVITY) {
+            out += Reason(R.string.rec_caution_advanced)
+            if (profile.carriesExtraWeight) out += Reason(R.string.rec_caution_weight)
+            if ((profile.ageYears ?: 0) >= 75) out += Reason(R.string.rec_caution_older_advanced)
+        }
+        if ((signals.painTrendDelta ?: 0f) > AdvisorSignals.PAIN_RISE &&
+            exercise.effort != Effort.GENTLE_RANGE
+        ) {
+            out += Reason(R.string.rec_caution_pain_rising)
+        }
+        if (signals.weightChange30Kg != null && signals.weightChange30Kg <= -3f &&
+            exercise.effort == Effort.HIGH_ACTIVITY
+        ) {
+            out += Reason(R.string.rec_caution_weight_falling)
+        }
         return out
     }
 
     /** Why this one is worth doing, in the patient's own terms. */
-    private fun reasons(exercise: ExerciseDefinition, profile: PatientProfile): List<Reason> {
+    private fun reasons(exercise: ExerciseDefinition, profile: PatientProfile, signals: AdvisorSignals): List<Reason> {
         val out = mutableListOf<Reason>()
         if (profile.affects(exercise.bodyPart)) {
             out += Reason(R.string.rec_reason_area, listOf(ResArg(partName(exercise.bodyPart))))
@@ -182,6 +243,23 @@ object Recommender {
                 out += Reason(goalReason(goal))
             }
         }
+        if (signals.goodAdherence && signals.painSettled && exercise.effort != Effort.GENTLE_RANGE) {
+            out += Reason(R.string.rec_reason_record)
+        }
+        if ((signals.averageSteps7 ?: Int.MAX_VALUE) < 2_000 && exercise.everydayMovement) {
+            out += Reason(R.string.rec_reason_steps_low)
+        }
+        if ((signals.averageSteps7 ?: 0) >= 6_000 && exercise.effort == Effort.HIGH_ACTIVITY) {
+            out += Reason(R.string.rec_reason_steps_high)
+        }
+        val best = signals.bestAngleByExercise[exercise.id]
+        if (best != null) {
+            val span = kotlin.math.abs(exercise.targetAngle - exercise.restAngle)
+            val reached = kotlin.math.abs(best - exercise.restAngle)
+            if (span > 0 && reached >= span * 0.8f && exercise.effort != Effort.GENTLE_RANGE) {
+                out += Reason(R.string.rec_reason_range_good)
+            }
+        }
         if (out.isEmpty() && exercise.effort == Effort.GENTLE_RANGE && profile.affectedAreas.isEmpty()) {
             out += Reason(R.string.rec_reason_general)
         }
@@ -192,7 +270,7 @@ object Recommender {
      * Only orders the list; it never decides the verdict. The weights are rough on purpose —
      * the gap between "the joint being treated" and everything else is the one that matters.
      */
-    private fun score(exercise: ExerciseDefinition, profile: PatientProfile, cautionCount: Int): Int {
+    private fun score(exercise: ExerciseDefinition, profile: PatientProfile, cautionCount: Int, signals: AdvisorSignals): Int {
         var score = 0
         if (profile.affects(exercise.bodyPart)) score += 50
         if (wantsGentleWork(profile) && exercise.effort == Effort.GENTLE_RANGE) score += 18
@@ -203,6 +281,13 @@ object Recommender {
         // Deliberately smaller than the 50 the treated joint is worth: for someone recovering,
         // what the doctor is treating still outranks what they came hoping to do.
         if (suitsGoal(exercise, profile.goal)) score += GOAL_BONUS
+        if (signals.goodAdherence && signals.painSettled) {
+            if (exercise.effort == Effort.HIGH_ACTIVITY) score += 14
+            else if (exercise.effort == Effort.STRENGTHENING) score += 8
+        }
+        if ((signals.averageSteps7 ?: 0) >= 6_000 && exercise.effort == Effort.HIGH_ACTIVITY) score += 8
+        if ((signals.averageSteps7 ?: Int.MAX_VALUE) < 2_000 && exercise.everydayMovement) score += 8
+        if (exercise.id in signals.plannedExerciseIds) score -= 6
         return score - CAUTION_PENALTY * cautionCount
     }
 
@@ -215,9 +300,9 @@ object Recommender {
      */
     private fun suitsGoal(exercise: ExerciseDefinition, goal: Goal?): Boolean = when (goal) {
         // Bigger movements that carry the body burn more than a seated ankle circle.
-        Goal.LOSE_WEIGHT -> exercise.carriesBodyWeight || exercise.effort == Effort.STRENGTHENING
+        Goal.LOSE_WEIGHT -> exercise.carriesBodyWeight || exercise.effort != Effort.GENTLE_RANGE
 
-        Goal.GET_STRONGER -> exercise.effort == Effort.STRENGTHENING
+        Goal.GET_STRONGER -> exercise.effort != Effort.GENTLE_RANGE
 
         // Movement that resembles ordinary life: standing up, reaching, walking about.
         Goal.STAY_HEALTHY, Goal.MANAGE_CONDITION ->
@@ -239,11 +324,16 @@ object Recommender {
      * A starting amount, not a prescription. Gentle movement goes little and often; strength
      * work goes in fewer, bigger helpings; pain and the first weeks cut everything down.
      */
-    private fun dose(exercise: ExerciseDefinition, profile: PatientProfile): Dose {
+    private fun dose(exercise: ExerciseDefinition, profile: PatientProfile, signals: AdvisorSignals): Dose {
         var sets = 2
         var reps = 10
         var times = 2
         if (exercise.effort == Effort.GENTLE_RANGE) times = 3
+        if (exercise.effort == Effort.HIGH_ACTIVITY) { sets = 2; reps = 8; times = 1 }
+        // Holds are counted in slow counts of ten, so fewer, longer reps.
+        if (exercise.id in HOLD_IDS) { sets = 2; reps = 4; times = 1 }
+        if (exercise.id == "marching_high_knees" || exercise.id == "step_jack") reps = 16
+        if (exercise.id == "heel_to_toe_walk" || exercise.id == "side_stepping") reps = 10
         if (exercise.effort == Effort.STRENGTHENING && profile.stage == RecoveryStage.SETTLED && profile.painAtRest == PainAtRest.NONE) {
             sets = 3
         }
@@ -258,6 +348,9 @@ object Recommender {
         }
         // A frail patient and an underfed one both run out of strength before the set does.
         if (profile.olderAdult || profile.bmiBand == BmiBand.UNDERWEIGHT) reps = minOf(reps, 8)
+        // Struggling to keep up: smaller helpings beat abandoned big ones.
+        if (signals.hasRecord && !signals.goodAdherence) reps = minOf(reps, 8)
+        if ((signals.recentPainAverage ?: 0f) >= 4f) { sets = minOf(sets, 2); reps = minOf(reps, 8) }
         return Dose(
             sets = sets.coerceIn(MIN_SETS, MAX_SETS),
             repsPerSet = reps.coerceIn(MIN_REPS, MAX_REPS),
@@ -274,7 +367,7 @@ object Recommender {
 
     // ----- What the screen says above the list ----------------------------------------------
 
-    private fun notes(profile: PatientProfile, suggestions: List<Suggestion>): List<Reason> {
+    private fun notes(profile: PatientProfile, suggestions: List<Suggestion>, signals: AdvisorSignals): List<Reason> {
         val out = mutableListOf<Reason>()
         out += Reason(R.string.rec_note_disclaimer)
         profile.bmi?.let { bmi ->
@@ -293,6 +386,10 @@ object Recommender {
         if (suggestions.isNotEmpty() && suggestions.all { it.verdict == Verdict.NOT_NOW }) {
             out += Reason(R.string.rec_note_nothing)
         }
+        if (suggestions.any { it.advanced && it.verdict != Verdict.NOT_NOW }) {
+            out += Reason(R.string.rec_note_advanced)
+        }
+        if (signals.painHigh) out += Reason(R.string.rec_note_pain_high)
         out += Reason(R.string.rec_note_review)
         return out
     }
@@ -322,6 +419,8 @@ object Recommender {
         BmiBand.OVERWEIGHT -> R.string.rec_bmi_overweight
         BmiBand.HIGH -> R.string.rec_bmi_high
     }
+
+    private val HOLD_IDS = setOf("tandem_balance", "single_leg_balance", "plank_hold")
 
     private const val CAUTION_PENALTY = 14
 

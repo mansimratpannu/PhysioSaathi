@@ -142,12 +142,6 @@ fun ProfileScreen(
                 }
             }
 
-            // The goal question is asked once, during onboarding, and is not repeated here.
-            // NOTE: it is therefore no longer changeable at all after that first run, though
-            // it still decides which standing questions appear below and what the plan
-            // recommends. Somebody who came to recover from an operation and later just wants
-            // to stay active has no way to say so.
-
             // Follows the goal, as everywhere else these are asked. Balance does change over
             // time, which is why it is editable at all -- but somebody whose goal is to stay
             // active is not asked whether they feel dizzy on their feet.
@@ -223,3 +217,5 @@ private fun memberSince(millis: Long): String {
     val date = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
     return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
 }
+
+

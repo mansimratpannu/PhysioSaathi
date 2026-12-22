@@ -168,3 +168,15 @@ side effect of editing a settings class.
 A backup written before this change has no profile in it. That reads as "no profile" and leaves
 the details on the phone alone, rather than blanking them — covered by
 `BackupProfileTest.a_backup_with_no_profile_in_it_reads_as_null`.
+
+
+## Optional AI suggestions + YouTube (added 2026-12-22)
+
+- **AI suggestions (optional, consent-gated):** age, height, weight, goal,
+  affected area, pain and progress numbers are sent to Google Gemini via
+  Firebase AI Logic only when the patient taps Ask AI and consents.
+  Declare as health/fitness data shared with Google for app functionality;
+  free-tier content may be used by Google to improve its products.
+  No name/email/phone is sent.
+- **YouTube demonstration links:** tapping opens YouTube (Google) outside
+  the app. No data is sent by the app itself beyond the video URL.

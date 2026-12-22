@@ -153,7 +153,39 @@ object DemoPoses {
             // Lying face down: same horizontal trunk, thigh flat, knee bending.
             "prone_knee_bend" ->
                 DemoPose(trunkLean = 90f, thigh = -88f, knee = angle, arm = -80f, anchor = DemoAnchor.HIPS)
-            else -> DemoPose()
+            // Front view: hip landmarks sit apart, so the measured hip angle
+            // reads smaller than the thigh swing; swing wider to compensate.
+            "standing_knee_lifts", "marching_high_knees" ->
+                DemoPose(thigh = angle * 1.15f, knee = 178f, arm = 20f)
+            "side_lying_leg_raise" ->
+                DemoPose(thigh = angle, knee = 178f, arm = 12f)
+            "glute_bridge" ->
+                DemoPose(trunkLean = 90f, thigh = angle, knee = 95f, arm = -80f, anchor = DemoAnchor.HIPS)
+            // Newer exercises pose by their measured joint, so the figure still
+            // performs exactly the movement the thresholds describe.
+            else -> when (exercise.primaryAngle) {
+                Joint.KNEE -> {
+                    val bend = 180f - angle
+                    DemoPose(trunkLean = bend * 0.4f, thigh = bend * 0.8f, knee = angle, arm = 25f)
+                }
+                Joint.ELBOW -> DemoPose(trunkLean = 18f, arm = 82f, elbow = angle)
+                Joint.SHOULDER_ABDUCTION -> DemoPose(arm = angle, elbow = 176f)
+                Joint.HIP_ABDUCTION ->
+                    if (exercise.posture == Posture.LYING_OR_SEATED) {
+                        DemoPose(trunkLean = 90f, thigh = -90f + angle, knee = 150f, arm = -80f, anchor = DemoAnchor.HIPS)
+                    } else {
+                        DemoPose(thigh = angle, knee = 165f, arm = 20f)
+                    }
+                Joint.TRUNK_LEAN ->
+                    if (exercise.posture == Posture.LYING_OR_SEATED) {
+                        DemoPose(trunkLean = angle, thigh = -70f, knee = 95f, arm = -80f, anchor = DemoAnchor.HIPS)
+                    } else {
+                        DemoPose(trunkLean = angle, arm = 30f)
+                    }
+                Joint.ANKLE_FLEX -> DemoPose(ankleFlex = angle, arm = 20f)
+                Joint.NECK_TILT -> DemoPose(neck = angle, arm = 10f)
+                Joint.KNEE_PAST_TOES -> DemoPose()
+            }
         }
     }
 

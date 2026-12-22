@@ -156,7 +156,7 @@ fun HomeScreen(
                 started = state.doneToday > 0,
                 onStart = { progress ->
                     onNavigate(
-                        Routes.session(
+                        Routes.exerciseDetail(
                             exerciseId = progress.item.exerciseId,
                             side = progress.item.side,
                             repsPerSet = progress.item.repsPerSet,

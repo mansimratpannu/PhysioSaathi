@@ -25,7 +25,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 2. [Build and run on Windows](#2-build-and-run-on-windows)
 3. [Project structure](#3-project-structure)
 4. [How the exercise engine works](#4-how-the-exercise-engine-works)
-5. [The twelve exercises and their placeholder thresholds](#5-the-twelve-exercises-and-their-placeholder-thresholds)
+5. [The thirty exercises and their placeholder thresholds](#5-the-thirty-exercises-and-their-placeholder-thresholds)
 6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
 7. [The exercise advisor: which exercises suit whom](#7-the-exercise-advisor-which-exercises-suit-whom)
 8. [Walking and running](#8-walking-and-running)
@@ -126,7 +126,7 @@ app/src/main/
    │   ├─ Smoother.kt             moving average against jitter
    │   ├─ RepCounter.kt           the rep state machine
    │   ├─ Joints.kt               what can be measured (knee, trunk lean, ankle, neck, …)
-   │   ├─ ExerciseDefinitions.kt  the 12 exercises AS DATA: thresholds, and the facts the
+   │   ├─ ExerciseDefinitions.kt  the 30 exercises AS DATA: thresholds, and the facts the
    │   │                          advisor reads (body part, posture, load, balance, effort)
    │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
    │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
@@ -250,7 +250,16 @@ engine uses the side the camera sees best and sticks to it, so the angle does no
 `ExerciseDefinitions.kt`, add its name, steps and any warnings to the three `strings.xml` files, and add a
 test in `ExerciseEngineTest.kt`.
 
-## 5. The twelve exercises and their placeholder thresholds
+Awards are personal, never a leaderboard: 28 awards in Bronze/Silver/Gold
+tiers (streaks to 90 days, sessions/reps milestones, perfect weeks, medicine
+streaks, step-goal days, movement personal bests, pain easing, comeback after
+a break, variety, early bird, active days) plus levels. Pain-stopped sessions
+are never penalised, earned awards are never taken away, and they travel in
+the backup. In Progress, tapping a calendar day selects it and the
+"Details for this day" button opens that day in full (exercises and pain,
+medicines, walks/steps, weight, awards earned that day).
+
+## 5. The thirty exercises and their placeholder thresholds
 
 > **⚠ Thresholds must be reviewed by a physiotherapist before real use.**
 > They live at the top of `engine/ExerciseDefinitions.kt`.
@@ -269,12 +278,47 @@ test in `ExerciseEngineTest.kt`.
 | 10 | Neck side bend | front, waist height | head vs trunk | tilt **above 25°**, back **below 8°** | trunk lean > 15° ("Move only your head") |
 | 11 | Straight leg raise (lying on the back) | side | leg vs trunk | raise **above 30°**, back **below 12°** | knee < 150° ("Keep your knee straight") |
 | 12 | Knee bend lying face down (prone) | side | knee | bend **below 105°**, back **above 160°** | — |
+| 13 | Step-ups (advanced) | side | knee | straighten **above 160°**, back **below 115°** | — |
+| 14 | Wall push-ups | side | elbow | bend **below 100°**, back **above 165°** | — |
+| 15 | Marching, high knees (advanced) | front | leg vs trunk | lift **above 50°**, back **below 12°** | — |
+| 16 | Glute bridge | tap-counted | — | hips lift and lower | — |
+| 17 | Tandem balance (advanced) | tap-counted hold | — | heel-to-toe hold, slow count of ten | — |
+| 18 | Heel-to-toe walk (advanced) | tap-counted | — | each heel-to-toe step | — |
+| 19 | Resistance band row | tap-counted | — | elbows pull back | — |
+| 20 | Clamshell with band | tap-counted | — | top knee opens, feet together | — |
+| 21 | Side-lying leg raise | front | leg vs trunk | lift **above 35°**, back **below 8°** | — |
+| 22 | Wall arm slides | front | hip–shoulder–elbow | slide **above 125°**, back **below 60°** | — |
+| 23 | Standing knee lifts | front | leg vs trunk | lift **above 40°**, back **below 12°** | — |
+| 24 | Single-leg balance (advanced) | tap-counted hold | — | hold, slow count of ten | — |
+| 25 | Side stepping (advanced) | tap-counted | — | each side step | — |
+| 26 | Mini lunge (advanced) | side | knee | bend **below 125°**, back **above 160°** | — |
+| 27 | Chair dips (advanced) | side | elbow | bend **below 105°**, back **above 165°** | — |
+| 28 | Standing hip hinge | side | trunk lean | lean **above 40°**, back **below 8°** | — |
+| 29 | Plank hold (advanced) | tap-counted hold | — | hold, slow count of ten | — |
+| 30 | Step jack (advanced) | front | hip–shoulder–elbow | arms **above 110°**, back **below 25°** | — |
 
 Sit to stand is there because it is the movement patients lose after a hip or knee injury, and the one a
 physiotherapist times to judge whether someone can manage at home. The calf raise watches the knees,
 because bending them lifts the heels without using the calf at all.
 
-Most exercises are standing or sitting because one phone camera sees them well; the two lying-down exercises (11–12) are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Custom exercises added by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
+Exercises 13–30 are moderate/high activity only. **Advanced** (high-activity) exercises are
+labelled "only if your physiotherapist agrees" and the advisor only suggests them when the
+patient's record shows readiness: settled recovery stage, no pain at rest, settled recent
+pain, and (for somebody recovering) a track record of doing the current plan. Balance holds,
+band work and walking exercises are tap-counted honestly — the camera cannot count them and
+claims no form check. Every exercise has a verified YouTube demonstration link on its Video
+tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
+between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
+
+The advisor scores all thirty from profile (age/height/weight/BMI, goal, area/side, stage,
+mobility) plus the recent record (pain scores/trend, adherence, pain-stopped sessions, ROM,
+steps, weight trend). An optional **Ask AI** button (consent dialog first; only
+age/height/weight/goal/area/pain/progress numbers sent, no name/email/phone) lets Gemini
+via Firebase AI Logic re-rank what the on-device safety gate already allows — it cannot
+unblock an exercise, exceed the gate's dose, or invent one; any failure falls back to the
+on-device suggestions with an honest source label. See FIREBASE_SETUP.md to enable AI Logic.
+
+Most exercises are standing or sitting because one phone camera sees them well; the lying-down exercises are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Custom exercises added by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
 The leg raise is measured against the **trunk**, not the floor. Because of that, leaning the body cannot "fake" a rep (this is tested).
 
 ## 6. Plan, streak, voice, charts, reminders and report
@@ -397,7 +441,7 @@ The measurements can be edited afterwards in Profile; the goal and the next-visi
 
 
 Many patients reach us with no written sheet, or with one they cannot read. The advisor
-(**My plan → Which exercises suit me?**) asks a few questions and sorts the same twelve built-in
+(**My plan → Which exercises suit me?**) asks a few questions and sorts the same thirty built-in
 exercises for that person, saying why for every line.
 
 **What it asks.** Age; height in centimetres and weight in kilograms (from which it works out BMI);
@@ -803,7 +847,7 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `engine/AngleMathTest` | right angle, straight line, folded joint, order of points, pixels vs normalised coordinates |
 | `engine/SmootherTest` | moving average, spike damping, reset |
 | `engine/RepCounterTest` | clean reps, half reps, jitter around target and rest, single-frame spikes, INCREASE direction |
-| `engine/ExerciseEngineTest` | all 12 exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
+| `engine/ExerciseEngineTest` | camera-counted exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
 | `domain/ProgressTest` | complete/partial/missed days, pain stops, sides, plan dates, two identical plan rows sharing their sessions, streak rules, missed days |
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
@@ -920,7 +964,7 @@ message and the disclaimer).
   only be tried on hardware.
 - **The advisor is a suggestion aid, not a prescription.** Its rules come from general teaching, not
   from a treatment protocol, and they must be reviewed by a physiotherapist before real use. It also
-  knows only the twelve exercises in this app: a patient who cannot stand, with a shoulder being treated,
+  knows only the thirty exercises in this app: a patient who cannot stand, with a shoulder being treated,
   is told honestly that the list holds nothing for them today rather than being offered the nearest thing.
 - **Distance and calories from a walk are estimates, not measurements.** Only the steps and the time are
   measured. A step length guessed from a height can be out by a tenth or more, and the calorie figure is a

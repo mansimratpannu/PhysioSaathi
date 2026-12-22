@@ -185,9 +185,13 @@ class RecommenderTest {
 
     @Test
     fun `nothing is blocked for a well patient`() {
-        val advice = Recommender.advise(profile(age = 30, height = 170, weight = 65f, areas = setOf(BodyPart.KNEE), stage = RecoveryStage.SETTLED))
+        // Healthy goal, no injury: even advanced work is allowed. A recovering
+        // patient with no track record yet is gated (see AiRecommendationsTest).
+        val advice = Recommender.advise(profile(age = 30, height = 170, weight = 65f, goal = Goal.STAY_HEALTHY, stage = RecoveryStage.SETTLED))
         assertTrue(advice.notNow.isEmpty())
-        assertTrue(advice.suggestions.all { it.cautions.isEmpty() })
+        // Advanced work always carries its "only if your physiotherapist
+        // agrees" caution; nothing else is cautioned for a well patient.
+        assertTrue(advice.suggestions.all { s -> s.cautions.all { it.messageRes == R.string.rec_caution_advanced } })
     }
 
     // ----- Weight for height changes the order, never the safety ----------------------------
@@ -395,7 +399,7 @@ class RecommenderTest {
         val advice = Recommender.advise(profile(goal = Goal.GET_STRONGER))
         assertTrue(
             "a strength goal should not be answered with only gentle movement",
-            advice.recommended.all { it.exercise.effort == Effort.STRENGTHENING },
+            advice.recommended.all { it.exercise.effort != Effort.GENTLE_RANGE },
         )
         assertTrue(advice.recommended.isNotEmpty())
     }

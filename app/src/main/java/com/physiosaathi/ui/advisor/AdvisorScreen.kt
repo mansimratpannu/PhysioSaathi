@@ -31,6 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.domain.Advice
+import com.physiosaathi.domain.AdviceSource
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.domain.Reason
 import com.physiosaathi.domain.ResArg
@@ -70,6 +73,10 @@ fun AdvisorScreen(
     val review by viewModel.review.collectAsStateWithLifecycle()
     val proposedGoal by viewModel.proposedStepGoal.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val source by viewModel.source.collectAsStateWithLifecycle()
+    val aiBusy by viewModel.aiBusy.collectAsStateWithLifecycle()
+    var showAiConsent by rememberSaveable { mutableStateOf(false) }
+    val localeTag = LocalConfiguration.current.locales[0].toLanguageTag()
 
     Scaffold(topBar = { PhysioTopBar(stringResource(R.string.advisor_title), onBack = onBack) }) { padding ->
         val profile = saved ?: return@Scaffold   // still loading
@@ -119,6 +126,33 @@ fun AdvisorScreen(
             // any note the rules added for this patient (underweight, nothing fits, walking).
             // They used to exist only in a card nothing called, so nobody ever saw them.
             advice?.let { item { NotesCard(it) } }
+            if (profile.isAnswered) {
+                item {
+                    AiCard(
+                        source = source,
+                        busy = aiBusy,
+                        onAsk = { showAiConsent = true },
+                    )
+                }
+            }
+            if (showAiConsent) {
+                item { AlertDialog(
+                    onDismissRequest = { showAiConsent = false },
+                    title = { Text(stringResource(R.string.advisor_ai_consent_title)) },
+                    text = { Text(stringResource(R.string.advisor_ai_consent_body)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showAiConsent = false
+                            viewModel.askAi(localeTag)
+                        }) { Text(stringResource(R.string.advisor_ai_consent_yes)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showAiConsent = false }) {
+                            Text(stringResource(R.string.advisor_ai_consent_no))
+                        }
+                    },
+                ) }
+            }
 
             val result = advice
             if (result == null || !profile.isAnswered) {
@@ -360,6 +394,17 @@ private fun ExerciseRow(
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(suggestion.exercise.nameRes), style = MaterialTheme.typography.titleMedium)
+            if (suggestion.advanced) {
+                Text(
+                    stringResource(R.string.advisor_advanced_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = StatusColors.warning,
+                )
+            }
+            suggestion.aiReason?.let { aiReason ->
+                Text(stringResource(R.string.advisor_ai_reason), style = MaterialTheme.typography.labelLarge)
+                Text(aiReason, style = MaterialTheme.typography.bodyMedium)
+            }
             Text(stringResource(suggestion.exercise.whyRes), style = MaterialTheme.typography.bodySmall)
             if (suggestion.exercise.oneSided) {
                 Text(stringResource(sideLabel(suggestion.side)), style = MaterialTheme.typography.bodyMedium)
@@ -429,6 +474,30 @@ private fun AboutYouForm(profile: PatientProfile, onChange: (PatientProfile) -> 
 }
 
 // ----- The answers --------------------------------------------------------------------------
+
+/** Optional AI ranking. Never auto-runs: tap, consent, then one cached call. */
+@Composable
+private fun AiCard(source: AdviceSource, busy: Boolean, onAsk: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.advisor_ai_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(
+                    when (source) {
+                        AdviceSource.ON_DEVICE -> R.string.advisor_source_on_device
+                        AdviceSource.AI -> R.string.advisor_source_ai
+                        AdviceSource.AI_CACHED -> R.string.advisor_source_ai_cached
+                        AdviceSource.AI_UNAVAILABLE_FALLBACK -> R.string.advisor_source_fallback
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = onAsk, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (busy) R.string.advisor_ai_busy else R.string.advisor_ai_button))
+            }
+        }
+    }
+}
 
 /** The general notes above the exercise list: disclaimer, placeholder warning, patient notes. */
 @Composable

@@ -352,6 +352,19 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     /** Whether cloud backup has been connected on this phone at least once. */
     suspend fun cloudConnected(): Boolean = dataStore.data.first()[Keys.CLOUD_CONNECTED] ?: false
 
+    /**
+     * Connected means the flag OR a live session / stored token. Heals the
+     * flag when the session proves it wrong, so a restore that replaced
+     * settings can never strand Family & doctor behind "connect backup
+     * first" while backup is in fact on.
+     */
+    suspend fun cloudConnectedEffective(hasLiveSession: Boolean): Boolean {
+        if (cloudConnected()) return true
+        val connected = hasLiveSession || storedBackupToken() != null
+        if (connected) setCloudConnected(true)
+        return connected
+    }
+
     suspend fun setCloudConnected(connected: Boolean) {
         dataStore.edit { it[Keys.CLOUD_CONNECTED] = connected }
     }

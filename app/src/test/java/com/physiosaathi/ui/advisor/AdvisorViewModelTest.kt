@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.data.HistoryRepository
+import com.physiosaathi.data.WalkRepository
+import com.physiosaathi.sync.AiAdvisorRepository
+import com.physiosaathi.sync.AiModel
 import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.WeightRepository
 import com.physiosaathi.data.db.PhysioDatabase
@@ -59,7 +62,7 @@ class AdvisorViewModelTest {
     }
 
     private fun TestScope.viewModel() =
-        AdvisorViewModel(settings, plan, WeightRepository(database, settings), HistoryRepository(database))
+        AdvisorViewModel(settings, plan, WeightRepository(database, settings), HistoryRepository(database), WalkRepository(database), AiAdvisorRepository(AiModel { null }, null) { today })
             .also {
                 made += it
                 runCurrent()

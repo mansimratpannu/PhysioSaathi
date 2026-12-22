@@ -219,4 +219,6 @@ data class BackupProfile(
     val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
     /** A stride the patient measured themselves, which beats the one estimated from height. */
     val strideCm: Float? = null,
+    /** Awards ever earned, by name, so a new phone keeps them. */
+    val earnedAwards: Set<String> = emptySet(),
 )

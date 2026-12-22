@@ -60,6 +60,32 @@ Copy the `SHA1:` line into the Android app settings in Firebase. Do the same for
 release/upload keystore, and add the Play App Signing SHA-1 from Play Console once the
 app exists there. Re-download `google-services.json` after changing fingerprints.
 
+## Optional: AI exercise suggestions (Firebase AI Logic)
+
+The advisor works fully on-device. The optional "Ask AI" button uses
+Firebase AI Logic with the Gemini Developer API on the Spark (free) plan —
+no API key in the app, no billing needed for the free tier
+(Flash-Lite model, about 500 requests/day shared across all patients;
+the app caches one answer per patient per day and falls back to on-device
+suggestions when quota runs out).
+
+To enable it, in the Firebase console for project `physiosaathi-735e6`:
+
+1. Left menu: **Build → AI Logic** (or "Firebase AI Logic").
+2. **Get started** → choose the **Gemini Developer API** provider
+   (NOT Vertex AI / Agent Platform, which needs Blaze billing).
+3. Enable the APIs it asks for (Gemini Developer API + Firebase AI Logic API).
+4. Do NOT link a billing account if you want to stay on the free tier —
+   linking billing moves Gemini usage to pay-as-you-go.
+5. Recommended before release: enable **App Check** (Play Integrity) and
+   enforce it for AI Logic, so only the real app can spend the quota.
+
+Until this is enabled, tapping "Ask AI" simply falls back to the on-device
+suggestions with an honest label. Only age/height/weight/goal/area/pain/
+progress numbers are sent, after a consent dialog; no name/email/phone.
+Google may use free-tier content to improve its products — the consent
+dialog says so.
+
 ## How accounts work now
 
 - The phone account is still local/offline: signing in on the phone needs no network.

@@ -116,6 +116,8 @@ class FirebaseServer(
 
     // ----- accounts -------------------------------------------------------------------
 
+    override fun hasLiveSession(): Boolean = auth()?.currentUser != null
+
     override suspend fun register(email: String, password: String): ApiResult<String> {
         val auth = auth() ?: return notSetUp()
         return try {

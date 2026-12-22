@@ -87,11 +87,15 @@ class SyncRepository(
         }
     }
 
-    /** Whether cloud backup has been connected on this phone at least once. */
-    suspend fun cloudConnected(): Boolean = settings.cloudConnected()
+    /**
+     * Whether cloud backup is connected: the flag, or a live Firebase
+     * session / stored token proving it (self-healing the flag).
+     */
+    suspend fun cloudConnected(): Boolean =
+        settings.cloudConnectedEffective(apiFactory(CloudRole.PATIENT).hasLiveSession())
 
     suspend fun status(): SyncStatus = SyncStatus(
-        enabled = settings.cloudConnected(),
+        enabled = cloudConnected(),
         lastSyncedAtMillis = settings.lastSyncedAt(),
     )
 
@@ -183,7 +187,7 @@ class SyncRepository(
         if (!AutoBackup.shouldRun(
                 enabled = settings.autoBackupOn(),
                 backupAllowed = settings.backupAllowed(),
-                cloudConnected = settings.cloudConnected(),
+                cloudConnected = cloudConnected(),
                 hasStoredToken = stored != null,
             )
         ) {
@@ -365,6 +369,7 @@ class SyncRepository(
             profile = me.profile,
             stepGoal = me.stepGoal,
             strideCm = me.strideCm,
+            earnedAwards = settings.earnedAwards.first(),
         )
         return BackupJson.write(snapshot, profile, now()).toString()
     }
@@ -400,6 +405,7 @@ class SyncRepository(
                 stepGoal = p.stepGoal,
                 strideCm = p.strideCm,
             )
+            if (p.earnedAwards.isNotEmpty()) settings.recordAwards(p.earnedAwards)
         }
         return true
     }
@@ -436,6 +442,7 @@ class SyncRepository(
                         stepGoal = p.stepGoal,
                         strideCm = p.strideCm,
                     )
+                    if (p.earnedAwards.isNotEmpty()) settings.recordAwards(p.earnedAwards)
                 }
                 settings.setLastSyncedAt(result.value.optLong(Backup.Keys.UPDATED_AT, now()))
                 SyncOutcome.Restored

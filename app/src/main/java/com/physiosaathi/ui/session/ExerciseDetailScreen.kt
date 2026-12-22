@@ -92,7 +92,7 @@ fun ExerciseDetailScreen(
     side: Side,
     repsPerSet: Int,
     sets: Int,
-    onStart: () -> Unit,
+    onStart: (String) -> Unit,
     onEditPlan: () -> Unit,
     onBack: () -> Unit,
     viewModel: ExerciseDetailViewModel = viewModel(
@@ -102,34 +102,6 @@ fun ExerciseDetailScreen(
     val exercise = remember(exerciseId) { Exercises.byId(exerciseId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(DetailTab.PRACTISE) }
-
-    // The Timer tab's countdown lives here, not in the tab: looking at the instructions
-    // while resting must not reset the rest, and the beep at the end must still arrive.
-    // It starts at the rest the plan intends between sets, and can be adjusted for a
-    // hold or a longer breather.
-    var timerSeconds by rememberSaveable {
-        mutableIntStateOf(com.physiosaathi.domain.Exercising.REST_SECONDS)
-    }
-    var timerLeft by rememberSaveable {
-        mutableIntStateOf(com.physiosaathi.domain.Exercising.REST_SECONDS)
-    }
-    var timerRunning by rememberSaveable { mutableStateOf(false) }
-    val sounds = rememberSessionSounds(state.soundOn)
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(timerRunning) {
-        while (timerRunning && timerLeft > 0) {
-            delay(1_000L)
-            if (!timerRunning) break
-            timerLeft -= 1
-            if (timerLeft == 0) {
-                timerRunning = false
-                // The same "set done" note the session uses, plus a buzz for a phone
-                // in a pocket. Sound still obeys the Settings switch.
-                sounds.setDone()
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            }
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -174,30 +146,7 @@ fun ExerciseDetailScreen(
 
             when (tab) {
                 DetailTab.PRACTISE -> PractiseTab(exercise, onStart)
-                DetailTab.TIMER -> TimerTab(
-                    sets = sets,
-                    repsPerSet = repsPerSet,
-                    timerSeconds = timerSeconds,
-                    timerLeft = timerLeft,
-                    timerRunning = timerRunning,
-                    onAdjust = { delta ->
-                        timerRunning = false
-                        timerSeconds = (timerSeconds + delta).coerceIn(TIMER_MIN_SECONDS, TIMER_MAX_SECONDS)
-                        timerLeft = timerSeconds
-                    },
-                    onStartPause = {
-                        if (timerRunning) {
-                            timerRunning = false
-                        } else {
-                            if (timerLeft == 0) timerLeft = timerSeconds
-                            timerRunning = true
-                        }
-                    },
-                    onReset = {
-                        timerRunning = false
-                        timerLeft = timerSeconds
-                    },
-                )
+                DetailTab.VIDEO -> VideoTab(exercise)
                 DetailTab.CHECK_IN -> CheckInTab(state)
             }
         }
@@ -207,7 +156,7 @@ fun ExerciseDetailScreen(
 /** The three pills across the top, in the order the design has them. */
 enum class DetailTab(val labelRes: Int) {
     PRACTISE(R.string.detail_tab_practise),
-    TIMER(R.string.detail_tab_timer),
+    VIDEO(R.string.detail_tab_video),
     CHECK_IN(R.string.detail_tab_checkin),
 }
 
@@ -264,7 +213,7 @@ private fun PillTabs(selected: DetailTab, onSelect: (DetailTab) -> Unit) {
  * the session.
  */
 @Composable
-private fun HeroCard(exercise: ExerciseDefinition?, side: Side, onStart: () -> Unit) {
+private fun HeroCard(exercise: ExerciseDefinition?, side: Side, onStart: (String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Box(
             Modifier
@@ -286,7 +235,7 @@ private fun HeroCard(exercise: ExerciseDefinition?, side: Side, onStart: () -> U
                     .size(64.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onStart),
+                    .clickable { onStart(if (exercise?.cameraCounted == false) "TAP" else "CAMERA") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -360,146 +309,145 @@ private fun StatCell(icon: Int, value: String, tint: androidx.compose.ui.graphic
     }
 }
 
-/** How to do it, why it was given, and the button that starts it. */
+/**
+ * Everything needed to start, on this one screen: demo, steps, listen,
+ * Start with camera / Count by tapping. Tapping start goes straight into
+ * the session — there is no intermediate intro screen repeating this.
+ */
 @Composable
-private fun PractiseTab(exercise: ExerciseDefinition?, onStart: () -> Unit) {
+private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit) {
+    val voice = rememberSessionVoice(true)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            exercise?.let {
+            if (exercise == null) {
+                Text(stringResource(R.string.session_custom_detail), style = MaterialTheme.typography.bodyLarge)
+                Button(
+                    onClick = { onStart("TAP") },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
+                return@Column
+            }
+            if (exercise.effort == com.physiosaathi.engine.Effort.HIGH_ACTIVITY) {
                 Text(
-                    stringResource(R.string.detail_how),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    stringResource(R.string.advisor_advanced_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = StatusColors.warning,
                 )
-                Text(stringResource(it.instructionRes), style = MaterialTheme.typography.bodyLarge)
-                HorizontalDivider()
+            }
+            DemoAnimation(exercise, Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.detail_how),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(stringResource(exercise.instructionRes), style = MaterialTheme.typography.bodyLarge)
+            val cameraHintRes = if (exercise.cameraView == com.physiosaathi.engine.CameraView.SIDE) {
+                R.string.camera_hint_side
+            } else R.string.camera_hint_front
+            if (exercise.cameraCounted) {
+                Text(stringResource(cameraHintRes), style = MaterialTheme.typography.bodyMedium)
+            } else {
                 Text(
-                    stringResource(R.string.detail_why),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    stringResource(it.whyRes),
+                    stringResource(R.string.session_tap_only_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Button(
-                onClick = onStart,
-                shape = CircleShape,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(),
-            ) {
-                Text(stringResource(R.string.action_start_workout))
+            ListenRow(exercise, cameraHintRes, voice)
+            if (exercise.cameraCounted) {
+                Button(
+                    onClick = { onStart("CAMERA") },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) { Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium) }
+                OutlinedButton(
+                    onClick = { onStart("TAP") },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
+                Text(
+                    stringResource(R.string.session_tap_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Button(
+                    onClick = { onStart("TAP") },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
             }
+            HorizontalDivider()
+            Text(
+                stringResource(R.string.detail_why),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                stringResource(exercise.whyRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            BreathingGuidance(exercise)
         }
     }
 }
 
 /**
- * A real countdown, then what the work is: sets, reps, rest, and how long that comes to.
+ * Demonstration video, replacing the old Timer tab in this slot (the rest
+ * countdown still lives in the session itself between sets).
  *
- * The tab was called Timer and only listed figures, which is a label promising a thing
- * the page did not do. The countdown defaults to the rest between sets -- the one
- * duration this page already names -- and adjusts in quarter-minutes for a hold.
- * The state itself lives in [ExerciseDetailScreen] so switching tabs does not lose it.
+ * A plain play-button card, no hotlinked thumbnail: nothing is fetched until
+ * the patient taps, and tapping opens YouTube (Google) — said out loud in
+ * the note, because that is a different app with its own tracking.
  */
 @Composable
-private fun TimerTab(
-    sets: Int,
-    repsPerSet: Int,
-    timerSeconds: Int,
-    timerLeft: Int,
-    timerRunning: Boolean,
-    onAdjust: (Int) -> Unit,
-    onStartPause: () -> Unit,
-    onReset: () -> Unit,
-) {
+private fun VideoTab(exercise: ExerciseDefinition?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var failed by rememberSaveable { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                stringResource(R.string.detail_timer_rest),
+                stringResource(R.string.video_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            // Big enough to read from where the exercise happens, like the session's
-            // own countdown.
-            Text(
-                "%d:%02d".format(timerLeft / 60, timerLeft % 60),
-                fontSize = 84.sp,
-                fontWeight = FontWeight.Bold,
-                color = StatusColors.brand,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedButton(
-                    onClick = { onAdjust(-TIMER_STEP_SECONDS) },
-                    enabled = timerSeconds > TIMER_MIN_SECONDS,
-                    modifier = Modifier.weight(1f).height(52.dp),
-                ) { Text("−$TIMER_STEP_SECONDS") }
+            val url = exercise?.youtubeUrl
+            if (url == null) {
+                Text(
+                    stringResource(R.string.video_unavailable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
                 Button(
-                    onClick = onStartPause,
-                    shape = CircleShape,
-                    modifier = Modifier.weight(2f).height(52.dp),
+                    onClick = {
+                        failed = runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(url),
+                                ),
+                            )
+                        }.isFailure
+                    },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
                 ) {
+                    Text("▶  " + stringResource(R.string.video_watch), style = MaterialTheme.typography.titleMedium)
+                }
+                if (failed) {
                     Text(
-                        stringResource(
-                            when {
-                                timerRunning -> R.string.session_pause
-                                timerLeft in 1 until timerSeconds -> R.string.session_resume
-                                else -> R.string.action_start
-                            },
-                        ),
+                        stringResource(R.string.video_unavailable),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = StatusColors.warning,
                     )
                 }
-                OutlinedButton(
-                    onClick = { onAdjust(TIMER_STEP_SECONDS) },
-                    enabled = timerSeconds < TIMER_MAX_SECONDS,
-                    modifier = Modifier.weight(1f).height(52.dp),
-                ) { Text("+$TIMER_STEP_SECONDS") }
             }
-            OutlinedButton(
-                onClick = onReset,
-                enabled = timerRunning || timerLeft != timerSeconds,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(stringResource(R.string.detail_timer_reset)) }
-
-            HorizontalDivider()
             Text(
-                stringResource(R.string.detail_timer_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Line(stringResource(R.string.detail_timer_sets), "$sets")
-            Line(stringResource(R.string.detail_timer_reps), "$repsPerSet")
-            Line(
-                stringResource(R.string.detail_timer_rest),
-                stringResource(
-                    R.string.detail_timer_seconds,
-                    com.physiosaathi.domain.Exercising.REST_SECONDS,
-                ),
-            )
-            HorizontalDivider()
-            // Said out loud rather than left to be inferred from a number: somebody who takes
-            // longer than this has not done anything wrong.
-            Text(
-                stringResource(R.string.detail_timer_estimate),
+                stringResource(R.string.video_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
-
-/** Quarter-minute steps: fine enough for a hold, coarse enough to tap without looking. */
-private const val TIMER_STEP_SECONDS = 15
-private const val TIMER_MIN_SECONDS = 15
-private const val TIMER_MAX_SECONDS = 600
 
 /** The last few times this exercise was actually done. */
 @Composable

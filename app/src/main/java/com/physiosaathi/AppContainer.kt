@@ -16,6 +16,7 @@ import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CloudRole
+import com.physiosaathi.sync.AiAdvisorRepository
 import com.physiosaathi.sync.FirebaseServer
 import com.physiosaathi.sync.FileCaregiverCache
 import com.physiosaathi.sync.SyncRepository
@@ -55,6 +56,11 @@ class AppContainer(context: Context) {
     val rideTracker: RideTracker by lazy { RideTracker(appContext) }
 
     val googleAccounts: GoogleAccounts by lazy { GoogleAccounts(appContext) }
+
+    /** Optional AI exercise suggestions; on-device advisor remains the safety gate. */
+    val aiAdvisorRepository: AiAdvisorRepository by lazy {
+        AiAdvisorRepository.create(appContext) { java.time.LocalDate.now().toEpochDay() }
+    }
 
     val weightRepository: WeightRepository by lazy {
         WeightRepository(database, settingsRepository)

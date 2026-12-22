@@ -203,4 +203,28 @@ class ProfileLogicTest {
         advanceUntilIdle()
         assertNull(vm.settings.first { it?.strideCm == null }!!.strideCm)
     }
+
+    @Test
+    fun `goal can be changed after onboarding and step goal is bounded`() =
+        runTest(main.dispatcher.scheduler) {
+            val vm = viewModel()
+            vm.setProfile(PatientProfile(goal = Goal.RECOVER))
+            advanceUntilIdle()
+            vm.settings.first { it?.profile?.goal == Goal.RECOVER }
+
+            // The profile screen's goal picker writes exactly this.
+            vm.setProfile(PatientProfile(goal = Goal.STAY_HEALTHY))
+            advanceUntilIdle()
+            assertEquals(
+                Goal.STAY_HEALTHY,
+                vm.settings.first { it?.profile?.goal == Goal.STAY_HEALTHY }!!.profile.goal,
+            )
+
+            vm.setStepGoal(1)
+            advanceUntilIdle()
+            assertEquals(100, vm.settings.first { it?.stepGoal == 100 }!!.stepGoal)
+            vm.setStepGoal(999_999)
+            advanceUntilIdle()
+            assertEquals(30_000, vm.settings.first { it?.stepGoal == 30_000 }!!.stepGoal)
+        }
 }

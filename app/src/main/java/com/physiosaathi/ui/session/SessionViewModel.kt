@@ -127,6 +127,12 @@ class SessionViewModel(
     val targetReps: Int = repsPerSet * sets
     val planItemId: Long = savedState.get<Long>(Routes.ARG_PLAN_ITEM) ?: 0L
 
+    /** Chosen on the exercise screen before starting: no intermediate intro screen. */
+    val startMode: CountingMode =
+        if (savedState.get<String>(Routes.ARG_MODE) == "TAP" || isCustom || !exercise.cameraCounted) {
+            CountingMode.TAP
+        } else CountingMode.CAMERA
+
     val useFrontCamera: StateFlow<Boolean?> = settings.settings
         .map { it.useFrontCamera }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)

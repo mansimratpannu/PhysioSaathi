@@ -170,6 +170,21 @@ and the settings belonging to this handset, are not.
 
 **What Firebase keeps:** your email address, Firebase account id, a scrambled form of your password if you made one (or Google account id), family/doctor links and proposals, and your most recent backup. Each new backup replaces the one before it. We do not use Firebase Analytics or Crashlytics.
 
+## Optional AI suggestions and demonstration videos
+
+The exercise advisor works on your phone. If you tap **Ask AI** and agree
+to the dialog, the app sends only your age, height, weight, goal, affected
+area, pain and recent progress numbers to Google's Gemini AI (via Firebase
+AI Logic) to rank exercises. No name, email or phone number is sent.
+This uses Google's free tier, and Google may use free-tier content to
+improve its products. Suggestions are checked by the app's own safety
+rules, and nothing is added to your plan unless you tap Add. If you never
+tap Ask AI, nothing is sent for this feature.
+
+Each exercise also has a **Watch on YouTube** button. Tapping it opens
+YouTube (Google) in your browser or the YouTube app, which has its own
+privacy policy and tracking. Nothing is fetched from YouTube until you tap.
+
 ## Sharing with family and your doctor
 
 If you use **Settings → Family & doctor**, you can invite a family member or your doctor to

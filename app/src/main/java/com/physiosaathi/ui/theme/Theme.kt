@@ -10,6 +10,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.physiosaathi.R
 
 /**
  * The app's colours, taken from the icon: a red figure on black.
@@ -213,12 +217,48 @@ object StatusColors {
     val onStreak: Color @Composable get() = LocalStatusPalette.current.onStreak
 }
 
+/**
+ * Bundled modern sans (Noto Sans, SIL OFL — see licenses/NotoSans-OFL.txt),
+ * covering Latin, Devanagari (Hindi) and Gurmukhi (Punjabi) so every script
+ * renders in the same clean family instead of whatever the phone ships.
+ * Bundled, not downloadable: works offline and phones home to nobody.
+ * The resolver falls through the list per glyph, so Hindi text uses the
+ * Devanagari faces and Punjabi the Gurmukhi faces at the same weight.
+ */
+private val PhysioFontFamily = FontFamily(
+    Font(R.font.noto_sans_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_bold, FontWeight.Bold),
+    Font(R.font.noto_sans_devanagari_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_devanagari_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_devanagari_semibold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_devanagari_bold, FontWeight.Bold),
+    Font(R.font.noto_sans_gurmukhi_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_gurmukhi_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_gurmukhi_semibold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_gurmukhi_bold, FontWeight.Bold),
+)
+
 // Slightly larger body text than the default: many of our users are older patients.
 private val BaseTypography = Typography()
-private val PhysioTypography = BaseTypography.copy(
-    bodyLarge = BaseTypography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 26.sp),
-    bodyMedium = BaseTypography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 22.sp),
-    titleMedium = BaseTypography.titleMedium.copy(fontSize = 18.sp),
+private fun androidx.compose.ui.text.TextStyle.physio() = copy(fontFamily = PhysioFontFamily)
+private val PhysioTypography = Typography(
+    displayLarge = BaseTypography.displayLarge.physio().copy(fontWeight = FontWeight.Bold),
+    displayMedium = BaseTypography.displayMedium.physio().copy(fontWeight = FontWeight.Bold),
+    displaySmall = BaseTypography.displaySmall.physio().copy(fontWeight = FontWeight.SemiBold),
+    headlineLarge = BaseTypography.headlineLarge.physio().copy(fontWeight = FontWeight.Bold),
+    headlineMedium = BaseTypography.headlineMedium.physio().copy(fontWeight = FontWeight.SemiBold),
+    headlineSmall = BaseTypography.headlineSmall.physio().copy(fontWeight = FontWeight.SemiBold),
+    titleLarge = BaseTypography.titleLarge.physio().copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = BaseTypography.titleMedium.physio().copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = BaseTypography.titleSmall.physio().copy(fontWeight = FontWeight.Medium),
+    bodyLarge = BaseTypography.bodyLarge.physio().copy(fontSize = 18.sp, lineHeight = 26.sp),
+    bodyMedium = BaseTypography.bodyMedium.physio().copy(fontSize = 16.sp, lineHeight = 22.sp),
+    bodySmall = BaseTypography.bodySmall.physio(),
+    labelLarge = BaseTypography.labelLarge.physio().copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = BaseTypography.labelMedium.physio().copy(fontWeight = FontWeight.Medium),
+    labelSmall = BaseTypography.labelSmall.physio().copy(fontWeight = FontWeight.Medium),
 )
 
 /**

@@ -121,13 +121,45 @@ class AwardsTest {
     @Test
     fun `every award can be earned and reports progress`() {
         val everything = AwardStats(
-            totalSessions = 50, fullPlanDays = 30, bestFullDayStreak = 30,
-            totalActivities = 1, stepGoalDays = 30,
+            totalSessions = 250, fullPlanDays = 90, bestFullDayStreak = 90,
+            totalActivities = 1, stepGoalDays = 60, totalReps = 5_000,
+            perfectWeeks = 4, bestMedicineStreak = 30, romImprovedExercises = 3,
+            painImprovement = 2f, comebacks = 1, distinctExercises = 10,
+            earlySessions = 10, activeDays = 50,
         )
         assertEquals(Award.entries.toList(), Award.earnedBy(everything))
         Award.entries.forEach { award ->
             val p = award.progress(everything)
             assertTrue("$award has no progress", p != null)
         }
+    }
+    @Test
+    fun `new milestone boundaries are exact`() {
+        assertTrue(!Award.FORTNIGHT.isEarnedBy(AwardStats(bestFullDayStreak = 13)))
+        assertTrue(Award.FORTNIGHT.isEarnedBy(AwardStats(bestFullDayStreak = 14)))
+        assertTrue(!Award.NINETY_DAYS.isEarnedBy(AwardStats(bestFullDayStreak = 89)))
+        assertTrue(Award.NINETY_DAYS.isEarnedBy(AwardStats(bestFullDayStreak = 90)))
+        assertTrue(!Award.THOUSAND_REPS.isEarnedBy(AwardStats(totalReps = 999)))
+        assertTrue(Award.THOUSAND_REPS.isEarnedBy(AwardStats(totalReps = 1_000)))
+        assertTrue(!Award.PAIN_EASING.isEarnedBy(AwardStats(painImprovement = 1.9f)))
+        assertTrue(Award.PAIN_EASING.isEarnedBy(AwardStats(painImprovement = 2f)))
+    }
+
+    @Test
+    fun `comeback and perfect weeks come from the day record`() {
+        val statuses = listOf(
+            DayStatus(1, 1, 0), DayStatus(2, 1, 0), DayStatus(3, 1, 0),
+            DayStatus(4, 1, 1),
+        )
+        val stats = AwardStats.from(statuses, 1, 0, emptyMap(), 100)
+        assertEquals(1, stats.comebacks)
+        assertTrue(Award.COMEBACK.isEarnedBy(stats))
+    }
+
+    @Test
+    fun `tiers and levels scale with the bigger catalogue`() {
+        assertEquals(AwardTier.GOLD, Award.NINETY_DAYS.tier)
+        assertEquals(AwardTier.BRONZE, Award.FIRST_EXERCISE.tier)
+        assertEquals(Level.LEGEND, Level.forAwards(Award.entries.size))
     }
 }

@@ -45,8 +45,14 @@ enum class Effort {
     /** Moving the joint through its range, with no load worth speaking of. */
     GENTLE_RANGE,
 
-    /** Working a muscle against gravity or body weight. */
+    /** Working a muscle against gravity or body weight. Moderate activity. */
     STRENGTHENING,
+
+    /**
+     * High activity / advanced. Only ever suggested when the patient's record
+     * shows readiness, and always labelled advanced (see Recommender).
+     */
+    HIGH_ACTIVITY,
 }
 
 /**
@@ -103,13 +109,25 @@ data class ExerciseDefinition(
     val needsSteadyFooting: Boolean,
     val effort: Effort,
     val everydayMovement: Boolean = false,
-)
+    /**
+     * False when the camera cannot honestly count this movement (balance holds,
+     * band work, walking): the session is tap-counted and says so. Thresholds
+     * then only drive the demo figure.
+     */
+    val cameraCounted: Boolean = true,
+    /** Verified YouTube demonstration video id (see README table). Empty = none. */
+    val youtubeId: String = "",
+) {
+    val youtubeUrl: String? get() = youtubeId.takeIf { it.isNotBlank() }
+        ?.let { "https://www.youtube.com/watch?v=$it" }
+}
 
 object Exercises {
 
     /** 1. Mini squat (knee). Phone at the side. Rep: knee bends below 140°, then straightens above 160°. */
     val MINI_SQUAT = ExerciseDefinition(
         id = "mini_squat",
+        youtubeId = "T7IvhaF7PY0",
         nameRes = R.string.ex_mini_squat,
         instructionRes = R.string.ex_mini_squat_steps,
         whyRes = R.string.ex_mini_squat_why,
@@ -135,6 +153,7 @@ object Exercises {
     /** 2. Seated knee extension (knee). Phone at the side. Rep: knee straightens above 155°, then bends back below 100°. */
     val SEATED_KNEE_EXTENSION = ExerciseDefinition(
         id = "seated_knee_extension",
+        youtubeId = "sqX_lHP7LPY",
         nameRes = R.string.ex_seated_knee_extension,
         instructionRes = R.string.ex_seated_knee_extension_steps,
         whyRes = R.string.ex_seated_knee_extension_why,
@@ -159,6 +178,7 @@ object Exercises {
     /** 3. Standing shoulder abduction (arm raised sideways). Phone in front. Rep: arm rises above 80°, then lowers below 30°. */
     val SHOULDER_ABDUCTION = ExerciseDefinition(
         id = "shoulder_abduction",
+        youtubeId = "lMZ_vBphuQY",
         nameRes = R.string.ex_shoulder_abduction,
         instructionRes = R.string.ex_shoulder_abduction_steps,
         whyRes = R.string.ex_shoulder_abduction_why,
@@ -184,6 +204,7 @@ object Exercises {
     /** 4. Standing hip abduction (leg raised sideways). Phone in front. Rep: leg rises above 25°, then lowers below 10°. */
     val HIP_ABDUCTION = ExerciseDefinition(
         id = "hip_abduction",
+        youtubeId = "WL1ACydgTAI",
         nameRes = R.string.ex_hip_abduction,
         instructionRes = R.string.ex_hip_abduction_steps,
         whyRes = R.string.ex_hip_abduction_why,
@@ -208,6 +229,7 @@ object Exercises {
     /** 5. Heel slide (knee bend while sitting or lying). Phone at the side. Rep: knee bends below 115°, then straightens above 165°. */
     val HEEL_SLIDE = ExerciseDefinition(
         id = "heel_slide",
+        youtubeId = "A7fcobCVppc",
         nameRes = R.string.ex_heel_slide,
         instructionRes = R.string.ex_heel_slide_steps,
         whyRes = R.string.ex_heel_slide_why,
@@ -237,6 +259,7 @@ object Exercises {
      */
     val SIT_TO_STAND = ExerciseDefinition(
         id = "sit_to_stand",
+        youtubeId = "2rVOvOU_vmE",
         nameRes = R.string.ex_sit_to_stand,
         instructionRes = R.string.ex_sit_to_stand_steps,
         whyRes = R.string.ex_sit_to_stand_why,
@@ -263,6 +286,7 @@ object Exercises {
     /** 7. Ankle pumps (toes pulled up). Phone at the side. Rep: ankle angle falls below 85°, then back above 100°. */
     val ANKLE_PUMP = ExerciseDefinition(
         id = "ankle_pump",
+        youtubeId = "KxfFzSOAT7g",
         nameRes = R.string.ex_ankle_pump,
         instructionRes = R.string.ex_ankle_pump_steps,
         whyRes = R.string.ex_ankle_pump_why,
@@ -287,6 +311,7 @@ object Exercises {
     /** 8. Heel raise / calf raise. Phone at the side. Rep: ankle angle rises above 130°, then back below 105°. */
     val CALF_RAISE = ExerciseDefinition(
         id = "calf_raise",
+        youtubeId = "lEjF5bFo4bs",
         nameRes = R.string.ex_calf_raise,
         instructionRes = R.string.ex_calf_raise_steps,
         whyRes = R.string.ex_calf_raise_why,
@@ -313,6 +338,7 @@ object Exercises {
     /** 9. Arm raise to the front (shoulder flexion). Phone at the side. Rep: arm rises above 80°, then lowers below 30°. */
     val SHOULDER_FLEXION = ExerciseDefinition(
         id = "shoulder_flexion",
+        youtubeId = "G8QEyFs2iwU",
         nameRes = R.string.ex_shoulder_flexion,
         instructionRes = R.string.ex_shoulder_flexion_steps,
         whyRes = R.string.ex_shoulder_flexion_why,
@@ -340,6 +366,7 @@ object Exercises {
     /** 10. Neck side bend (ear towards the shoulder). Phone in front. Rep: head tilts past 25°, then back below 8°. */
     val NECK_SIDE_BEND = ExerciseDefinition(
         id = "neck_side_bend",
+        youtubeId = "l2h5exI133Y",
         nameRes = R.string.ex_neck_side_bend,
         instructionRes = R.string.ex_neck_side_bend_steps,
         whyRes = R.string.ex_neck_side_bend_why,
@@ -370,6 +397,7 @@ object Exercises {
      */
     val STRAIGHT_LEG_RAISE = ExerciseDefinition(
         id = "straight_leg_raise",
+        youtubeId = "385OLFbpe6I",
         nameRes = R.string.ex_straight_leg_raise,
         instructionRes = R.string.ex_straight_leg_raise_steps,
         whyRes = R.string.ex_straight_leg_raise_why,
@@ -398,6 +426,7 @@ object Exercises {
      */
     val PRONE_KNEE_BEND = ExerciseDefinition(
         id = "prone_knee_bend",
+        youtubeId = "vNKOHnIGM_g",
         nameRes = R.string.ex_prone_knee_bend,
         instructionRes = R.string.ex_prone_knee_bend_steps,
         whyRes = R.string.ex_prone_knee_bend_why,
@@ -417,15 +446,433 @@ object Exercises {
         effort = Effort.GENTLE_RANGE,
     )
 
+    /** Step-ups. Camera-counted; thresholds are PLACEHOLDERS. */
+    val STEP_UP = ExerciseDefinition(
+        id = "step_up",
+        youtubeId = "wfhXnLILqdk",
+        nameRes = R.string.ex_step_up,
+        instructionRes = R.string.ex_step_up_steps,
+        whyRes = R.string.ex_step_up_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.KNEE,
+        direction = RepDirection.INCREASE,
+        restAngle = 115f,      // placeholder, physio validation needed
+        targetAngle = 160f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.KNEE,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = true,
+    )
+
+    /** Wall push-ups. Camera-counted; thresholds are PLACEHOLDERS. */
+    val WALL_PUSH_UP = ExerciseDefinition(
+        id = "wall_push_up",
+        youtubeId = "G_c3QztMZNQ",
+        nameRes = R.string.ex_wall_push_up,
+        instructionRes = R.string.ex_wall_push_up_steps,
+        whyRes = R.string.ex_wall_push_up_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.ELBOW,
+        direction = RepDirection.DECREASE,
+        restAngle = 165f,      // placeholder, physio validation needed
+        targetAngle = 100f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.SHOULDER,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = true,
+    )
+
+    /** Marching (high knees). Camera-counted; thresholds are PLACEHOLDERS. */
+    val MARCHING_HIGH_KNEES = ExerciseDefinition(
+        id = "marching_high_knees",
+        youtubeId = "mPHA3jR7d7g",
+        nameRes = R.string.ex_marching_high_knees,
+        instructionRes = R.string.ex_marching_high_knees_steps,
+        whyRes = R.string.ex_marching_high_knees_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 12f,      // placeholder, physio validation needed
+        targetAngle = 50f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = true,
+    )
+
+    /** Glute bridge. Tap-counted: camera counting would not be honest for this movement. */
+    val GLUTE_BRIDGE = ExerciseDefinition(
+        id = "glute_bridge",
+        youtubeId = "tqp5XQPpTxY",
+        nameRes = R.string.ex_glute_bridge,
+        instructionRes = R.string.ex_glute_bridge_steps,
+        whyRes = R.string.ex_glute_bridge_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.DECREASE,
+        restAngle = 45f,      // placeholder, physio validation needed
+        targetAngle = 12f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.LYING_OR_SEATED,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = false,
+    )
+
+    /** Tandem balance (heel to toe). Tap-counted: camera counting would not be honest for this movement. */
+    val TANDEM_BALANCE = ExerciseDefinition(
+        id = "tandem_balance",
+        youtubeId = "ra7tzlPxnsQ",
+        nameRes = R.string.ex_tandem_balance,
+        instructionRes = R.string.ex_tandem_balance_steps,
+        whyRes = R.string.ex_tandem_balance_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.TRUNK_LEAN,
+        direction = RepDirection.INCREASE,
+        restAngle = 2f,      // placeholder, physio validation needed
+        targetAngle = 8f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.ANKLE,
+        posture = Posture.STANDING,
+        carriesBodyWeight = false,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = false,
+    )
+
+    /** Heel-to-toe walk. Tap-counted: camera counting would not be honest for this movement. */
+    val HEEL_TO_TOE_WALK = ExerciseDefinition(
+        id = "heel_to_toe_walk",
+        youtubeId = "rkf48wvb1_I",
+        nameRes = R.string.ex_heel_to_toe_walk,
+        instructionRes = R.string.ex_heel_to_toe_walk_steps,
+        whyRes = R.string.ex_heel_to_toe_walk_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.TRUNK_LEAN,
+        direction = RepDirection.INCREASE,
+        restAngle = 2f,      // placeholder, physio validation needed
+        targetAngle = 8f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.ANKLE,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = false,
+    )
+
+    /** Resistance band row. Tap-counted: camera counting would not be honest for this movement. */
+    val RESISTANCE_BAND_ROW = ExerciseDefinition(
+        id = "resistance_band_row",
+        youtubeId = "3DzjYvsAU8Y",
+        nameRes = R.string.ex_resistance_band_row,
+        instructionRes = R.string.ex_resistance_band_row_steps,
+        whyRes = R.string.ex_resistance_band_row_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.ELBOW,
+        direction = RepDirection.DECREASE,
+        restAngle = 160f,      // placeholder, physio validation needed
+        targetAngle = 80f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.SHOULDER,
+        posture = Posture.SEATED_OR_STANDING,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = false,
+    )
+
+    /** Clamshell with band. Tap-counted: camera counting would not be honest for this movement. */
+    val CLAMSHELL_BAND = ExerciseDefinition(
+        id = "clamshell_band",
+        youtubeId = "j0FpowwLdfs",
+        nameRes = R.string.ex_clamshell_band,
+        instructionRes = R.string.ex_clamshell_band_steps,
+        whyRes = R.string.ex_clamshell_band_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 5f,      // placeholder, physio validation needed
+        targetAngle = 30f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.LYING_OR_SEATED,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = false,
+    )
+
+    /** Side-lying leg raise. Camera-counted; thresholds are PLACEHOLDERS. */
+    val SIDE_LYING_LEG_RAISE = ExerciseDefinition(
+        id = "side_lying_leg_raise",
+        youtubeId = "pNismoYr1Fg",
+        nameRes = R.string.ex_side_lying_leg_raise,
+        instructionRes = R.string.ex_side_lying_leg_raise_steps,
+        whyRes = R.string.ex_side_lying_leg_raise_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 8f,      // placeholder, physio validation needed
+        targetAngle = 35f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.LYING_OR_SEATED,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = true,
+    )
+
+    /** Wall arm slides. Camera-counted; thresholds are PLACEHOLDERS. */
+    val WALL_ARM_SLIDES = ExerciseDefinition(
+        id = "wall_arm_slides",
+        youtubeId = "Eaj_NG5_hIo",
+        nameRes = R.string.ex_wall_arm_slides,
+        instructionRes = R.string.ex_wall_arm_slides_steps,
+        whyRes = R.string.ex_wall_arm_slides_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.SHOULDER_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 60f,      // placeholder, physio validation needed
+        targetAngle = 125f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.SHOULDER,
+        posture = Posture.STANDING,
+        carriesBodyWeight = false,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = true,
+    )
+
+    /** Standing knee lifts. Camera-counted; thresholds are PLACEHOLDERS. */
+    val STANDING_KNEE_LIFTS = ExerciseDefinition(
+        id = "standing_knee_lifts",
+        youtubeId = "G_W-7ncqXMc",
+        nameRes = R.string.ex_standing_knee_lifts,
+        instructionRes = R.string.ex_standing_knee_lifts_steps,
+        whyRes = R.string.ex_standing_knee_lifts_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 12f,      // placeholder, physio validation needed
+        targetAngle = 40f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = true,
+    )
+
+    /** Single-leg balance. Tap-counted: camera counting would not be honest for this movement. */
+    val SINGLE_LEG_BALANCE = ExerciseDefinition(
+        id = "single_leg_balance",
+        youtubeId = "QVnqt2QqStE",
+        nameRes = R.string.ex_single_leg_balance,
+        instructionRes = R.string.ex_single_leg_balance_steps,
+        whyRes = R.string.ex_single_leg_balance_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.TRUNK_LEAN,
+        direction = RepDirection.INCREASE,
+        restAngle = 2f,      // placeholder, physio validation needed
+        targetAngle = 8f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.ANKLE,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = false,
+    )
+
+    /** Side stepping. Tap-counted: camera counting would not be honest for this movement. */
+    val SIDE_STEPPING = ExerciseDefinition(
+        id = "side_stepping",
+        youtubeId = "LF7kgCsneYk",
+        nameRes = R.string.ex_side_stepping,
+        instructionRes = R.string.ex_side_stepping_steps,
+        whyRes = R.string.ex_side_stepping_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.HIP_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 8f,      // placeholder, physio validation needed
+        targetAngle = 30f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = false,
+    )
+
+    /** Mini lunge. Camera-counted; thresholds are PLACEHOLDERS. */
+    val MINI_LUNGE = ExerciseDefinition(
+        id = "mini_lunge",
+        youtubeId = "JayYcUCH6gw",
+        nameRes = R.string.ex_mini_lunge,
+        instructionRes = R.string.ex_mini_lunge_steps,
+        whyRes = R.string.ex_mini_lunge_why,
+        side = Side.EITHER,
+        oneSided = true,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.KNEE,
+        direction = RepDirection.DECREASE,
+        restAngle = 160f,      // placeholder, physio validation needed
+        targetAngle = 125f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.KNEE,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = true,
+    )
+
+    /** Chair dips (triceps). Camera-counted; thresholds are PLACEHOLDERS. */
+    val CHAIR_DIPS = ExerciseDefinition(
+        id = "chair_dips",
+        youtubeId = "0326dy_-CzM",
+        nameRes = R.string.ex_chair_dips,
+        instructionRes = R.string.ex_chair_dips_steps,
+        whyRes = R.string.ex_chair_dips_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.ELBOW,
+        direction = RepDirection.DECREASE,
+        restAngle = 165f,      // placeholder, physio validation needed
+        targetAngle = 105f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.SHOULDER,
+        posture = Posture.SEATED_TO_STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = false,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = true,
+    )
+
+    /** Standing hip hinge. Camera-counted; thresholds are PLACEHOLDERS. */
+    val HIP_HINGE = ExerciseDefinition(
+        id = "hip_hinge",
+        youtubeId = "-zcBVX0kzSM",
+        nameRes = R.string.ex_hip_hinge,
+        instructionRes = R.string.ex_hip_hinge_steps,
+        whyRes = R.string.ex_hip_hinge_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.TRUNK_LEAN,
+        direction = RepDirection.INCREASE,
+        restAngle = 8f,      // placeholder, physio validation needed
+        targetAngle = 40f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = false,
+        effort = Effort.STRENGTHENING,
+        cameraCounted = true,
+    )
+
+    /** Plank hold. Tap-counted: camera counting would not be honest for this movement. */
+    val PLANK_HOLD = ExerciseDefinition(
+        id = "plank_hold",
+        youtubeId = "mwlp75MS6Rg",
+        nameRes = R.string.ex_plank_hold,
+        instructionRes = R.string.ex_plank_hold_steps,
+        whyRes = R.string.ex_plank_hold_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.SIDE,
+        primaryAngle = Joint.TRUNK_LEAN,
+        direction = RepDirection.INCREASE,
+        restAngle = 80f,      // placeholder, physio validation needed
+        targetAngle = 88f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.LYING_OR_SEATED,
+        carriesBodyWeight = true,
+        needsSteadyFooting = false,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = false,
+    )
+
+    /** Step jack (modified jumping jack). Camera-counted; thresholds are PLACEHOLDERS. */
+    val STEP_JACK = ExerciseDefinition(
+        id = "step_jack",
+        youtubeId = "JHdVMkRBuRA",
+        nameRes = R.string.ex_step_jack,
+        instructionRes = R.string.ex_step_jack_steps,
+        whyRes = R.string.ex_step_jack_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.SHOULDER_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 25f,      // placeholder, physio validation needed
+        targetAngle = 110f,    // placeholder, physio validation needed
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        cameraCounted = true,
+    )
+
     /**
      * The built-in list shown in plan setup, grouped by body part so the patient can find
      * the exercise the doctor wrote down: knee, ankle, shoulder, hip, neck.
      */
     val ALL = listOf(
         MINI_SQUAT, SEATED_KNEE_EXTENSION, HEEL_SLIDE, SIT_TO_STAND, PRONE_KNEE_BEND,
-        ANKLE_PUMP, CALF_RAISE,
-        SHOULDER_ABDUCTION, SHOULDER_FLEXION,
-        HIP_ABDUCTION, STRAIGHT_LEG_RAISE,
+        STEP_UP, MINI_LUNGE,
+        ANKLE_PUMP, CALF_RAISE, TANDEM_BALANCE, HEEL_TO_TOE_WALK, SINGLE_LEG_BALANCE,
+        SHOULDER_ABDUCTION, SHOULDER_FLEXION, WALL_PUSH_UP, WALL_ARM_SLIDES,
+        RESISTANCE_BAND_ROW, CHAIR_DIPS,
+        HIP_ABDUCTION, STRAIGHT_LEG_RAISE, GLUTE_BRIDGE, CLAMSHELL_BAND,
+        SIDE_LYING_LEG_RAISE, STANDING_KNEE_LIFTS, MARCHING_HIGH_KNEES,
+        SIDE_STEPPING, HIP_HINGE, PLANK_HOLD, STEP_JACK,
         NECK_SIDE_BEND,
     )
 

@@ -35,7 +35,7 @@ object AutoBackupScheduler {
         val shouldRun = AutoBackup.shouldRun(
             enabled = settings.autoBackupOn(),
             backupAllowed = settings.backupAllowed(),
-            cloudConnected = settings.cloudConnected(),
+            cloudConnected = container.syncRepository.cloudConnected(),
             hasStoredToken = settings.storedBackupToken() != null,
         )
         if (!shouldRun) {

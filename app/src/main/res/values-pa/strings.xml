@@ -472,7 +472,7 @@
     <string name="action_start_now">ਹੁਣੇ ਸ਼ੁਰੂ ਕਰੋ</string>
     <string name="session_set_done">%2$d ਵਿੱਚੋਂ %1$d ਸੈੱਟ ਪੂਰਾ</string>
     <string name="session_rest_detail">ਆਰਾਮ ਕਰੋ। ਅਗਲਾ ਸੈੱਟ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋਵੇਗਾ।</string>
-    <string name="action_skip_rest">ਆਰਾਮ છੱਡੋ</string>
+    <string name="action_skip_rest">ਆਰਾਮ ਛੱਡੋ</string>
     <string name="summary_best_angle">ਸਭ ਤੋਂ ਵੱਧ ਹਰਕਤ: %1$d°</string>
     <string name="summary_pain_question">ਇਸ ਸੈਸ਼ਨ ਵਿੱਚ ਦਰਦ ਹੋਇਆ?</string>
     <string name="pain_none">ਦਰਦ ਨਹੀਂ</string>
@@ -1427,19 +1427,12 @@
     <string name="home_affirmation_named">%1$s, %2$s</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_spoken">ਪਿਛਲੇ %2$d ਦਿਨਾਂ ਵਿੱਚ %1$d%% ਵਾਰ ਸਹੀ ਕੀਤੇ ਗਏ</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_practise">ਅਭਿਆਸ</string> <!-- TODO: native speaker check -->
-    <string name="detail_tab_timer">ਟਾਈਮਰ</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_checkin">ਰਿਕਾਰਡ</string> <!-- TODO: native speaker check -->
     <string name="detail_how">ਕਿਵੇਂ ਕਰੋ</string> <!-- TODO: native speaker check -->
     <string name="detail_why">ਇਹ ਕਿਉਂ</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_sets">%1$d × %2$d</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_kcal">%1$d ਕੈਲੋਰੀ</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_minutes">~%1$d ਮਿੰਟ</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_title">ਤੁਸੀਂ ਕੀ ਕਰਨ ਜਾ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_sets">ਸੈੱਟ</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_reps">ਹਰ ਸੈੱਟ ਵਿੱਚ ਵਾਰ</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_rest">ਸੈੱਟਾਂ ਵਿਚਕਾਰ ਆਰਾਮ</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_seconds">%1$d ਸਕਿੰਟ</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_estimate">ਇਹ ਇੱਕ ਮੋਟਾ ਅੰਦਾਜ਼ਾ ਹੈ, ਟੀਚਾ ਨਹੀਂ। ਇਸ ਤੋਂ ਹੌਲੀ ਕਰਨਾ ਠੀਕ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="detail_checkin_title">ਪਿਛਲੀਆਂ ਕੁਝ ਵਾਰ</string> <!-- TODO: native speaker check -->
     <string name="detail_checkin_none">ਤੁਸੀਂ ਇਹ ਹਾਲੇ ਤੱਕ ਨਹੀਂ ਕੀਤਾ।</string> <!-- TODO: native speaker check -->
     <string name="detail_checkin_reps">%2$d ਵਿੱਚੋਂ %1$d ਵਾਰ</string> <!-- TODO: native speaker check -->
@@ -1729,7 +1722,6 @@
     <string name="family_pending_family">ਪਰਿਵਾਰ ਦਾ ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="family_pending_doctor">ਡਾਕਟਰ ਦਾ ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="doctor_no_plan">ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਕਸਰਤ ਨਹੀਂ ਹੈ।</string>
-    <string name="detail_timer_reset">ਟਾਈਮਰ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ</string> <!-- TODO: native speaker check -->
     <string name="notif_medicine_reminders_off">ਦਵਾਈ ਦੀ ਯਾਦ ਬੰਦ ਹੈ। ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_loading">ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
     <string name="caregiver_patients_title">ਜਿਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਤੁਸੀਂ ਦੇਖ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
@@ -1758,4 +1750,261 @@
     <string name="doctor_proposal_numbers">ਸੈੱਟ, ਦੁਹਰਾਅ ਅਤੇ ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ — ਇਨ੍ਹਾਂ ਨੂੰ ਜਾਂਚੋ, ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਇੱਕ ਮਨਜ਼ੂਰ ਹੱਦ ਤੋਂ ਬਾਹਰ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_proposal_note_count">%2$d ਵਿੱਚੋਂ %1$d ਅੱਖਰ</string> <!-- TODO: native speaker check -->
     <string name="doctor_rom_values">ਸਭ ਤੋਂ ਨਵਾਂ %1$d°, ਪਹਿਲਾਂ ਦਾ ਔਸਤ %2$d°</string> <!-- TODO: native speaker check -->
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_step_up">ਪੌੜੀ ਚੜ੍ਹਨਾ</string>
+    <string name="ex_step_up_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_step_up_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_wall_push_up">ਕੰਧ ਪੁਸ਼-ਅੱਪ</string>
+    <string name="ex_wall_push_up_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_wall_push_up_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_marching_high_knees">ਉੱਚੇ ਗੋਡੇ ਚੁੱਕ ਕੇ ਮਾਰਚ</string>
+    <string name="ex_marching_high_knees_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_marching_high_knees_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_glute_bridge">ਗਲੂਟ ਬ੍ਰਿਜ</string>
+    <string name="ex_glute_bridge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_glute_bridge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_tandem_balance">ਟੈਂਡਮ ਸੰਤੁਲਨ (ਅੱਡੀ ਤੋਂ ਪੰਜਾ)</string>
+    <string name="ex_tandem_balance_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_tandem_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_heel_to_toe_walk">ਅੱਡੀ ਤੋਂ ਪੰਜਾ ਤੁਰਨਾ</string>
+    <string name="ex_heel_to_toe_walk_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_heel_to_toe_walk_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_resistance_band_row">ਰੈਜ਼ਿਸਟੈਂਸ ਬੈਂਡ ਰੋਅ</string>
+    <string name="ex_resistance_band_row_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_resistance_band_row_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_clamshell_band">ਬੈਂਡ ਨਾਲ ਕਲੈਮਸ਼ੈਲ</string>
+    <string name="ex_clamshell_band_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_clamshell_band_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_side_lying_leg_raise">ਪਾਸੇ ਲੇਟ ਕੇ ਲੱਤ ਚੁੱਕਣਾ</string>
+    <string name="ex_side_lying_leg_raise_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_side_lying_leg_raise_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_wall_arm_slides">ਕੰਧ ਉੱਤੇ ਬਾਂਹ ਸਰਕਾਉਣਾ</string>
+    <string name="ex_wall_arm_slides_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_wall_arm_slides_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_standing_knee_lifts">ਖੜ੍ਹੇ ਹੋ ਕੇ ਗੋਡੇ ਚੁੱਕਣਾ</string>
+    <string name="ex_standing_knee_lifts_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_standing_knee_lifts_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_single_leg_balance">ਇੱਕ ਲੱਤ ਉੱਤੇ ਸੰਤੁਲਨ</string>
+    <string name="ex_single_leg_balance_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_single_leg_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_side_stepping">ਪਾਸੇ ਵੱਲ ਕਦਮ</string>
+    <string name="ex_side_stepping_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_side_stepping_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_mini_lunge">ਛੋਟਾ ਲੰਜ</string>
+    <string name="ex_mini_lunge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_mini_lunge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_chair_dips">ਕੁਰਸੀ ਡਿਪਸ (ਟ੍ਰਾਈਸੈਪਸ)</string>
+    <string name="ex_chair_dips_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_chair_dips_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_hip_hinge">ਖੜ੍ਹੇ ਹੋ ਕੇ ਕੁੱਲ੍ਹਾ ਝੁਕਾਉਣਾ</string>
+    <string name="ex_hip_hinge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_hip_hinge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_plank_hold">ਪਲੈਂਕ ਹੋਲਡ</string>
+    <string name="ex_plank_hold_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_plank_hold_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted Punjabi -->
+    <string name="ex_step_jack">ਸਟੈਪ ਜੈਕ</string>
+    <string name="ex_step_jack_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_step_jack_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_recent_pain">ਹਾਲ ਦੇ ਸੈਸ਼ਨਾਂ ਵਿੱਚ ਦਰਦ ਜ਼ਿਆਦਾ ਰਿਹਾ, ਇਸ ਲਈ ਔਖੀ ਕਸਰਤ ਰੁਕੇਗੀ। ਹਲਕੀ ਹਰਕਤ ਅਜੇ ਵੀ ਦਿੱਤੀ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_early">ਉੱਨਤ ਕਸਰਤ: ਠੀਕ ਹੋਣ ਤੱਕ ਉਡੀਕ ਕਰੋ (ਛੇ ਹਫ਼ਤਿਆਂ ਤੋਂ ਵੱਧ) ਅਤੇ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਲਓ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_pain">ਉੱਨਤ ਕਸਰਤ: ਆਰਾਮ ਦਾ ਦਰਦ ਅਤੇ ਹਾਲ ਦਾ ਦਰਦ ਸ਼ਾਂਤ ਹੋਣ ਤੱਕ ਉਡੀਕ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_record">ਉੱਨਤ ਕਸਰਤ: ਪਹਿਲਾਂ ਮੌਜੂਦਾ ਯੋਜਨਾ ਨਿਯਮਿਤ ਤੌਰ ਉੱਤੇ ਘੱਟ ਦਰਦ ਨਾਲ ਕਰਨ ਦਾ ਰਿਕਾਰਡ ਬਣਾਓ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_steady">ਉੱਨਤ ਕਸਰਤ: ਸੁਤੰਤਰ ਅਤੇ ਸਥਿਰ ਖੜ੍ਹਾ ਹੋਣਾ ਜ਼ਰੂਰੀ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_advanced">ਉੱਨਤ — ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ। ਦਰਦ ਵਧੇ ਤਾਂ ਰੁਕ ਜਾਓ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_older_advanced">ਤੁਹਾਡੀ ਉਮਰ ਵਿੱਚ ਨੇੜੇ ਸਹਾਰਾ ਰੱਖੋ ਅਤੇ ਹੌਲੀ-ਹੌਲੀ ਵਧੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_pain_rising">ਤੁਹਾਡਾ ਦਰਦ ਹਾਲ ਵਿੱਚ ਵਧਿਆ ਹੈ। ਹਲਕਾ ਰੱਖੋ ਅਤੇ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਨੂੰ ਦੱਸੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_weight_falling">ਤੁਹਾਡਾ ਭਾਰ ਤੇਜ਼ੀ ਨਾਲ ਘਟਿਆ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਲਈ ਕਾਫ਼ੀ ਭੋਜਨ ਅਤੇ ਆਰਾਮ ਚਾਹੀਦਾ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_record">ਤੁਸੀਂ ਯੋਜਨਾ ਨਿਯਮਿਤ ਤੌਰ ਉੱਤੇ ਸ਼ਾਂਤ ਦਰਦ ਨਾਲ ਕਰ ਰਹੇ ਹੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_steps_low">ਤੁਹਾਡੇ ਰੋਜ਼ਾਨਾ ਕਦਮ ਘੱਟ ਹਨ, ਇਸ ਲਈ ਰੋਜ਼ ਦੀ ਹਰਕਤ ਸਭ ਤੋਂ ਮਹੱਤਵਪੂਰਨ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_steps_high">ਤੁਹਾਡੇ ਰੋਜ਼ਾਨਾ ਕਦਮ ਦੱਸਦੇ ਹਨ ਕਿ ਤੁਸੀਂ ਔਖੀ ਕਸਰਤ ਬਾਰੇ ਸੋਚ ਸਕਦੇ ਹੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_range_good">ਇਸ ਕਸਰਤ ਵਿੱਚ ਤੁਹਾਡੀ ਮਾਪੀ ਹਰਕਤ ਨਿਸ਼ਾਨੇ ਦੇ ਨੇੜੇ ਪਹੁੰਚ ਰਹੀ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_note_advanced">ਉੱਨਤ ਕਸਰਤਾਂ ਸਿਰਫ਼ ਇਸ ਲਈ ਵਿਖਾਈਆਂ ਹਨ ਕਿਉਂਕਿ ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਇਸ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ। ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_note_pain_high">ਹਾਲ ਦਾ ਦਰਦ ਜ਼ਿਆਦਾ ਰਿਹਾ ਹੈ। ਦਰਦ ਨਵਾਂ, ਤੇਜ਼ ਜਾਂ ਵਧਦਾ ਹੋਵੇ ਤਾਂ ਡਾਕਟਰ ਜਾਂ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_advanced_label">ਉੱਨਤ — ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_title">AI ਸੁਝਾਅ (ਵਿਕਲਪਿਕ)</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_button">AI ਤੋਂ ਮੇਰੇ ਲਈ ਕ੍ਰਮ ਲਗਵਾਓ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_busy">AI ਤੋਂ ਪੁੱਛ ਰਹੇ ਹਾਂ…</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_title">ਵੇਰਵੇ Google AI ਨੂੰ ਭੇਜੋ?</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_body">ਸਿਰਫ਼ ਇਹ ਭੇਜੇ ਜਾਂਦੇ ਹਨ: ਉਮਰ, ਕੱਦ, ਭਾਰ, ਟੀਚਾ, ਪ੍ਰਭਾਵਿਤ ਹਿੱਸਾ, ਦਰਦ ਅਤੇ ਹਾਲ ਦੀ ਤਰੱਕੀ ਦੇ ਅੰਕੜੇ। ਨਾਂ, ਈਮੇਲ ਜਾਂ ਫ਼ੋਨ ਨਹੀਂ। ਇਹ Google ਦੇ ਮੁਫ਼ਤ AI ਪੱਧਰ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ; Google ਮੁਫ਼ਤ ਪੱਧਰ ਦੀ ਸਮੱਗਰੀ ਆਪਣੇ ਉਤਪਾਦ ਸੁਧਾਰਨ ਵਿੱਚ ਵਰਤ ਸਕਦਾ ਹੈ। ਸੁਝਾਅ ਪਹਿਲਾਂ ਐਪ ਦੇ ਸੁਰੱਖਿਆ ਨਿਯਮਾਂ ਨਾਲ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ, ਅਤੇ Add ਦਬਾਏ ਬਿਨਾਂ ਕੁਝ ਨਹੀਂ ਜੁੜਦਾ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_yes">ਹਾਂ, AI ਤੋਂ ਪੁੱਛੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_no">ਨਹੀਂ, ਡਿਵਾਈਸ ਉੱਤੇ ਹੀ ਰੱਖੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_on_device">ਸੁਝਾਅ ਇਸ ਫ਼ੋਨ ਦੇ ਆਪਣੇ ਨਿਯਮਾਂ ਤੋਂ ਹਨ। ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_ai">AI ਸੁਝਾਅ — ਆਪਣੇ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਨੂੰ ਵਿਖਾਓ। ਫ਼ੋਨ ਦੇ ਸੁਰੱਖਿਆ ਨਿਯਮਾਂ ਨਾਲ ਜਾਂਚਿਆ ਗਿਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_ai_cached">ਅੱਜ ਪਹਿਲਾਂ ਦਾ AI ਸੁਝਾਅ — ਆਪਣੇ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਨੂੰ ਵਿਖਾਓ। ਫ਼ੋਨ ਦੇ ਸੁਰੱਖਿਆ ਨਿਯਮਾਂ ਨਾਲ ਜਾਂਚਿਆ ਗਿਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_fallback">AI ਉਪਲਬਧ ਨਹੀਂ ਸੀ, ਇਸ ਲਈ ਇਹ ਫ਼ੋਨ ਦੇ ਆਪਣੇ ਸੁਝਾਅ ਹਨ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_reason">AI ਦਾ ਕਾਰਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="detail_tab_video">ਵੀਡੀਓ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_title">ਵੇਖੋ ਕਿਵੇਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_watch">YouTube ਉੱਤੇ ਵੇਖੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_note">YouTube (Google) ਤੁਹਾਡੇ ਬ੍ਰਾਊਜ਼ਰ ਜਾਂ YouTube ਐਪ ਵਿੱਚ ਖੁੱਲ੍ਹੇਗਾ। ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ। ਵੀਡੀਓ ਆਮ ਪ੍ਰਦਰਸ਼ਨ ਹੈ, ਤੁਹਾਡਾ ਨੁਸਖਾ ਨਹੀਂ — ਫ਼ਰਕ ਹੋਵੇ ਤਾਂ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਗੱਲ ਮੰਨੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_unavailable">ਵੀਡੀਓ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ। ਇੰਟਰਨੈੱਟ ਜਾਂਚੋ, ਜਾਂ ਲਿਖੇ ਕਦਮ ਅਤੇ ਚੱਲਦੀ ਤਸਵੀਰ ਵਰਤੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="session_tap_only_note">ਇਹ ਕਸਰਤ ਟੈਪ ਕਰਕੇ ਗਿਣੀ ਜਾਂਦੀ ਹੈ। ਕੈਮਰਾ ਇਸ ਨੂੰ ਸਹੀ ਢੰਗ ਨਾਲ ਨਹੀਂ ਗਿਣ ਸਕਦਾ, ਇਸ ਲਈ ਇਹ ਤੁਹਾਡੀ ਮੁਦਰਾ ਨਹੀਂ ਜਾਂਚਦਾ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="profile_goal_note">ਟੀਚਾ ਬਦਲਣ ਨਾਲ ਸੁਝਾਈਆਂ ਕਸਰਤਾਂ ਬਦਲਦੀਆਂ ਹਨ। ਤੁਹਾਡੀ ਯੋਜਨਾ ਨਹੀਂ ਬਦਲਦੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="profile_clear_visit">ਅਗਲੀ ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼ ਹਟਾਓ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_title">ਤੁਰਨ / ਦੌੜਨ ਦਾ ਕਦਮ ਟੀਚਾ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_label">ਪ੍ਰਤੀ ਦਿਨ ਕਦਮ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_range">%1$d ਤੋਂ %2$d ਕਦਮਾਂ ਵਿਚਕਾਰ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_save">ਕਦਮ ਟੀਚਾ ਸਾਂਭੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="settings_change_goal">ਟੀਚਾ ਬਦਲੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fortnight">ਦੋ ਹਫ਼ਤੇ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fortnight_detail">ਲਗਾਤਾਰ ਚੌਦਾਂ ਦਿਨ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_days">ਸੱਠ ਦਿਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_days_detail">ਲਗਾਤਾਰ ਸੱਠ ਦਿਨ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_ninety_days">ਨੱਬੇ ਦਿਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_ninety_days_detail">ਲਗਾਤਾਰ ਨੱਬੇ ਦਿਨ ਆਪਣੀ ਯੋਜਨਾ ਪੂਰੀ ਕੀਤੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_hundred">ਸੌ ਕਸਰਤਾਂ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_hundred_detail">ਕੁੱਲ ਸੌ ਕਸਰਤਾਂ ਪੂਰੀਆਂ ਕੀਤੀਆਂ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_two_fifty">250 ਕਸਰਤਾਂ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_two_fifty_detail">ਕੁੱਲ 250 ਕਸਰਤਾਂ ਪੂਰੀਆਂ ਕੀਤੀਆਂ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_thousand_reps">1,000 ਦੁਹਰਾਅ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_thousand_reps_detail">ਕੁੱਲ ਇੱਕ ਹਜ਼ਾਰ ਦੁਹਰਾਅ, ਤੁਹਾਡੀ ਯੋਜਨਾ ਦੀ ਰਫ਼ਤਾਰ ਨਾਲ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_five_thousand_reps">5,000 ਦੁਹਰਾਅ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_five_thousand_reps_detail">ਕੁੱਲ ਪੰਜ ਹਜ਼ਾਰ ਦੁਹਰਾਅ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_perfect_weeks">ਚਾਰ ਪੂਰੇ ਹਫ਼ਤੇ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_perfect_weeks_detail">ਚਾਰ ਹਫ਼ਤੇ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਹਰ ਯੋਜਨਾਬੱਧ ਦਿਨ ਪੂਰਾ ਹੋਇਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_week">ਦਵਾਈ ਦਾ ਹਫ਼ਤਾ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_week_detail">ਲਗਾਤਾਰ ਸੱਤ ਦਿਨ ਹਰ ਤੈਅ ਖੁਰਾਕ ਲਈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_month">ਦਵਾਈ ਦਾ ਮਹੀਨਾ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_month_detail">ਲਗਾਤਾਰ ਤੀਹ ਦਿਨ ਹਰ ਤੈਅ ਖੁਰਾਕ ਲਈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_steps">ਸੱਠ ਕਦਮਾਂ ਵਾਲੇ ਦਿਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_steps_detail">ਤੁਸੀਂ ਸੱਠ ਦਿਨਾਂ ਵਿੱਚ ਆਪਣੇ ਕਦਮ ਟੀਚੇ ਤੱਕ ਪਹੁੰਚੇ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_best">ਹਰਕਤ ਦਾ ਨਵਾਂ ਰਿਕਾਰਡ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_best_detail">ਤੁਹਾਡੀ ਮਾਪੀ ਹਰਕਤ ਦਸ ਡਿਗਰੀ ਜਾਂ ਵੱਧ ਸੁਧਰੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_master">ਹਰਕਤ ਦੇ ਮਾਹਿਰ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_master_detail">ਤਿੰਨ ਵੱਖ ਕਸਰਤਾਂ ਵਿੱਚ ਮਾਪੀ ਹਰਕਤ ਸੁਧਰੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_pain_easing">ਦਰਦ ਘੱਟ ਰਿਹਾ ਹੈ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_pain_easing_detail">ਤੁਹਾਡਾ ਔਸਤ ਦੱਸਿਆ ਦਰਦ ਦੋ ਅੰਕ ਜਾਂ ਵੱਧ ਘੱਟਿਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_comeback">ਵਾਪਸੀ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_comeback_detail">ਤੁਸੀਂ ਵਿਰਾਮ ਤੋਂ ਬਾਅਦ ਵਾਪਸ ਆਏ ਅਤੇ ਪੂਰਾ ਦਿਨ ਪੂਰਾ ਕੀਤਾ। ਇਹ ਮਾਇਨੇ ਰੱਖਦਾ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_five">ਪੰਜ ਕਿਸਮਾਂ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_five_detail">ਪੰਜ ਵੱਖ ਕਸਰਤਾਂ ਪੂਰੀਆਂ ਕੀਤੀਆਂ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_ten">ਦਸ ਕਿਸਮਾਂ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_ten_detail">ਦਸ ਵੱਖ ਕਸਰਤਾਂ ਪੂਰੀਆਂ ਕੀਤੀਆਂ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_early_bird">ਸਵੇਰੇ ਜਲਦੀ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_early_bird_detail">ਸਵੇਰੇ 9 ਵਜੇ ਤੋਂ ਪਹਿਲਾਂ ਦਸ ਸੈਸ਼ਨ ਪੂਰੇ ਕੀਤੇ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fifty_active">ਪੰਜਾਹ ਸਰਗਰਮ ਦਿਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fifty_active_detail">ਪੰਜਾਹ ਵੱਖ ਦਿਨਾਂ ਵਿੱਚ ਸੈਸ਼ਨ। ਲਗਾਤਾਰਤਾ ਜਿੱਤਦੀ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_tier_bronze">ਕਾਂਸੀ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_tier_silver">ਚਾਂਦੀ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_tier_gold">ਸੋਨਾ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="awards_new">ਨਵਾਂ ਇਨਾਮ ਮਿਲਿਆ!</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="level_champion">ਚੈਂਪੀਅਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="level_legend">ਮਹਾਨ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="progress_day_details_button">ਇਸ ਦਿਨ ਦਾ ਵੇਰਵਾ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_title">ਦਿਨ ਦਾ ਵੇਰਵਾ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_empty">ਇਸ ਦਿਨ ਕੁਝ ਦਰਜ ਨਹੀਂ ਹੋਇਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_pain">ਬਾਅਦ ਵਿੱਚ ਦਰਦ: 10 ਵਿੱਚੋਂ %1$d</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_weight">ਭਾਰ: %1$s ਕਿਲੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_awards">ਇਸ ਦਿਨ ਮਿਲੇ ਇਨਾਮ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_steps">ਕਦਮ: %1$d</string>
 </resources>

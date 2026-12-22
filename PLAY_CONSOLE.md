@@ -244,3 +244,14 @@ read these aloud before pasting them in.
 - **Phone screenshots:** at least 2, between 320 and 3840 px on each side, 16:9 or 9:16. Take
   them on a real phone: the exercise screen with the camera on, the plan, reminders, progress
   charts, the PDF report. One screenshot per language is worth the effort for this audience.
+
+## AI recommendations and YouTube demonstrations (added 2026-12-22)
+
+- Optional "Ask AI" in the exercise advisor sends only age/height/weight/goal/
+  area/pain/progress numbers (no name, email or phone) to Google Gemini via
+  Firebase AI Logic, only after a consent dialog. Declare this data sharing
+  (Google as processor) in Data Safety; free-tier content may be used by
+  Google to improve its products, which the consent dialog states.
+- Exercise Video tabs open YouTube demonstration videos in the YouTube app or
+  browser; nothing is fetched until the patient taps. No data is shared by
+  the app itself for this, but YouTube's own policies apply once opened.

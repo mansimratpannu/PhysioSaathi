@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.DayDetails
 import com.physiosaathi.domain.Award
+import com.physiosaathi.domain.AwardTier
 import com.physiosaathi.domain.Level
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.BottomTab
@@ -72,7 +74,7 @@ internal val MissedColor = Color(0xFFE57373)
  * the way to today's exercises.
  */
 @Composable
-fun ProgressScreen(onTab: (String) -> Unit) {
+fun ProgressScreen(onTab: (String) -> Unit, onOpenDay: (Long) -> Unit = {}) {
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_progress)) },
         bottomBar = { PhysioTabBar(BottomTab.PROGRESS, onNavigate = onTab) },
@@ -81,13 +83,14 @@ fun ProgressScreen(onTab: (String) -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ProgressContent()
+            ProgressContent(onOpenDay = onOpenDay)
         }
     }
 }
 
 @Composable
 fun ProgressContent(
+    onOpenDay: (Long) -> Unit = {},
     viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
@@ -145,6 +148,17 @@ fun ProgressContent(
                 }
                 Legend()
             }
+        }
+
+        androidx.compose.material3.Button(
+            onClick = { onOpenDay(selected) },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
+            Text(
+                stringResource(R.string.progress_day_details_button) +
+                    " · " + formatDate(LocalDate.ofEpochDay(selected)),
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
 
         details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
@@ -285,6 +299,21 @@ fun AwardsSection(state: AwardsState) {
         Text(stringResource(R.string.awards_none_yet), style = MaterialTheme.typography.bodyMedium)
     }
 
+    if (state.newlyEarned.isNotEmpty()) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.awards_new),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = StatusColors.good,
+                )
+                state.newlyEarned.forEach { award ->
+                    Text(stringResource(awardTitle(award)), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+
     state.earned.forEach { award ->
         AwardCard(award = award, earned = true, progress = null)
     }
@@ -317,7 +346,16 @@ private fun AwardCard(award: Award, earned: Boolean, progress: Pair<Int, Int>?) 
                 modifier = Modifier.size(32.dp),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(awardTitle(award)), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(awardTitle(award)) + " · " + stringResource(
+                        when (award.tier) {
+                            AwardTier.BRONZE -> R.string.award_tier_bronze
+                            AwardTier.SILVER -> R.string.award_tier_silver
+                            AwardTier.GOLD -> R.string.award_tier_gold
+                        },
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(stringResource(awardDetail(award)), style = MaterialTheme.typography.bodySmall)
                 // Only on the ones not yet won. On an earned award the count would keep
                 // climbing, which turns a finished thing back into a target.
@@ -353,6 +391,25 @@ fun awardTitle(award: Award): Int = when (award) {
     Award.FIRST_STEP_GOAL -> R.string.award_first_steps
     Award.SEVEN_STEP_GOALS -> R.string.award_seven_steps
     Award.THIRTY_STEP_GOALS -> R.string.award_thirty_steps
+    Award.FORTNIGHT -> R.string.award_fortnight
+    Award.SIXTY_DAYS -> R.string.award_sixty_days
+    Award.NINETY_DAYS -> R.string.award_ninety_days
+    Award.HUNDRED_SESSIONS -> R.string.award_hundred
+    Award.TWO_FIFTY_SESSIONS -> R.string.award_two_fifty
+    Award.THOUSAND_REPS -> R.string.award_thousand_reps
+    Award.FIVE_THOUSAND_REPS -> R.string.award_five_thousand_reps
+    Award.FOUR_PERFECT_WEEKS -> R.string.award_perfect_weeks
+    Award.MEDICINE_WEEK -> R.string.award_medicine_week
+    Award.MEDICINE_MONTH -> R.string.award_medicine_month
+    Award.SIXTY_STEP_GOALS -> R.string.award_sixty_steps
+    Award.ROM_PERSONAL_BEST -> R.string.award_rom_best
+    Award.ROM_MASTER -> R.string.award_rom_master
+    Award.PAIN_EASING -> R.string.award_pain_easing
+    Award.COMEBACK -> R.string.award_comeback
+    Award.VARIETY_FIVE -> R.string.award_variety_five
+    Award.VARIETY_TEN -> R.string.award_variety_ten
+    Award.EARLY_BIRD -> R.string.award_early_bird
+    Award.FIFTY_ACTIVE_DAYS -> R.string.award_fifty_active
 }
 
 /** What it was for, in a line, so nobody has to guess what they did to earn it. */
@@ -366,6 +423,25 @@ private fun awardDetail(award: Award): Int = when (award) {
     Award.FIRST_STEP_GOAL -> R.string.award_first_steps_detail
     Award.SEVEN_STEP_GOALS -> R.string.award_seven_steps_detail
     Award.THIRTY_STEP_GOALS -> R.string.award_thirty_steps_detail
+    Award.FORTNIGHT -> R.string.award_fortnight_detail
+    Award.SIXTY_DAYS -> R.string.award_sixty_days_detail
+    Award.NINETY_DAYS -> R.string.award_ninety_days_detail
+    Award.HUNDRED_SESSIONS -> R.string.award_hundred_detail
+    Award.TWO_FIFTY_SESSIONS -> R.string.award_two_fifty_detail
+    Award.THOUSAND_REPS -> R.string.award_thousand_reps_detail
+    Award.FIVE_THOUSAND_REPS -> R.string.award_five_thousand_reps_detail
+    Award.FOUR_PERFECT_WEEKS -> R.string.award_perfect_weeks_detail
+    Award.MEDICINE_WEEK -> R.string.award_medicine_week_detail
+    Award.MEDICINE_MONTH -> R.string.award_medicine_month_detail
+    Award.SIXTY_STEP_GOALS -> R.string.award_sixty_steps_detail
+    Award.ROM_PERSONAL_BEST -> R.string.award_rom_best_detail
+    Award.ROM_MASTER -> R.string.award_rom_master_detail
+    Award.PAIN_EASING -> R.string.award_pain_easing_detail
+    Award.COMEBACK -> R.string.award_comeback_detail
+    Award.VARIETY_FIVE -> R.string.award_variety_five_detail
+    Award.VARIETY_TEN -> R.string.award_variety_ten_detail
+    Award.EARLY_BIRD -> R.string.award_early_bird_detail
+    Award.FIFTY_ACTIVE_DAYS -> R.string.award_fifty_active_detail
 }
 
 /**
@@ -508,4 +584,57 @@ internal fun levelName(level: Level): Int = when (level) {
     Level.STRONG -> R.string.level_strong
     Level.DEDICATED -> R.string.level_dedicated
     Level.UNSTOPPABLE -> R.string.level_unstoppable
+    Level.CHAMPION -> R.string.level_champion
+    Level.LEGEND -> R.string.level_legend
+}
+
+
+/**
+ * One day in full, opened by the details button in Progress (calendar days
+ * select; this button opens). Exercises with pain, medicines, walks/steps,
+ * weight if logged that day, and awards first earned that day.
+ */
+@Composable
+fun DayDetailScreen(
+    day: Long,
+    onBack: () -> Unit,
+    viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
+) {
+    LaunchedEffect(day) { viewModel.select(day) }
+    val details by viewModel.selectedDetails.collectAsStateWithLifecycle()
+    val weighings by viewModel.weighings.collectAsStateWithLifecycle()
+    val dayAwards by remember(day) { viewModel.awardsOn(day) }.collectAsStateWithLifecycle()
+    val date = LocalDate.ofEpochDay(day)
+    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.day_detail_title), onBack = onBack) }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(formatDate(date), style = MaterialTheme.typography.titleLarge)
+            val d = details
+            if (d == null || (d.sessions.isEmpty() && d.doses.isEmpty() && d.walks.isEmpty())) {
+                Text(stringResource(R.string.day_detail_empty), style = MaterialTheme.typography.bodyLarge)
+            }
+            d?.let { DayDetailsCard(date, it) }
+            d?.sessions?.filter { it.painScore != null }?.forEach { s ->
+                val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
+                Text(name + " · " + stringResource(R.string.day_detail_pain, s.painScore!!))
+            }
+            d?.let {
+                if (it.walkTotals.steps > 0) {
+                    Text(stringResource(R.string.day_detail_steps, it.walkTotals.steps))
+                }
+            }
+            weighings.firstOrNull { it.day == day }?.let { w ->
+                Text(stringResource(R.string.day_detail_weight, "%.1f".format(w.kilograms)))
+            }
+            if (dayAwards.isNotEmpty()) {
+                Text(stringResource(R.string.day_detail_awards), style = MaterialTheme.typography.titleMedium)
+                dayAwards.forEach { award ->
+                    Text("✓ " + stringResource(awardTitle(award)), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
 }

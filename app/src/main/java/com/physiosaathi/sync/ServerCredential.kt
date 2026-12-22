@@ -64,6 +64,14 @@ sealed interface ServerCredential {
  * user for that role, and Firestore's security rules do the real authorising.
  */
 interface BackupServer {
+    /**
+     * Whether this phone still holds a live cloud sign-in for this role,
+     * whatever any settings flag says. The flag is a cache; the session is
+     * the truth (a restore/import must never make a connected phone look
+     * disconnected while its Firebase session is still there).
+     */
+    fun hasLiveSession(): Boolean = false
+
     suspend fun register(email: String, password: String): ApiResult<String>
     suspend fun signIn(email: String, password: String): ApiResult<String>
     suspend fun signInWithGoogle(

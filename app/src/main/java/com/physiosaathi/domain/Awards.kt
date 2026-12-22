@@ -30,7 +30,9 @@ package com.physiosaathi.domain
  * pain, or beating a previous figure, and the step awards use the person's OWN step goal
  * rather than a number the app picked.
  */
-enum class Award {
+enum class AwardTier { BRONZE, SILVER, GOLD }
+
+enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
     /** The very first exercise session finished, however short. */
     FIRST_EXERCISE,
 
@@ -38,13 +40,13 @@ enum class Award {
     FIRST_FULL_DAY,
 
     /** Seven days in a row of finishing the plan. */
-    WEEK_OF_EXERCISE,
+    WEEK_OF_EXERCISE(AwardTier.SILVER),
 
     /** Thirty days in a row. The one the user asked for by name. */
-    MONTH_OF_EXERCISE,
+    MONTH_OF_EXERCISE(AwardTier.GOLD),
 
     /** Fifty exercise sessions in total, whenever they happened. */
-    FIFTY_SESSIONS,
+    FIFTY_SESSIONS(AwardTier.SILVER),
 
     /** The first walk, run or anything else recorded. */
     FIRST_ACTIVITY,
@@ -56,7 +58,45 @@ enum class Award {
     SEVEN_STEP_GOALS,
 
     /** Their own step goal reached on thirty days. */
-    THIRTY_STEP_GOALS,
+    THIRTY_STEP_GOALS(AwardTier.SILVER),
+    /** Fourteen days in a row of finishing the plan. */
+    FORTNIGHT(AwardTier.SILVER),
+    /** Sixty days in a row. */
+    SIXTY_DAYS(AwardTier.GOLD),
+    /** Ninety days in a row. */
+    NINETY_DAYS(AwardTier.GOLD),
+    /** A hundred sessions in total. */
+    HUNDRED_SESSIONS(AwardTier.SILVER),
+    /** Two hundred and fifty sessions in total. */
+    TWO_FIFTY_SESSIONS(AwardTier.GOLD),
+    /** A thousand repetitions in total, at the plan's own pace. */
+    THOUSAND_REPS(AwardTier.SILVER),
+    /** Five thousand repetitions in total. */
+    FIVE_THOUSAND_REPS(AwardTier.GOLD),
+    /** Four separate weeks in which every planned day was finished. */
+    FOUR_PERFECT_WEEKS(AwardTier.GOLD),
+    /** Seven days in a row of taking every scheduled medicine dose. */
+    MEDICINE_WEEK(AwardTier.SILVER),
+    /** Thirty days in a row of taking every scheduled medicine dose. */
+    MEDICINE_MONTH(AwardTier.GOLD),
+    /** Step goal reached on sixty days. */
+    SIXTY_STEP_GOALS(AwardTier.GOLD),
+    /** Measured movement improved by ten degrees or more on one exercise. */
+    ROM_PERSONAL_BEST(AwardTier.SILVER),
+    /** Measured movement improved on three different exercises. */
+    ROM_MASTER(AwardTier.GOLD),
+    /** Average reported pain fell by two points or more. */
+    PAIN_EASING(AwardTier.GOLD),
+    /** Came back and finished a full day after at least three missed planned days. */
+    COMEBACK(AwardTier.SILVER),
+    /** Five different exercises finished. */
+    VARIETY_FIVE(AwardTier.BRONZE),
+    /** Ten different exercises finished. */
+    VARIETY_TEN(AwardTier.SILVER),
+    /** Ten sessions finished before 9 in the morning. */
+    EARLY_BIRD(AwardTier.SILVER),
+    /** Sessions on fifty different days: consistency over intensity. */
+    FIFTY_ACTIVE_DAYS(AwardTier.GOLD),
     ;
 
     companion object {
@@ -80,6 +120,25 @@ enum class Award {
         FIRST_STEP_GOAL -> stats.stepGoalDays >= 1
         SEVEN_STEP_GOALS -> stats.stepGoalDays >= 7
         THIRTY_STEP_GOALS -> stats.stepGoalDays >= 30
+        FORTNIGHT -> stats.bestFullDayStreak >= 14
+        SIXTY_DAYS -> stats.bestFullDayStreak >= 60
+        NINETY_DAYS -> stats.bestFullDayStreak >= 90
+        HUNDRED_SESSIONS -> stats.totalSessions >= 100
+        TWO_FIFTY_SESSIONS -> stats.totalSessions >= 250
+        THOUSAND_REPS -> stats.totalReps >= 1_000
+        FIVE_THOUSAND_REPS -> stats.totalReps >= 5_000
+        FOUR_PERFECT_WEEKS -> stats.perfectWeeks >= 4
+        MEDICINE_WEEK -> stats.bestMedicineStreak >= 7
+        MEDICINE_MONTH -> stats.bestMedicineStreak >= 30
+        SIXTY_STEP_GOALS -> stats.stepGoalDays >= 60
+        ROM_PERSONAL_BEST -> stats.romImprovedExercises >= 1
+        ROM_MASTER -> stats.romImprovedExercises >= 3
+        PAIN_EASING -> stats.painImprovement >= 2f
+        COMEBACK -> stats.comebacks >= 1
+        VARIETY_FIVE -> stats.distinctExercises >= 5
+        VARIETY_TEN -> stats.distinctExercises >= 10
+        EARLY_BIRD -> stats.earlySessions >= 10
+        FIFTY_ACTIVE_DAYS -> stats.activeDays >= 50
     }
 
     /**
@@ -98,6 +157,25 @@ enum class Award {
         FIRST_STEP_GOAL -> stats.stepGoalDays to 1
         SEVEN_STEP_GOALS -> stats.stepGoalDays to 7
         THIRTY_STEP_GOALS -> stats.stepGoalDays to 30
+        FORTNIGHT -> stats.bestFullDayStreak to 14
+        SIXTY_DAYS -> stats.bestFullDayStreak to 60
+        NINETY_DAYS -> stats.bestFullDayStreak to 90
+        HUNDRED_SESSIONS -> stats.totalSessions to 100
+        TWO_FIFTY_SESSIONS -> stats.totalSessions to 250
+        THOUSAND_REPS -> stats.totalReps to 1_000
+        FIVE_THOUSAND_REPS -> stats.totalReps to 5_000
+        FOUR_PERFECT_WEEKS -> stats.perfectWeeks to 4
+        MEDICINE_WEEK -> stats.bestMedicineStreak to 7
+        MEDICINE_MONTH -> stats.bestMedicineStreak to 30
+        SIXTY_STEP_GOALS -> stats.stepGoalDays to 60
+        ROM_PERSONAL_BEST -> stats.romImprovedExercises to 1
+        ROM_MASTER -> stats.romImprovedExercises to 3
+        PAIN_EASING -> (stats.painImprovement * 10).toInt() to 20
+        COMEBACK -> stats.comebacks to 1
+        VARIETY_FIVE -> stats.distinctExercises to 5
+        VARIETY_TEN -> stats.distinctExercises to 10
+        EARLY_BIRD -> stats.earlySessions to 10
+        FIFTY_ACTIVE_DAYS -> stats.activeDays to 50
     }
 }
 
@@ -120,6 +198,15 @@ data class AwardStats(
     val bestFullDayStreak: Int = 0,
     val totalActivities: Int = 0,
     val stepGoalDays: Int = 0,
+    val totalReps: Int = 0,
+    val perfectWeeks: Int = 0,
+    val bestMedicineStreak: Int = 0,
+    val romImprovedExercises: Int = 0,
+    val painImprovement: Float = 0f,
+    val comebacks: Int = 0,
+    val distinctExercises: Int = 0,
+    val earlySessions: Int = 0,
+    val activeDays: Int = 0,
 ) {
     companion object {
         /**
@@ -135,6 +222,8 @@ data class AwardStats(
             totalActivities: Int,
             stepsByDay: Map<Long, Int>,
             stepGoal: Int,
+            sessions: List<AwardSession> = emptyList(),
+            medicinePerfectDays: Set<Long> = emptySet(),
         ): AwardStats {
             val full = statuses.filter { it.planned > 0 && it.done >= it.planned }.map { it.day }.toSortedSet()
             var best = 0
@@ -145,6 +234,45 @@ data class AwardStats(
                 if (run > best) best = run
                 previous = day
             }
+            // Perfect weeks: Monday-start weeks with at least one planned day
+            // and every planned day finished.
+            val byWeek = statuses.filter { it.planned > 0 }
+                .groupBy { it.day - Math.floorMod(it.day + 3, 7) }
+            val perfectWeeks = byWeek.values.count { week ->
+                week.isNotEmpty() && week.all { it.done >= it.planned }
+            }
+            // Comeback: a full day after three or more missed planned days.
+            // Pain-stopped days are never counted against anybody here: a
+            // missed day is simply a planned day not finished, and returning
+            // is what is celebrated.
+            val ordered = statuses.filter { it.planned > 0 }.sortedBy { it.day }
+            var missedRun = 0
+            var comebacks = 0
+            for (day in ordered) {
+                if (day.done >= day.planned) {
+                    if (missedRun >= 3) comebacks++
+                    missedRun = 0
+                } else if (day.done == 0) {
+                    missedRun++
+                }
+            }
+            val romImproved = sessions.filter { it.bestAngle != null }
+                .groupBy { it.exerciseId }
+                .count { (_, rows) ->
+                    val sorted = rows.sortedBy { it.day }
+                    val first = sorted.first().bestAngle!!
+                    val bestAngle = sorted.mapNotNull { it.bestAngle }.max()
+                    val worstAngle = sorted.mapNotNull { it.bestAngle }.min()
+                    // Direction-agnostic: range grew by ten degrees either way
+                    // from where it started.
+                    maxOf(bestAngle - first, first - worstAngle) >= 10f
+                }
+            val painScores = sessions.filter { it.painScore != null }.sortedBy { it.day }
+            val painImprovement = if (painScores.size >= 6) {
+                val early = painScores.take(3).map { it.painScore!! }.average()
+                val late = painScores.takeLast(3).map { it.painScore!! }.average()
+                (early - late).toFloat().coerceAtLeast(0f)
+            } else 0f
             return AwardStats(
                 totalSessions = totalSessions,
                 fullPlanDays = full.size,
@@ -153,10 +281,39 @@ data class AwardStats(
                 // A goal of zero would make every day an achievement, including the days
                 // somebody left the phone on the table.
                 stepGoalDays = if (stepGoal <= 0) 0 else stepsByDay.count { it.value >= stepGoal },
+                totalReps = sessions.sumOf { it.reps },
+                perfectWeeks = perfectWeeks,
+                bestMedicineStreak = longestRun(medicinePerfectDays),
+                romImprovedExercises = romImproved,
+                painImprovement = painImprovement,
+                comebacks = comebacks,
+                distinctExercises = sessions.map { it.exerciseId }.toSet().size,
+                earlySessions = sessions.count { it.hourOfDay in 0..8 },
+                activeDays = sessions.map { it.day }.toSet().size,
             )
+        }
+
+        private fun longestRun(days: Set<Long>): Int {
+            var best = 0; var run = 0; var previous: Long? = null
+            for (day in days.sorted()) {
+                run = if (previous != null && day == previous + 1) run + 1 else 1
+                if (run > best) best = run
+                previous = day
+            }
+            return best
         }
     }
 }
+
+/** One session reduced to what awards need. Built by the awards flow. */
+data class AwardSession(
+    val exerciseId: String,
+    val day: Long,
+    val reps: Int,
+    val hourOfDay: Int,
+    val painScore: Int?,
+    val bestAngle: Float?,
+)
 
 /**
  * A level, earned by collecting awards.
@@ -178,7 +335,9 @@ enum class Level(val awardsNeeded: Int) {
     STEADY(3),
     STRONG(5),
     DEDICATED(7),
-    UNSTOPPABLE(9),
+    UNSTOPPABLE(11),
+    CHAMPION(16),
+    LEGEND(22),
     ;
 
     /** 1 to 6, for showing. Levels counted from zero would be a strange thing to be told. */

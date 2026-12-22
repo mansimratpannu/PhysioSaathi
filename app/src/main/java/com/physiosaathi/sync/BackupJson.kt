@@ -98,6 +98,7 @@ object BackupJson {
         .put("stage", profile.stage.name)
         .put("mobility", profile.mobility.name)
         .put("unsteady", profile.unsteady)
+        .put("earnedAwards", JSONArray().also { a -> earnedAwards.forEach { a.put(it) } })
 
     private fun JSONObject.toProfile(): BackupProfile {
         val areas = optJSONArray("affectedAreas")
@@ -108,6 +109,10 @@ object BackupJson {
             lastVisitEpochDay = longOrNull("lastVisitEpochDay"),
             stepGoal = optInt("stepGoal", Walking.DEFAULT_STEP_GOAL),
             strideCm = if (isNull("strideCm")) null else optDouble("strideCm").toFloat(),
+            earnedAwards = buildSet {
+                val arr = optJSONArray("earnedAwards")
+                for (i in 0 until (arr?.length() ?: 0)) add(arr!!.optString(i))
+            },
             profile = PatientProfile(
                 goal = if (isNull("goal")) null else enumOrNull<Goal>(optString("goal")),
                 ageYears = if (isNull("ageYears")) null else optInt("ageYears"),

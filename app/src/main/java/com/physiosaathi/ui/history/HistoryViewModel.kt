@@ -6,6 +6,8 @@ import com.physiosaathi.data.DayDetails
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.TrendData
 import com.physiosaathi.data.WalkRepository
+import com.physiosaathi.data.WeightRepository
+import com.physiosaathi.domain.Weighing
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.Award
 import com.physiosaathi.domain.AwardStats
@@ -31,10 +33,22 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModel(
-    history: HistoryRepository,
-    walks: WalkRepository,
+    private val history: HistoryRepository,
+    private val walks: WalkRepository,
     private val settings: SettingsRepository,
+    weights: WeightRepository? = null,
 ) : ViewModel() {
+
+    val weighings: StateFlow<List<Weighing>> = (weights?.weighings
+        ?: kotlinx.coroutines.flow.flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Awards first earned on [day]: earned by that day minus earned by the day before. */
+    fun awardsOn(day: Long): StateFlow<List<Award>> = combine(
+        observeAwards(history, walks, settings, day),
+        observeAwards(history, walks, settings, day - 1),
+    ) { upTo, before -> upTo.earned.filterNot { it in before.earned } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val today: Long = todayEpochDay()
 
     private val _month = MutableStateFlow(YearMonth.now())
@@ -152,7 +166,7 @@ class HistoryViewModel(
         const val AWARD_YEARS = 3L
 
         val Factory = physioViewModelFactory {
-            HistoryViewModel(it.historyRepository, it.walkRepository, it.settingsRepository)
+            HistoryViewModel(it.historyRepository, it.walkRepository, it.settingsRepository, it.weightRepository)
         }
     }
 }
@@ -161,4 +175,5 @@ class HistoryViewModel(
 data class AwardsState(
     val earned: List<Award> = emptyList(),
     val stats: AwardStats = AwardStats(),
+    val newlyEarned: List<Award> = emptyList(),
 )

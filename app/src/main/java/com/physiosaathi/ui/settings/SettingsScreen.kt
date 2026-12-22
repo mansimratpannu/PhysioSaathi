@@ -62,7 +62,10 @@ import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.PermissionState
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.domain.Goal
+import com.physiosaathi.ui.components.DateField
 import com.physiosaathi.ui.components.RadioOptions
+import androidx.compose.material3.RadioButton
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.rememberCameraPermission
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
@@ -80,7 +83,7 @@ import java.util.Date
  * One screen with an argument rather than eight routes: every one of these is the same shape
  * -- a title and a handful of controls -- and eight near-identical nav entries would drift.
  */
-enum class SettingsSection { ACCOUNT, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, FAMILY, SOUNDS, CAMERA }
+enum class SettingsSection { ACCOUNT, GOAL, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, FAMILY, SOUNDS, CAMERA }
 
 /**
  * Settings: a list of rows, each opening one thing.
@@ -103,6 +106,7 @@ fun SettingsScreen(
     onOpenDoctor: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
         bottomBar = { PhysioTabBar(BottomTab.SETTINGS, onNavigate = onTab) },
@@ -115,6 +119,11 @@ fun SettingsScreen(
                 .padding(vertical = 8.dp),
         ) {
             SettingsRow(R.drawable.ic_set_account, R.string.auth_account) { onOpen(SettingsSection.ACCOUNT) }
+            SettingsRow(
+                R.drawable.ic_profile,
+                R.string.settings_change_goal,
+                subtitle = settings?.profile?.goal?.let { stringResource(goalLabel(it)) },
+            ) { onOpen(SettingsSection.GOAL) }
             SettingsRow(R.drawable.ic_set_language, R.string.settings_language) { onOpen(SettingsSection.LANGUAGE) }
             SettingsRow(R.drawable.ic_set_permissions, R.string.settings_permissions) { onOpen(SettingsSection.PERMISSIONS) }
             SettingsRow(R.drawable.ic_notification, R.string.settings_reminders) { onOpen(SettingsSection.NOTIFICATIONS) }
@@ -145,7 +154,7 @@ fun SettingsScreen(
  * shake, and a cramped list is the first thing that fails them.
  */
 @Composable
-private fun SettingsRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+private fun SettingsRow(@DrawableRes icon: Int, @StringRes label: Int, subtitle: String? = null, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -159,11 +168,16 @@ private fun SettingsRow(@DrawableRes icon: Int, @StringRes label: Int, onClick: 
             contentDescription = null,   // the label beside it already says this
             tint = MaterialTheme.colorScheme.onSurface,
         )
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Icon(
             painterResource(R.drawable.ic_chevron_right),
             contentDescription = null,
@@ -237,6 +251,7 @@ fun SettingsDetailScreen(
         ) {
             when (section) {
                 SettingsSection.ACCOUNT -> AccountSettings(viewModel, onSignedOut)
+                SettingsSection.GOAL -> GoalSettings(s, viewModel)
                 SettingsSection.LANGUAGE -> LanguagePicker()
 
                 SettingsSection.PERMISSIONS -> PermissionsSettings(s, viewModel)
@@ -279,6 +294,7 @@ fun SettingsDetailScreen(
 @StringRes
 private fun sectionTitle(section: SettingsSection): Int = when (section) {
     SettingsSection.ACCOUNT -> R.string.auth_account
+    SettingsSection.GOAL -> R.string.settings_change_goal
     SettingsSection.LANGUAGE -> R.string.settings_language
     SettingsSection.PERMISSIONS -> R.string.settings_permissions
     SettingsSection.NOTIFICATIONS -> R.string.settings_reminders
@@ -939,4 +955,77 @@ private fun ExportSection(viewModel: SettingsViewModel) {
             },
         )
     }
+}
+
+
+/**
+ * Change goal + next visit. The goal feeds the advisor/AI recommendations
+ * and Home; saving goes through the same profile onboarding wrote. The plan
+ * itself is never changed by changing the goal.
+ */
+@Composable
+private fun GoalSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.titleMedium)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Goal.entries.forEach { goal ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { viewModel.setProfile(s.profile.copy(goal = goal)) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = s.profile.goal == goal,
+                        onClick = { viewModel.setProfile(s.profile.copy(goal = goal)) },
+                    )
+                    Column {
+                        Text(stringResource(goalLabel(goal)), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(goalDetail(goal)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Text(
+                stringResource(R.string.profile_goal_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DateField(
+                label = stringResource(R.string.label_next_visit),
+                date = s.nextVisit,
+                onDateChange = { viewModel.saveDetails(s.patientName, s.doctorName, it) },
+            )
+            if (s.nextVisit != null) {
+                TextButton(onClick = { viewModel.saveDetails(s.patientName, s.doctorName, null) }) {
+                    Text(stringResource(R.string.profile_clear_visit))
+                }
+            }
+        }
+    }
+}
+
+@StringRes
+private fun goalLabel(goal: Goal): Int = when (goal) {
+    Goal.RECOVER -> R.string.goal_recover
+    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight
+    Goal.GET_STRONGER -> R.string.goal_get_stronger
+    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy
+    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition
+}
+
+@StringRes
+private fun goalDetail(goal: Goal): Int = when (goal) {
+    Goal.RECOVER -> R.string.goal_recover_detail
+    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight_detail
+    Goal.GET_STRONGER -> R.string.goal_get_stronger_detail
+    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy_detail
+    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition_detail
 }

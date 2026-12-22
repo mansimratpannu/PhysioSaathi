@@ -62,7 +62,9 @@ import com.physiosaathi.ui.theme.StatusColors
 import kotlin.math.roundToInt
 
 /**
- * Exercise session: instructions → live session with camera → summary.
+ * Exercise session: starts straight away (mode chosen on the exercise screen) → summary.
+ * There is deliberately no intermediate intro/why screen: that content lives
+ * on the exercise detail screen the patient just came from.
  */
 @Composable
 fun SessionScreen(
@@ -76,6 +78,15 @@ fun SessionScreen(
     // before the session and then coach through it.
     val voiceOn by viewModel.voiceOn.collectAsStateWithLifecycle()
     val voice = rememberSessionVoice(voiceOn)
+
+    // Start immediately in the mode chosen on the exercise screen.
+    var autoStarted by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!autoStarted && state.phase == SessionPhase.INSTRUCTIONS) {
+            autoStarted = true
+            if (viewModel.startMode == CountingMode.TAP) viewModel.startTapCounting() else viewModel.start()
+        }
+    }
 
     // One place for everything spoken when the session moves on. The patient is usually
     // standing sideways to the phone by now and cannot read any of it.
@@ -113,7 +124,14 @@ fun SessionScreen(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (state.phase) {
-                SessionPhase.INSTRUCTIONS -> InstructionsPage(viewModel, voice)
+                SessionPhase.INSTRUCTIONS -> CountdownPage(
+                    title = stringResource(R.string.session_get_ready),
+                    detail = "",
+                    seconds = 0,
+                    actionLabel = stringResource(R.string.action_start_now),
+                    onSkip = {},
+                    onStopPain = { viewModel.finish(stoppedForPain = true) },
+                )
                 SessionPhase.GET_READY -> CountdownPage(
                     title = stringResource(R.string.session_get_ready),
                     detail = stringResource(
@@ -142,64 +160,6 @@ fun SessionScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun InstructionsPage(viewModel: SessionViewModel, voice: SessionVoice) {
-    val exercise = viewModel.exercise
-    val cameraHintRes = if (exercise.cameraView == CameraView.SIDE) R.string.camera_hint_side else R.string.camera_hint_front
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            pluralStringResource(R.plurals.session_target_reps, viewModel.targetReps, viewModel.targetReps) +
-                " · " + stringResource(sideLabel(viewModel.side)),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (viewModel.isCustom) {
-            // The doctor's own exercise. The app has no picture and no camera
-            // thresholds for it, and inventing either would be prescribing.
-            Text(
-                stringResource(R.string.session_custom_detail),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Button(onClick = viewModel::startTapCounting, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium)
-            }
-            return@Column
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-            Text(
-                stringResource(cameraHintRes),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-        // Why this one, before how to do it. Somebody who knows what an exercise is for does
-        // it properly and keeps doing it; somebody following steps for no stated reason stops
-        // the first week they feel better.
-        WhyThisExercise(exercise)
-        Text(stringResource(R.string.session_how_to), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(exercise.instructionRes), style = MaterialTheme.typography.bodyLarge)
-        BreathingGuidance(exercise)
-        DemoAnimation(exercise, Modifier.fillMaxWidth())
-        ListenRow(exercise, cameraHintRes, voice)
-        Button(onClick = viewModel::start, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-            Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium)
-        }
-        // For when the camera cannot be used: permission refused, poor light, no room
-        // to stand back. The session still counts, rests and saves exactly the same;
-        // only the form checking is missing, and the note says so.
-        OutlinedButton(onClick = viewModel::startTapCounting, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-            Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium)
-        }
-        Text(
-            stringResource(R.string.session_tap_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -234,7 +194,7 @@ fun WhyThisExercise(exercise: ExerciseDefinition, modifier: Modifier = Modifier)
 
 /** How to breathe through this exercise, said once before it starts. */
 @Composable
-private fun BreathingGuidance(exercise: ExerciseDefinition) {
+fun BreathingGuidance(exercise: ExerciseDefinition) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium)
@@ -248,7 +208,7 @@ private fun BreathingGuidance(exercise: ExerciseDefinition) {
 }
 
 @Composable
-private fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVoice) {
+fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVoice) {
     if (voice.status == VoiceStatus.NO_VOICE) {
         Text(
             stringResource(R.string.voice_unavailable),

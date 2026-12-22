@@ -182,7 +182,9 @@ class CaregiverRepository(
     }
 
     suspend fun patientConnection(): PatientConnection = PatientConnection(
-        connected = settings.cloudConnected(),
+        connected = settings.cloudConnectedEffective(
+            apiFactory(CloudRole.PATIENT).hasLiveSession(),
+        ),
         backupAllowed = settings.backupAllowed(),
         lastSyncedAtMillis = settings.lastSyncedAt(),
         hasToken = patientToken != null || settings.storedBackupToken()?.let(decryptToken) != null,
@@ -209,7 +211,9 @@ class CaregiverRepository(
         // Consent first, before any sign-in is sent anywhere: with backup turned off,
         // the patient has said their records stay on this phone, and an invite is a
         // promise that somebody else may read them.
-        if (!settings.backupAllowed() || !settings.cloudConnected()) {
+        if (!settings.backupAllowed() ||
+            !settings.cloudConnectedEffective(apiFactory(CloudRole.PATIENT).hasLiveSession())
+        ) {
             return CaregiverResult.NotConnected
         }
         return patientCall(credential) { api, token -> api.createInvite(token, role) }
@@ -423,7 +427,9 @@ class CaregiverRepository(
         credential: ServerCredential?,
         call: suspend (CaregiverServer, String) -> ApiResult<T>,
     ): CaregiverResult<T> {
-        if (!settings.cloudConnected()) return CaregiverResult.NotConnected
+        if (!settings.cloudConnectedEffective(apiFactory(CloudRole.PATIENT).hasLiveSession())) {
+            return CaregiverResult.NotConnected
+        }
         val api = apiFactory(CloudRole.PATIENT)
 
         var fresh = false

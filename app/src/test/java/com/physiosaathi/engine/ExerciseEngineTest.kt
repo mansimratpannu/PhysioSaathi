@@ -373,11 +373,11 @@ class ExerciseEngineTest {
         assertEquals("body_still", s.mostCommonWarning)
     }
 
-    @Test fun `there are ten built-in exercises covering five body parts`() {
-        assertEquals(12, Exercises.ALL.size)
+    @Test fun `there are thirty built-in exercises covering five body parts`() {
+        assertEquals(30, Exercises.ALL.size)
         val joints = Exercises.ALL.map { it.primaryAngle }.toSet()
         assertEquals(
-            setOf(Joint.KNEE, Joint.ANKLE_FLEX, Joint.SHOULDER_ABDUCTION, Joint.HIP_ABDUCTION, Joint.NECK_TILT),
+            setOf(Joint.KNEE, Joint.ANKLE_FLEX, Joint.SHOULDER_ABDUCTION, Joint.HIP_ABDUCTION, Joint.NECK_TILT, Joint.ELBOW, Joint.TRUNK_LEAN),
             joints,
         )
     }

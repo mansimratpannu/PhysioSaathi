@@ -1427,19 +1427,12 @@
     <string name="home_affirmation_named">%1$s, %2$s</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_spoken">पिछले %2$d दिनों में %1$d%% बार सही किए गए</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_practise">अभ्यास</string> <!-- TODO: native speaker check -->
-    <string name="detail_tab_timer">टाइमर</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_checkin">रिकॉर्ड</string> <!-- TODO: native speaker check -->
     <string name="detail_how">कैसे करें</string> <!-- TODO: native speaker check -->
     <string name="detail_why">यह क्यों</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_sets">%1$d × %2$d</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_kcal">%1$d कैलोरी</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_minutes">~%1$d मिनट</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_title">आप क्या करने जा रहे हैं</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_sets">सेट</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_reps">हर सेट में बार</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_rest">सेटों के बीच आराम</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_seconds">%1$d सेकंड</string> <!-- TODO: native speaker check -->
-    <string name="detail_timer_estimate">यह एक मोटा अंदाज़ा है, लक्ष्य नहीं। इससे धीरे करना ठीक है।</string> <!-- TODO: native speaker check -->
     <string name="detail_checkin_title">पिछली कुछ बार</string> <!-- TODO: native speaker check -->
     <string name="detail_checkin_none">आपने यह अभी तक नहीं किया है।</string> <!-- TODO: native speaker check -->
     <string name="detail_checkin_reps">%2$d में से %1$d बार</string> <!-- TODO: native speaker check -->
@@ -1729,7 +1722,6 @@
     <string name="family_pending_family">परिवार का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
     <string name="family_pending_doctor">डॉक्टर का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
     <string name="doctor_no_plan">योजना में कोई व्यायाम नहीं है।</string>
-    <string name="detail_timer_reset">टाइमर फिर से शुरू करें</string> <!-- TODO: native speaker check -->
     <string name="notif_medicine_reminders_off">दवा के रिमाइंडर बंद हैं। उन्हें सेटिंग्स में चालू करें।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_loading">लोड हो रहा है…</string> <!-- TODO: native speaker check -->
     <string name="caregiver_patients_title">जिनकी प्रगति आप देख रहे हैं</string> <!-- TODO: native speaker check -->
@@ -1758,4 +1750,261 @@
     <string name="doctor_proposal_numbers">सेट, दोहराव और दिन में कितनी बार — इन्हें जाँचें, इनमें से एक अनुमत सीमा से बाहर है।</string> <!-- TODO: native speaker check -->
     <string name="doctor_proposal_note_count">%2$d में से %1$d अक्षर</string> <!-- TODO: native speaker check -->
     <string name="doctor_rom_values">नवीनतम %1$d°, पहले का औसत %2$d°</string> <!-- TODO: native speaker check -->
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_step_up">सीढ़ी पर चढ़ना</string>
+    <string name="ex_step_up_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_step_up_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_wall_push_up">दीवार पुश-अप</string>
+    <string name="ex_wall_push_up_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_wall_push_up_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_marching_high_knees">ऊँचे घुटने उठाकर मार्च</string>
+    <string name="ex_marching_high_knees_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_marching_high_knees_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_glute_bridge">ग्लूट ब्रिज</string>
+    <string name="ex_glute_bridge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_glute_bridge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_tandem_balance">टैंडम संतुलन (एड़ी से पंजा)</string>
+    <string name="ex_tandem_balance_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_tandem_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_heel_to_toe_walk">एड़ी से पंजा चलना</string>
+    <string name="ex_heel_to_toe_walk_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_heel_to_toe_walk_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_resistance_band_row">रेज़िस्टेंस बैंड रो</string>
+    <string name="ex_resistance_band_row_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_resistance_band_row_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_clamshell_band">बैंड के साथ क्लैमशेल</string>
+    <string name="ex_clamshell_band_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_clamshell_band_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_side_lying_leg_raise">करवट लेटकर पैर उठाना</string>
+    <string name="ex_side_lying_leg_raise_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_side_lying_leg_raise_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_wall_arm_slides">दीवार पर बाँह सरकाना</string>
+    <string name="ex_wall_arm_slides_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_wall_arm_slides_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_standing_knee_lifts">खड़े होकर घुटने उठाना</string>
+    <string name="ex_standing_knee_lifts_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_standing_knee_lifts_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_single_leg_balance">एक पैर पर संतुलन</string>
+    <string name="ex_single_leg_balance_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_single_leg_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_side_stepping">बगल की ओर कदम</string>
+    <string name="ex_side_stepping_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_side_stepping_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_mini_lunge">छोटा लंज</string>
+    <string name="ex_mini_lunge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_mini_lunge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_chair_dips">कुर्सी डिप्स (ट्राइसेप्स)</string>
+    <string name="ex_chair_dips_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_chair_dips_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_hip_hinge">खड़े होकर कूल्हा झुकाना</string>
+    <string name="ex_hip_hinge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_hip_hinge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_plank_hold">प्लैंक होल्ड</string>
+    <string name="ex_plank_hold_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_plank_hold_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted Hindi -->
+    <string name="ex_step_jack">स्टेप जैक</string>
+    <string name="ex_step_jack_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_step_jack_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_recent_pain">हाल के सत्रों में दर्द ज़्यादा रहा, इसलिए कठिन व्यायाम रुकेगा। हल्की गति अभी भी दी गई है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_early">उन्नत व्यायाम: ठीक होने तक प्रतीक्षा करें (छह सप्ताह से अधिक) और फ़िज़ियोथेरेपिस्ट की सहमति लें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_pain">उन्नत व्यायाम: आराम का दर्द और हाल का दर्द शांत होने तक प्रतीक्षा करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_record">उन्नत व्यायाम: पहले वर्तमान योजना नियमित रूप से कम दर्द के साथ करने का रिकॉर्ड बनाएँ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_block_advanced_steady">उन्नत व्यायाम: स्वतंत्र और स्थिर खड़े होना आवश्यक है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_advanced">उन्नत — केवल फ़िज़ियोथेरेपिस्ट की सहमति से। दर्द बढ़े तो रुक जाएँ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_older_advanced">आपकी आयु में पास सहारा रखें और धीरे-धीरे बढ़ें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_pain_rising">आपका दर्द हाल में बढ़ा है। हल्का रखें और फ़िज़ियोथेरेपिस्ट को बताएँ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_caution_weight_falling">आपका वजन तेज़ी से घटा है। उन्नत व्यायाम के लिए पर्याप्त भोजन और आराम चाहिए।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_record">आप योजना नियमित रूप से शांत दर्द के साथ कर रहे हैं।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_steps_low">आपके दैनिक कदम कम हैं, इसलिए रोज़ की गति सबसे महत्वपूर्ण है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_steps_high">आपके दैनिक कदम दिखाते हैं कि आप कठिन व्यायाम पर विचार कर सकते हैं।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_reason_range_good">इस व्यायाम में आपकी मापी गई गति लक्ष्य के पास पहुँच रही है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_note_advanced">उन्नत व्यायाम केवल इसलिए दिखाए गए हैं क्योंकि आपका रिकॉर्ड इसका समर्थन करता है। केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="rec_note_pain_high">हाल का दर्द ज़्यादा रहा है। दर्द नया, तेज़ या बढ़ता हो तो डॉक्टर या फ़िज़ियोथेरेपिस्ट से संपर्क करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_advanced_label">उन्नत — केवल फ़िज़ियोथेरेपिस्ट की सहमति से</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_title">AI सुझाव (वैकल्पिक)</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_button">AI से मेरे लिए क्रम लगवाएँ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_busy">AI से पूछ रहे हैं…</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_title">विवरण Google AI को भेजें?</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_body">केवल ये भेजे जाते हैं: आयु, ऊँचाई, वजन, लक्ष्य, प्रभावित भाग, दर्द और हाल की प्रगति के आँकड़े। नाम, ईमेल या फ़ोन नहीं। यह Google के मुफ़्त AI स्तर का उपयोग करता है; Google मुफ़्त स्तर की सामग्री अपने उत्पाद सुधारने में उपयोग कर सकता है। सुझाव पहले ऐप के सुरक्षा नियमों से जाँचे जाते हैं, और Add दबाए बिना कुछ नहीं जुड़ता।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_yes">हाँ, AI से पूछें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_consent_no">नहीं, डिवाइस पर ही रखें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_on_device">सुझाव इस फ़ोन के अपने नियमों से हैं। कुछ भी कहीं नहीं भेजा गया।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_ai">AI सुझाव — अपने फ़िज़ियोथेरेपिस्ट को दिखाएँ। फ़ोन के सुरक्षा नियमों से जाँचा गया।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_ai_cached">आज पहले का AI सुझाव — अपने फ़िज़ियोथेरेपिस्ट को दिखाएँ। फ़ोन के सुरक्षा नियमों से जाँचा गया।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_source_fallback">AI उपलब्ध नहीं था, इसलिए ये फ़ोन के अपने सुझाव हैं।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="advisor_ai_reason">AI का कारण</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="detail_tab_video">वीडियो</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_title">देखें कैसे किया जाता है</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_watch">YouTube पर देखें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_note">YouTube (Google) आपके ब्राउज़र या YouTube ऐप में खुलेगा। इंटरनेट चाहिए। वीडियो सामान्य प्रदर्शन है, आपका नुस्खा नहीं — अंतर हो तो फ़िज़ियोथेरेपिस्ट की बात मानें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="video_unavailable">वीडियो नहीं खुल सका। इंटरनेट जाँचें, या लिखे कदम और चलती तस्वीर का उपयोग करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="session_tap_only_note">यह व्यायाम टैप करके गिना जाता है। कैमरा इसे सही ढंग से नहीं गिन सकता, इसलिए यह आपकी मुद्रा नहीं जाँचता।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="profile_goal_note">लक्ष्य बदलने से सुझाए गए व्यायाम बदलते हैं। आपकी योजना नहीं बदलती।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="profile_clear_visit">अगली मुलाकात की तारीख हटाएँ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_title">चलने / दौड़ने का कदम लक्ष्य</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_label">प्रति दिन कदम</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_range">%1$d से %2$d कदम के बीच</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="add_sheet_steps_save">कदम लक्ष्य सहेजें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="settings_change_goal">लक्ष्य बदलें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fortnight">दो हफ़्ते</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fortnight_detail">लगातार चौदह दिन अपनी योजना पूरी की।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_days">साठ दिन</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_days_detail">लगातार साठ दिन अपनी योजना पूरी की।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_ninety_days">नब्बे दिन</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_ninety_days_detail">लगातार नब्बे दिन अपनी योजना पूरी की।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_hundred">सौ व्यायाम</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_hundred_detail">कुल सौ व्यायाम पूरे किए।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_two_fifty">250 व्यायाम</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_two_fifty_detail">कुल 250 व्यायाम पूरे किए।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_thousand_reps">1,000 दोहराव</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_thousand_reps_detail">कुल एक हज़ार दोहराव, आपकी योजना की गति से।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_five_thousand_reps">5,000 दोहराव</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_five_thousand_reps_detail">कुल पाँच हज़ार दोहराव।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_perfect_weeks">चार पूरे हफ़्ते</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_perfect_weeks_detail">चार हफ़्ते जिनमें हर नियोजित दिन पूरा हुआ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_week">दवाई का हफ़्ता</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_week_detail">लगातार सात दिन हर निर्धारित खुराक ली।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_month">दवाई का महीना</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_medicine_month_detail">लगातार तीस दिन हर निर्धारित खुराक ली।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_steps">साठ कदम वाले दिन</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_sixty_steps_detail">आप साठ दिनों में अपने कदम लक्ष्य तक पहुँचे।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_best">गति का नया रिकॉर्ड</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_best_detail">आपकी मापी गई गति दस डिग्री या अधिक सुधरी।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_master">गति के माहिर</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_rom_master_detail">तीन अलग व्यायामों में मापी गई गति सुधरी।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_pain_easing">दर्द कम हो रहा है</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_pain_easing_detail">आपका औसत बताया दर्द दो अंक या अधिक कम हुआ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_comeback">वापसी</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_comeback_detail">आप विराम के बाद वापस आए और पूरा दिन पूरा किया। यह मायने रखता है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_five">पाँच प्रकार</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_five_detail">पाँच अलग व्यायाम पूरे किए।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_ten">दस प्रकार</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_variety_ten_detail">दस अलग व्यायाम पूरे किए।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_early_bird">सुबह जल्दी</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_early_bird_detail">सुबह 9 बजे से पहले दस सत्र पूरे किए।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fifty_active">पचास सक्रिय दिन</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_fifty_active_detail">पचास अलग दिनों में सत्र। निरंतरता जीतती है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_tier_bronze">कांस्य</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_tier_silver">रजत</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="award_tier_gold">स्वर्ण</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="awards_new">नया पुरस्कार मिला!</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="level_champion">चैंपियन</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="level_legend">किंवदंती</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="progress_day_details_button">इस दिन का विवरण</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_title">दिन का विवरण</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_empty">इस दिन कुछ दर्ज नहीं हुआ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_pain">बाद में दर्द: 10 में से %1$d</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_weight">वज़न: %1$s किलो</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_awards">इस दिन मिले पुरस्कार</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="day_detail_steps">कदम: %1$d</string>
 </resources>

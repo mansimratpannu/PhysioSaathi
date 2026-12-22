@@ -160,6 +160,7 @@ fun PhysioNavHost() {
                 navArgument(Routes.ARG_REPS) { type = NavType.IntType; defaultValue = SessionViewModel.DEFAULT_REPS },
                 navArgument(Routes.ARG_SETS) { type = NavType.IntType; defaultValue = 1 },
                 navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
+                navArgument(Routes.ARG_MODE) { type = NavType.StringType; defaultValue = "CAMERA" },
             ),
         ) {
             SessionScreen(onClose = { nav.popBackStack() })
@@ -186,7 +187,7 @@ fun PhysioNavHost() {
                 side = side,
                 repsPerSet = reps,
                 sets = sets,
-                onStart = { nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId)) },
+                onStart = { mode -> nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId, mode)) },
                 onEditPlan = { nav.navigate(Routes.PLAN) },
                 onBack = { nav.popBackStack() },
             )
@@ -196,6 +197,9 @@ fun PhysioNavHost() {
                 onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
                 onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
+                onOpenExercise = { item ->
+                    nav.navigate(Routes.exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id))
+                },
             )
         }
         composable(Routes.PLAN_ADD_MEDICINE) {
@@ -203,6 +207,9 @@ fun PhysioNavHost() {
                 onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
                 onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
+                onOpenExercise = { item ->
+                    nav.navigate(Routes.exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id))
+                },
                 openMedicineEditor = true,
             )
         }
@@ -211,6 +218,10 @@ fun PhysioNavHost() {
                 onBack = { nav.popBackStack() },
                 onManageMedicines = { nav.navigate(Routes.PLAN) },
             )
+        }
+        composable(Routes.DAY_DETAIL) { entry ->
+            val day = entry.arguments?.getString(Routes.ARG_DAY)?.toLongOrNull() ?: 0L
+            com.physiosaathi.ui.history.DayDetailScreen(day = day, onBack = { nav.popBackStack() })
         }
         composable(Routes.AWARDS) {
             AwardsScreen(onBack = { nav.popBackStack() })
@@ -241,7 +252,7 @@ fun PhysioNavHost() {
             MedicinesScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate(Routes.PLAN) })
         }
         composable(Routes.HISTORY) {
-            ProgressScreen(onTab = { route -> nav.switchTab(route) })
+            ProgressScreen(onTab = { route -> nav.switchTab(route) }, onOpenDay = { nav.navigate(Routes.dayDetail(it)) })
         }
         composable(Routes.REPORT) {
             ReportScreen(onBack = { nav.popBackStack() })

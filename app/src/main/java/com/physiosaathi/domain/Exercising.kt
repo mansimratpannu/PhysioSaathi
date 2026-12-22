@@ -27,6 +27,8 @@ object Exercising {
         Effort.GENTLE_RANGE -> 2.3f
         // Body-weight work against gravity.
         Effort.STRENGTHENING -> 3.5f
+        // Brisk, whole-body work.
+        Effort.HIGH_ACTIVITY -> 5.0f
     }
 
     /**

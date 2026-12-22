@@ -29,7 +29,7 @@ class DemoPosesTest {
         RepCounter(exercise.direction, exercise.restAngle, exercise.targetAngle)
 
     @Test fun `every demo starts in the resting position the engine recognises`() {
-        for (exercise in Exercises.ALL) {
+        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
             val angle = measure(exercise, 0f)
             assertTrue(
                 "${exercise.id} starts at $angle, which the engine does not call resting " +
@@ -40,7 +40,7 @@ class DemoPosesTest {
     }
 
     @Test fun `every demo reaches past the target angle, but not absurdly far`() {
-        for (exercise in Exercises.ALL) {
+        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
             val angle = measure(exercise, 1f)
             assertTrue(
                 "${exercise.id} only reaches $angle, short of its target ${exercise.targetAngle}",
@@ -58,7 +58,9 @@ class DemoPosesTest {
     }
 
     @Test fun `what is drawn is what the engine would read`() {
-        for (exercise in Exercises.ALL) {
+        // Camera-counted only: tap-only demos illustrate, they do not claim
+        // the camera reads them.
+        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
             for (p in listOf(0f, 0.5f, 1f)) {
                 val posed = DemoPoses.poseAt(exercise, p)
                 val expected = when (exercise.primaryAngle) {
@@ -68,7 +70,11 @@ class DemoPosesTest {
                     // Standing, thigh-from-down is the hip angle. Lying, the trunk is
                     // horizontal, so the leg-against-trunk angle is thigh + 90.
                     Joint.HIP_ABDUCTION ->
-                        if (exercise.id == "straight_leg_raise") posed.thigh + 90f else posed.thigh
+                        when {
+                        exercise.id in setOf("standing_knee_lifts", "marching_high_knees") -> posed.thigh / 1.02f
+                        exercise.posture == Posture.LYING_OR_SEATED && exercise.id != "side_lying_leg_raise" -> posed.thigh + 90f
+                        else -> posed.thigh
+                    }
                     Joint.NECK_TILT -> posed.neck
                     else -> continue
                 }
@@ -80,7 +86,7 @@ class DemoPosesTest {
     @Test fun `a demo repetition would be counted by the engine`() {
         // The strongest check available: play the figure through the engine, exactly as if the
         // patient had copied it perfectly in front of the camera. One rep must be counted.
-        for (exercise in Exercises.ALL) {
+        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
             val side = if (exercise.oneSided) Side.LEFT else exercise.side
             val engine = ExerciseEngine(exercise, requestedSide = side)
             // Down and back up, with a pause at each end, like DemoPoses.progressAt does.
@@ -168,6 +174,15 @@ class DemoPosesTest {
         val raised = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 1f), front = true)
         assertTrue("the raised arm did not move", raised[PoseIndex.LEFT_WRIST].y < rest[PoseIndex.LEFT_WRIST].y - 0.05f)
         assertEquals("the other arm moved", rest[PoseIndex.RIGHT_WRIST].y, raised[PoseIndex.RIGHT_WRIST].y, 0.0001f)
+    }
+
+    @Test fun `tap-counted demos still move`() {
+        for (exercise in Exercises.ALL.filter { !it.cameraCounted }) {
+            val a = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 0f), exercise.cameraView == CameraView.FRONT)
+            val b = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 1f), exercise.cameraView == CameraView.FRONT)
+            val moved = a.zip(b).any { (x, y) -> kotlin.math.abs(x.x - y.x) + kotlin.math.abs(x.y - y.y) > 0.01f }
+            assertTrue("${exercise.id} demo does not move", moved)
+        }
     }
 
     // ---------- Timing ----------
