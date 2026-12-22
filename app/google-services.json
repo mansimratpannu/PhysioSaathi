@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "71485348751",
+    "project_id": "physiosaathi-735e6",
+    "storage_bucket": "physiosaathi-735e6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:71485348751:android:6763880f6e31b532f1c9fa",
+        "android_client_info": {
+          "package_name": "com.physiosaathi"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "71485348751-6lhtgmkcb6rpi2d2dl3e2qn0rg271j0g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.physiosaathi",
+            "certificate_hash": "a06c861b295e37077d378602b86789a5f7cd2483"
+          }
+        },
+        {
+          "client_id": "71485348751-ku6fsij0bv2d05d0qhpvdthdvme21mvb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAWnrGcE2lkZuRWKt18U8pt3p1xPpflCOQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "71485348751-ku6fsij0bv2d05d0qhpvdthdvme21mvb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
