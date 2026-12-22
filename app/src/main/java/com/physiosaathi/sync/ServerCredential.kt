@@ -1,13 +1,32 @@
 package com.physiosaathi.sync
 
 /**
- * What the app shows the backup server to get a token.
+ * Which cloud identity a call is made as.
+ *
+ * The patient and a family member can both be signed in on one phone, as different
+ * people with different accounts, and neither session may ever be used for the
+ * other. Firebase Auth holds one signed-in user per Firebase app, so the two roles
+ * use two Firebase apps (see FirebaseServer); this enum is how the repositories ask
+ * for the right one.
+ */
+enum class CloudRole { PATIENT, CAREGIVER }
+
+/** What came back from the cloud, or why nothing did. */
+sealed interface ApiResult<out T> {
+    data class Ok<T>(val value: T) : ApiResult<T>
+    data class Failed(val kind: SyncErrorKind) : ApiResult<Nothing>
+}
+
+/**
+ * What the app shows Firebase Auth to sign in.
  *
  * Two kinds, because a patient's account on this phone is one of two kinds: made with an email
- * and password, or signed in with Google. Everything after the token is the same for both.
+ * and password, or signed in with Google. Everything after sign-in is the same for both.
  *
- * Neither is ever written to disk. Each is built when needed and dropped after; only the
- * server token they produce may be stored, Keystore-encrypted, for automatic backup.
+ * Neither is ever written to disk. Each is built when needed and dropped after. The
+ * "token" the repositories hold afterwards is only the Firebase user id, a session
+ * marker: Firebase Auth itself keeps the real session, and the security rules --
+ * not anything on this phone -- decide what that user may read or write.
  */
 sealed interface ServerCredential {
 
@@ -20,26 +39,29 @@ sealed interface ServerCredential {
     /**
      * A Google id token, fresh from the account sheet.
      *
-     * @param accountPassword only when the server has said an account made with a password
-     *   already holds this email, and the patient has typed that password to join the two.
+     * @param accountPassword only when an account made with a password already holds
+     *   this email, and the patient has typed that password to join the two.
      * @param replaceExisting only when the patient has instead chosen to start fresh, which
-     *   deletes that older account and its backup on the server. Never set without asking.
+     *   deletes that older account and its cloud backup. Never set without asking.
      */
     class Google(
         val idToken: String,
         val accountPassword: String? = null,
         val replaceExisting: Boolean = false,
     ) : ServerCredential {
-        // Never the token: it signs in to the server for as long as it lasts.
+        // Never the token: it signs in to the cloud for as long as it lasts.
         override fun toString() =
             "Google(withPassword=${accountPassword != null}, replaceExisting=$replaceExisting)"
     }
 }
 
 /**
- * The backup server, as [SyncRepository] sees it.
+ * The cloud backup, as [SyncRepository] sees it.
  *
- * An interface so the repository can be tested against a fake; [SyncApi] is the real one.
+ * An interface so the repository can be tested against a fake; [FirebaseServer] is
+ * the real one. The String these calls return and take is the Firebase user id --
+ * a session marker, not a credential. Every call checks it still names the signed-in
+ * user for that role, and Firestore's security rules do the real authorising.
  */
 interface BackupServer {
     suspend fun register(email: String, password: String): ApiResult<String>
@@ -50,20 +72,16 @@ interface BackupServer {
         replaceExisting: Boolean = false,
     ): ApiResult<String>
     /**
-     * Exchanges a still-valid token for a fresh one, so automatic daily backup can keep
-     * its sign-in alive without storing a password. The exchange rotates: the token
-     * presented stops working, so whoever refreshes must store the new token everywhere
-     * the old one was kept and forget the old one. Servers that do not offer it answer
-     * a failure, and automatic backup then asks for a manual sign-in in Settings.
+     * Checks the stored session marker still names a live sign-in, refreshing the
+     * underlying Firebase session. Answers the same marker, or a failure when the
+     * sign-in is gone and the patient must sign in again by hand.
      */
     suspend fun refreshToken(token: String): ApiResult<String> =
         ApiResult.Failed(SyncErrorKind.CANNOT_REACH_SERVER)
 
     /**
-     * Revokes [token] on the server, so signing out ends the session there too and not
-     * just on this phone. Best-effort wherever it is called: a server that does not
-     * offer it, or cannot be reached, answers a failure and signing out carries on --
-     * the token still expires within a day either way.
+     * Signs this role out of Firebase Auth, so signing out ends the cloud session
+     * too and not just the local one. Best-effort wherever it is called.
      */
     suspend fun logout(token: String): ApiResult<Unit> =
         ApiResult.Failed(SyncErrorKind.CANNOT_REACH_SERVER)

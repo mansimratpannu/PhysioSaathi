@@ -56,7 +56,7 @@ class ProposalBannerViewModel(
     init {
         viewModelScope.launch {
             val connection = caregiver.patientConnection()
-            if (!connection.hasAddress || !connection.hasToken) return@launch
+            if (!connection.connected || !connection.hasToken) return@launch
             val result = caregiver.pendingProposals()
             if (result is CaregiverResult.Ok) {
                 _waiting.value = result.value.count { it.isPending }

@@ -209,16 +209,6 @@ private fun SignInForm(state: CaregiverUiState, viewModel: CaregiverViewModel) {
     )
 
     OutlinedTextField(
-        value = state.address,
-        onValueChange = viewModel::setAddress,
-        label = { Text(stringResource(R.string.backup_address)) },
-        placeholder = { Text(stringResource(R.string.backup_address_hint)) },
-        supportingText = { Text(stringResource(R.string.caregiver_address_detail)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
         value = state.email,
         onValueChange = viewModel::setEmail,
         label = { Text(stringResource(R.string.auth_email)) },

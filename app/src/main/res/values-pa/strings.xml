@@ -1005,7 +1005,7 @@
     <!-- TODO: native speaker check -->
     <string name="action_hide">ਲੁਕਾਓ</string>
 
-    <!-- Backing the patient's own records up to a server they choose. -->
+    <!-- Backing the patient\'s own records up to the cloud (Firebase). -->
     <!-- TODO: native speaker check -->
     <string name="backup_title">ਬੈਕਅੱਪ</string>
     <!-- TODO: native speaker check -->
@@ -1024,19 +1024,22 @@
     <!-- TODO: native speaker check -->
     <string name="backup_err_offline">ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_server">ਉਸ ਪਤੇ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਜਾਂਚ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="backup_err_server">ਕਲਾਉਡ ਬੈਕਅੱਪ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇੰਟਰਨੈੱਟ ਜਾਂਚ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_refused">ਸਰਵਰ ਨੇ ਇਹ ਈਮੇਲ ਤੇ ਪਾਸਵਰਡ ਨਹੀਂ ਮੰਨਿਆ।</string>
+    <string name="backup_err_refused">ਇਹ ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਮਨਜ਼ੂਰ ਨਹੀਂ ਹੋਇਆ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_many_tries">ਇਸ ਈਮੇਲ ਲਈ ਬਹੁਤ ਵਾਰ ਗਲਤ ਪਾਸਵਰਡ ਪਾਇਆ ਗਿਆ। 15 ਮਿੰਟ ਰੁਕ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_problem">ਸਰਵਰ ਉੱਤੇ ਕੁਝ ਗੜਬੜ ਹੋਈ। ਕੁਝ ਵੀ ਨਹੀਂ ਬਦਲਿਆ।</string>
+    <string name="backup_err_problem">ਕਲਾਉਡ ਵਿੱਚ ਕੁਝ ਗੜਬੜ ਹੋਈ। ਕੁਝ ਵੀ ਨਹੀਂ ਬਦਲਿਆ।</string>
+    <!-- TODO: machine-drafted, needs a native speaker. -->
+    <string name="backup_err_cloud_not_set_up">ਐਪ ਦੇ ਇਸ ਸੰਸਕਰਣ ਵਿੱਚ ਕਲਾਉਡ ਬੈਕਅੱਪ ਸੈੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਸਭ ਕੁਝ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ।</string>
+    <string name="backup_err_email_not_verified">ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਅਜੇ ਤਸਦੀਕ ਨਹੀਂ ਹੋਇਆ। ਅਸੀਂ ਜੋ ਤਸਦੀਕ ਈਮੇਲ ਭੇਜਿਆ ਹੈ ਉਸਨੂੰ ਖੋਲ੍ਹ ਕੇ ਉਸਦੇ ਲਿੰਕ \'ਤੇ ਦਬਾਓ, ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="err_link_gone">ਉਹ ਪਰਿਵਾਰ ਜਾਂ ਡਾਕਟਰ ਲਿੰਕ ਹੁਣ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">ਇਹ ਬੈਕਅੱਪ ਐਪ ਦੇ ਨਵੇਂ ਰੂਪ ਨੇ ਬਣਾਇਆ ਸੀ। ਪਹਿਲਾਂ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_insecure">ਪਤਾ https ਨਾਲ ਸ਼ੁਰੂ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਐਪ ਸਿਹਤ ਰਿਕਾਰਡ ਅਸੁਰੱਖਿਅਤ ਕੁਨੈਕਸ਼ਨ ਉੱਤੇ ਨਹੀਂ ਭੇਜੇਗੀ।</string>
 
-    <!-- Deleting what is on the server (Play requires account deletion) -->
+    <!-- Deleting what is in the cloud (Play requires account deletion) -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -1052,20 +1055,17 @@
     <!-- Recovering an account on a new phone -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_note">ਜੇ ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ ਉੱਤੇ ਬੈਕਅੱਪ ਕੀਤਾ ਸੀ, ਤਾਂ ਉਹੀ ਪਤਾ, ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਇੱਥੇ ਪਾਓ ਅਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਤੇ ਇਤਿਹਾਸ ਵਾਪਸ ਆ ਜਾਵੇਗਾ। ਤੁਹਾਨੂੰ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦੁਬਾਰਾ ਨਹੀਂ ਦੇਣੇ ਪੈਣਗੇ।</string>
+    <string name="auth_recover_note">ਜੇ ਤੁਸੀਂ ਦੂਜੇ ਫ਼ੋਨ \'ਤੇ ਬੈਕਅੱਪ ਲਿਆ ਸੀ, ਤਾਂ ਉਹੀ ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਇੱਥੇ ਪਾਓ ਅਤੇ ਤੁਹਾਡੀ ਯੋਜਨਾ ਤੇ ਇਤਿਹਾਸ ਵਾਪਸ ਆ ਜਾਵੇਗਾ। ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਫਿਰ ਨਹੀਂ ਦੇਣੇ ਪੈਣਗੇ।</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_address">ਬੈਕਅੱਪ ਦਾ ਪਤਾ</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_action">ਮੇਰਾ ਰਿਕਾਰਡ ਵਾਪਸ ਲਿਆਓ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_no_backup">ਉਹ ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਠੀਕ ਸਨ, ਪਰ ਉਨ੍ਹਾਂ ਹੇਠ ਹਾਲੇ ਕੋਈ ਬੈਕਅੱਪ ਨਹੀਂ ਹੈ।</string>
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
     <!-- TODO: native speaker check -->
-    <string name="backup_explain">ਆਪਣੇ ਪਲਾਨ ਤੇ ਇਤਿਹਾਸ ਦੀ ਨਕਲ ਰੱਖੋ, ਤਾਂ ਜੋ ਗੁਆਚਿਆ ਜਾਂ ਟੁੱਟਿਆ ਫ਼ੋਨ ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਨਾਲ ਨਾ ਲੈ ਜਾਵੇ। ਐਪ ਦਾ ਸਭ ਕੁਝ ਇਸ ਤੋਂ ਬਿਨਾਂ ਵੀ ਚੱਲਦਾ ਹੈ।</string>
+    <string name="backup_explain">ਆਪਣੀ ਯੋਜਨਾ ਅਤੇ ਇਤਿਹਾਸ ਦੀ ਇੱਕ ਕਾਪੀ ਕਲਾਉਡ (Google Firebase) ਵਿੱਚ ਰੱਖੋ, ਤਾਂ ਜੋ ਫ਼ੋਨ ਗੁੰਮ ਜਾਂ ਟੁੱਟ ਜਾਣ \'ਤੇ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਨਾਲ ਨਾ ਜਾਣ। ਇਸ ਤੋਂ ਬਿਨਾਂ ਵੀ ਐਪ ਦੀ ਹਰ ਚੀਜ਼ ਕੰਮ ਕਰਦੀ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_address">ਸਰਵਰ ਦਾ ਪਤਾ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_address_hint">ਜਿਵੇਂ https://backup.example.com</string>
     <!-- TODO: native speaker check -->
     <string name="backup_password_prompt">ਤੁਹਾਡਾ ਪਾਸਵਰਡ, ਇਹ ਸਾਬਤ ਕਰਨ ਲਈ ਕਿ ਬੈਕਅੱਪ ਤੁਹਾਡਾ ਹੈ। ਇਹ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾਂਦਾ।</string>
     <!-- TODO: native speaker check -->
@@ -1087,25 +1087,25 @@
     <!-- TODO: native speaker check -->
     <string name="backup_use_backup">ਬੈਕਅੱਪ ਵਰਤੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_title">ਸਰਵਰ ਉੱਤੇ ਜੋ ਹੈ ਉਹ ਮਿਟਾਓ</string>
+    <string name="backup_delete_title">ਕਲਾਉਡ ਵਿੱਚ ਜੋ ਹੈ ਉਸਨੂੰ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_delete_backup">ਬੈਕਅੱਪ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_delete_account">ਖਾਤਾ ਮਿਟਾਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_detail">ਇਹ ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਹਟਾ ਦਿੰਦਾ ਹੈ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਭ ਕੁਝ ਜਿਵੇਂ ਹੈ ਉਵੇਂ ਹੀ ਰਹਿੰਦਾ ਹੈ।</string>
+    <string name="backup_delete_detail">ਇਸ ਨਾਲ ਕਲਾਉਡ ਵਾਲੀ ਕਾਪੀ ਮਿਟ ਜਾਵੇਗੀ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਸਭ ਕੁਝ ਬਿਲਕੁਲ ਉਵੇਂ ਹੀ ਰਹੇਗਾ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_deleted">ਸਰਵਰ ਉੱਤੇ ਪਿਆ ਬੈਕਅੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string>
+    <string name="backup_deleted">ਕਲਾਉਡ ਬੈਕਅੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_account_deleted">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟਾ ਦਿੱਤੇ ਗਏ ਹਨ।</string>
+    <string name="backup_account_deleted">ਖਾਤਾ ਅਤੇ ਉਸਦਾ ਬੈਕਅੱਪ ਕਲਾਉਡ ਤੋਂ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_confirm_backup_title">ਬੈਕਅੱਪ ਮਿਟਾਉਣਾ ਹੈ?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_backup_body">ਸਰਵਰ ਉੱਤੇ ਪਈ ਨਕਲ ਮਿਟ ਜਾਵੇਗੀ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗੀ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਜਦੋਂ ਚਾਹੋ ਦੁਬਾਰਾ ਬੈਕਅੱਪ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <string name="backup_confirm_backup_body">ਕਲਾਉਡ ਵਾਲੀ ਕਾਪੀ ਮਿਟਾ ਦਿੱਤੀ ਜਾਵੇਗੀ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗੀ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਤੁਹਾਡੀ ਯੋਜਨਾ ਅਤੇ ਇਤਿਹਾਸ ਨੂੰ ਕੁਝ ਨਹੀਂ ਹੋਵੇਗਾ, ਅਤੇ ਤੁਸੀਂ ਜਦੋਂ ਚਾਹੋ ਫਿਰ ਬੈਕਅੱਪ ਲੈ ਸਕਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_confirm_account_title">ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_account_body">ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸਾਈਨ ਇਨ ਕਰ ਸਕਦੇ ਹੋ।</string>
+    <string name="backup_confirm_account_body">ਖਾਤਾ ਅਤੇ ਉਸਦਾ ਬੈਕਅੱਪ ਕਲਾਉਡ ਤੋਂ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗਾ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਤੁਹਾਡੀ ਯੋਜਨਾ ਅਤੇ ਇਤਿਹਾਸ ਨੂੰ ਕੁਝ ਨਹੀਂ ਹੋਵੇਗਾ, ਅਤੇ ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ \'ਤੇ ਫਿਰ ਵੀ ਸਾਈਨ ਇਨ ਕਰ ਸਕਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="action_delete">ਮਿਟਾਓ</string>
     <!-- Backing up and restoring with Google (Dec 2026). -->
@@ -1116,9 +1116,8 @@
     <!-- TODO: native speaker check -->
     <string name="backup_err_password_account_exists">ਇਸ ਈਮੇਲ ਦਾ ਪਹਿਲਾਂ ਹੀ ਪਾਸਵਰਡ ਨਾਲ ਬਣਿਆ ਬੈਕਅੱਪ ਹੈ। ਉਸ ਨੂੰ ਆਪਣੇ ਗੂਗਲ ਖਾਤੇ ਨਾਲ ਜੋੜਨ ਅਤੇ ਉਹ ਬੈਕਅੱਪ ਰੱਖਣ ਲਈ ਉਹ ਪਾਸਵਰਡ ਲਿਖੋ, ਜਾਂ ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_google_refused">ਬੈਕਅੱਪ ਸਰਵਰ ਨੇ ਇਹ ਗੂਗਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਮੰਨਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="backup_err_google_refused">ਇਹ Google ਸਾਈਨ-ਇਨ ਮਨਜ਼ੂਰ ਨਹੀਂ ਹੋਇਆ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_google_not_set_up">ਇਹ ਬੈਕਅੱਪ ਸਰਵਰ ਹਾਲੇ ਗੂਗਲ ਸਾਈਨ ਇਨ ਲਈ ਤਿਆਰ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_different_google">ਇਹ ਉਸ ਗੂਗਲ ਖਾਤੇ ਤੋਂ ਵੱਖਰਾ ਹੈ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਇਸ ਐਪ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕੀਤਾ ਸੀ। ਉਹੀ ਖਾਤਾ ਚੁਣੋ।</string>
     <!-- TODO: native speaker check -->
@@ -1132,11 +1131,11 @@
     <!-- TODO: native speaker check -->
     <string name="backup_start_fresh_confirm_title">ਨਵੇਂ ਸਿਰਿਓਂ ਸ਼ੁਰੂ ਕਰਨਾ ਹੈ?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_start_fresh_confirm_body">ਪੁਰਾਣਾ ਖਾਤਾ ਅਤੇ ਉਸ ਦਾ ਬੈਕਅੱਪ ਸਰਵਰ ਤੋਂ ਮਿਟ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਤੁਹਾਡਾ ਪਲਾਨ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਛੂਹਿਆ ਜਾਂਦਾ, ਅਤੇ ਉਹ ਤੁਹਾਡੇ ਗੂਗਲ ਖਾਤੇ ਹੇਠ ਬੈਕਅੱਪ ਹੋਣਗੇ।</string>
+    <string name="backup_start_fresh_confirm_body">ਪੁਰਾਣਾ ਖਾਤਾ ਅਤੇ ਉਸਦਾ ਬੈਕਅੱਪ ਕਲਾਉਡ ਤੋਂ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕੇਗਾ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਤੁਹਾਡੀ ਯੋਜਨਾ ਅਤੇ ਇਤਿਹਾਸ ਨੂੰ ਕੁਝ ਨਹੀਂ ਹੋਵੇਗਾ, ਅਤੇ ਉਹ ਤੁਹਾਡੇ Google ਖਾਤੇ ਵਿੱਚ ਬੈਕਅੱਪ ਹੋਣਗੇ।</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_google">ਗੂਗਲ ਨਾਲ ਵਾਪਸ ਲਿਆਓ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_google_note">ਪਹਿਲਾਂ ਗੂਗਲ ਨਾਲ ਬੈਕਅੱਪ ਕੀਤਾ ਸੀ? ਸਰਵਰ ਦਾ ਪਤਾ ਲਿਖੋ, ਫਿਰ ਆਪਣਾ ਗੂਗਲ ਖਾਤਾ ਚੁਣੋ। ਕੋਈ ਪਾਸਵਰਡ ਜਾਂ ਸੁਰੱਖਿਆ ਸਵਾਲ ਨਹੀਂ ਚਾਹੀਦਾ।</string>
+    <string name="auth_recover_google_note">ਪਹਿਲਾਂ Google ਨਾਲ ਬੈਕਅੱਪ ਲਿਆ ਸੀ? ਆਪਣਾ Google ਖਾਤਾ ਚੁਣੋ। ਪਾਸਵਰਡ ਜਾਂ ਸੁਰੱਖਿਆ ਸਵਾਲ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_google_password_account">ਇਸ ਈਮੇਲ ਦਾ ਪਾਸਵਰਡ ਨਾਲ ਬਣਿਆ ਬੈਕਅੱਪ ਹੈ। ਹੇਠਾਂ ਪਾਸਵਰਡ ਵਾਲੇ ਖਾਨੇ ਵਿੱਚ ਉਹ ਪਾਸਵਰਡ ਲਿਖੋ, ਫਿਰ ਦੁਬਾਰਾ ਗੂਗਲ ਨਾਲ ਵਾਪਸ ਲਿਆਓ ਦਬਾਓ।</string>
     <!-- TODO: native speaker check -->
@@ -1323,7 +1322,7 @@
     <string name="perm_denied">ਮਨਜ਼ੂਰ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
     <string name="perm_allow">ਮਨਜ਼ੂਰੀ ਦਿਓ</string> <!-- TODO: native speaker check -->
     <string name="backup_allowed">ਮੇਰਾ ਰਿਕਾਰਡ ਸੰਭਾਲੋ</string> <!-- TODO: native speaker check -->
-    <string name="backup_allowed_on">ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੀ ਨਕਲ ਉਸ ਸਰਵਰ ਉੱਤੇ ਸੰਭਾਲੀ ਜਾ ਸਕਦੀ ਹੈ ਜਿਸ ਨਾਲ ਤੁਸੀਂ ਖਾਤਾ ਬਣਾਇਆ ਸੀ। ਇਹ ਤਾਂ ਹੀ ਭੇਜੀ ਜਾਂਦੀ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਕਹੋ।</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed_on">ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੀ ਇੱਕ ਕਾਪੀ ਕਲਾਉਡ (Google Firebase) ਵਿੱਚ ਸੰਭਾਲੀ ਜਾ ਸਕਦੀ ਹੈ — ਬੈਕਅੱਪ ਜੁੜਨ ਤੋਂ ਬਾਅਦ ਹਰ ਰੋਜ਼ ਆਪਣੇ ਆਪ, ਜਾਂ ਜਦੋਂ ਵੀ ਤੁਸੀਂ \'ਹੁਣੇ ਬੈਕਅੱਪ ਲਓ\' ਦਬਾਓ।</string>
     <string name="backup_allowed_off">ਕੁਝ ਵੀ ਇਸ ਫ਼ੋਨ ਤੋਂ ਬਾਹਰ ਨਹੀਂ ਜਾਂਦਾ। ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਸਿਰਫ਼ ਇੱਥੇ ਰਹਿੰਦਾ ਹੈ, ਸੋ ਫ਼ੋਨ ਗੁਆਚਣ ਉੱਤੇ ਉਹ ਵੀ ਚਲਾ ਜਾਵੇਗਾ।</string> <!-- TODO: native speaker check -->
     <string name="nav_workout">ਕਸਰਤ</string> <!-- TODO: native speaker check -->
     <string name="workout_exercises">ਕਸਰਤਾਂ</string> <!-- TODO: native speaker check -->
@@ -1551,7 +1550,7 @@
     <!-- TODO: native speaker check -->
     <string name="backup_auto_on">ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦਾ ਬੈਕਅੱਪ ਕਰੀਬ ਦਿਨ ਵਿੱਚ ਇੱਕ ਵਾਰ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਜੋ ਗੁਆਚਿਆ ਜਾਂ ਟੁੱਟਿਆ ਫ਼ੋਨ ਉਨ੍ਹਾਂ ਨੂੰ ਨਾਲ ਨਾ ਲੈ ਜਾਵੇ। ਤੁਸੀਂ ਕਦੇ ਵੀ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾ ਸਕਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_auto_waiting">ਇਹ ਤਦ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਬੈਕਅੱਪ ਜੁੜ ਜਾਵੇ: ਉੱਪਰ ਸਰਵਰ ਦਾ ਪਤਾ ਪਾਓ ਅਤੇ ਇੱਕ ਵਾਰ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾਓ। ਉਸ ਤੋਂ ਬਾਅਦ ਇਹ ਹਰ ਰੋਜ਼ ਆਪਣੇ-ਆਪ ਹੁੰਦਾ ਹੈ।</string>
+    <string name="backup_auto_waiting">ਇਹ ਬੈਕਅੱਪ ਜੁੜਦਿਆਂ ਹੀ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ: ਇੱਕ ਵਾਰ \'ਹੁਣੇ ਬੈਕਅੱਪ ਲਓ\' ਦਬਾ ਕੇ ਸਾਈਨ ਇਨ ਕਰੋ। ਉਸ ਤੋਂ ਬਾਅਦ ਇਹ ਹਰ ਰੋਜ਼ ਆਪਣੇ ਆਪ ਹੁੰਦਾ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_auto_off">ਆਪਣੇ-ਆਪ ਬੈਕਅੱਪ ਬੰਦ ਹੈ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦਾ ਬੈਕਅੱਪ ਸਿਰਫ਼ ਤਦ ਹੁੰਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ \"ਹੁਣੇ ਬੈਕਅੱਪ ਕਰੋ\" ਦਬਾਉਂਦੇ ਹੋ।</string>
     <!-- TODO: native speaker check -->
@@ -1581,7 +1580,7 @@
     <!-- TODO: native speaker check -->
     <string name="export_title">ਆਪਣੀ ਬੰਦ (ਲਾਕ ਕੀਤੀ) ਨਕਲ ਆਪ ਰੱਖੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="export_detail">ਐਪ ਦੀ ਹਰ ਚੀਜ਼ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਸੇਵ ਕਰੋ, ਤੁਹਾਡੇ ਚੁਣੇ ਪਾਸਵਰਡ ਨਾਲ ਬੰਦ (ਲਾਕ) ਕਰਕੇ। ਉਸ ਨੂੰ ਮੈਮੋਰੀ ਕਾਰਡ ਉੱਤੇ ਜਾਂ ਪਰਿਵਾਰ ਕੋਲ ਰੱਖੋ। ਕਿਸੇ ਖਾਤੇ ਅਤੇ ਕਿਸੇ ਸਰਵਰ ਦੀ ਲੋੜ ਨਹੀਂ। ਜੇ ਤੁਸੀਂ ਪਾਸਵਰਡ ਭੁੱਲ ਜਾਓ, ਤਾਂ ਫ਼ਾਈਲ ਕੋਈ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ — ਅਸੀਂ ਵੀ ਨਹੀਂ।</string>
+    <string name="export_detail">ਐਪ ਦੀ ਹਰ ਚੀਜ਼ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਸੰਭਾਲੋ, ਤੁਹਾਡੇ ਚੁਣੇ ਪਾਸਵਰਡ ਨਾਲ ਬੰਦ। ਇਸਨੂੰ ਮੈਮਰੀ ਕਾਰਡ \'ਤੇ ਜਾਂ ਪਰਿਵਾਰ ਕੋਲ ਰੱਖੋ। ਖਾਤੇ ਅਤੇ ਇੰਟਰਨੈੱਟ ਦੀ ਲੋੜ ਨਹੀਂ। ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ ਤਾਂ ਕੋਈ ਫ਼ਾਈਲ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ — ਅਸੀਂ ਵੀ ਨਹੀਂ।</string>
     <!-- TODO: native speaker check -->
     <string name="action_export_file">ਬੰਦ ਨਕਲ ਫ਼ਾਈਲ ਵਿੱਚ ਸੇਵ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
@@ -1604,7 +1603,7 @@
     <string name="err_wrong_email">ਇਹ ਈਮੇਲ ਇਸ ਫ਼ੋਨ ਦੇ ਖਾਤੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਖਾਤੇ ਦੀ ਈਮੇਲ ਤੁਹਾਡੇ ਲਈ ਪਹਿਲਾਂ ਤੋਂ ਭਰੀ ਹੁੰਦੀ ਹੈ — ਵੇਖੋ ਕਿ ਉਹ ਬਦਲੀ ਤਾਂ ਨਹੀਂ ਗਈ।</string>
     <string name="err_wrong_password">ਇਸ ਖਾਤੇ ਲਈ ਇਹ ਪਾਸਵਰਡ ਸਹੀ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਕੀ ਲਿਖਿਆ ਹੈ, ਇਹ ਵੇਖਣ ਲਈ ‘ਵਿਖਾਓ’ ਦਬਾਓ।</string>
     <string name="auth_no_recovery_next">ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਵੀ ਅੰਦਰ ਜਾ ਸਕਦੇ ਹੋ:</string>
-    <string name="auth_no_recovery_backup">ਜੇ ਤੁਸੀਂ ਆਪਣੇ ਰਿਕਾਰਡ ਸਰਵਰ ਉੱਤੇ ਬੈਕਅੱਪ ਕੀਤੇ ਸਨ, ਤਾਂ ਸੈੱਟਅੱਪ ਵੇਲੇ ‘ਲੌਗ ਇਨ’ ਟੈਬ ਤੋਂ ਉਨ੍ਹਾਂ ਨੂੰ ਵਾਪਸ ਲਿਆ ਸਕਦੇ ਹੋ। ਬੰਦ (ਲਾਕ) ਕਾਪੀ ਫ਼ਾਈਲ ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਤੋਂ ਬਾਅਦ ਬਹਾਲ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।</string>
+    <string name="auth_no_recovery_backup">ਜੇ ਤੁਸੀਂ ਆਪਣੇ ਰਿਕਾਰਡ ਕਲਾਉਡ ਵਿੱਚ ਬੈਕਅੱਪ ਕੀਤੇ ਸਨ, ਤਾਂ ਸੈੱਟਅੱਪ ਸਮੇਂ Log in ਟੈਬ ਤੋਂ ਉਹਨਾਂ ਨੂੰ ਵਾਪਸ ਲਿਆ ਸਕਦੇ ਹੋ। ਬੰਦ ਕਾਪੀ ਫ਼ਾਈਲ ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਤੋਂ ਬਾਅਦ ਬਹਾਲ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।</string>
     <string name="auth_start_fresh">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਕਰੋ</string>
     <string name="auth_start_fresh_title">ਨਵੀਂ ਸ਼ੁਰੂਆਤ ਕਰੀਏ?</string>
     <string name="auth_start_fresh_text">ਇਸ ਨਾਲ ਇਸ ਫ਼ੋਨ ਦਾ ਖਾਤਾ, ਪਲਾਨ, ਦਵਾਈਆਂ ਅਤੇ ਇਤਿਹਾਸ ਮਿਟ ਜਾਵੇਗਾ ਤਾਂ ਜੋ ਤੁਸੀਂ ਫਿਰ ਸੈੱਟਅੱਪ ਕਰ ਸਕੋ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਇਹ ਸਿਰਫ਼ ਤਦ ਕਰੋ ਜਦ ਤੁਸੀਂ ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਸਾਈਨ ਇਨ ਨਾ ਕਰ ਸਕੋ।</string>
@@ -1618,7 +1617,7 @@
     <!-- TODO: native speaker check: machine-drafted Punjabi for the family feature -->
     <string name="family_title">ਪਰਿਵਾਰ ਅਤੇ ਡਾਕਟਰ</string>
     <string name="family_intro">ਪਰਿਵਾਰ ਦੇ ਕਿਸੇ ਮੈਂਬਰ ਜਾਂ ਆਪਣੇ ਡਾਕਟਰ ਨੂੰ ਬੁਲਾਓ ਤਾਂ ਜੋ ਉਹ ਦੇਖ ਸਕਣ ਕਿ ਤੁਸੀਂ ਕਿਵੇਂ ਕਰ ਰਹੇ ਹੋ। ਉਹ ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕਦੇ ਹਨ। ਉਹ ਆਪ ਕੁਝ ਵੀ ਬਦਲ ਨਹੀਂ ਸਕਦੇ — ਡਾਕਟਰ ਸਿਰਫ਼ ਬਦਲਾਅ ਸੁਝਾ ਸਕਦੇ ਹਨ ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਸਵੀਕਾਰ ਜਾਂ ਅਸਵੀਕਾਰ ਕਰੋ — ਅਤੇ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਕਿਸੇ ਵੀ ਵੇਲੇ ਹਟਾ ਸਕਦੇ ਹੋ।</string>
-    <string name="family_connect_first">ਪਰਿਵਾਰ ਨਾਲ ਸਾਂਝਾ ਕਰਨਾ ਤੁਹਾਡੇ ਬੈਕਅੱਪ ਰਾਹੀਂ ਹੁੰਦਾ ਹੈ, ਅਤੇ ਬੈਕਅੱਪ ਅਜੇ ਜੁੜਿਆ ਨਹੀਂ ਹੈ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੈਕਅੱਪ ਖੋਲ੍ਹੋ, ਸਰਵਰ ਦਾ ਪਤਾ ਪਾਓ ਅਤੇ ਇੱਕ ਵਾਰ ਬੈਕਅੱਪ ਕਰੋ। ਫਿਰ ਪਰਿਵਾਰ ਨੂੰ ਬੁਲਾਉਣ ਲਈ ਇੱਥੇ ਵਾਪਸ ਆਓ।</string>
+    <string name="family_connect_first">ਪਰਿਵਾਰ ਸਾਂਝ ਤੁਹਾਡੇ ਕਲਾਉਡ ਬੈਕਅੱਪ ਰਾਹੀਂ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਬੈਕਅੱਪ ਅਜੇ ਜੁੜਿਆ ਨਹੀਂ ਹੈ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੈਕਅੱਪ ਖੋਲ੍ਹ ਕੇ ਇੱਕ ਵਾਰ ਬੈਕਅੱਪ ਲਓ। ਫਿਰ ਇੱਥੇ ਆ ਕੇ ਪਰਿਵਾਰ ਨੂੰ ਸੱਦਾ ਦਿਓ।</string>
     <string name="family_backup_turned_off">ਬੈਕਅੱਪ ਬੰਦ ਹੈ, ਇਸ ਲਈ ਕੁਝ ਵੀ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ। ਪਹਿਲਾਂ ਬੈਕਅੱਪ ਸੈਟਿੰਗਾਂ ਵਿੱਚ \'ਮੇਰੇ ਰਿਕਾਰਡ ਦਾ ਬੈਕਅੱਪ ਲਓ\' ਚਾਲੂ ਕਰੋ।</string>
     <string name="family_open_backup">ਬੈਕਅੱਪ ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
     <string name="family_no_account">ਪਰਿਵਾਰ ਨਾਲ ਸਾਂਝਾ ਕਰਨ ਲਈ ਤੁਹਾਡਾ ਖਾਤਾ ਅਤੇ ਬੈਕਅੱਪ ਚਾਹੀਦਾ ਹੈ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਅਜੇ ਕੋਈ ਖਾਤਾ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਸਾਂਝਾ ਕਰਨ ਵਾਲਾ ਕੋਈ ਨਹੀਂ ਹੈ।</string>
@@ -1630,7 +1629,7 @@
     <string name="family_invite_code_title">ਇਹ ਕੋਡ ਸਾਂਝਾ ਕਰੋ</string>
     <string name="family_invite_code_detail">ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ Physio Saathi ਖੋਲ੍ਹ ਕੇ \'ਮੈਂ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਹਾਂ\' ਉੱਤੇ ਟੈਪ ਕਰੇਗਾ, ਸਾਈਨ ਇਨ ਕਰੇਗਾ ਅਤੇ ਇਹ ਕੋਡ ਲਿਖੇਗਾ। ਕੋਡ ਇੱਕ ਵਾਰ ਕੰਮ ਕਰਦਾ ਹੈ ਅਤੇ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ।</string>
     <string name="family_share">ਕੋਡ ਸਾਂਝਾ ਕਰੋ</string>
-    <string name="family_share_text">ਮੈਂ ਚਾਹੁੰਦਾ ਹਾਂ ਕਿ ਤੁਸੀਂ Physio Saathi ਵਿੱਚ ਮੇਰੀ ਰਿਕਵਰੀ ਦੇਖੋ।\n1. ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ \'ਮੈਂ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਹਾਂ\' ਉੱਤੇ ਟੈਪ ਕਰੋ।\n2. ਇਸ ਸਰਵਰ ਪਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ ਜਾਂ ਖਾਤਾ ਬਣਾਓ: %2$s\n3. ਇਹ ਸੱਦਾ ਕੋਡ ਲਿਖੋ: %1$s\nਕੋਡ %3$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਤੁਸੀਂ ਮੇਰੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕੋਗੇ।</string>
+    <string name="family_share_text">ਮੈਂ ਚਾਹੁੰਦਾ/ਚਾਹੁੰਦੀ ਹਾਂ ਕਿ ਤੁਸੀਂ Physio Saathi ਵਿੱਚ ਮੇਰੀ ਰਿਕਵਰੀ ਦੇਖੋ।\n1. ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ \'ਮੈਂ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਹਾਂ\' ਦਬਾਓ।\n2. ਸਾਈਨ ਇਨ ਕਰੋ, ਜਾਂ ਖਾਤਾ ਬਣਾਓ।\n3. ਇਹ ਸੱਦਾ ਕੋਡ ਪਾਓ: %1$s\nਕੋਡ %2$s ਨੂੰ ਖਤਮ ਹੋਵੇਗਾ। ਤੁਸੀਂ ਮੇਰੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕੋਗੇ।</string>
     <string name="family_cancel_invite">ਸੱਦਾ ਰੱਦ ਕਰੋ</string>
     <string name="family_invite_cancelled">ਸੱਦਾ ਰੱਦ ਹੋ ਗਿਆ।</string>
     <string name="family_linked_title">ਪਰਿਵਾਰ ਜੋ ਤੁਹਾਡੀ ਤਰੱਕੀ ਦੇਖ ਸਕਦਾ ਹੈ</string>
@@ -1643,7 +1642,6 @@
     <string name="caregiver_entry">ਮੈਂ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਹਾਂ</string>
     <string name="caregiver_title">ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ</string>
     <string name="caregiver_intro">ਦੇਖੋ ਕਿ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਕਿਵੇਂ ਕਰ ਰਿਹਾ ਹੈ: ਉਨ੍ਹਾਂ ਦੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ। ਇਹ ਸਿਰਫ਼ ਦੇਖਣ ਲਈ ਹੈ — ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦੀ ਯੋਜਨਾ ਨਹੀਂ ਬਦਲ ਸਕਦੇ।</string>
-    <string name="caregiver_address_detail">ਸਰਵਰ ਦਾ ਪਤਾ ਉਸ ਸੱਦਾ ਸੁਨੇਹੇ ਵਿੱਚ ਹੈ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਨੂੰ ਭੇਜਿਆ ਸੀ।</string>
     <string name="caregiver_code_label">ਸੱਦਾ ਕੋਡ</string>
     <string name="caregiver_code_detail">ਉਹ ਕੋਡ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ। ਜੇ ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਜੁੜੇ ਹੋ ਤਾਂ ਇਸ ਨੂੰ ਖਾਲੀ ਛੱਡ ਦਿਓ।</string>
     <string name="caregiver_create_action">ਖਾਤਾ ਬਣਾਓ ਅਤੇ ਜਾਰੀ ਰੱਖੋ</string>
@@ -1653,7 +1651,7 @@
     <string name="caregiver_as_of_backup">ਉਨ੍ਹਾਂ ਦੇ ਆਖਰੀ ਬੈਕਅੱਪ ਅਨੁਸਾਰ, %1$s। ਇਹ ਲਾਈਵ ਨਹੀਂ ਹੈ — ਜਦੋਂ ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੈਕਅੱਪ ਕਰਦਾ ਹੈ ਤਾਂ ਇਹ ਅੱਪਡੇਟ ਹੁੰਦਾ ਹੈ।</string>
     <string name="caregiver_no_backup_yet">ਉਨ੍ਹਾਂ ਨੇ ਅਜੇ ਤੱਕ ਬੈਕਅੱਪ ਨਹੀਂ ਕੀਤਾ, ਇਸ ਲਈ ਦੇਖਣ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ। ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ ਕਿ ਐਪ ਖੋਲ੍ਹ ਕੇ ਇੱਕ ਵਾਰ ਬੈਕਅੱਪ ਕਰਨ, ਫਿਰ ਰਿਫ਼੍ਰੈਸ਼ ਕਰੋ।</string>
     <string name="caregiver_stale">ਇਹ ਬੈਕਅੱਪ ਦੋ ਦਿਨਾਂ ਤੋਂ ਵੱਧ ਪੁਰਾਣਾ ਹੈ। ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੰਦ ਹੋ ਸਕਦਾ ਹੈ ਜਾਂ ਸਿਗਨਲ ਤੋਂ ਬਾਹਰ ਹੋ ਸਕਦਾ ਹੈ, ਜਾਂ ਬੈਕਅੱਪ ਕੰਮ ਕਰਨਾ ਬੰਦ ਕਰ ਸਕਦਾ ਹੈ।</string>
-    <string name="caregiver_offline_cached">ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇਸ ਫ਼ੋਨ ਉੱਤੇ %1$s ਨੂੰ ਸੰਭਾਲੀ ਕਾਪੀ ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ।</string>
+    <string name="caregiver_offline_cached">ਕਲਾਉਡ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਸੰਭਾਲੀ ਕਾਪੀ ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ %1$s।</string>
     <string name="caregiver_refresh">ਰਿਫ਼੍ਰੈਸ਼ ਕਰੋ</string>
     <string name="caregiver_today_exercises">ਅੱਜ ਦੀਆਂ ਕਸਰਤਾਂ</string>
     <string name="caregiver_today_medicines">ਅੱਜ ਦੀਆਂ ਦਵਾਈਆਂ</string>
@@ -1678,7 +1676,7 @@
     <string name="caregiver_read_only">ਸਿਰਫ਼ ਦੇਖਣ ਲਈ: ਤੁਸੀਂ ਦੇਖ ਸਕਦੇ ਹੋ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕਦੇ।</string>
     <string name="err_invite_invalid">ਉਹ ਸੱਦਾ ਕੋਡ ਕੰਮ ਨਹੀਂ ਕੀਤਾ। ਇਹ ਖਤਮ ਹੋ ਗਿਆ ਹੋਵੇਗਾ ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਚੁੱਕਾ ਹੋਵੇਗਾ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ ਅਤੇ ਜੋ ਲਿਖਿਆ ਹੈ ਉਸ ਨੂੰ ਜਾਂਚੋ।</string>
     <string name="err_already_linked">ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਇਸ ਵਿਅਕਤੀ ਨਾਲ ਜੁੜੇ ਹੋ।</string>
-    <string name="err_account_exists_server">ਇਸ ਈਮੇਲ ਨਾਲ ਸਰਵਰ ਉੱਤੇ ਪਹਿਲਾਂ ਹੀ ਇੱਕ ਖਾਤਾ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ ਉਸ ਦੇ ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
+    <string name="err_account_exists_server">ਇਸ ਈਮੇਲ ਨਾਲ ਖਾਤਾ ਪਹਿਲਾਂ ਤੋਂ ਹੈ। ਉਸਦੇ ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
     <string name="err_code_format">ਉਹ ਕੋਡ ਪੂਰਾ ਨਹੀਂ ਲੱਗਦਾ। ਉਸ ਨੂੰ ਜਾਂਚ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <!-- ===== Doctor (linked) ===== -->
     <!-- TODO: native speaker check: machine-drafted Punjabi for the doctor feature -->
@@ -1687,7 +1685,7 @@
     <string name="doctor_intro">ਆਪਣੇ ਮਰੀਜ਼ ਦੀ ਰਿਕਵਰੀ ਦੇਖੋ: ਪਾਲਣਾ, ਸੈਸ਼ਨ, ਹਿਲਜੁਲ ਦੀ ਸੀਮਾ, ਦਰਦ ਅਤੇ ਦਵਾਈਆਂ, ਉਨ੍ਹਾਂ ਦੇ ਆਖਰੀ ਬੈਕਅੱਪ ਅਨੁਸਾਰ। ਤੁਸੀਂ ਯੋਜਨਾ ਵਿੱਚ ਬਦਲਾਅ ਦਾ ਪ੍ਰਸਤਾਵ ਦੇ ਸਕਦੇ ਹੋ; ਮਰੀਜ਼ ਦੇ ਸਵੀਕਾਰ ਕੀਤੇ ਬਿਨਾਂ ਕੁਝ ਨਹੀਂ ਬਦਲਦਾ।</string>
     <string name="family_invite_doctor">ਡਾਕਟਰ ਨੂੰ ਬੁਲਾਓ</string>
     <string name="family_linked_doctors_title">ਡਾਕਟਰ ਜੋ ਤੁਹਾਡੀ ਤਰੱਕੀ ਦੇਖ ਸਕਦੇ ਹਨ</string>
-    <string name="doctor_share_text">ਮੈਂ ਚਾਹੁੰਦਾ ਹਾਂ ਕਿ ਤੁਸੀਂ Physio Saathi ਵਿੱਚ ਮੇਰੀ ਰਿਕਵਰੀ ਦੇਖੋ।\n1. ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ \'ਮੈਂ ਡਾਕਟਰ ਹਾਂ\' ਉੱਤੇ ਟੈਪ ਕਰੋ।\n2. ਇਸ ਸਰਵਰ ਪਤੇ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ ਜਾਂ ਖਾਤਾ ਬਣਾਓ: %2$s\n3. ਇਹ ਸੱਦਾ ਕੋਡ ਲਿਖੋ: %1$s\nਕੋਡ %3$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਤੁਸੀਂ ਮੇਰੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ, ਅਤੇ ਯੋਜਨਾ ਵਿੱਚ ਬਦਲਾਅ ਸੁਝਾ ਸਕੋਗੇ ਜਿਨ੍ਹਾਂ ਨੂੰ ਮੈਂ ਸਵੀਕਾਰ ਜਾਂ ਅਸਵੀਕਾਰ ਕਰ ਸਕਾਂ।</string>
+    <string name="doctor_share_text">ਮੈਂ ਚਾਹੁੰਦਾ/ਚਾਹੁੰਦੀ ਹਾਂ ਕਿ ਤੁਸੀਂ Physio Saathi ਵਿੱਚ ਮੇਰੀ ਰਿਕਵਰੀ ਦੇਖੋ।\n1. ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ \'ਮੈਂ ਡਾਕਟਰ ਹਾਂ\' ਦਬਾਓ।\n2. ਸਾਈਨ ਇਨ ਕਰੋ, ਜਾਂ ਖਾਤਾ ਬਣਾਓ।\n3. ਇਹ ਸੱਦਾ ਕੋਡ ਪਾਓ: %1$s\nਕੋਡ %2$s ਨੂੰ ਖਤਮ ਹੋਵੇਗਾ। ਤੁਸੀਂ ਮੇਰੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ, ਅਤੇ ਯੋਜਨਾ ਬਦਲਾਅ ਸੁਝਾ ਸਕੋਗੇ ਜਿਨ੍ਹਾਂ ਨੂੰ ਮੈਂ ਮਨਜ਼ੂਰ ਜਾਂ ਰੱਦ ਕਰਾਂਗਾ/ਕਰਾਂਗੀ।</string>
     <string name="doctor_current_plan">ਮੌਜੂਦਾ ਯੋਜਨਾ</string>
     <string name="doctor_plan_line">%1$s — %3$d ਦੇ %2$d ਸੈੱਟ, ਦਿਨ ਵਿੱਚ %4$d ਵਾਰ</string>
     <string name="doctor_current_medicines">ਮੌਜੂਦਾ ਦਵਾਈਆਂ</string>

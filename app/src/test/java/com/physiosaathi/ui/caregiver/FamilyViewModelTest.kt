@@ -52,7 +52,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The patient's Family screen: proving who they are, inviting, removing, and deciding
- * on a doctor's proposal. Real database, real plan repository, scripted server.
+ * on a doctor's proposal. Real database, real plan repository, scripted cloud.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
@@ -94,7 +94,7 @@ class FamilyViewModelTest {
     /** A patient with a password account, backup connected, and a token already held. */
     private suspend fun connectedPatient(googleSubject: String? = null, withToken: Boolean = true) {
         dao.put(accountRow(googleSubject = googleSubject))
-        settings.setServerAddress("https://backup.example.com")
+        settings.setCloudConnected(true)
         if (withToken) settings.setStoredBackupToken("enc:stored-token")
     }
 
@@ -119,14 +119,14 @@ class FamilyViewModelTest {
         }
 
     @Test
-    fun `an account without a backup address cannot invite yet`() = runTest(main.dispatcher.scheduler) {
+    fun `an account without a cloud connection cannot invite yet`() = runTest(main.dispatcher.scheduler) {
         dao.put(accountRow())
         val vm = viewModel()
         val s = vm.state.value
         assertTrue(s.hasAccount)
         assertFalse(s.googleAccount)
         assertTrue(s.needsSignIn)
-        assertFalse("no address, so not ready even with a password", s.ready)
+        assertFalse("not connected, so not ready even with a password", s.ready)
         vm.setPassword("her-password")
         assertFalse(vm.state.value.ready)
         assertTrue(server.calls.isEmpty())
@@ -239,7 +239,7 @@ class FamilyViewModelTest {
             vm.createInvite(context)
             vm.state.first { it.invite != null }
             assertTrue("calls=" + server.calls + " state=" + vm.state.value, server.calls.contains("google"))
-            assertEquals("K7QX-4M2P", vm.state.value.invite?.code)
+            assertEquals("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23", vm.state.value.invite?.code)
         }
 
     @Test
@@ -277,7 +277,7 @@ class FamilyViewModelTest {
         advanceUntilIdle()
 
         val s = vm.state.value
-        assertEquals("K7QX-4M2P", s.invite?.code)
+        assertEquals("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23", s.invite?.code)
         assertEquals(LinkRole.DOCTOR, s.invite?.role)
         assertEquals(LinkRole.DOCTOR, s.links?.pendingInvites?.single()?.role)
         assertTrue(server.calls.contains("invite:stored-token:DOCTOR"))
@@ -466,15 +466,15 @@ class FamilyViewModelTest {
         }
 
     @Test
-    fun `readiness needs an account, an address, and proof or a held token`() {
+    fun `readiness needs an account, a cloud connection, and proof or a held token`() {
         val connection = CaregiverRepository.PatientConnection(
-            address = "https://backup.example.com", backupAllowed = true,
+            connected = true, backupAllowed = true,
             lastSyncedAtMillis = null, hasToken = true,
         )
         assertTrue(FamilyUiState(hasAccount = true, connection = connection, needsSignIn = false).ready)
         assertFalse(FamilyUiState(hasAccount = false, connection = connection, needsSignIn = false).ready)
         assertFalse(
-            FamilyUiState(hasAccount = true, connection = connection.copy(address = ""), needsSignIn = false).ready,
+            FamilyUiState(hasAccount = true, connection = connection.copy(connected = false), needsSignIn = false).ready,
         )
         assertFalse(FamilyUiState(hasAccount = true, connection = connection, needsSignIn = true).ready)
         assertTrue(
@@ -488,6 +488,6 @@ class FamilyViewModelTest {
         )
         assertTrue(connection.canInvite)
         assertFalse(connection.copy(backupAllowed = false).canInvite)
-        assertFalse(connection.copy(address = " ").hasAddress)
+        assertFalse(connection.copy(connected = false).canInvite)
     }
 }

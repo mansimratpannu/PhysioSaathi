@@ -35,7 +35,7 @@ The app opens on an account screen, so reviewers need to know how to get in.
 
 > **All or some functionality is restricted.** On first launch, tap *Create account* and make
 > one with any name and password: the account lives on the phone and needs no internet. Backup
-> (Settings → Backup) needs a server address; it is optional and everything else works without
+> (Settings → Backup) needs Firebase set up; it is optional and everything else works without
 > it. [IF YOU RUN A SERVER, GIVE ITS ADDRESS AND A TEST ACCOUNT HERE.]
 
 ### Ads

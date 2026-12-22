@@ -579,32 +579,31 @@
     <string name="action_show">Show</string>
     <string name="action_hide">Hide</string>
 
-    <!-- Backing the patient's own records up to a server they choose. -->
+    <!-- Backing the patient\'s own records up to the cloud (Firebase). -->
     <string name="backup_title">Backup</string>
     <string name="backup_err_offline">No internet connection.</string>
-    <string name="backup_err_server">Could not reach that address. Check it and try again.</string>
-    <string name="backup_err_refused">The server did not accept that email and password.</string>
+    <string name="backup_err_server">Could not reach the cloud backup. Check your internet and try again.</string>
+    <string name="backup_err_refused">That email and password were not accepted.</string>
     <string name="backup_err_too_many_tries">Too many wrong passwords for this email. Wait 15 minutes and try again.</string>
-    <string name="backup_err_problem">Something went wrong on the server. Nothing was changed.</string>
+    <string name="backup_err_problem">Something went wrong in the cloud. Nothing was changed.</string>
+    <string name="backup_err_cloud_not_set_up">Cloud backup is not set up in this build of the app. Everything on this phone still works.</string>
+    <string name="backup_err_email_not_verified">Your email address is not verified yet. Open the verification email we sent, tap its link, then try again.</string>
+    <string name="err_link_gone">That family or doctor link no longer exists.</string>
     <string name="backup_err_too_new">That backup was made by a newer version of the app. Update first.</string>
-    <string name="backup_err_insecure">The address must start with https. The app will not send health records over an unprotected connection.</string>
 
-    <!-- Deleting what is on the server (Play requires account deletion) -->
+    <!-- Deleting what is in the cloud (Play requires account deletion) -->
 
     <!-- Recovering an account on a new phone -->
-    <string name="auth_recover_note">If you backed up on another phone, put the same address, email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
-    <string name="auth_recover_address">Backup address</string>
+    <string name="auth_recover_note">If you backed up on another phone, put the same email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
     <string name="auth_recover_action">Bring my records back</string>
     <string name="backup_err_no_backup">That email and password worked, but nothing has been backed up under them yet.</string>
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
-    <string name="backup_explain">Keep a copy of your plan and history, so a lost or broken phone does not take your records with it. Everything in the app works without this.</string>
-    <string name="backup_address">Server address</string>
-    <string name="backup_address_hint">For example https://backup.example.com</string>
+    <string name="backup_explain">Keep a copy of your plan and history in the cloud (Google Firebase), so a lost or broken phone does not take your records with it. Everything in the app works without this.</string>
     <string name="backup_password_prompt">Your password, to prove the backup is yours. It is not saved.</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_auto">Back up automatically every day</string>
     <string name="backup_auto_on">Your records are backed up about once a day, so a lost or broken phone does not take them with it. You can still press Back up now any time.</string>
-    <string name="backup_auto_waiting">This starts once backup is connected: put the server address above and press Back up now once. After that it happens by itself every day.</string>
+    <string name="backup_auto_waiting">This starts once backup is connected: press Back up now once and sign in. After that it happens by itself every day.</string>
     <string name="backup_auto_off">Automatic backup is off. Your records are only backed up when you press Back up now.</string>
     <string name="backup_auto_last_ok">Automatic backup last worked %1$s.</string>
     <string name="backup_auto_last_failed">Automatic backup last tried %1$s and did not work. Press Back up now to sign in again.</string>
@@ -620,32 +619,31 @@
     <string name="backup_both_changed">This phone and the backup have both changed since they last matched. Only one can be kept — the other is lost. Which is right?</string>
     <string name="backup_keep_phone">Keep this phone</string>
     <string name="backup_use_backup">Use the backup</string>
-    <string name="backup_delete_title">Delete what is on the server</string>
+    <string name="backup_delete_title">Delete what is in the cloud</string>
     <string name="backup_delete_backup">Delete the backup</string>
     <string name="backup_delete_account">Delete the account</string>
-    <string name="backup_delete_detail">This removes the copy on the server. Everything on this phone stays exactly as it is.</string>
-    <string name="backup_deleted">The backup on the server has been deleted.</string>
-    <string name="backup_account_deleted">The account and its backup have been deleted from the server.</string>
+    <string name="backup_delete_detail">This removes the copy in the cloud. Everything on this phone stays exactly as it is.</string>
+    <string name="backup_deleted">The cloud backup has been deleted.</string>
+    <string name="backup_account_deleted">The account and its backup have been deleted from the cloud.</string>
     <string name="backup_confirm_backup_title">Delete the backup?</string>
-    <string name="backup_confirm_backup_body">The copy on the server will be deleted and cannot be brought back. Your plan and history on this phone are not touched, and you can back up again whenever you like.</string>
+    <string name="backup_confirm_backup_body">The copy in the cloud will be deleted and cannot be brought back. Your plan and history on this phone are not touched, and you can back up again whenever you like.</string>
     <string name="backup_confirm_account_title">Delete the account?</string>
-    <string name="backup_confirm_account_body">The account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
+    <string name="backup_confirm_account_body">The account and its backup will be deleted from the cloud and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
     <string name="action_delete">Delete</string>
     <!-- Backing up and restoring with Google (Dec 2026). -->
     <string name="backup_google_prompt">You signed in with Google, so there is no password to type. Each button below opens Google to prove the backup is yours.</string>
     <string name="backup_google_sheet_failed">Google sign-in did not work. Check the internet connection and try again.</string>
     <string name="backup_err_password_account_exists">This email already has a backup made with a password. Type that password to join it to your Google account and keep that backup, or start fresh.</string>
-    <string name="backup_err_google_refused">The backup server did not accept this Google sign-in. Try again.</string>
-    <string name="backup_err_google_not_set_up">This backup server is not set up for Google sign-in yet.</string>
+    <string name="backup_err_google_refused">That Google sign-in was not accepted. Try again.</string>
     <string name="backup_err_different_google">That is a different Google account from the one you signed in to this app with. Pick that one.</string>
     <string name="backup_err_no_backup_google">Google sign-in worked, but nothing has been backed up under this account yet.</string>
     <string name="backup_join_title">An older account has this email</string>
     <string name="backup_join_action">Join with this password</string>
     <string name="backup_start_fresh">Start fresh</string>
     <string name="backup_start_fresh_confirm_title">Start fresh?</string>
-    <string name="backup_start_fresh_confirm_body">The older account and its backup will be deleted from the server and cannot be brought back. Your plan and history on this phone are not touched, and they are backed up under your Google account instead.</string>
+    <string name="backup_start_fresh_confirm_body">The older account and its backup will be deleted from the cloud and cannot be brought back. Your plan and history on this phone are not touched, and they are backed up under your Google account instead.</string>
     <string name="auth_recover_google">Restore with Google</string>
-    <string name="auth_recover_google_note">Backed up with Google before? Type the server address, then pick your Google account. No password or security question is needed.</string>
+    <string name="auth_recover_google_note">Backed up with Google before? Pick your Google account. No password or security question is needed.</string>
     <string name="auth_recover_google_password_account">This email has a backup made with a password. Type that password in the password box below, then press Restore with Google again.</string>
 
     <!-- The plan page: your own plan, a step goal, or decide later -->
@@ -783,7 +781,7 @@
     <string name="perm_denied">Not allowed</string>
     <string name="perm_allow">Allow</string>
     <string name="export_title">Keep a locked copy yourself</string>
-    <string name="export_detail">Save everything in the app to one file, locked with a password you choose. Keep it on a memory card or with family. No account and no server needed. If you forget the password, nobody can open the file — not even us.</string>
+    <string name="export_detail">Save everything in the app to one file, locked with a password you choose. Keep it on a memory card or with family. No account and no internet needed. If you forget the password, nobody can open the file — not even us.</string>
     <string name="action_export_file">Save locked copy to a file</string>
     <string name="action_import_file">Restore from a locked copy</string>
     <string name="export_password_title">Choose a password for the file</string>
@@ -794,7 +792,7 @@
     <string name="import_done">Restored from the file.</string>
     <string name="import_failed">That file could not be opened. The password may be wrong, or the file may not be a Physio Saathi copy.</string>
     <string name="backup_allowed">Back up my records</string>
-    <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the server you signed up with, automatically every day once backup is connected, or whenever you press Back up now.</string>
+    <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the cloud (Google Firebase), automatically every day once backup is connected, or whenever you press Back up now.</string>
     <string name="backup_allowed_off">Nothing leaves this phone. Your records stay here only, so if you lose the phone they are gone with it.</string>
     <string name="nav_workout">Workout</string>
     <string name="workout_exercises">Exercises</string>
@@ -845,7 +843,7 @@
     <string name="home_steps_of_goal_spoken">%1$d steps today, of a goal of %2$d</string>
     <string name="level_heading">Your level</string>
     <string name="level_short">Lvl %1$d</string>
-    <!-- Read out for the level badge in the Home bar: number, then the level's name. -->
+    <!-- Read out for the level badge in the Home bar: number, then the level\'s name. -->
     <string name="home_level_badge">Level %1$d, %2$s</string>
     <string name="level_top">Every award earned.</string>
     <string name="level_starting">Starting out</string>
@@ -939,7 +937,7 @@
     <string name="err_wrong_email">That email does not match the account on this phone. The account email is filled in for you — check it has not been changed.</string>
     <string name="err_wrong_password">That password is not right for this account. Tap Show to check what you typed.</string>
     <string name="auth_no_recovery_next">You can still get in another way:</string>
-    <string name="auth_no_recovery_backup">If you backed up your records to a server, you can bring them back from the Log in tab when setting up. A locked copy file can be restored after starting fresh.</string>
+    <string name="auth_no_recovery_backup">If you backed up your records to the cloud, you can bring them back from the Log in tab when setting up. A locked copy file can be restored after starting fresh.</string>
     <string name="auth_start_fresh">Start fresh on this phone</string>
     <string name="auth_start_fresh_title">Start fresh?</string>
     <string name="auth_start_fresh_text">This deletes the account, plan, medicines and history on this phone so you can set up again. It cannot be undone. Only do this if you cannot sign in any other way.</string>
@@ -952,7 +950,7 @@
     <!-- ===== Family (linked caregiver) ===== -->
     <string name="family_title">Family &amp; doctor</string>
     <string name="family_intro">Invite a family member or your doctor to see how you are doing. They can see your exercises, medicines and progress. They cannot change anything themselves — a doctor can only suggest changes for you to accept or decline — and you can remove them at any time.</string>
-    <string name="family_connect_first">Family sharing works through your backup, and backup is not connected yet. Open Backup in Settings, add the server address and back up once. Then come back here to invite family.</string>
+    <string name="family_connect_first">Family sharing works through your cloud backup, and backup is not connected yet. Open Backup in Settings and back up once. Then come back here to invite family.</string>
     <string name="family_backup_turned_off">Backing up is turned off, so nothing can be shared. Turn on \'Back up my records\' in Backup settings first.</string>
     <string name="family_open_backup">Open Backup settings</string>
     <string name="family_no_account">Family sharing needs your account and a backup. This phone has no account yet, so there is nobody to share as.</string>
@@ -964,7 +962,7 @@
     <string name="family_invite_code_title">Share this code</string>
     <string name="family_invite_code_detail">Your family member opens Physio Saathi, taps \'I\'m a family member\', signs in and types this code. The code works once and expires %1$s.</string>
     <string name="family_share">Share code</string>
-    <string name="family_share_text">I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap \'I\'m a family member\'.\n2. Sign in, or create an account, using this server address: %2$s\n3. Type this invite code: %1$s\nThe code expires %3$s. You will be able to see my exercises, medicines and progress, but not change anything.</string>
+    <string name="family_share_text">I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap \'I\'m a family member\'.\n2. Sign in, or create an account.\n3. Type this invite code: %1$s\nThe code expires %2$s. You will be able to see my exercises, medicines and progress, but not change anything.</string>
     <string name="family_cancel_invite">Cancel invite</string>
     <string name="family_invite_cancelled">Invite cancelled.</string>
     <string name="family_linked_title">Family who can see your progress</string>
@@ -977,7 +975,6 @@
     <string name="caregiver_entry">I\'m a family member</string>
     <string name="caregiver_title">Family member</string>
     <string name="caregiver_intro">See how your family member is doing: their exercises, medicines and progress. This is read-only — you cannot change their plan.</string>
-    <string name="caregiver_address_detail">The server address is in the invite message they sent you.</string>
     <string name="caregiver_code_label">Invite code</string>
     <string name="caregiver_code_detail">The code they shared with you. Leave it blank if you are already linked.</string>
     <string name="caregiver_create_action">Create account and continue</string>
@@ -987,7 +984,7 @@
     <string name="caregiver_as_of_backup">As of their last backup, %1$s. This is not live — it updates when their phone backs up.</string>
     <string name="caregiver_no_backup_yet">They have not backed up yet, so there is nothing to see. Ask them to open the app and back up once, then refresh.</string>
     <string name="caregiver_stale">This backup is more than two days old. Their phone may be off or out of signal, or backup may have stopped working.</string>
-    <string name="caregiver_offline_cached">Could not reach the server. Showing the copy saved on this phone %1$s.</string>
+    <string name="caregiver_offline_cached">Could not reach the cloud. Showing the copy saved on this phone %1$s.</string>
     <string name="caregiver_refresh">Refresh</string>
     <string name="caregiver_today_exercises">Exercises today</string>
     <string name="caregiver_today_medicines">Medicines today</string>
@@ -1012,7 +1009,7 @@
     <string name="caregiver_read_only">Read-only: you can look, but not change anything.</string>
     <string name="err_invite_invalid">That invite code did not work. It may have expired or already been used. Ask for a new code and check what you typed.</string>
     <string name="err_already_linked">You are already linked to this person.</string>
-    <string name="err_account_exists_server">An account with this email already exists on the server. Sign in with its password instead.</string>
+    <string name="err_account_exists_server">An account with this email already exists. Sign in with its password instead.</string>
     <string name="err_code_format">That code does not look complete. Check it and try again.</string>
     <!-- ===== Doctor (linked) ===== -->
     <string name="doctor_entry">I\'m a doctor</string>
@@ -1020,7 +1017,7 @@
     <string name="doctor_intro">Follow your patient\'s recovery: adherence, sessions, range of motion, pain and medicines, as of their last backup. You can propose plan changes; nothing changes unless the patient accepts.</string>
     <string name="family_invite_doctor">Invite doctor</string>
     <string name="family_linked_doctors_title">Doctors who can see your progress</string>
-    <string name="doctor_share_text">I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap \'I\'m a doctor\'.\n2. Sign in, or create an account, using this server address: %2$s\n3. Type this invite code: %1$s\nThe code expires %3$s. You will be able to see my exercises, medicines and progress, and suggest plan changes for me to accept or decline.</string>
+    <string name="doctor_share_text">I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap \'I\'m a doctor\'.\n2. Sign in, or create an account.\n3. Type this invite code: %1$s\nThe code expires %2$s. You will be able to see my exercises, medicines and progress, and suggest plan changes for me to accept or decline.</string>
     <string name="doctor_current_plan">Current plan</string>
     <string name="doctor_plan_line">%1$s — %2$d sets of %3$d, %4$d times a day</string>
     <string name="doctor_current_medicines">Current medicines</string>

@@ -56,7 +56,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The family member's / doctor's screens, driven through the real [CaregiverRepository]
- * against a scripted server. Only the network and the Google sheet are faked.
+ * against a scripted cloud. Only the network and the Google sheet are faked.
  *
  * Robolectric because a fetched snapshot is parsed with a real org.json.
  */
@@ -109,11 +109,10 @@ class CaregiverViewModelTest {
     )
 
     private suspend fun signInSession() {
-        settings.setCaregiverSession("https://backup.example.com", "daughter@example.com", "enc:server-token")
+        settings.setCaregiverSession("daughter@example.com", "enc:server-token")
     }
 
     private fun CaregiverViewModel.fillSignIn(code: String = "") {
-        setAddress("https://backup.example.com")
         setEmail("daughter@example.com")
         setPassword("her-password")
         if (code.isNotEmpty()) setInviteCode(code)
@@ -122,14 +121,13 @@ class CaregiverViewModelTest {
     // ----- arriving ---------------------------------------------------------------------
 
     @Test
-    fun `no session means the sign-in form, with this phone's backup address suggested`() =
+    fun `no session means the sign-in form`() =
         runTest(main.dispatcher.scheduler) {
-            settings.setServerAddress("https://backup.example.com")
             val vm = viewModel()
 
             val s = vm.state.value
             assertEquals(CaregiverPhase.SIGN_IN, s.phase)
-            assertEquals("https://backup.example.com", s.address)
+            assertEquals("", s.email)
             assertFalse(s.busy)
             assertFalse("nothing typed yet", s.signInReady)
             assertTrue(s.googleReady)
@@ -155,7 +153,6 @@ class CaregiverViewModelTest {
     @Test
     fun `a malformed email is stopped on the phone and never sent`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        vm.setAddress("https://backup.example.com")
         vm.setEmail("not-an-email")
         vm.setPassword("her-password")
         vm.signInWithPassword()
@@ -227,12 +224,12 @@ class CaregiverViewModelTest {
             )
             server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson())
             val vm = viewModel()
-            vm.fillSignIn(code = "k7qx-4m2p")
+            vm.fillSignIn(code = "abcd-efgh-jklm-npqr-stuv-wxyz-23")
             vm.signInWithPassword()
             advanceUntilIdle()
 
             val s = vm.state.value
-            assertTrue(server.calls.contains("redeem:K7QX-4M2P"))
+            assertTrue(server.calls.contains("redeem:ABCDEFGHJKLMNPQRSTUVWXYZ23"))
             assertEquals("mother@example.com", s.selectedEmail)
             assertEquals(R.string.caregiver_linked_ok, s.notice)
             assertEquals("mother@example.com", s.noticeEmail)
@@ -240,7 +237,7 @@ class CaregiverViewModelTest {
         }
 
     @Test
-    fun `a malformed invite code is a format error, not a server call, and sign-in still stands`() =
+    fun `a malformed invite code is a format error, not a cloud call, and sign-in still stands`() =
         runTest(main.dispatcher.scheduler) {
             val vm = viewModel()
             vm.fillSignIn(code = "not a code!!")
@@ -410,7 +407,7 @@ class CaregiverViewModelTest {
 
             server.patientsAnswer = ApiResult.Ok(listOf(LinkedPatient("mother@example.com", 1_000, null)))
             server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson())
-            vm.setLinkCode("k7qx-4m2p")
+            vm.setLinkCode("abcd-efgh-jklm-npqr-stuv-wxyz-23")
             vm.linkWithCode()
             advanceUntilIdle()
             val s = vm.state.value
@@ -420,7 +417,7 @@ class CaregiverViewModelTest {
         }
 
     @Test
-    fun `a session the server no longer accepts returns to sign-in on refresh`() =
+    fun `a session the cloud no longer accepts returns to sign-in on refresh`() =
         runTest(main.dispatcher.scheduler) {
             signInSession()
             server.patientsAnswer = ApiResult.Ok(emptyList())
@@ -437,7 +434,7 @@ class CaregiverViewModelTest {
         }
 
     @Test
-    fun `signing out forgets the session and saved copies and revokes on the server`() =
+    fun `signing out forgets the session and saved copies and revokes in the cloud`() =
         runTest(main.dispatcher.scheduler) {
             signInSession()
             cache.savePatients(listOf(LinkedPatient("mother@example.com", 1_000, null)))
@@ -462,7 +459,6 @@ class CaregiverViewModelTest {
     fun `closing the Google sheet is not an error, no account and failure are said plainly`() =
         runTest(main.dispatcher.scheduler) {
             val cancelled = viewModel(FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Cancelled)))
-            cancelled.setAddress("https://backup.example.com")
             cancelled.signInWithGoogle(context)
             advanceUntilIdle()
             assertFalse(cancelled.state.value.busy)
@@ -470,7 +466,6 @@ class CaregiverViewModelTest {
             assertEquals(CaregiverPhase.SIGN_IN, cancelled.state.value.phase)
 
             val noAccount = viewModel(FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.NoAccountOnPhone)))
-            noAccount.setAddress("https://backup.example.com")
             noAccount.signInWithGoogle(context)
             advanceUntilIdle()
             assertEquals(GoogleProblem.NO_ACCOUNT, noAccount.state.value.googleProblem)
@@ -478,7 +473,6 @@ class CaregiverViewModelTest {
             val failed = viewModel(
                 FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Failed("boom"))),
             )
-            failed.setAddress("https://backup.example.com")
             failed.signInWithGoogle(context)
             advanceUntilIdle()
             assertEquals(GoogleProblem.FAILED, failed.state.value.googleProblem)
@@ -493,7 +487,6 @@ class CaregiverViewModelTest {
         )
         val vm = viewModel(google)
         assertTrue(vm.googleOffered)
-        vm.setAddress("https://backup.example.com")
         vm.signInWithGoogle(context)
         advanceUntilIdle()
         assertEquals(1, google.opened)
@@ -575,7 +568,7 @@ class CaregiverViewModelTest {
     }
 
     @Test
-    fun `a proposal the server refuses keeps the draft for another try`() = runTest(main.dispatcher.scheduler) {
+    fun `a proposal the cloud refuses keeps the draft for another try`() = runTest(main.dispatcher.scheduler) {
         val vm = doctorVm()
         server.proposalAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
         vm.setProposalNote("more reps")
@@ -589,17 +582,17 @@ class CaregiverViewModelTest {
     }
 
     @Test
-    fun `sign-in readiness needs address, email and password, and not to be busy`() {
+    fun `sign-in readiness needs email and password, and not to be busy`() {
         assertFalse(CaregiverUiState().signInReady)
-        assertFalse(CaregiverUiState(address = "a", email = "e").signInReady)
-        assertTrue(CaregiverUiState(address = "a", email = "e", password = "p").signInReady)
-        assertFalse(CaregiverUiState(address = "a", email = "e", password = "p", busy = true).signInReady)
-        assertTrue(CaregiverUiState(address = "a").googleReady)
-        assertFalse(CaregiverUiState(address = "a", busy = true).googleReady)
+        assertFalse(CaregiverUiState(email = "e").signInReady)
+        assertTrue(CaregiverUiState(email = "e", password = "p").signInReady)
+        assertFalse(CaregiverUiState(email = "e", password = "p", busy = true).signInReady)
+        assertTrue(CaregiverUiState().googleReady)
+        assertFalse(CaregiverUiState(busy = true).googleReady)
     }
 }
 
-/** The backup server, answering from a script. Unscripted answers default to "it worked". */
+/** The cloud, answering from a script. Unscripted answers default to "it worked". */
 class ScriptedCaregiverServer : CaregiverServer {
     val calls = mutableListOf<String>()
     var gate: CompletableDeferred<Unit>? = null
@@ -650,7 +643,7 @@ class ScriptedCaregiverServer : CaregiverServer {
 
     override suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite> {
         calls += "invite:$token:$role"
-        return inviteAnswer ?: ApiResult.Ok(CaregiverInvite("K7QX-4M2P", 1_800_000_000_000, role))
+        return inviteAnswer ?: ApiResult.Ok(CaregiverInvite("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23", 1_800_000_000_000, role))
     }
 
     override suspend fun cancelInvite(token: String, role: LinkRole): ApiResult<Unit> {

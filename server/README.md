@@ -1,3 +1,7 @@
+> **LEGACY:** the app no longer uses this FastAPI server. Backup, accounts and
+> family/doctor sharing moved to Firebase Auth + Firestore; see `../FIREBASE_SETUP.md`.
+> Kept for reference; tests still run in CI. Do not deploy for new users.
+
 # Physio Saathi backup server
 
 Holds one JSON backup per account and gives it back -- to its owner, and read-only to a

@@ -16,7 +16,7 @@ import org.json.JSONObject
  * What came back from the Google account sheet.
  *
  * [idToken] is the signed thing; the rest is read out of it for the sake of the screen, and
- * is not evidence of anything on its own. Only the server's check of the signature makes any
+ * is not evidence of anything on its own. Only Firebase Auth's check of the signature makes any
  * of it true, which is why nothing here is written to the account row before that check.
  */
 data class GoogleIdentity(
@@ -55,10 +55,27 @@ open class GoogleAccounts(private val appContext: Context) {
     /**
      * Whether to offer the button at all.
      *
-     * False when the build has no client id, which is every checkout that has not put one in
+     * False when the build has no client id: no Firebase project and nothing in
      * local.properties. Offering a button that cannot work is worse than not offering it.
      */
-    open fun isConfigured(): Boolean = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
+    open fun isConfigured(): Boolean = webClientId().isNotBlank()
+
+    /**
+     * The OAuth web client id Google signs its id tokens for.
+     *
+     * With Firebase set up it comes from google-services.json, which generates a
+     * `default_web_client_id` string resource; that resource does not exist in a
+     * build without the file, so it is looked up by name rather than referenced.
+     * The older local.properties value still works as a fallback for builds that
+     * have a client id but no Firebase project yet.
+     */
+    private fun webClientId(): String {
+        val resourceId = appContext.resources.getIdentifier(
+            "default_web_client_id", "string", appContext.packageName,
+        )
+        val fromFirebase = if (resourceId != 0) appContext.getString(resourceId) else ""
+        return fromFirebase.ifBlank { BuildConfig.GOOGLE_WEB_CLIENT_ID }
+    }
 
     /**
      * Opens the account sheet.
@@ -74,7 +91,7 @@ open class GoogleAccounts(private val appContext: Context) {
             // it, not only ones that have used this app before. Filtering to authorised
             // accounts shows an empty sheet to exactly the people who most need this to work.
             .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(BuildConfig.GOOGLE_WEB_CLIENT_ID)
+            .setServerClientId(webClientId())
             .build()
 
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
@@ -111,7 +128,7 @@ open class GoogleAccounts(private val appContext: Context) {
      *
      * This does NOT verify the signature, and it is not pretending to. The token was handed
      * over by Google Play services on this phone, which is as good a source as the app has
-     * locally; the signature is checked by the server before any of it is believed there.
+     * locally; the signature is checked by Firebase Auth before any of it is believed there.
      */
     private fun readClaims(idToken: String): Pair<String, String>? = try {
         val payload = idToken.split('.').getOrNull(1)

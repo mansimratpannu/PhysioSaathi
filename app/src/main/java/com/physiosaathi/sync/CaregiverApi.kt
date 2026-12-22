@@ -5,28 +5,19 @@ import com.physiosaathi.domain.StoredProposal
 import org.json.JSONObject
 
 /**
- * The linked family/doctor side of the backup server.
+ * The linked family/doctor side of the cloud backup.
  *
  * A patient who already backs up can invite a family member or a doctor. They sign in
- * with their OWN account on the same server, redeem the invite code once, and can then
- * read the patient's backup. A family member is read-only. A doctor is read-only too,
- * with one addition: they may send plan-change proposals, which change nothing until
- * the patient accepts them on their own phone (see domain/DoctorProposal.kt).
+ * with their OWN Firebase account, redeem the invite code once, and can then read the
+ * patient's backup. A family member is read-only. A doctor is read-only too, with one
+ * addition: they may send plan-change proposals, which change nothing until the
+ * patient accepts them on their own phone (see domain/DoctorProposal.kt).
  *
- * The endpoints (all need the usual server token, see [BackupServer]):
- *   POST   /v1/caregiver/invites {role}            -> {code, expiresAt, role}
- *   DELETE /v1/caregiver/invites?role=DOCTOR       -> 204
- *   POST   /v1/caregiver/redeem {code}             -> {patientEmail, linkedAt, role}
- *   GET    /v1/caregiver/patients                  -> {patients:[{email, linkedAt, backupUpdatedAt, role}]}
- *   GET    /v1/caregiver/patients/{email}/backup   -> the backup JSON (404: none / not linked)
- *   GET    /v1/caregiver/links                     -> {links:[{email, linkedAt, role}],
- *                                                      pendingInvites:[{role, expiresAt}]}
- *   DELETE /v1/caregiver/links/{email}             -> 204 (either role)
- *   POST   /v1/doctor/patients/{email}/proposals {proposal:{...}} -> {id, createdAt}
- *   GET    /v1/doctor/patients/{email}/proposals   -> {proposals:[...]} (the doctor's own)
- *   GET    /v1/doctor/proposals                    -> {proposals:[...]} (waiting for the patient)
- *   POST   /v1/doctor/proposals/{id}/accept        -> the patient accepts
- *   POST   /v1/doctor/proposals/{id}/decline       -> the patient declines
+ * There is no server of ours any more: the data lives in Firestore and
+ * `firestore.rules` in the repository root is the whole authorisation story. The
+ * invite code is a bearer credential -- whoever presents it becomes linked -- so it
+ * carries 130 bits of randomness (see [InviteCode]) and only its SHA-256 hash is
+ * stored, as the invite document's id.
  *
  * One active invite per patient per role: inviting a doctor does not disturb a waiting
  * family invite, and the other way round.
@@ -44,7 +35,7 @@ enum class LinkRole {
     }
 }
 
-/** A fresh invite code, shown to the patient once. The server never returns it again. */
+/** A fresh invite code, shown to the patient once. Only its hash is stored in the cloud. */
 data class CaregiverInvite(
     val code: String,
     val expiresAtMillis: Long,
@@ -87,11 +78,11 @@ data class RedeemResult(
 )
 
 /**
- * The backup server, plus the family/doctor endpoints.
+ * The cloud backup, plus the family/doctor operations.
  *
  * A separate interface rather than more methods on [BackupServer], so the backup code and
- * its fakes are untouched: [SyncApi] implements both, and [CaregiverRepository] asks for
- * this one.
+ * its fakes are untouched: [FirebaseServer] implements both, and [CaregiverRepository]
+ * asks for this one.
  */
 interface CaregiverServer : BackupServer {
     suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite>
@@ -123,35 +114,52 @@ interface CaregiverServer : BackupServer {
  * Invite codes as typed by a person.
  *
  * The code arrives by message and is typed on another phone, possibly read aloud, so
- * spaces and letter case must not matter. Normalising is done here, once, so the screen,
- * the repository and the tests all agree on what will be sent. The server should apply
- * the same normalising to the code it issued (trim, upper-case, drop spaces) before
- * comparing; codes are expected to be upper-case letters, digits and dashes.
+ * spaces, dashes and letter case must not matter. Normalising is done here, once, so
+ * the screen, the repository and the tests all agree on what will be hashed.
+ *
+ * The code is long on purpose. There is no server to rate-limit guessing: Firestore
+ * rules can only say yes or no to a document id, so the code itself must be
+ * unguessable -- 26 base32 characters is 130 bits. It is shown in groups of four
+ * and shared by message; nobody is expected to memorise it.
  */
 object InviteCode {
 
-    fun normalize(raw: String): String =
-        raw.trim().uppercase().filter { !it.isWhitespace() }
+    /** Base32 alphabet without look-alikes beyond what base32 already avoids. */
+    const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
 
-    /**
-     * Whether this could be a code at all, checked before bothering the server.
-     * Deliberately loose about length and dashes: the server decides what it issued,
-     * this only catches a half-typed code or a pasted sentence.
-     */
+    /** 26 characters x 5 bits = 130 bits of randomness. */
+    const val LENGTH = 26
+
+    fun normalize(raw: String): String =
+        raw.trim().uppercase().filter { it.isLetterOrDigit() }
+
+    /** Whether this could be a code at all, checked before bothering the cloud. */
     fun isValid(raw: String): Boolean {
         val code = normalize(raw)
-        if (code.length !in 4..32) return false
-        if (code.none { it.isLetterOrDigit() }) return false
-        return code.all { (it in 'A'..'Z') || (it in '0'..'9') || it == '-' }
+        return code.length == LENGTH && code.all { it in ALPHABET }
+    }
+
+    /** A fresh code from [random] bytes, grouped for reading aloud: XXXX-XXXX-... */
+    fun generate(random: (Int) -> ByteArray): String {
+        val bytes = random(LENGTH)
+        val code = bytes.joinToString("") { ALPHABET[(it.toInt() and 0xFF) % ALPHABET.length].toString() }
+        return code.chunked(4).joinToString("-")
+    }
+
+    /** The SHA-256 hex of the normalised code: the invite document's id. */
+    fun hash(raw: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(normalize(raw).toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 }
 
 /**
- * A server timestamp as milliseconds.
+ * A stored timestamp as milliseconds.
  *
- * The invite expiry is specified in epoch seconds; the older backup timestamps are
- * milliseconds. Rather than guess per field and be wrong by a factor of a thousand on
- * one of them, anything too small to be a plausible millisecond time is read as seconds.
+ * Older backups recorded seconds in some fields and milliseconds in others. Rather
+ * than guess per field and be wrong by a factor of a thousand on one of them,
+ * anything too small to be a plausible millisecond time is read as seconds.
  * (1e11 ms is 1973; 1e11 s is the year 5138, so no real timestamp sits near the line.)
  */
 fun epochToMillis(value: Long): Long =

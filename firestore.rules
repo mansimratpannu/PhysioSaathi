@@ -1,0 +1,244 @@
+rules_version = '2';
+
+// PhysioSaathi cloud backup and family/doctor sharing.
+//
+// There is no server of ours: these rules are the whole authorisation story.
+// The app is written as if they will refuse anything it should not do, because
+// a modified copy of the app could ask for anything. Deploy with:
+//   firebase deploy --only firestore:rules
+// See FIREBASE_SETUP.md.
+//
+// Shape:
+//   users/{uid}                            {email, updatedAt}
+//   users/{uid}/backup/current             {updatedAt, formatVersion, encoding,
+//                                           chunkCount, plainBytes}
+//   users/{uid}/backup/current/chunks/{n}  {data: bytes}  gzipped snapshot
+//   users/{uid}/members/{memberUid}        {role, inviteHash, memberEmail, createdAt}
+//   users/{uid}/patients/{patientUid}      {role, inviteHash, patientEmail, createdAt}
+//   users/{uid}/proposals/{id}             {doctorUid, doctorEmail, patientUid,
+//                                           patientEmail, proposalJson, status,
+//                                           createdAt, decidedAt}
+//   users/{uid}/throttle/{kind}            {at}
+//   invites/{sha256(code)}                 {patientUid, patientEmail, role,
+//                                           createdAt, expiresAt, usedBy, usedAt}
+//
+// Sharing (invites, links, proposals, reading somebody else's backup) needs a
+// verified email address: an address nobody proved they own must not become a
+// door into a patient's records. A patient's own backup does not, so backing up
+// works from the first minute, before the verification email is opened.
+//
+// Invite redemption is one batch of three writes -- consume the invite, create
+// the member document, create the mirror -- and each write is cross-checked
+// against the others with get()/getAfter(). A code therefore cannot be burned
+// without linking, a link cannot be made without the code, and a second person
+// racing the same code is refused whole. The code itself carries 130 bits of
+// randomness (see InviteCode.kt) because rules cannot rate-limit guessing:
+// knowing the hash is the credential, so it must be unguessable.
+//
+// Throttle documents cap how often one account can create invites, send
+// proposals or upload backups. They cannot stop many-account abuse or read
+// flooding from exhausting the project's daily quota; that availability risk
+// is accepted and documented in FIREBASE_SETUP.md.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function verified() {
+      return signedIn()
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function inviteBefore(hash) {
+      return get(/databases/$(database)/documents/invites/$(hash)).data;
+    }
+
+    function inviteAfter(hash) {
+      return getAfter(/databases/$(database)/documents/invites/$(hash)).data;
+    }
+
+    // A link document being created by redeeming an invite: the invite must be
+    // real, unused, unexpired, for this patient and this role, and must be
+    // consumed by this same user in the same batch.
+    function redeeming(hash, patientUid, role) {
+      let invite = inviteBefore(hash);
+      return hash is string
+        && hash.matches('^[a-f0-9]{64}$')
+        && invite.patientUid == patientUid
+        && invite.role == role
+        && invite.usedBy == null
+        && invite.expiresAt > request.time
+        && patientUid != request.auth.uid
+        && inviteAfter(hash).usedBy == request.auth.uid;
+    }
+
+    // The throttle stamp for this action must be refreshed in the same batch.
+    function throttled(uid, kind) {
+      return getAfter(/databases/$(database)/documents/users/$(uid)/throttle/$(kind)).data.at
+        == request.time;
+    }
+
+    function isMember(patientUid) {
+      return exists(/databases/$(database)/documents/users/$(patientUid)/members/$(request.auth.uid));
+    }
+
+    match /invites/{hash} {
+      // Knowing the hash is the credential. Get only, never list for others:
+      // the patient may list their own, to see and cancel waiting invites.
+      allow get: if verified();
+      allow list: if signedIn() && resource.data.patientUid == request.auth.uid;
+
+      allow create: if verified()
+        && hash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(
+             ['patientUid', 'patientEmail', 'role', 'createdAt', 'expiresAt', 'usedBy', 'usedAt'])
+        && request.resource.data.patientUid == request.auth.uid
+        && request.resource.data.patientEmail == request.auth.token.email
+        && request.resource.data.role in ['CAREGIVER', 'DOCTOR']
+        && request.resource.data.usedBy == null
+        && request.resource.data.usedAt == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(7, 'd')
+        && throttled(request.auth.uid, 'invite');
+
+      // The redemption transition, and nothing else. usedBy can never be reset,
+      // so a code can never be replayed.
+      allow update: if verified()
+        && resource.data.usedBy == null
+        && resource.data.expiresAt > request.time
+        && resource.data.patientUid != request.auth.uid
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['usedBy', 'usedAt'])
+        && existsAfter(/databases/$(database)/documents/users/$(resource.data.patientUid)/members/$(request.auth.uid));
+
+      allow delete: if signedIn() && resource.data.patientUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && uid == request.auth.uid;
+      allow create, update: if signedIn() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['email', 'updatedAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && uid == request.auth.uid;
+
+      match /backup/{doc} {
+        allow get: if signedIn() && doc == 'current'
+          && (uid == request.auth.uid || (verified() && isMember(uid)));
+        allow create, update: if signedIn() && uid == request.auth.uid && doc == 'current'
+          && request.resource.data.keys().hasOnly(
+               ['updatedAt', 'formatVersion', 'encoding', 'chunkCount', 'plainBytes'])
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.formatVersion is int
+          && request.resource.data.encoding is string
+          && request.resource.data.chunkCount is int
+          && request.resource.data.chunkCount >= 1
+          && request.resource.data.chunkCount <= 500
+          && request.resource.data.plainBytes is int
+          && request.resource.data.plainBytes >= 0
+          && throttled(uid, 'backup');
+        allow delete: if signedIn() && uid == request.auth.uid;
+
+        match /chunks/{chunk} {
+          allow get, list: if signedIn()
+            && (uid == request.auth.uid || (verified() && isMember(uid)));
+          allow create, update: if signedIn() && uid == request.auth.uid
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is bytes
+            && request.resource.data.data.size() <= 700000
+            && throttled(uid, 'backup');
+          allow delete: if signedIn() && uid == request.auth.uid;
+        }
+      }
+
+      // Who may read this patient's backup. No update rule: a role, once
+      // granted by an invite, can never be edited into a greater one.
+      match /members/{member} {
+        allow get: if verified() && (uid == request.auth.uid || member == request.auth.uid);
+        allow list: if signedIn() && uid == request.auth.uid;
+        allow create: if verified() && member == request.auth.uid
+          && request.resource.data.keys().hasOnly(
+               ['role', 'inviteHash', 'memberEmail', 'createdAt'])
+          && request.resource.data.memberEmail == request.auth.token.email
+          && request.resource.data.createdAt == request.time
+          && redeeming(request.resource.data.inviteHash, uid, request.resource.data.role);
+        allow delete: if signedIn() && (uid == request.auth.uid || member == request.auth.uid);
+      }
+
+      // The mirror: patients this family member or doctor follows. Access to a
+      // backup keys off the member document, never this one, so a stale mirror
+      // left by a partial delete grants nothing.
+      match /patients/{patient} {
+        allow get, list: if signedIn() && uid == request.auth.uid;
+        allow create: if verified()
+          && request.resource.data.keys().hasOnly(
+               ['role', 'inviteHash', 'patientEmail', 'createdAt'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.patientEmail == inviteBefore(request.resource.data.inviteHash).patientEmail
+          && redeeming(request.resource.data.inviteHash, patient, request.resource.data.role);
+        allow delete: if signedIn() && (uid == request.auth.uid || patient == request.auth.uid);
+      }
+
+      match /proposals/{id} {
+        allow get: if signedIn()
+          && (uid == request.auth.uid || resource.data.doctorUid == request.auth.uid);
+        allow list: if signedIn() && uid == request.auth.uid;
+        allow create: if verified()
+          && request.resource.data.keys().hasOnly(
+               ['doctorUid', 'doctorEmail', 'patientUid', 'patientEmail',
+                'proposalJson', 'status', 'createdAt', 'decidedAt'])
+          && request.resource.data.doctorUid == request.auth.uid
+          && request.resource.data.doctorEmail == request.auth.token.email
+          && request.resource.data.patientUid == uid
+          && request.resource.data.patientEmail == get(/databases/$(database)/documents/users/$(uid)).data.email
+          && request.resource.data.status == 'PENDING'
+          && request.resource.data.proposalJson is string
+          && request.resource.data.proposalJson.size() <= 32768
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.decidedAt == null
+          && get(/databases/$(database)/documents/users/$(uid)/members/$(request.auth.uid)).data.role == 'DOCTOR'
+          && throttled(request.auth.uid, 'proposal');
+        // The patient decides, and only while the doctor is still linked: a
+        // proposal from a removed doctor can never be accepted into the plan.
+        allow update: if signedIn() && uid == request.auth.uid
+          && resource.data.status == 'PENDING'
+          && request.resource.data.status in ['ACCEPTED', 'DECLINED']
+          && request.resource.data.decidedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'decidedAt'])
+          && get(/databases/$(database)/documents/users/$(uid)/members/$(resource.data.doctorUid)).data.role == 'DOCTOR';
+        allow delete: if signedIn()
+          && (uid == request.auth.uid || resource.data.doctorUid == request.auth.uid);
+      }
+
+      match /throttle/{kind} {
+        allow get, list: if signedIn() && uid == request.auth.uid;
+        allow create: if signedIn() && uid == request.auth.uid
+          && kind in ['backup', 'invite', 'proposal']
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow update: if signedIn() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time
+          && resource.data.at < request.time - duration.value(
+               kind == 'proposal' ? 30 : kind == 'backup' ? 20 : 10, 's');
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+    }
+
+    // A doctor listing the proposals they sent, across patients.
+    match /{path=**}/proposals/{id} {
+      allow list: if verified() && resource.data.doctorUid == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

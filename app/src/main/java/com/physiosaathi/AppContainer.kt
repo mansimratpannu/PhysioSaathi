@@ -15,6 +15,8 @@ import com.physiosaathi.reminders.ReminderScheduler
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
 import com.physiosaathi.sync.CaregiverRepository
+import com.physiosaathi.sync.CloudRole
+import com.physiosaathi.sync.FirebaseServer
 import com.physiosaathi.sync.FileCaregiverCache
 import com.physiosaathi.sync.SyncRepository
 import java.io.File
@@ -62,8 +64,20 @@ class AppContainer(context: Context) {
         AccountRepository(database.accountDao(), settingsRepository)
     }
 
+    /**
+     * Cloud backup and sharing run on Firebase (Auth + Firestore). One
+     * [FirebaseServer] per role, so the patient's sign-in and a family member's
+     * can coexist on this phone without becoming each other.
+     */
+    private val patientCloud: FirebaseServer by lazy {
+        FirebaseServer(appContext, CloudRole.PATIENT)
+    }
+    private val caregiverCloud: FirebaseServer by lazy {
+        FirebaseServer(appContext, CloudRole.CAREGIVER)
+    }
+
     val syncRepository: SyncRepository by lazy {
-        SyncRepository(database.backupDao(), settingsRepository)
+        SyncRepository(database.backupDao(), settingsRepository, apiFactory = { patientCloud })
     }
 
     /**
@@ -75,6 +89,12 @@ class AppContainer(context: Context) {
         CaregiverRepository(
             settingsRepository,
             FileCaregiverCache(File(appContext.filesDir, "caregiver")),
+            apiFactory = { role ->
+            when (role) {
+                CloudRole.PATIENT -> patientCloud
+                CloudRole.CAREGIVER -> caregiverCloud
+            }
+            },
         )
     }
 

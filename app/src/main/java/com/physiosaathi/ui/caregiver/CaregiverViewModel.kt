@@ -65,17 +65,11 @@ class CaregiverViewModel(
         viewModelScope.launch {
             val session = caregiver.caregiverSession()
             if (session == null) {
-                _state.update {
-                    it.copy(
-                        phase = CaregiverPhase.SIGN_IN,
-                        address = caregiver.suggestedCaregiverAddress(),
-                    )
-                }
+                _state.update { it.copy(phase = CaregiverPhase.SIGN_IN) }
             } else {
                 _state.update {
                     it.copy(
                         phase = CaregiverPhase.DASHBOARD,
-                        address = session.address,
                         email = session.email,
                     )
                 }
@@ -84,7 +78,6 @@ class CaregiverViewModel(
         }
     }
 
-    fun setAddress(value: String) = _state.update { it.copy(address = value, error = null) }
     fun setEmail(value: String) = _state.update { it.copy(email = value, error = null, emailMalformed = false) }
     fun setPassword(value: String) = _state.update { it.copy(password = value, error = null) }
     fun setInviteCode(value: String) = _state.update { it.copy(inviteCode = value, error = null, codeFormatError = false) }
@@ -110,7 +103,6 @@ class CaregiverViewModel(
         _state.update { it.copy(busy = true, error = null, passwordTooShort = false) }
         viewModelScope.launch {
             val result = caregiver.signInCaregiver(
-                address = current.address,
                 email = email,
                 credential = ServerCredential.Password(email, current.password),
                 createAccount = current.createAccount,
@@ -127,7 +119,6 @@ class CaregiverViewModel(
             when (val result = google.signIn(context)) {
                 is GoogleSignInResult.Ok -> afterSignIn(
                     caregiver.signInCaregiver(
-                        address = current.address,
                         email = result.identity.email,
                         credential = ServerCredential.Google(result.identity.idToken),
                     ),
@@ -227,10 +218,7 @@ class CaregiverViewModel(
         viewModelScope.launch {
             caregiver.signOutCaregiver()
             _state.update {
-                CaregiverUiState(
-                    phase = CaregiverPhase.SIGN_IN,
-                    address = caregiver.suggestedCaregiverAddress(),
-                )
+                CaregiverUiState(phase = CaregiverPhase.SIGN_IN)
             }
         }
     }
@@ -497,7 +485,6 @@ data class DashboardPatient(
 data class CaregiverUiState(
     val phase: CaregiverPhase = CaregiverPhase.LOADING,
     val busy: Boolean = false,
-    val address: String = "",
     val email: String = "",
     /** Never saved anywhere. */
     val password: String = "",
@@ -512,7 +499,7 @@ data class CaregiverUiState(
     val patients: List<LinkedPatient> = emptyList(),
     val selectedEmail: String? = null,
     val patient: DashboardPatient? = null,
-    /** Showing saved copies because the server could not be reached. */
+    /** Showing saved copies because the cloud could not be reached. */
     val offline: Boolean = false,
     val error: SyncErrorKind? = null,
     val googleProblem: GoogleProblem? = null,
@@ -526,8 +513,8 @@ data class CaregiverUiState(
     val sentProposals: List<StoredProposal> = emptyList(),
 ) {
     val signInReady: Boolean
-        get() = !busy && address.isNotBlank() && email.isNotBlank() && password.isNotBlank()
+        get() = !busy && email.isNotBlank() && password.isNotBlank()
 
     val googleReady: Boolean
-        get() = !busy && address.isNotBlank()
+        get() = !busy
 }

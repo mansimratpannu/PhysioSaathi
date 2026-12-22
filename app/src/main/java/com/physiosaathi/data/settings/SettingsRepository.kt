@@ -72,7 +72,7 @@ data class UserSettings(
     val backupAllowed: Boolean = true,
     /**
      * Back up automatically about once a day. On by default, but it can only run once a
-     * backup connection exists (server address plus a sign-in the patient did), so a
+     * backup connection exists (a cloud sign-in the patient did), so a
      * fresh install sends nothing. Turning it off forgets the stored server token.
      */
     val autoBackupOn: Boolean = true,
@@ -138,8 +138,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val FAILED_SIGN_INS = intPreferencesKey("failed_sign_ins")
         val LAST_FAILED_SIGN_IN = longPreferencesKey("last_failed_sign_in")
 
-        /** Where backups go. Empty means backup has never been set up, which is the default. */
-        val SERVER_ADDRESS = stringPreferencesKey("server_address")
+        /**
+         * Whether this phone has connected cloud backup (Firebase) at least once.
+         * There is no server address to type any more; this flag is what separates
+         * "never connected, send nothing" from "connected, automatic backup may run".
+         * The old server_address key is simply no longer read.
+         */
+        val CLOUD_CONNECTED = booleanPreferencesKey("cloud_connected")
         val LAST_SYNCED_AT = longPreferencesKey("last_synced_at")
         val AUTO_BACKUP_ON = booleanPreferencesKey("auto_backup_on")
         val LAST_AUTO_BACKUP_AT = longPreferencesKey("last_auto_backup_at")
@@ -148,15 +153,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val BACKUP_TOKEN = stringPreferencesKey("backup_token_encrypted")
 
         /**
-         * The family-member (caregiver) sign-in on this phone: which server, as whom, and
-         * the token for it, Keystore-encrypted like the backup token.
+         * The family-member (caregiver) sign-in on this phone: as whom, and the
+         * session marker for it, Keystore-encrypted like the backup one.
          *
          * Kept in keys of their own, never the backup ones. The family member is a
-         * different person with a different account; sharing the backup address or token
-         * would let a caregiver sign-in quietly become the account this phone backs up
-         * to. See sync/CaregiverRepository.
+         * different person with a different account; sharing the backup session
+         * would let a caregiver sign-in quietly become the account this phone backs
+         * up to. See sync/CaregiverRepository.
          */
-        val CAREGIVER_ADDRESS = stringPreferencesKey("caregiver_server_address")
         val CAREGIVER_EMAIL = stringPreferencesKey("caregiver_email")
         val CAREGIVER_TOKEN = stringPreferencesKey("caregiver_token_encrypted")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
@@ -345,10 +349,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.VOICE_ON] = on }
     }
 
-    suspend fun serverAddress(): String = dataStore.data.first()[Keys.SERVER_ADDRESS].orEmpty()
+    /** Whether cloud backup has been connected on this phone at least once. */
+    suspend fun cloudConnected(): Boolean = dataStore.data.first()[Keys.CLOUD_CONNECTED] ?: false
 
-    suspend fun setServerAddress(url: String) {
-        dataStore.edit { it[Keys.SERVER_ADDRESS] = url }
+    suspend fun setCloudConnected(connected: Boolean) {
+        dataStore.edit { it[Keys.CLOUD_CONNECTED] = connected }
     }
 
     /** When the phone and the server last agreed, or null if they never have. */
@@ -384,7 +389,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** The encrypted server token kept for automatic backup, or null if there is none. */
+    /** The encrypted cloud session marker kept for automatic backup, or null if none. */
     suspend fun storedBackupToken(): String? = dataStore.data.first()[Keys.BACKUP_TOKEN]
 
     suspend fun setStoredBackupToken(encrypted: String?) {
@@ -393,18 +398,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** Where the family-member sign-in goes. Empty until a family member signs in here. */
-    suspend fun caregiverAddress(): String = dataStore.data.first()[Keys.CAREGIVER_ADDRESS].orEmpty()
-
     /** The family member's own email, or null if nobody is signed in as one on this phone. */
     suspend fun caregiverEmail(): String? = dataStore.data.first()[Keys.CAREGIVER_EMAIL]
 
-    /** Their server token, Keystore-encrypted, or null. See [Keys.CAREGIVER_TOKEN]. */
+    /** Their session marker, Keystore-encrypted, or null. See [Keys.CAREGIVER_TOKEN]. */
     suspend fun caregiverToken(): String? = dataStore.data.first()[Keys.CAREGIVER_TOKEN]
 
-    suspend fun setCaregiverSession(address: String, email: String, encryptedToken: String?) {
+    suspend fun setCaregiverSession(email: String, encryptedToken: String?) {
         dataStore.edit { p ->
-            p[Keys.CAREGIVER_ADDRESS] = address
             p[Keys.CAREGIVER_EMAIL] = email
             if (encryptedToken == null) p.remove(Keys.CAREGIVER_TOKEN)
             else p[Keys.CAREGIVER_TOKEN] = encryptedToken
@@ -418,16 +419,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** Forgets the family-member sign-in entirely: address, email and token. */
+    /** Forgets the family-member sign-in entirely: email and session marker. */
     suspend fun clearCaregiverSession() {
         dataStore.edit { p ->
-            p.remove(Keys.CAREGIVER_ADDRESS)
             p.remove(Keys.CAREGIVER_EMAIL)
             p.remove(Keys.CAREGIVER_TOKEN)
         }
     }
-
-    val serverAddressFlow: Flow<String> = dataStore.data.map { it[Keys.SERVER_ADDRESS].orEmpty() }
 
     val lastSyncedAtFlow: Flow<Long?> = dataStore.data.map { it[Keys.LAST_SYNCED_AT] }
 

@@ -134,26 +134,26 @@ class GoogleBackupTest {
     }
 
     @Test
-    fun `starting fresh sends replace_existing and no password`() = runTest {
+    fun `starting fresh sends replace_existing with the old password as proof`() = runTest {
         answers += SyncOutcome.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
         backup.start("sub-me", ::sheet, ::action)
 
-        backup.startFresh()
+        backup.startFresh("old-password")
 
         assertTrue(sent.last().replaceExisting)
-        assertNull(sent.last().accountPassword)
+        assertEquals("old-password", sent.last().accountPassword)
         assertFalse(backup.waitingForChoice)
     }
 
     @Test
     fun `nothing is joined or replaced without a pending choice`() = runTest {
         assertEquals(GoogleBackupStep.Cancelled, backup.joinWithPassword("x"))
-        assertEquals(GoogleBackupStep.Cancelled, backup.startFresh())
+        assertEquals(GoogleBackupStep.Cancelled, backup.startFresh("old-password"))
 
         answers += SyncOutcome.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
         backup.start("sub-me", ::sheet, ::action)
         backup.cancel()
-        assertEquals(GoogleBackupStep.Cancelled, backup.startFresh())
+        assertEquals(GoogleBackupStep.Cancelled, backup.startFresh("old-password"))
         assertEquals(1, sent.size)
     }
 

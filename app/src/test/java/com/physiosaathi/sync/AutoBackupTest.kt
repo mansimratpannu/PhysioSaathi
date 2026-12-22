@@ -9,15 +9,15 @@ class AutoBackupTest {
 
     @Test
     fun `runs only with a connection and a stored token`() {
-        assertTrue(AutoBackup.shouldRun(true, true, "https://backup.example.com", true))
-        assertFalse(AutoBackup.shouldRun(false, true, "https://backup.example.com", true))
-        assertFalse(AutoBackup.shouldRun(true, false, "https://backup.example.com", true))
-        assertFalse(AutoBackup.shouldRun(true, true, "", true))
-        assertFalse(AutoBackup.shouldRun(true, true, "https://backup.example.com", false))
+        assertTrue(AutoBackup.shouldRun(true, true, true, true))
+        assertFalse(AutoBackup.shouldRun(false, true, true, true))
+        assertFalse(AutoBackup.shouldRun(true, false, true, true))
+        assertFalse(AutoBackup.shouldRun(true, true, false, true))
+        assertFalse(AutoBackup.shouldRun(true, true, true, false))
     }
 
     @Test
-    fun `interval stays inside the 24 hour token life`() {
+    fun `interval is about once a day`() {
         assertTrue(AutoBackup.INTERVAL_MILLIS < 24L * 60 * 60 * 1000)
     }
 

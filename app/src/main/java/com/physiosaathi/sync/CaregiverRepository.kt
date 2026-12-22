@@ -137,12 +137,12 @@ class FileCaregiverCache(private val directory: File) : CaregiverCache {
  * Two roles, two sessions, kept apart:
  *
  *  - **The patient** inviting family uses the backup connection that already exists:
- *    the same server address, and the same account. A token already held for automatic
+ *    the same cloud account. A token already held for automatic
  *    backup is reused (and refreshed the same way automatic backup refreshes it);
  *    otherwise the patient proves who they are with their password or Google, exactly
  *    as in the Backup section. Nothing new is stored for this role.
- *  - **The family member** has their own account on the server and their own session:
- *    their own address, email and Keystore-encrypted token, in settings keys of their
+ *  - **The family member** has their own cloud account and their own session:
+ *    their own email and Keystore-encrypted session marker, in settings keys of their
  *    own. Their token must never land in the backup token's place, or this phone would
  *    start backing its records up into the family member's account.
  *
@@ -153,7 +153,7 @@ class FileCaregiverCache(private val directory: File) : CaregiverCache {
 class CaregiverRepository(
     private val settings: SettingsRepository,
     private val cache: CaregiverCache,
-    private val apiFactory: (String) -> CaregiverServer = { SyncApi(it) },
+    private val apiFactory: (CloudRole) -> CaregiverServer,
     private val encryptToken: (String) -> String? = TokenCipher::encrypt,
     private val decryptToken: (String) -> String? = TokenCipher::decrypt,
 ) {
@@ -168,8 +168,8 @@ class CaregiverRepository(
 
     /** What the Family screen needs to know before it can offer anything. */
     data class PatientConnection(
-        /** The backup server address, empty if backup was never connected. */
-        val address: String,
+        /** Whether cloud backup has been connected on this phone at least once. */
+        val connected: Boolean,
         /** The patient allows records to leave this phone at all. */
         val backupAllowed: Boolean,
         /** When this phone last backed up, or null if it never has. */
@@ -177,15 +177,12 @@ class CaregiverRepository(
         /** A token is already held, so no password or Google sheet is needed to look. */
         val hasToken: Boolean,
     ) {
-        /** A server address is set: backup has been connected at least once. */
-        val hasAddress: Boolean get() = address.isNotBlank()
-
         /** Inviting family only makes sense once backup is connected and allowed. */
-        val canInvite: Boolean get() = hasAddress && backupAllowed
+        val canInvite: Boolean get() = connected && backupAllowed
     }
 
     suspend fun patientConnection(): PatientConnection = PatientConnection(
-        address = settings.serverAddress(),
+        connected = settings.cloudConnected(),
         backupAllowed = settings.backupAllowed(),
         lastSyncedAtMillis = settings.lastSyncedAt(),
         hasToken = patientToken != null || settings.storedBackupToken()?.let(decryptToken) != null,
@@ -212,7 +209,7 @@ class CaregiverRepository(
         // Consent first, before any sign-in is sent anywhere: with backup turned off,
         // the patient has said their records stay on this phone, and an invite is a
         // promise that somebody else may read them.
-        if (!settings.backupAllowed() || settings.serverAddress().isBlank()) {
+        if (!settings.backupAllowed() || !settings.cloudConnected()) {
             return CaregiverResult.NotConnected
         }
         return patientCall(credential) { api, token -> api.createInvite(token, role) }
@@ -236,7 +233,7 @@ class CaregiverRepository(
         patientCall(credential) { api, token -> api.pendingProposals(token) }
 
     /**
-     * Accepts a proposal on the server. The plan change itself is made afterwards, on
+     * Accepts a proposal in the cloud. The plan change itself is made afterwards, on
      * this phone, by the caller -- server first, so a proposal from a doctor who has
      * since been removed is refused here and never applied.
      */
@@ -262,19 +259,11 @@ class CaregiverRepository(
 
     // ----- the family member side -----------------------------------------------------------
 
-    /** The family member signed in on this phone, if any: their address and email. */
-    data class CaregiverSession(val address: String, val email: String)
+    /** The family member signed in on this phone, if any. */
+    data class CaregiverSession(val email: String)
 
-    suspend fun caregiverSession(): CaregiverSession? {
-        val email = settings.caregiverEmail() ?: return null
-        val address = settings.caregiverAddress()
-        if (address.isBlank()) return null
-        return CaregiverSession(address, email)
-    }
-
-    /** The address to pre-fill: theirs if they signed in before, else this phone's backup one. */
-    suspend fun suggestedCaregiverAddress(): String =
-        settings.caregiverAddress().ifBlank { settings.serverAddress() }
+    suspend fun caregiverSession(): CaregiverSession? =
+        settings.caregiverEmail()?.let { CaregiverSession(it) }
 
     /**
      * Signs the family member in to their own server account.
@@ -292,12 +281,11 @@ class CaregiverRepository(
      * @return the email signed in as.
      */
     suspend fun signInCaregiver(
-        address: String,
         email: String,
         credential: ServerCredential,
         createAccount: Boolean = false,
     ): CaregiverResult<String> {
-        val api = apiFactory(address.trim())
+        val api = apiFactory(CloudRole.CAREGIVER)
         val result = when (credential) {
             is ServerCredential.Google ->
                 api.signInWithGoogle(credential.idToken, credential.accountPassword, credential.replaceExisting)
@@ -308,7 +296,7 @@ class CaregiverRepository(
         return when (result) {
             is ApiResult.Ok -> {
                 caregiverToken = result.value
-                settings.setCaregiverSession(address.trim(), email.trim(), encryptToken(result.value))
+                settings.setCaregiverSession(email.trim(), encryptToken(result.value))
                 CaregiverResult.Ok(email.trim())
             }
             is ApiResult.Failed -> CaregiverResult.Failed(result.kind)
@@ -392,14 +380,12 @@ class CaregiverRepository(
      */
     suspend fun signOutCaregiver() {
         val held = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
-        val address = settings.caregiverAddress()
         caregiverToken = null
         settings.clearCaregiverSession()
         cache.clear()
-        // Revoke on the server too, best-effort, so signing out ends the session there
-        // and a token copied off this phone stops working at once. Local sign-out above
-        // does not wait on it succeeding; an unrevoked token expires within a day.
-        if (held != null && address.isNotBlank()) apiFactory(address).logout(held)
+        // Sign out of the cloud too, best-effort, so the session ends there and not
+        // just on this phone. Local sign-out above does not wait on it succeeding.
+        if (held != null) apiFactory(CloudRole.CAREGIVER).logout(held)
     }
 
     /**
@@ -410,24 +396,16 @@ class CaregiverRepository(
      */
     suspend fun clearLocal() {
         val heldPatient = patientToken
-        val patientAddress = settings.serverAddress()
         val heldCaregiver = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
-        val caregiverAddress = settings.caregiverAddress()
         patientToken = null
         caregiverToken = null
         settings.clearCaregiverSession()
         cache.clear()
-        // As in signOutCaregiver: revoke both tokens on the server, best-effort. The
-        // patient's may already have been revoked by SyncRepository.forgetToken on the
-        // same sign-out; asking again is a harmless 401.
-        if (heldPatient != null && patientAddress.isNotBlank()) {
-            apiFactory(patientAddress).logout(heldPatient)
-        }
-        if (heldCaregiver != null && caregiverAddress.isNotBlank() &&
-            !(heldCaregiver == heldPatient && caregiverAddress == patientAddress)
-        ) {
-            apiFactory(caregiverAddress).logout(heldCaregiver)
-        }
+        // As in signOutCaregiver: sign both cloud sessions out, best-effort. The
+        // patient's may already have been signed out by SyncRepository.forgetToken
+        // on the same sign-out; asking again is harmless.
+        if (heldPatient != null) apiFactory(CloudRole.PATIENT).logout(heldPatient)
+        if (heldCaregiver != null) apiFactory(CloudRole.CAREGIVER).logout(heldCaregiver)
     }
 
     // ----- getting a token, and keeping it alive --------------------------------------------
@@ -445,9 +423,8 @@ class CaregiverRepository(
         credential: ServerCredential?,
         call: suspend (CaregiverServer, String) -> ApiResult<T>,
     ): CaregiverResult<T> {
-        val address = settings.serverAddress()
-        if (address.isBlank()) return CaregiverResult.NotConnected
-        val api = apiFactory(address)
+        if (!settings.cloudConnected()) return CaregiverResult.NotConnected
+        val api = apiFactory(CloudRole.PATIENT)
 
         var fresh = false
         var token = patientToken ?: settings.storedBackupToken()?.let(decryptToken)
@@ -530,6 +507,7 @@ class CaregiverRepository(
      */
     private suspend fun rememberPatientToken(fresh: String) {
         patientToken = fresh
+        settings.setCloudConnected(true)
         // The automatic-backup slot, under the same rule SyncRepository applies -- and
         // also when a token is already stored there: refreshing rotates, so leaving the
         // old token in the slot would leave a dead one for automatic backup to fail on.
@@ -544,8 +522,8 @@ class CaregiverRepository(
     private suspend fun <T> caregiverCall(
         call: suspend (CaregiverServer, String) -> ApiResult<T>,
     ): CaregiverResult<T> {
-        val session = caregiverSession() ?: return CaregiverResult.NeedsSignIn
-        val api = apiFactory(session.address)
+        caregiverSession() ?: return CaregiverResult.NeedsSignIn
+        val api = apiFactory(CloudRole.CAREGIVER)
         val token = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
             ?: return CaregiverResult.NeedsSignIn
 

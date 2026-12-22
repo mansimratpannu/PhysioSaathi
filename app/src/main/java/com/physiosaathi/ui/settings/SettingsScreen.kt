@@ -461,7 +461,7 @@ fun WarningCard(text: String, action: String, onAction: () -> Unit) {
 
 
 /**
- * Backing the patient's records up to a server of their choosing.
+ * Backing the patient's records up to the cloud (Firebase).
  *
  * First the one decision -- whether a copy may leave this phone at all -- and only when that is
  * on, the controls that act on it. The switch is a real opt-out: SyncRepository refuses to
@@ -490,16 +490,6 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
     Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium)
 
-    OutlinedTextField(
-        value = backup.serverAddress,
-        onValueChange = viewModel::setServerAddress,
-        label = { Text(stringResource(R.string.backup_address)) },
-        placeholder = { Text(stringResource(R.string.backup_address_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-        modifier = Modifier.fillMaxWidth(),
-    )
-
     if (backup.googleAccount) {
         Text(stringResource(R.string.backup_google_prompt), style = MaterialTheme.typography.bodySmall)
     } else {
@@ -526,7 +516,7 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
         stringResource(
             when {
                 !s.autoBackupOn -> R.string.backup_auto_off
-                backup.serverAddress.isBlank() -> R.string.backup_auto_waiting
+                !backup.cloudConnected -> R.string.backup_auto_waiting
                 else -> R.string.backup_auto_on
             },
         ),
@@ -593,11 +583,11 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
 }
 
 /**
- * The server already has an account made with a password under this Google email.
+ * An account made with a password already holds this Google email.
  *
- * The server will not join the two on the email alone, because typing an email when making an
- * account never proved it was yours. So the patient chooses: that account's password (its backup
- * is kept), or start fresh (its backup is deleted -- confirmed first, because it cannot be undone).
+ * The two are not joined on the email alone, because typing an email when making an
+ * account never proved it was yours. So the patient chooses: that account's password and keep its backup, or type the same password and start
+ * fresh (its backup is deleted -- confirmed first, because it cannot be undone).
  */
 @Composable
 private fun JoinOrStartFresh(backup: BackupUiState, viewModel: SettingsViewModel) {
@@ -619,7 +609,9 @@ private fun JoinOrStartFresh(backup: BackupUiState, viewModel: SettingsViewModel
             ) { Text(stringResource(R.string.backup_join_action)) }
             OutlinedButton(
                 onClick = { confirmingFresh = true },
-                enabled = !backup.busy,
+                // Starting fresh deletes the old account, so it needs that account's
+                // password as proof, exactly as joining it does.
+                enabled = !backup.busy && backup.accountPassword.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.backup_start_fresh)) }
             TextButton(onClick = viewModel::cancelGoogleChoice, enabled = !backup.busy) {
@@ -652,13 +644,13 @@ private fun JoinOrStartFresh(backup: BackupUiState, viewModel: SettingsViewModel
 }
 
 /**
- * Deleting what is on the server.
+ * Deleting what is in the cloud.
  *
  * Google Play requires an app that lets people create an account to let them delete it, and a
  * rehabilitation app holding somebody's history should honour that whether or not a store asked.
  *
- * Both buttons need the same proof a backup needs -- the password above, or Google -- because
- * deleting is a thing the server does, and the server only listens to somebody who can sign in.
+ * Both buttons need the same proof a backup needs -- the password above, or Google --
+ * because only somebody who can sign in may delete their cloud data.
  * Both confirm first, and the confirmation says what is NOT deleted, because the fear worth
  * answering here is "will this wipe my exercises?" -- it will not.
  */
@@ -737,12 +729,13 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.TOO_MANY_TRIES -> R.string.backup_err_too_many_tries
     SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
     SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
-    SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
+    SyncErrorKind.CLOUD_NOT_SET_UP -> R.string.backup_err_cloud_not_set_up
+    SyncErrorKind.EMAIL_NOT_VERIFIED -> R.string.backup_err_email_not_verified
+    SyncErrorKind.LINK_GONE -> R.string.err_link_gone
     SyncErrorKind.NO_BACKUP_THERE ->
         if (google) R.string.backup_err_no_backup_google else R.string.backup_err_no_backup
     SyncErrorKind.PASSWORD_ACCOUNT_EXISTS -> R.string.backup_err_password_account_exists
     SyncErrorKind.GOOGLE_REFUSED -> R.string.backup_err_google_refused
-    SyncErrorKind.GOOGLE_NOT_SET_UP -> R.string.backup_err_google_not_set_up
     SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT -> R.string.backup_err_different_google
     SyncErrorKind.INVITE_INVALID -> R.string.err_invite_invalid
     SyncErrorKind.ALREADY_LINKED -> R.string.err_already_linked

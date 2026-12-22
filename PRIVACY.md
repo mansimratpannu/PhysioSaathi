@@ -125,18 +125,16 @@ Signing in needs no internet connection. It is checked against what is on your p
 **Signing in with Google instead.** If you choose *Sign in with Google*, Google's own account
 screen confirms who you are and gives the app your email address, your name and Google's id
 for your account. The name is kept on your phone to greet you. If you also use backup, the
-server receives your email address and Google's id for your account (so it can find your backup
-again even if your Gmail address changes), checks with Google that they are genuine, and keeps
-both. A Google account has no password with Physio Saathi; Google handles that.
+Firebase (Google) receives your email address and Google account id so it can find your backup again. A Google account has no password with Physio Saathi; Google handles that.
 
 ## Backup — the only time anything leaves your phone
 
-Backup does nothing until you set it up with a server address and sign in. Once connected, it
+Backup does nothing until you connect it and sign in to Firebase. Once connected, it
 runs **automatically about once a day** unless you turn "Back up automatically every day" off in
 Settings → Backup, and also whenever you press **Back up now**. Data is sent at
 no other time.
 
-When it runs, the app sends **your email address** (so the server knows whose backup it
+When it runs, the app sends **your email address** (so Firebase knows whose backup it
 is) and **one copy of**:
 
 - your name, and your doctor's name if you entered it
@@ -161,23 +159,16 @@ It does **not** send:
 - your password, its scrambled form, or the answer to your security question
 - anything from the camera
 - anything about this phone rather than about you: your language, sound and voice settings,
-  which camera you use, your reminder times, or the server address
+  which camera you use, or your reminder times
 
 In other words, what is sent is you and what you have done; what lets somebody sign in as you,
 and the settings belonging to this handset, are not.
 
-**Where it goes:** to the server address you type in yourself. [IF YOU RUN A SERVER FOR YOUR
-USERS, SAY SO HERE, SAY WHICH COMPANY HOSTS IT AND IN WHICH COUNTRY, AND SAY HOW LONG BACKUPS
-ARE KEPT. IF USERS RUN THEIR OWN, SAY THAT INSTEAD.]
+**Where it goes:** to Firebase Authentication and Cloud Firestore, run by Google as our service provider. The Firestore database is created in Mumbai, India (`asia-south1`); Firebase Authentication account data is handled by Google and is not pinned to that region. Only the latest backup is kept, until you delete it. [CONFIRM PROJECT, REGION AND CONTACT DETAILS BEFORE PUBLISHING.]
 
-**The connection must be encrypted.** The app refuses any address that is not `https`, so your
-records are not sent across a shared or public network in a readable form.
+**The connection is encrypted.** Firebase connections use TLS. Access is controlled by Firestore security rules: only you can write or delete your backup, and only family/doctor accounts you invite (verified email) can read it.
 
-**What the server keeps:** your email address, a scrambled form of your password (or, if you
-signed in with Google, Google's id for your account), and your most recent backup. Each new backup replaces the one before it, so only the latest is held. The
-server does not read inside your backup and has no idea what an exercise is.
-
-[IF YOU RUN THE SERVER: SAY WHETHER THE DISK IS ENCRYPTED, AND WHO CAN REACH IT.]
+**What Firebase keeps:** your email address, Firebase account id, a scrambled form of your password if you made one (or Google account id), family/doctor links and proposals, and your most recent backup. Each new backup replaces the one before it. We do not use Firebase Analytics or Crashlytics.
 
 ## Sharing with family and your doctor
 
@@ -238,7 +229,7 @@ Nothing else in the app contacts any other company.
 Uninstalling the app also removes all of it, and because Android's own backup is switched off
 there is no copy left behind.
 
-**On a backup server:** until you delete it, which you can do from inside the app. Settings →
+**In Firebase:** until you delete it, which you can do from inside the app. Settings →
 Backup has two buttons, and both need your password, because the server will not take
 instructions from somebody who cannot sign in:
 
@@ -260,7 +251,7 @@ Depending on where you live, you may have the right to see a copy of your inform
 it, delete it, or object to how it is used. Because almost everything is on your own phone, you
 can do most of this directly in the app, without asking anybody.
 
-For anything held on a backup server, write to [YOUR CONTACT EMAIL] and we will [SAY WHAT YOU
+For anything held in Firebase, write to [YOUR CONTACT EMAIL] and we will [SAY WHAT YOU
 WILL DO AND WITHIN WHAT TIME].
 
 [IF YOUR USERS ARE IN INDIA, A LAWYER SHOULD CHECK THIS SECTION AGAINST THE DIGITAL PERSONAL DATA

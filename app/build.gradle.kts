@@ -8,6 +8,16 @@ plugins {
     alias(libs.plugins.ksp)   // code generator used by Room
 }
 
+// Firebase (Auth + Firestore) is configured by app/google-services.json, committed
+// to the repository so CI builds have cloud backup enabled (it holds project
+// identifiers, not a password). The google-services plugin is applied only when
+// that file is present, so a checkout without it still builds; the app then reports
+// cloud backup as "not set up" rather than crashing. See FIREBASE_SETUP.md.
+val hasGoogleServices = file("google-services.json").exists()
+if (hasGoogleServices) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // ---------------------------------------------------------------------------------------------
 // Release signing.
 //
@@ -83,6 +93,8 @@ android {
             ?.trim()
             .orEmpty()
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
+        // Whether this build carries a Firebase project (see the top of this file).
+        buildConfigField("boolean", "FIREBASE_CONFIGURED", hasGoogleServices.toString())
     }
 
     signingConfigs {
@@ -177,6 +189,13 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.google.id)
+
+    // Cloud backup and family/doctor sharing: Firebase Auth + Firestore.
+    // Deliberately no Analytics and no Crashlytics: nothing about a patient's
+    // recovery is measured or reported. See PRIVACY.md and FIREBASE_SETUP.md.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
 
     // Pin kotlinx-serialization for the whole app.
     //

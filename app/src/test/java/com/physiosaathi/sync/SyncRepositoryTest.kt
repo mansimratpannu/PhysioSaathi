@@ -22,9 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Signing in to the backup server, for both kinds of account.
+ * Signing in to cloud backup, for both kinds of account.
  *
- * Only the sign-in and the decisions around it are tested here, with a fake server. Building
+ * Only the sign-in and the decisions around it are tested here, with a fake cloud. Building
  * and reading the snapshot needs Android's org.json, which plain JVM tests do not have, so the
  * fake is always set up so that nothing has to be uploaded or restored.
  */
@@ -35,9 +35,9 @@ class SyncRepositoryTest {
     private val dao = FakeBackupDao()
     private val repo = SyncRepository(dao, settings, apiFactory = { server })
 
-    /** Phone and server both at t=1000, so a sync has nothing to send or fetch. */
+    /** Phone and cloud both at t=1000, so a sync has nothing to send or fetch. */
     private suspend fun inStep() {
-        settings.setServerAddress("https://backup.example.com")
+        settings.setCloudConnected(true)
         settings.setLastSyncedAt(1_000)
         dao.lastRecorded = 1_000
         server.updatedAt = 1_000
@@ -84,16 +84,16 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun `joining and starting fresh reach the server as asked`() = runTest {
+    fun `joining and starting fresh reach the cloud as asked`() = runTest {
         inStep()
         repo.sync(ServerCredential.Google("t1", accountPassword = "old-password"))
         repo.forgetToken()
-        repo.sync(ServerCredential.Google("t2", replaceExisting = true))
+        repo.sync(ServerCredential.Google("t2", accountPassword = "old-password", replaceExisting = true))
 
         assertEquals("google:t1:old-password:false", server.calls[0])
-        // Forgetting the token between the two also revokes it on the server.
+        // Forgetting the token between the two also revokes it in the cloud.
         assertEquals("logout:server-token", server.calls[2])
-        assertEquals("google:t2:null:true", server.calls[3])
+        assertEquals("google:t2:old-password:true", server.calls[3])
     }
 
     @Test
@@ -116,7 +116,7 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun `forgetting the token revokes it on the server, keeping it does not`() = runTest {
+    fun `forgetting the token revokes it in the cloud, keeping it does not`() = runTest {
         inStep()
         repo.sync(ServerCredential.Google("id-token"))
         // Onboarding drops the in-memory token so the Google sheet opens again; the
@@ -131,7 +131,7 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun `a token the server refuses is dropped, so the next press signs in afresh`() = runTest {
+    fun `a token the cloud refuses is dropped, so the next press signs in afresh`() = runTest {
         inStep()
         repo.sync(ServerCredential.Google("id-token"))
         server.metaAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
@@ -176,19 +176,18 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun `recovering with Google signs in with Google at the address typed`() = runTest {
+    fun `recovering with Google signs in with Google`() = runTest {
         server.downloadAnswer = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
-        val outcome = repo.recoverOnThisDevice("https://new.example.com", ServerCredential.Google("id-token"))
+        val outcome = repo.recoverOnThisDevice(ServerCredential.Google("id-token"))
 
         assertEquals(SyncOutcome.Failed(SyncErrorKind.NO_BACKUP_THERE), outcome)
-        assertEquals("https://new.example.com", settings.serverAddress())
+        assertTrue(settings.cloudConnected())
         assertEquals(listOf("google:id-token:null:false", "download:server-token"), server.calls)
     }
     @Test
     fun `peek finds a backup without downloading it`() = runTest {
         server.updatedAt = 5_000
         val peek = repo.peekBackup(
-            "https://backup.example.com",
             ServerCredential.Password("me@example.com", "a-password"),
         )
         assertEquals(BackupPeek.Found(5_000), peek)
@@ -199,7 +198,6 @@ class SyncRepositoryTest {
     fun `peek says none when nothing was backed up`() = runTest {
         server.updatedAt = null
         val peek = repo.peekBackup(
-            "https://backup.example.com",
             ServerCredential.Password("me@example.com", "a-password"),
         )
         assertEquals(BackupPeek.None, peek)

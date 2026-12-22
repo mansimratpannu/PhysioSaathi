@@ -39,3 +39,6 @@ signing.properties
 *.aab
 *.apk
 /app/release/
+
+# app/google-services.json is committed on purpose: it names the Firebase project
+# (identifiers, not a password) and CI needs it so published builds have cloud backup.

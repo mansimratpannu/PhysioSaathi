@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Family links against a fake server.
+ * Family links against a fake cloud.
  *
  * What matters most here is separation: the family member's session must never land in
  * the backup token's place (or this phone would back up into their account), inviting
@@ -34,7 +34,7 @@ class CaregiverRepositoryTest {
     )
 
     private suspend fun connectBackup() {
-        settings.setServerAddress("https://backup.example.com")
+        settings.setCloudConnected(true)
     }
 
     // ----- the patient side ---------------------------------------------------------------
@@ -45,7 +45,7 @@ class CaregiverRepositoryTest {
         connectBackup()
         settings.setBackupAllowed(false)
         assertEquals(CaregiverResult.NotConnected, repo.createInvite())
-        // Nothing was sent to the server in either case.
+        // Nothing was sent to the cloud in either case.
         assertTrue(server.calls.isEmpty())
     }
 
@@ -159,7 +159,6 @@ class CaregiverRepositoryTest {
         settings.setStoredBackupToken("enc:patient-token")
 
         val result = repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
         )
@@ -169,14 +168,13 @@ class CaregiverRepositoryTest {
         assertEquals("daughter@example.com", settings.caregiverEmail())
         // The patient's backup sign-in is exactly where it was.
         assertEquals("enc:patient-token", settings.storedBackupToken())
-        assertEquals("https://backup.example.com", settings.serverAddress())
+        assertTrue(settings.cloudConnected())
     }
 
     @Test
     fun `a caregiver password sign-in never registers quietly`() = runTest {
         server.signInAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         val result = repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "typo@example.com",
             credential = ServerCredential.Password("typo@example.com", "a-password"),
         )
@@ -189,7 +187,6 @@ class CaregiverRepositoryTest {
     fun `creating a caregiver account says so when the email is taken`() = runTest {
         server.registerAnswer = ApiResult.Failed(SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER)
         val result = repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
             createAccount = true,
@@ -201,13 +198,12 @@ class CaregiverRepositoryTest {
     @Test
     fun `redeeming normalises the code and a malformed code never leaves the phone`() = runTest {
         repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
         )
-        val result = repo.redeem(" k7qx-4m2p ")
+        val result = repo.redeem(" abcd-efgh-jklm-npqr-stuv-wxyz-23 ")
         assertTrue(result is CaregiverResult.Ok)
-        assertTrue(server.calls.contains("redeem:K7QX-4M2P"))
+        assertTrue(server.calls.contains("redeem:ABCDEFGHJKLMNPQRSTUVWXYZ23"))
 
         val callsBefore = server.calls.size
         assertEquals(
@@ -220,7 +216,6 @@ class CaregiverRepositoryTest {
     @Test
     fun `the patient list is cached for offline viewing`() = runTest {
         repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
         )
@@ -234,7 +229,6 @@ class CaregiverRepositoryTest {
     @Test
     fun `no backup yet is its own answer, not a server fault`() = runTest {
         repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
         )
@@ -246,7 +240,6 @@ class CaregiverRepositoryTest {
     @Test
     fun `an expired caregiver token that cannot refresh asks for a sign-in`() = runTest {
         repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
         )
@@ -262,7 +255,6 @@ class CaregiverRepositoryTest {
     @Test
     fun `signing out as a caregiver forgets the session and the saved copies`() = runTest {
         repo.signInCaregiver(
-            address = "https://backup.example.com",
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
         )
@@ -279,7 +271,7 @@ class CaregiverRepositoryTest {
     }
 }
 
-/** The server, answering from a script. Answers not scripted default to "it worked". */
+/** The cloud, answering from a script. Answers not scripted default to "it worked". */
 private class FakeCaregiverServer : CaregiverServer {
     val calls = mutableListOf<String>()
     var signInAnswer: ApiResult<String> = ApiResult.Ok("server-token")
@@ -328,7 +320,7 @@ private class FakeCaregiverServer : CaregiverServer {
 
     override suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite> {
         calls += "invite:$token:$role"
-        return ApiResult.Ok(CaregiverInvite("K7QX-4M2P", expiresAtMillis = 1_800_000_000_000, role = role))
+        return ApiResult.Ok(CaregiverInvite("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23", expiresAtMillis = 1_800_000_000_000, role = role))
     }
 
     override suspend fun cancelInvite(token: String, role: LinkRole): ApiResult<Unit> {

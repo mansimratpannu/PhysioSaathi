@@ -61,7 +61,7 @@ class FamilyViewModel(
             }
             // With a token already held, show the links straight away. Without one,
             // wait for the password/Google proof rather than opening a sheet unasked.
-            if (account != null && connection.hasAddress && connection.hasToken) {
+            if (account != null && connection.connected && connection.hasToken) {
                 apply(caregiver.links()) { state, links -> state.copy(links = links) }
                 loadProposalsQuietly()
             }
@@ -355,6 +355,6 @@ data class FamilyUiState(
 ) {
     /** Whether the buttons can act: signed in already, or a password typed / Google to ask. */
     val ready: Boolean
-        get() = !busy && hasAccount && (connection?.hasAddress == true) &&
+        get() = !busy && hasAccount && (connection?.connected == true) &&
             (!needsSignIn || googleAccount || password.isNotBlank())
 }

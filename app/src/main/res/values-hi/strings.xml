@@ -1005,7 +1005,7 @@
     <!-- TODO: native speaker check -->
     <string name="action_hide">छिपाएं</string>
 
-    <!-- Backing the patient's own records up to a server they choose. -->
+    <!-- Backing the patient\'s own records up to the cloud (Firebase). -->
     <!-- TODO: native speaker check -->
     <string name="backup_title">बैकअप</string>
     <!-- TODO: native speaker check -->
@@ -1024,19 +1024,22 @@
     <!-- TODO: native speaker check -->
     <string name="backup_err_offline">इंटरनेट नहीं है।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_server">उस पते तक नहीं पहुंच सके। जांच कर दोबारा कोशिश करें।</string>
+    <string name="backup_err_server">क्लाउड बैकअप तक नहीं पहुँच सके। इंटरनेट जाँचकर फिर कोशिश करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_refused">सर्वर ने यह ईमेल और पासवर्ड स्वीकार नहीं किया।</string>
+    <string name="backup_err_refused">यह ईमेल और पासवर्ड स्वीकार नहीं हुआ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_many_tries">इस ईमेल के लिए बहुत बार गलत पासवर्ड डाला गया। 15 मिनट रुककर दोबारा कोशिश करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_problem">सर्वर पर कुछ गड़बड़ हुई। कुछ भी नहीं बदला।</string>
+    <string name="backup_err_problem">क्लाउड में कुछ गड़बड़ हुई। कुछ भी नहीं बदला।</string>
+    <!-- TODO: machine-drafted, needs a native speaker. -->
+    <string name="backup_err_cloud_not_set_up">ऐप के इस संस्करण में क्लाउड बैकअप सेट नहीं है। इस फ़ोन पर सब कुछ फिर भी काम करता है।</string>
+    <string name="backup_err_email_not_verified">आपका ईमेल पता अभी सत्यापित नहीं है। हमने जो सत्यापन ईमेल भेजा है उसे खोलकर उसके लिंक पर दबाएँ, फिर कोशिश करें।</string>
+    <string name="err_link_gone">वह परिवार या डॉक्टर लिंक अब नहीं है।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">यह बैकअप ऐप के नए रूप ने बनाया था। पहले ऐप अपडेट करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_insecure">पता https से शुरू होना चाहिए। ऐप स्वास्थ्य रिकॉर्ड असुरक्षित कनेक्शन पर नहीं भेजेगी।</string>
 
-    <!-- Deleting what is on the server (Play requires account deletion) -->
+    <!-- Deleting what is in the cloud (Play requires account deletion) -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -1052,20 +1055,17 @@
     <!-- Recovering an account on a new phone -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_note">अगर आपने किसी और फ़ोन पर बैकअप किया था, तो वही पता, ईमेल और पासवर्ड यहाँ डालें और आपका प्लान तथा इतिहास वापस आ जाएगा। आपको सवालों के जवाब दोबारा नहीं देने पड़ेंगे।</string>
+    <string name="auth_recover_note">अगर आपने दूसरे फ़ोन पर बैकअप लिया था, तो वही ईमेल और पासवर्ड यहाँ डालें और आपकी योजना व इतिहास वापस आ जाएगा। सवालों के जवाब फिर से नहीं देने होंगे।</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_address">बैकअप का पता</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_action">मेरा रिकॉर्ड वापस लाएँ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_no_backup">वह ईमेल और पासवर्ड सही थे, पर उनके नीचे अभी कोई बैकअप नहीं है।</string>
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
     <!-- TODO: native speaker check -->
-    <string name="backup_explain">अपने प्लान और इतिहास की नकल रखें, ताकि खोया या टूटा फ़ोन आपका रिकॉर्ड साथ न ले जाए। ऐप का सब कुछ इसके बिना भी चलता है।</string>
+    <string name="backup_explain">अपनी योजना और इतिहास की एक प्रति क्लाउड (Google Firebase) में रखें, ताकि फ़ोन खोने या टूटने पर आपके रिकॉर्ड साथ न जाएँ। इसके बिना भी ऐप की हर चीज़ काम करती है।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_address">सर्वर का पता</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_address_hint">जैसे https://backup.example.com</string>
     <!-- TODO: native speaker check -->
     <string name="backup_password_prompt">आपका पासवर्ड, यह साबित करने के लिए कि बैकअप आपका है। यह सहेजा नहीं जाता।</string>
     <!-- TODO: native speaker check -->
@@ -1087,25 +1087,25 @@
     <!-- TODO: native speaker check -->
     <string name="backup_use_backup">बैकअप इस्तेमाल करें</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_title">सर्वर पर जो है उसे मिटाएँ</string>
+    <string name="backup_delete_title">क्लाउड में जो है उसे हटाएँ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_delete_backup">बैकअप मिटाएँ</string>
     <!-- TODO: native speaker check -->
     <string name="backup_delete_account">खाता मिटाएँ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_delete_detail">यह सर्वर पर रखी नकल हटा देता है। इस फ़ोन पर सब कुछ जैसा है वैसा ही रहता है।</string>
+    <string name="backup_delete_detail">इससे क्लाउड वाली प्रति हट जाएगी। इस फ़ोन पर सब कुछ बिल्कुल वैसा ही रहेगा।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_deleted">सर्वर पर रखा बैकअप मिटा दिया गया है।</string>
+    <string name="backup_deleted">क्लाउड बैकअप हटा दिया गया है।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_account_deleted">खाता और उसका बैकअप सर्वर से मिटा दिए गए हैं।</string>
+    <string name="backup_account_deleted">खाता और उसका बैकअप क्लाउड से हटा दिया गया है।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_confirm_backup_title">बैकअप मिटाना है?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_backup_body">सर्वर पर रखी नकल मिट जाएगी और वापस नहीं आ सकेगी। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और आप जब चाहें दोबारा बैकअप कर सकते हैं।</string>
+    <string name="backup_confirm_backup_body">क्लाउड वाली प्रति हटा दी जाएगी और वापस नहीं आ सकेगी। इस फ़ोन पर आपकी योजना और इतिहास को कुछ नहीं होगा, और आप जब चाहें फिर बैकअप ले सकते हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_confirm_account_title">खाता मिटाना है?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_account_body">खाता और उसका बैकअप सर्वर से मिट जाएँगे और वापस नहीं आ सकेंगे। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और आप इस फ़ोन पर साइन इन कर सकते हैं।</string>
+    <string name="backup_confirm_account_body">खाता और उसका बैकअप क्लाउड से हटा दिया जाएगा और वापस नहीं आ सकेगा। इस फ़ोन पर आपकी योजना और इतिहास को कुछ नहीं होगा, और आप इस फ़ोन पर फिर भी साइन इन कर सकते हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="action_delete">मिटाएँ</string>
     <!-- Backing up and restoring with Google (Dec 2026). -->
@@ -1116,9 +1116,8 @@
     <!-- TODO: native speaker check -->
     <string name="backup_err_password_account_exists">इस ईमेल का पहले से पासवर्ड से बना बैकअप है। उसे अपने गूगल खाते से जोड़ने और वह बैकअप रखने के लिए वह पासवर्ड लिखें, या नए सिरे से शुरू करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_google_refused">बैकअप सर्वर ने यह गूगल साइन इन स्वीकार नहीं किया। दोबारा कोशिश करें।</string>
+    <string name="backup_err_google_refused">यह Google साइन-इन स्वीकार नहीं हुआ। फिर कोशिश करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_google_not_set_up">यह बैकअप सर्वर अभी गूगल साइन इन के लिए तैयार नहीं है।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_different_google">यह उस गूगल खाते से अलग है जिससे आपने इस ऐप में साइन इन किया था। वही खाता चुनें।</string>
     <!-- TODO: native speaker check -->
@@ -1132,11 +1131,11 @@
     <!-- TODO: native speaker check -->
     <string name="backup_start_fresh_confirm_title">नए सिरे से शुरू करना है?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_start_fresh_confirm_body">पुराना खाता और उसका बैकअप सर्वर से मिट जाएँगे और वापस नहीं आ सकेंगे। इस फ़ोन पर आपका प्लान और इतिहास नहीं छुआ जाता, और वे आपके गूगल खाते के नीचे बैकअप होंगे।</string>
+    <string name="backup_start_fresh_confirm_body">पुराना खाता और उसका बैकअप क्लाउड से हटा दिया जाएगा और वापस नहीं आ सकेगा। इस फ़ोन पर आपकी योजना और इतिहास को कुछ नहीं होगा, और वे आपके Google खाते में बैकअप होंगे।</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_google">गूगल से वापस लाएँ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_google_note">पहले गूगल से बैकअप किया था? सर्वर का पता लिखें, फिर अपना गूगल खाता चुनें। कोई पासवर्ड या सुरक्षा सवाल नहीं चाहिए।</string>
+    <string name="auth_recover_google_note">पहले Google से बैकअप लिया था? अपना Google खाता चुनें। पासवर्ड या सुरक्षा सवाल की ज़रूरत नहीं है।</string>
     <!-- TODO: native speaker check -->
     <string name="auth_recover_google_password_account">इस ईमेल का पासवर्ड से बना बैकअप है। नीचे पासवर्ड वाले खाने में वह पासवर्ड लिखें, फिर दोबारा गूगल से वापस लाएँ दबाएँ।</string>
     <!-- TODO: native speaker check -->
@@ -1323,7 +1322,7 @@
     <string name="perm_denied">अनुमति नहीं</string> <!-- TODO: native speaker check -->
     <string name="perm_allow">अनुमति दें</string> <!-- TODO: native speaker check -->
     <string name="backup_allowed">मेरा रिकॉर्ड सेव करें</string> <!-- TODO: native speaker check -->
-    <string name="backup_allowed_on">आपकी कसरतों, दवाइयों और प्रगति की एक नक़ल उस सर्वर पर सेव की जा सकती है जिससे आपने खाता बनाया था। यह तभी भेजी जाती है जब आप कहें।</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed_on">आपके व्यायाम, दवाइयों और प्रगति की एक प्रति क्लाउड (Google Firebase) में सहेजी जा सकती है — बैकअप जुड़ने के बाद हर दिन अपने आप, या जब भी आप \'अभी बैकअप लें\' दबाएँ।</string>
     <string name="backup_allowed_off">कुछ भी इस फ़ोन से बाहर नहीं जाता। आपका रिकॉर्ड सिर्फ़ यहीं रहता है, इसलिए फ़ोन खोने पर वह भी चला जाएगा।</string> <!-- TODO: native speaker check -->
     <string name="nav_workout">कसरत</string> <!-- TODO: native speaker check -->
     <string name="workout_exercises">कसरतें</string> <!-- TODO: native speaker check -->
@@ -1551,7 +1550,7 @@
     <!-- TODO: native speaker check -->
     <string name="backup_auto_on">आपके रिकॉर्ड का बैकअप करीब दिन में एक बार होता है, ताकि खोया या टूटा फ़ोन उन्हें साथ न ले जाए। आप कभी भी \"अभी बैकअप करें\" दबा सकते हैं।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_auto_waiting">यह तब शुरू होता है जब बैकअप जुड़ जाए: ऊपर सर्वर का पता डालें और एक बार \"अभी बैकअप करें\" दबाएँ। उसके बाद यह हर दिन अपने-आप होता है।</string>
+    <string name="backup_auto_waiting">यह बैकअप जुड़ते ही शुरू होता है: एक बार \'अभी बैकअप लें\' दबाकर साइन इन करें। उसके बाद यह हर दिन अपने आप होता है।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_auto_off">अपने-आप बैकअप बंद है। आपके रिकॉर्ड का बैकअप सिर्फ़ तब होता है जब आप \"अभी बैकअप करें\" दबाते हैं।</string>
     <!-- TODO: native speaker check -->
@@ -1581,7 +1580,7 @@
     <!-- TODO: native speaker check -->
     <string name="export_title">अपनी बंद (लॉक की हुई) नकल खुद रखें</string>
     <!-- TODO: native speaker check -->
-    <string name="export_detail">ऐप की हर चीज़ एक फ़ाइल में सेव करें, आपके चुने पासवर्ड से बंद (लॉक) करके। उसे मेमोरी कार्ड पर या परिवार के पास रखें। किसी खाते और किसी सर्वर की ज़रूरत नहीं। अगर आप पासवर्ड भूल जाएँ, तो फ़ाइल कोई नहीं खोल सकता — हम भी नहीं।</string>
+    <string name="export_detail">ऐप की हर चीज़ एक फ़ाइल में सहेजें, आपके चुने पासवर्ड से बंद। इसे मेमोरी कार्ड पर या परिवार के पास रखें। खाते और इंटरनेट की ज़रूरत नहीं। पासवर्ड भूल गए तो कोई फ़ाइल नहीं खोल सकता — हम भी नहीं।</string>
     <!-- TODO: native speaker check -->
     <string name="action_export_file">बंद नकल फ़ाइल में सेव करें</string>
     <!-- TODO: native speaker check -->
@@ -1604,7 +1603,7 @@
     <string name="err_wrong_email">यह ईमेल इस फ़ोन के खाते से मेल नहीं खाता। खाते का ईमेल आपके लिए पहले से भरा होता है — देखें कि वह बदला तो नहीं गया।</string>
     <string name="err_wrong_password">इस खाते के लिए यह पासवर्ड सही नहीं है। आपने क्या लिखा है, यह देखने के लिए ‘दिखाएँ’ दबाएँ।</string>
     <string name="auth_no_recovery_next">आप किसी और तरीके से भी अंदर जा सकते हैं:</string>
-    <string name="auth_no_recovery_backup">अगर आपने अपने रिकॉर्ड सर्वर पर बैकअप किए थे, तो सेटअप के समय ‘लॉग इन’ टैब से उन्हें वापस ला सकते हैं। बंद (लॉक) कॉपी फ़ाइल नई शुरुआत के बाद बहाल की जा सकती है।</string>
+    <string name="auth_no_recovery_backup">अगर आपने अपने रिकॉर्ड क्लाउड में बैकअप किए थे, तो सेटअप के समय Log in टैब से उन्हें वापस ला सकते हैं। बंद प्रति फ़ाइल नई शुरुआत के बाद बहाल की जा सकती है।</string>
     <string name="auth_start_fresh">इस फ़ोन पर नई शुरुआत करें</string>
     <string name="auth_start_fresh_title">नई शुरुआत करें?</string>
     <string name="auth_start_fresh_text">इससे इस फ़ोन का खाता, प्लान, दवाइयाँ और इतिहास मिट जाएगा ताकि आप फिर से सेटअप कर सकें। यह वापस नहीं हो सकता। यह तभी करें जब आप किसी और तरीके से साइन इन न कर सकें।</string>
@@ -1618,7 +1617,7 @@
     <!-- TODO: native speaker check: machine-drafted Hindi for the family feature -->
     <string name="family_title">परिवार और डॉक्टर</string>
     <string name="family_intro">परिवार के किसी सदस्य या अपने डॉक्टर को बुलाएँ ताकि वे देख सकें कि आप कैसा कर रहे हैं। वे आपके व्यायाम, दवाएँ और प्रगति देख सकते हैं। वे स्वयं कुछ भी बदल नहीं सकते — डॉक्टर केवल बदलाव सुझा सकते हैं जिन्हें आप स्वीकार या अस्वीकार करें — और आप उन्हें कभी भी हटा सकते हैं।</string>
-    <string name="family_connect_first">परिवार के साथ साझा करना आपके बैकअप से होता है, और बैकअप अभी जुड़ा नहीं है। सेटिंग्स में बैकअप खोलें, सर्वर का पता डालें और एक बार बैकअप करें। फिर परिवार को बुलाने के लिए यहाँ वापस आएँ।</string>
+    <string name="family_connect_first">परिवार साझाकरण आपके क्लाउड बैकअप से होता है, और बैकअप अभी जुड़ा नहीं है। सेटिंग्स में बैकअप खोलकर एक बार बैकअप लें। फिर यहाँ आकर परिवार को आमंत्रित करें।</string>
     <string name="family_backup_turned_off">बैकअप बंद है, इसलिए कुछ भी साझा नहीं किया जा सकता। पहले बैकअप सेटिंग्स में \'मेरे रिकॉर्ड का बैकअप लें\' चालू करें।</string>
     <string name="family_open_backup">बैकअप सेटिंग्स खोलें</string>
     <string name="family_no_account">परिवार के साथ साझा करने के लिए आपका खाता और बैकअप चाहिए। इस फ़ोन पर अभी कोई खाता नहीं है, इसलिए साझा करने वाला कोई नहीं है।</string>
@@ -1630,7 +1629,7 @@
     <string name="family_invite_code_title">यह कोड साझा करें</string>
     <string name="family_invite_code_detail">परिवार का सदस्य Physio Saathi खोलकर \'मैं परिवार का सदस्य हूँ\' पर टैप करेगा, साइन इन करेगा और यह कोड लिखेगा। कोड एक बार काम करता है और %1$s को समाप्त हो जाता है।</string>
     <string name="family_share">कोड साझा करें</string>
-    <string name="family_share_text">मैं चाहता हूँ कि आप Physio Saathi में मेरी रिकवरी देखें।\n1. ऐप खोलें और \'मैं परिवार का सदस्य हूँ\' पर टैप करें।\n2. इस सर्वर पते से साइन इन करें या खाता बनाएँ: %2$s\n3. यह आमंत्रण कोड लिखें: %1$s\nकोड %3$s को समाप्त हो जाता है। आप मेरे व्यायाम, दवाएँ और प्रगति देख सकेंगे, लेकिन कुछ बदल नहीं सकेंगे।</string>
+    <string name="family_share_text">मैं चाहता/चाहती हूँ कि आप Physio Saathi में मेरी रिकवरी देखें।\n1. ऐप खोलें और \'मैं परिवार का सदस्य हूँ\' दबाएँ।\n2. साइन इन करें, या खाता बनाएँ।\n3. यह आमंत्रण कोड डालें: %1$s\nकोड %2$s को समाप्त होगा। आप मेरे व्यायाम, दवाइयाँ और प्रगति देख सकेंगे, पर कुछ बदल नहीं सकेंगे।</string>
     <string name="family_cancel_invite">आमंत्रण रद्द करें</string>
     <string name="family_invite_cancelled">आमंत्रण रद्द हो गया।</string>
     <string name="family_linked_title">परिवार जो आपकी प्रगति देख सकता है</string>
@@ -1643,7 +1642,6 @@
     <string name="caregiver_entry">मैं परिवार का सदस्य हूँ</string>
     <string name="caregiver_title">परिवार का सदस्य</string>
     <string name="caregiver_intro">देखें कि परिवार का सदस्य कैसा कर रहा है: उनके व्यायाम, दवाएँ और प्रगति। यह केवल देखने के लिए है — आप उनकी योजना नहीं बदल सकते।</string>
-    <string name="caregiver_address_detail">सर्वर का पता उस आमंत्रण संदेश में है जो उन्होंने आपको भेजा था।</string>
     <string name="caregiver_code_label">आमंत्रण कोड</string>
     <string name="caregiver_code_detail">वह कोड जो उन्होंने आपके साथ साझा किया। अगर आप पहले से जुड़े हैं तो इसे खाली छोड़ दें।</string>
     <string name="caregiver_create_action">खाता बनाएँ और जारी रखें</string>
@@ -1653,7 +1651,7 @@
     <string name="caregiver_as_of_backup">उनके अंतिम बैकअप के अनुसार, %1$s। यह लाइव नहीं है — जब उनका फ़ोन बैकअप करता है तब यह अपडेट होता है।</string>
     <string name="caregiver_no_backup_yet">उन्होंने अभी तक बैकअप नहीं किया है, इसलिए देखने के लिए कुछ नहीं है। उनसे कहें कि ऐप खोलकर एक बार बैकअप करें, फिर रिफ़्रेश करें।</string>
     <string name="caregiver_stale">यह बैकअप दो दिन से ज़्यादा पुराना है। उनका फ़ोन बंद हो सकता है या सिग्नल से बाहर हो सकता है, या बैकअप काम करना बंद कर सकता है।</string>
-    <string name="caregiver_offline_cached">सर्वर तक नहीं पहुँच सके। इस फ़ोन पर %1$s को सहेजी गई प्रति दिखाई जा रही है।</string>
+    <string name="caregiver_offline_cached">क्लाउड तक नहीं पहुँच सके। इस फ़ोन पर सहेजी प्रति दिखाई जा रही है %1$s।</string>
     <string name="caregiver_refresh">रिफ़्रेश करें</string>
     <string name="caregiver_today_exercises">आज के व्यायाम</string>
     <string name="caregiver_today_medicines">आज की दवाएँ</string>
@@ -1678,7 +1676,7 @@
     <string name="caregiver_read_only">केवल देखने के लिए: आप देख सकते हैं, लेकिन कुछ बदल नहीं सकते।</string>
     <string name="err_invite_invalid">वह आमंत्रण कोड काम नहीं किया। यह समाप्त हो गया होगा या पहले ही इस्तेमाल हो चुका होगा। नया कोड माँगें और जो लिखा है उसे जाँचें।</string>
     <string name="err_already_linked">आप पहले से इस व्यक्ति से जुड़े हैं।</string>
-    <string name="err_account_exists_server">इस ईमेल से सर्वर पर पहले से एक खाता है। इसके बजाय उसके पासवर्ड से साइन इन करें।</string>
+    <string name="err_account_exists_server">इस ईमेल से खाता पहले से है। उसके पासवर्ड से साइन इन करें।</string>
     <string name="err_code_format">वह कोड पूरा नहीं लगता। उसे जाँचकर फिर कोशिश करें।</string>
     <!-- ===== Doctor (linked) ===== -->
     <!-- TODO: native speaker check: machine-drafted Hindi for the doctor feature -->
@@ -1687,7 +1685,7 @@
     <string name="doctor_intro">अपने मरीज़ की रिकवरी देखें: पालन, सत्र, गति की सीमा, दर्द और दवाएँ, उनके अंतिम बैकअप के अनुसार। आप योजना में बदलाव का प्रस्ताव दे सकते हैं; मरीज़ के स्वीकार किए बिना कुछ नहीं बदलता।</string>
     <string name="family_invite_doctor">डॉक्टर को बुलाएँ</string>
     <string name="family_linked_doctors_title">डॉक्टर जो आपकी प्रगति देख सकते हैं</string>
-    <string name="doctor_share_text">मैं चाहता हूँ कि आप Physio Saathi में मेरी रिकवरी देखें।\n1. ऐप खोलें और \'मैं डॉक्टर हूँ\' पर टैप करें।\n2. इस सर्वर पते से साइन इन करें या खाता बनाएँ: %2$s\n3. यह आमंत्रण कोड लिखें: %1$s\nकोड %3$s को समाप्त हो जाता है। आप मेरे व्यायाम, दवाएँ और प्रगति देख सकेंगे, और योजना में बदलाव सुझा सकेंगे जिन्हें मैं स्वीकार या अस्वीकार कर सकूँ।</string>
+    <string name="doctor_share_text">मैं चाहता/चाहती हूँ कि आप Physio Saathi में मेरी रिकवरी देखें।\n1. ऐप खोलें और \'मैं डॉक्टर हूँ\' दबाएँ।\n2. साइन इन करें, या खाता बनाएँ।\n3. यह आमंत्रण कोड डालें: %1$s\nकोड %2$s को समाप्त होगा। आप मेरे व्यायाम, दवाइयाँ और प्रगति देख सकेंगे, और योजना बदलाव सुझा सकेंगे जिन्हें मैं स्वीकार या अस्वीकार करूँगा/करूँगी।</string>
     <string name="doctor_current_plan">वर्तमान योजना</string>
     <string name="doctor_plan_line">%1$s — %3$d के %2$d सेट, दिन में %4$d बार</string>
     <string name="doctor_current_medicines">वर्तमान दवाएँ</string>

@@ -39,9 +39,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The backup part of Settings: what is sent to the server, when, and what the patient is told.
+ * The backup part of Settings: what is sent to the cloud, when, and what the patient is told.
  *
- * Real repositories and a real (in-memory) database; only the server and the Google sheet are
+ * Real repositories and a real (in-memory) database; only the cloud and the Google sheet are
  * stand-ins. The thing most worth checking is what leaves the phone: which password goes where,
  * and that nothing is sent at all when the patient has not said so.
  */
@@ -82,7 +82,6 @@ class SettingsBackupViewModelTest {
     @Test
     fun `a password account sends its email and the typed password, and the time is shown`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        vm.setServerAddress("https://backup.example.com")
         vm.setBackupPassword("chardikala7")
 
         vm.backUpNow(context)
@@ -91,7 +90,7 @@ class SettingsBackupViewModelTest {
         assertEquals(listOf("signin:mansi@example.com:chardikala7"), server.signIns)
         assertEquals(SyncOutcome.UploadedAt(server.uploadedAt), state.outcome)
         assertEquals(server.uploadedAt, state.lastSyncedAt)
-        assertEquals("the address is kept for next time", "https://backup.example.com", settings.serverAddress())
+        assertTrue("the cloud connection is remembered", settings.cloudConnected())
         assertTrue("signed in, the token is held for the next press", sync.hasSession())
     }
 
@@ -99,7 +98,6 @@ class SettingsBackupViewModelTest {
     fun `too many wrong passwords is its own answer, not a wrong password`() = runTest(main.dispatcher.scheduler) {
         server.passwordAnswer = ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
         val vm = viewModel()
-        vm.setServerAddress("https://backup.example.com")
         vm.setBackupPassword("chardikala7")
 
         vm.backUpNow(context)
@@ -114,7 +112,6 @@ class SettingsBackupViewModelTest {
     fun `nothing is sent at all when the patient has said their records stay on the phone`() = runTest(main.dispatcher.scheduler) {
         settings.setBackupAllowed(false)
         val vm = viewModel()
-        vm.setServerAddress("https://backup.example.com")
         vm.setBackupPassword("chardikala7")
 
         vm.backUpNow(context)
@@ -127,7 +124,6 @@ class SettingsBackupViewModelTest {
     fun `a Google account needs no password box, and sends the id token from the sheet`() = runTest(main.dispatcher.scheduler) {
         val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
 
         assertTrue("ready without a password", vm.backup.first { it.googleAccount }.ready)
 
@@ -143,7 +139,6 @@ class SettingsBackupViewModelTest {
     fun `a different Google account from the one on this phone sends nothing`() = runTest(main.dispatcher.scheduler) {
         val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity(subject = "g-someone-else"))))
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
 
         vm.backUpNow(context)
 
@@ -158,7 +153,6 @@ class SettingsBackupViewModelTest {
             results = listOf(GoogleSignInResult.Cancelled, GoogleSignInResult.NoAccountOnPhone),
         )
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
 
         vm.backUpNow(context)
         val closed = vm.settled()
@@ -175,7 +169,6 @@ class SettingsBackupViewModelTest {
         server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
         val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
 
         vm.backUpNow(context)
         val asking = vm.settled()
@@ -204,7 +197,6 @@ class SettingsBackupViewModelTest {
         server.googleAnswers += ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
         val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
         vm.backUpNow(context)
         vm.settled()
 
@@ -223,18 +215,18 @@ class SettingsBackupViewModelTest {
     }
 
     @Test
-    fun `starting fresh asks the server to replace the old account and sends no password`() = runTest(main.dispatcher.scheduler) {
+    fun `starting fresh asks the cloud to replace the old account, proving it with its password`() = runTest(main.dispatcher.scheduler) {
         server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
         val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
         vm.backUpNow(context)
         vm.settled()
 
+        vm.setAccountPassword("old-password")
         vm.startFresh()
         val done = vm.settled()
 
-        assertEquals("google:id-token-g-mansi:null:true", server.signIns.last())
+        assertEquals("google:id-token-g-mansi:old-password:true", server.signIns.last())
         assertEquals(SyncOutcome.UploadedAt(server.uploadedAt), done.outcome)
     }
 
@@ -243,7 +235,6 @@ class SettingsBackupViewModelTest {
         server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
         val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.setServerAddress("https://backup.example.com")
         vm.backUpNow(context)
         vm.settled()
         vm.setAccountPassword("typed-then-changed-my-mind")
@@ -259,9 +250,8 @@ class SettingsBackupViewModelTest {
     }
 
     @Test
-    fun `signing out drops the server token, so the next backup has to sign in again`() = runTest(main.dispatcher.scheduler) {
+    fun `signing out drops the cloud session, so the next backup has to sign in again`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        vm.setServerAddress("https://backup.example.com")
         vm.setBackupPassword("chardikala7")
         vm.backUpNow(context)
         vm.settled()

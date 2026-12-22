@@ -240,3 +240,12 @@ A pattern worth naming: writing the policy turned up two bugs, writing the Data 
 turned up a third, and the first run on a phone turned up two more. Five defects, every one in
 something that had been asserted confidently and never checked. The MediaPipe item above is the
 last claim on this page resting on reading rather than running.
+
+
+### ☐ Firebase release checks
+
+- [ ] Firebase project created; Auth Email/Password + Google enabled; Firestore `asia-south1`; rules/indexes deployed.
+- [ ] `app/google-services.json` in release build (committed or CI-injected fail-if-missing); SHA-1 fingerprints registered.
+- [ ] Manual rules checklist in `FIREBASE_SETUP.md` passed with patient/family/doctor accounts, including revoke/delete.
+- [ ] App Check Play Integrity tested/enforced, or decision not to recorded.
+- [ ] Spark quota/billing decision recorded; privacy/Data Safety name Google Firebase and Mumbai region.

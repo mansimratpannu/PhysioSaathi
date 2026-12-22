@@ -13,7 +13,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Suggest** | Asks a few questions (what is being treated, height, weight, age, pain, what the patient can do today) and sorts the exercises for that patient, with the reason for every line. |
 | **Remind** | Alarms for exercises and medicines (with snooze), a medicine tracker with tablet-stock warnings, and a missed-dose prompt that never advises taking a dose late. |
-| **Back up & share** | Optional daily auto-backup to a server the patient connects, an encrypted export file, and linked family/doctor accounts: family see a read-only dashboard, the doctor can propose plan changes the patient accepts or declines. Needs the backup server (in `server/`, not yet publicly deployed). |
+| **Back up & share** | Optional daily auto-backup to Firebase (Auth + Firestore), an encrypted export file, and linked family/doctor accounts: family see a read-only dashboard, the doctor can propose plan changes the patient accepts or declines. Needs the Firebase project in `FIREBASE_SETUP.md`; `server/` is legacy. |
 | **Motivate** | A daily streak, plus charts of how far the joint moves and how much of the plan was done each week. |
 | **Report** | A one-page PDF summary, with a range-of-motion line per exercise, to share with the doctor on WhatsApp. |
 
@@ -585,22 +585,22 @@ Until this version the app had **no `INTERNET` permission at all**, and the READ
 promise. That promise has changed, so here is exactly what changed and what did not.
 
 **What did not change.** Every exercise, angle, rep, step, calorie and recommendation is still
-worked out on the phone, and the app is completely usable with backup never connected: no server
-address and no sign-in means nothing is ever sent. **What did change:** once a backup connection
+worked out on the phone, and the app is completely usable with backup never connected: no cloud
+sign-in means nothing is ever sent. **What did change:** once a backup connection
 exists, backup runs automatically about once a day (Settings → Backup can turn that off), as well
 as whenever somebody presses the button. There is still no sync-on-launch and no sync-on-change.
 
-**What did change.** With a server address and a password -- or, for an account signed in with
+**What did change.** With an email and password -- or, for an account signed in with
 Google, the Google account sheet instead of a password -- Settings → Backup sends one JSON
-snapshot of the patient and their history to a server the patient chooses. That is a real copy of
+snapshot of the patient and their history to Firebase (Google), under the patient Firebase account. The phone account stays local/offline; Firebase is only for backup/sharing, and existing local users connect with the same email/password (created in Firebase on first backup) or Google. That is a real copy of
 somebody's medical history, with their name on it, leaving their phone.
 
 | | |
 |---|---|
 | Sent | the patient (name, doctor's name, appointments, age, height, weight, goal, affected part, side, pain, stage, mobility), plus plan, medicines, finished sessions, dose logs, walks, daily step totals and step goal |
-| Not sent | the password, its hash, the security answer, anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times, server address |
+| Not sent | the password, its hash, the security answer, anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times |
 | When | automatically about once a day once backup is connected (switchable off in Settings), and on a button press |
-| Where | an address the patient types, which must be `https` (plain `http` is allowed only to `localhost`/emulator addresses, for trying the server on a development machine) |
+| Where | Firebase Authentication + Cloud Firestore (`asia-south1`, Mumbai, once set up as in `FIREBASE_SETUP.md`); snapshot gzip-compressed and chunked, not capped by the 1 MiB document limit |
 
 **The profile travels, and that was a decision.** It was left out at first, which made the restore
 useless in a quiet way: the plan came back but height did not, so steps no longer became a
@@ -611,17 +611,13 @@ new handset has its own volume and its own language, and a backup has no busines
 them. A backup written before this reads as "no profile" and leaves the details alone rather than
 blanking them.
 
-**Plain `http` is refused outright** for any real address, not warned about; the only exception
-is a development machine (`localhost`, `127.0.0.1`, the emulator's `10.0.2.2`, `[::1]`). A warning tapped past once sends a medical
-history across a village wi-fi in the clear, and there is no taking it back. The host is matched
-whole, so `http://localhost.someone-elses-domain.com` is not mistaken for a development machine --
-a test exists for that exactly because the first version of the check got it wrong.
+**There is no server address to type any more.** The app talks to Firebase over its encrypted connection, and `firestore.rules` is the access control: owner-only backup writes, verified linked family/doctor read-only access, patient-only invites/revocation, invite redemption as one atomic batch. Invite codes are 26 characters (130 bits), only their SHA-256 hash is stored, because rules cannot rate-limit guessing; see `FIREBASE_SETUP.md` for residual risks.
 
 **When both sides have changed, the app asks.** It never picks. Choosing wrongly deletes somebody's
 exercise history, and they would not find out until they went looking for a month that is no longer
 there. `domain`-level rules are in `sync/Backup.kt` with a test per case.
 
-**A locked copy without any server.** Settings → Backup can also save the same snapshot as a
+**A locked copy without any cloud account.** Settings → Backup can also save the same snapshot as a
 password-encrypted file ("Keep a locked copy yourself", AES-256-GCM with a PBKDF2-derived key in
 `sync/ExportCrypto.kt`) and restore from one. The password is not stored anywhere and cannot be
 recovered: lose it and the file is unreadable, which the screen says before saving.
@@ -630,28 +626,16 @@ recovered: lose it and the file is unreadable, which the screen says before savi
 (keeping the account) or the account outright, both needing the password (or Google), both confirming first,
 and neither touching anything on the phone. Play requires account deletion of any app that lets
 people make an account, and a server holding somebody's medical history should offer it
-regardless. Deleting an account takes its tokens with it in the same transaction -- a token that
-outlived its account would be a key to whatever the next person registering that email stored,
-which is the one test in `server/test_server.py` worth reading first.
+regardless. Deleting the cloud account deletes Firestore backup, links, invites and proposals first and the Firebase Auth user last.
 
-**Google accounts back up too.** An account signed in with Google has no password to type, so each
-backup button opens the Google sheet for a fresh id token (they last about an hour, so one kept
-from sign-in would not do) and sends it to `/v1/signin/google`, where the server checks Google's
-signature. The server token that comes back is held in memory, so the sheet opens once per app
-session; while automatic backup is on it is also stored Keystore-encrypted and refreshed daily
-(`/v1/token/refresh`), so the daily run needs neither password nor sheet. Turning automatic
-backup off, or signing out, forgets the stored token. On a new phone, connecting backup first
+**Google accounts back up too.** An account signed in with Google has no password to type, so each backup button opens the Google sheet and signs in to Firebase. Firebase keeps the session, so automatic backup needs neither password nor sheet; a Keystore-encrypted marker only records this phone is connected. Turning automatic backup off, or signing out, forgets that marker. On a new phone, connecting backup first
 checks whether a backup exists and asks -- "We found your records backed up on … Bring them
 back?" -- before anything is downloaded or replaced. A Google account other than the one the phone's account
-belongs to is refused on the phone before anything is sent. If the server already has an account
+belongs to is refused on the phone before anything is sent. If Firebase already has an account
 made with a password under that email, it will not join the two on the email alone; the app asks:
-type that account's password to join it and keep its backup, or start fresh, which deletes it
-(confirmed first). On a new phone, the "I already have an account" page has **Restore with
-Google**, which needs only the server address. All of this lives in `sync/GoogleBackup.kt`, with
-tests in `app/src/test/.../sync/`. It needs a Google Cloud client id in both the app and the
-server: see `GOOGLE_SIGNIN_SETUP.md`.
+type that account password to join it and keep its backup, or type the same password and start fresh, which deletes it (confirmed first). On a new phone, the "I already have an account" page has **Restore with Google**. Code: `sync/GoogleBackup.kt`, `sync/FirebaseServer.kt`. Setup: `FIREBASE_SETUP.md`, `GOOGLE_SIGNIN_SETUP.md`.
 
-**The server stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
+**Firestore stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.
 
 **The honest cost.** MediaPipe bundles a Google usage-statistics library that asks for internet
@@ -663,15 +647,12 @@ would, in all likelihood, kill pose detection. **It must be tried on a real phon
 Publishing this now also needs a **privacy policy** and a **Play Store Data Safety declaration**,
 because health data leaves the device. Neither is code.
 
-The server is in `server/`: a small FastAPI app, its tests, `server/API_CONTRACT.md` so any other
-server can be built against the same shape, and a Docker setup (HTTPS through Caddy, encrypted
-nightly database backups) with step-by-step deploy notes in `server/README.md`.
+The old FastAPI server remains in `server/` for reference, marked legacy; the app no longer talks to it. Firebase setup, data model, rules and limits: `FIREBASE_SETUP.md`, `firestore.rules`, `firestore.indexes.json`.
 
 **Family and the doctor can follow along, read-only.** Settings → Family & doctor invites a family
-member or a doctor, each with its own one-time code (shared with the server address and
-instructions; one waiting invite per role). They install the app on their own phone, tap **I'm a
+member or a doctor, each with its own one-time code (one waiting invite per role). They install the app on their own phone, tap **I'm a
 family member** or **I'm a doctor** (also offered on the sign-in screen and the onboarding account
-step), sign in with their *own* server account -- password or Google -- and redeem the code; the
+step), sign in with their *own* Firebase account -- password or Google -- verify email, and redeem the code; the
 role comes from the invite, never from the person redeeming it. The dashboard shows the patient's
 exercises and medicines today and over the last seven days, streak, last session, pain trend and
 next visit, computed on their phone from the patient's backup snapshot with the same `Progress`
@@ -681,11 +662,10 @@ plan and medicines, session counts, and a range-of-motion trend per exercise (la
 against the earlier average). A doctor may also **propose** plan changes -- add, remove or change
 exercises, plus a note -- which the patient reads in plain language (Settings → Family & doctor,
 with a Home banner when a token is already held) and accepts or declines; only accepting changes
-anything, the change is made by the patient's phone through `PlanRepository`, the server is asked
-first so a removed doctor's proposal can never be applied, and medicine changes are note-only,
+anything, the change is made by the patient's phone through `PlanRepository`, the rules check the doctor link still exists before a decision is recorded, so a removed doctor proposal can never be applied, and medicine changes are note-only,
 never auto-applied. The snapshot is parsed in memory and cached in a directory of its own for
 offline viewing; it is **never imported into the local database**, and the family/doctor session
-(own address, email and Keystore-encrypted token) is kept apart from the backup connection so it
+(own email and Keystore-encrypted session marker, separate Firebase app instance) is kept apart from the backup connection so it
 can never become the account this phone backs up to. The patient can cancel a pending invite or
 remove a linked person at any time, including while backup is turned off; signing out of the app
 or clearing all data also forgets the family session and its saved copies. Inviting requires the
@@ -729,8 +709,7 @@ over each other leave the patient with neither. Can be turned off in Settings.
 
 The account is created and checked **on the phone**, and is what stops somebody who picks the phone
 up from reading a medical history. Signing in needs no network: the hash it is checked against is on
-the device. The same email and password are what the backup server knows the account by, so one
-password covers both; see *Backing up, and what that costs*, and `server/` for the server itself.
+the device. The same email and password can connect the Firebase backup account, so one password covers both; see *Backing up, and what that costs* and `FIREBASE_SETUP.md`.
 
 - **The password is never stored.** What is stored is a PBKDF2-HMAC-SHA256 hash and the random salt
   that made it (`account/Passwords.kt`). Each account gets its own salt, so identical passwords do
@@ -817,7 +796,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **567 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The backup server has **86** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **701 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -967,13 +946,8 @@ message and the disclaimer).
   for raises. A badly placed phone gives wrong angles. That's why the instructions show the phone position.
 - **The emulator is slow** for pose detection (it uses your PC's CPU through emulation). Real phones are faster.
 - Thresholds are placeholders and translations are machine-drafted (see above).
-- **Linked family/doctor accounts need the backup server**, which is not yet publicly deployed;
-  they work against a locally run server. The dashboard shows the last backup, never live data.
-- **The goal and next-visit date cannot be changed after onboarding**, and the weigh-in history
-  is not included in the backup snapshot or the encrypted export (the current weight is), so a
-  restore loses past weigh-ins.
-- The exercise detail **Timer** tab is a summary of sets/reps/rest and a rough duration estimate,
-  not a running countdown timer.
+- **Linked family/doctor accounts need the Firebase project** set up, rules deployed (`FIREBASE_SETUP.md`) and `app/google-services.json` in the build. The dashboard shows the last backup, never live data.
+- **The goal and next-visit date cannot be changed after onboarding**, and the weigh-in history is included in the backup snapshot and encrypted export.
 - Home, Medicines and the exercise list roll "today" over at midnight while the app is open.
 
 ## 13. Open-source libraries and licences

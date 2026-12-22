@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Which way a backup should go, and which addresses may receive one.
+ * Which way a backup should go.
  *
  * The case worth caring about is the last one: when both sides have moved, the app must not
  * choose. Choosing wrongly deletes somebody's exercise history and nobody finds out until they
@@ -15,7 +15,7 @@ import org.junit.Test
 class SyncTest {
 
     @Test
-    fun `with no backup on the server, the phone's copy goes up`() {
+    fun `with no backup in the cloud, the phone's copy goes up`() {
         assertEquals(
             SyncDecision.UPLOAD,
             Sync.decide(localChangedAt = 500, serverUpdatedAt = null, lastSyncedAt = null),
@@ -23,7 +23,7 @@ class SyncTest {
     }
 
     @Test
-    fun `a fresh phone takes what the server has`() {
+    fun `a fresh phone takes what the cloud has`() {
         // Nothing recorded here: a new or reset phone restoring somebody's records.
         assertEquals(
             SyncDecision.DOWNLOAD,
@@ -81,37 +81,5 @@ class SyncTest {
             SyncDecision.DOWNLOAD,
             Sync.decide(localChangedAt = 10, serverUpdatedAt = 9_999_999, lastSyncedAt = 10),
         )
-    }
-
-    // ----- where a backup may be sent -------------------------------------------------------
-
-    @Test
-    fun `https is required`() {
-        assertTrue(Sync.isAddressSafe("https://backup.example.com"))
-        assertTrue(Sync.isAddressSafe("  HTTPS://Backup.Example.com/  "))
-    }
-
-    @Test
-    fun `plain http is refused outright`() {
-        // Not warned about: a warning tapped past once sends a medical history across a
-        // village wi-fi in the clear, and there is no taking it back.
-        assertFalse(Sync.isAddressSafe("http://backup.example.com"))
-        assertFalse(Sync.isAddressSafe("http://203.0.113.9"))
-    }
-
-    @Test
-    fun `a development machine is allowed, because it never leaves the desk`() {
-        assertTrue(Sync.isAddressSafe("http://localhost:8000"))
-        assertTrue(Sync.isAddressSafe("http://127.0.0.1:8000"))
-        assertTrue(Sync.isAddressSafe("http://10.0.2.2:8000"))
-    }
-
-    @Test
-    fun `an address that is not an address at all is refused`() {
-        assertFalse(Sync.isAddressSafe(""))
-        assertFalse(Sync.isAddressSafe("backup.example.com"))
-        assertFalse(Sync.isAddressSafe("ftp://backup.example.com"))
-        // The one that would catch somebody out: a host that merely begins with the word.
-        assertFalse(Sync.isAddressSafe("http://localhost.attacker.example.com"))
     }
 }

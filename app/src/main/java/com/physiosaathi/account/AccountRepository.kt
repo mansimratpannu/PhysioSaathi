@@ -44,7 +44,7 @@ sealed interface AuthResult {
  *
  * Everything here happens on the phone. There IS a server now (M14), but this is not a client
  * for it: the account is created and checked against local storage, so a patient can unlock
- * the app on a bus with no signal. Talking to the server is [com.physiosaathi.sync.SyncRepository]'s
+ * the app on a bus with no signal. Talking to the cloud is [com.physiosaathi.sync.SyncRepository]'s
  * job, and it keeps its own credentials -- the two are deliberately separate, which is why
  * recovering an account on a new phone has to create the local one as well.
  *

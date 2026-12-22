@@ -26,7 +26,7 @@
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Backup sends an email address and health data to a server. Opt-in, but still collection. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | The app refuses any address that is not `https`, except localhost for development. `sync/Backup.kt`, `isAddressSafe`, with tests in `SyncTest.kt`. |
-| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the account and its backup from the server; Delete the backup removes the backup alone. Settings also clears everything on the phone. `server/main.py`, `DELETE /v1/account` and `DELETE /v1/backup`. |
+| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the Firebase account, backup, links, invites and proposals; Delete the backup removes the backup alone. Settings also clears everything on the phone. `sync/FirebaseServer.kt`. |
 
 > ### On the deletion question
 >
@@ -48,7 +48,7 @@
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
 - Required or optional: **Optional** (only if the user sets up backup)
 - Purpose: **App functionality**, **Account management** — it identifies whose backup is whose
-- Source: `sync/SyncApi.kt` (`/v1/register`, `/v1/signin`), stored by `server/main.py`
+- Source: `sync/FirebaseServer.kt` (Firebase Auth email/password), stored by Google Firebase`
 
 **Personal info → User IDs** *(added 2026-12-20, with Google sign-in)*
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
@@ -57,7 +57,7 @@
 - What it covers: Google's permanent id for the person (`sub` in the Google id token). The
   server stores it with the account so that a Google sign-in is matched to the right backup even
   if the person's Gmail address later changes.
-- Source: `sync/SyncApi.kt` (`/v1/signin/google`), stored by `server/main.py`
+- Source: `sync/FirebaseServer.kt` (Firebase Auth Google), stored by Google Firebase`
   (`accounts.google_subject`)
 
 **Personal info → Name**
@@ -160,7 +160,7 @@ description of their condition now leave the phone when backup is used. The alte
 restore that hands somebody back a plan with nobody to do it.
 
 What is still deliberately excluded is anything belonging to **this handset** rather than to the
-patient — language, sound and voice, which camera, reminder times, the server address. A new
+patient — language, sound and voice, which camera, reminder times, handset settings. A new
 phone has its own settings, and a backup should not overwrite them. `BackupProfile` names every
 field that travels, so adding one is a decision somebody has to make on purpose rather than a
 side effect of editing a settings class.

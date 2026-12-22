@@ -7,7 +7,7 @@ import com.physiosaathi.account.GoogleSignInResult
 sealed interface GoogleBackupStep {
 
     /**
-     * The server answered, well or badly.
+     * The cloud answered, well or badly.
      *
      * [identity] is who Google said signed in, when the sheet was opened for this; null when a
      * token was already held and no sheet was needed.
@@ -17,11 +17,11 @@ sealed interface GoogleBackupStep {
     /** They closed the Google sheet. Nothing was sent, and nothing is to be said about it. */
     data object Cancelled : GoogleBackupStep
 
-    /** The Google sheet itself did not work, before anything reached the server. */
+    /** The Google sheet itself did not work, before anything reached the cloud. */
     data class SheetFailed(val noAccountOnPhone: Boolean) : GoogleBackupStep
 
     /**
-     * The server holds an account made with a password under this Google email, and will not
+     * The cloud holds an account made with a password under this Google email, and will not
      * join the two on its own. The patient picks: that account's password, or start fresh.
      *
      * [error] is why the last password did not work (wrong, or too many tries), or null on the
@@ -39,14 +39,14 @@ sealed interface GoogleBackupStep {
  *  2. Otherwise open the Google sheet for a fresh id token. One kept from sign-in would not do:
  *     they last about an hour, and a backup is pressed days later.
  *  3. On this phone, refuse a Google account other than the one the local account belongs to.
- *  4. Send the token. If the server says a password account already has this email, hold on
+ *  4. Send the token. If the cloud says a password account already has this email, hold on
  *     to the token and the action, and ask; then [joinWithPassword] or [startFresh] finishes
  *     the same action without opening the sheet a second time.
  *
- * The pending token lives in memory until it is used or [cancel]led. (The server token
+ * The pending token lives in memory until it is used or [cancel]led. (The cloud session marker
  * itself may be kept, Keystore-encrypted, for automatic backup -- see TokenCipher.)
  *
- * @param hasSession whether a server token is already held; [SyncRepository.hasSession].
+ * @param hasSession whether a cloud session is already held; [SyncRepository.hasSession].
  */
 class GoogleBackup(private val hasSession: () -> Boolean) {
 
@@ -77,7 +77,7 @@ class GoogleBackup(private val hasSession: () -> Boolean) {
 
         if (hasSession()) {
             val outcome = action(HELD_TOKEN)
-            // A held token the server has refused (expired, or the account deleted elsewhere) has
+            // A held session the cloud has refused (expired, or the account deleted elsewhere) has
             // just been dropped by the repository. Rather than report that, sign in afresh.
             val refused = outcome is SyncOutcome.Failed && outcome.kind == SyncErrorKind.SIGN_IN_REFUSED
             if (!refused || hasSession()) return GoogleBackupStep.Done(outcome, null)
@@ -111,20 +111,25 @@ class GoogleBackup(private val hasSession: () -> Boolean) {
     }
 
     /**
-     * Deletes the older password account and its backup on the server, and goes on with a fresh
+     * Deletes the older password account and its cloud backup, and goes on with a fresh
      * Google account. Only ever called after the patient has confirmed it, because it cannot be
-     * undone.
+     * undone. The old account's [password] is required: Firebase's client SDK cannot delete
+     * another account on the strength of a Google email alone.
      */
-    suspend fun startFresh(): GoogleBackupStep {
+    suspend fun startFresh(password: String): GoogleBackupStep {
         val waiting = pending ?: return GoogleBackupStep.Cancelled
         return send(
             waiting.identity,
             waiting.action,
-            ServerCredential.Google(waiting.identity.idToken, replaceExisting = true),
+            ServerCredential.Google(
+                waiting.identity.idToken,
+                accountPassword = password,
+                replaceExisting = true,
+            ),
         )
     }
 
-    /** Drops the held token. Nothing on the server or the phone is changed. */
+    /** Drops the held token. Nothing in the cloud or on the phone is changed. */
     fun cancel() {
         pending = null
     }

@@ -100,7 +100,7 @@ class SettingsViewModel(
     init {
         viewModelScope.launch {
             _backup.value = _backup.value.copy(
-                serverAddress = sync.serverAddress(),
+                cloudConnected = sync.cloudConnected(),
                 lastSyncedAt = repo.lastSyncedAt(),
             )
         }
@@ -112,18 +112,12 @@ class SettingsViewModel(
         }
     }
 
-    fun setServerAddress(url: String) {
-        _backup.value = _backup.value.copy(serverAddress = url, outcome = null)
-    }
-
     fun setBackupPassword(value: String) {
         // Held in this ViewModel for as long as the screen is open and nowhere else. It is
         // needed to get a token from the server and is not worth storing to save a patient
         // one piece of typing a month.
         _backup.value = _backup.value.copy(password = value, outcome = null)
     }
-
-    fun saveServerAddress() = viewModelScope.launch { sync.setServerAddress(_backup.value.serverAddress) }
 
     fun setAccountPassword(value: String) {
         // The older password account's password, typed to join it to Google. Held like the
@@ -151,8 +145,8 @@ class SettingsViewModel(
     /** Joins the older password account to Google with the password just typed, keeping its backup. */
     fun joinWithPassword() = runGoogleChoice { googleBackup.joinWithPassword(_backup.value.accountPassword) }
 
-    /** Deletes the older password account and its backup, then carries on. Asked about first. */
-    fun startFresh() = runGoogleChoice { googleBackup.startFresh() }
+    /** Deletes the older password account and its backup, then carries on. Needs that password too; asked about first. */
+    fun startFresh() = runGoogleChoice { googleBackup.startFresh(_backup.value.accountPassword) }
 
     /** Leaves the older account alone. Nothing was sent; the held Google token is dropped. */
     fun cancelGoogleChoice() {
@@ -174,7 +168,6 @@ class SettingsViewModel(
             )
         }
         viewModelScope.launch {
-            sync.setServerAddress(_backup.value.serverAddress)
             val me = accounts.account.first()
             if (me == null) {
                 _backup.update { it.copy(busy = false) }
@@ -234,7 +227,7 @@ class SettingsViewModel(
     val passwordChange: StateFlow<PasswordChangeState> = _passwordChange.asStateFlow()
 
     fun signOut(onDone: () -> Unit) = viewModelScope.launch {
-        // The token goes with the sign-out. The backup on the server stays where it is.
+        // The cloud session goes with the sign-out. The cloud backup stays where it is.
         sync.forgetToken()
         googleBackup.cancel()
         // The family-member session and its saved copies go too: signing out is this
@@ -347,7 +340,8 @@ sealed interface PasswordChangeState {
 
 /** The backup section of Settings, while somebody is using it. */
 data class BackupUiState(
-    val serverAddress: String = "",
+    /** Whether cloud backup has been connected on this phone at least once. */
+    val cloudConnected: Boolean = false,
     /** Never saved anywhere. See [SettingsViewModel.setBackupPassword]. */
     val password: String = "",
     val busy: Boolean = false,
@@ -368,5 +362,5 @@ data class BackupUiState(
     val accountPasswordError: SyncErrorKind? = null,
 ) {
     val ready: Boolean
-        get() = serverAddress.isNotBlank() && (googleAccount || password.isNotBlank()) && !busy
+        get() = (googleAccount || password.isNotBlank()) && !busy
 }

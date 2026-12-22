@@ -3,18 +3,17 @@ package com.physiosaathi.sync
 /**
  * The rules for automatic daily backup, kept pure so they can be tested without a phone.
  *
- * Automatic backup only ever runs when a backup connection already exists: a server
- * address the patient entered and a server token from a sign-in they did themselves
- * (password or Google). It is on by default once that connection exists, and the
- * switch in Settings turns it off -- which also forgets the stored token.
+ * Automatic backup only ever runs when a backup connection already exists: the
+ * patient connected cloud backup themselves (password or Google) at least once.
+ * It is on by default once that connection exists, and the switch in Settings
+ * turns it off -- which also forgets the stored session marker.
  */
 object AutoBackup {
 
     /**
-     * How often the alarm fires. Server tokens last 24 hours, and each automatic backup
-     * refreshes the token first, so the interval must stay comfortably inside that or
-     * the chain breaks and the patient has to sign in again by hand. 20 hours is still
-     * "every day" to the person reading Settings.
+     * How often the alarm fires. The cloud sign-in persists, so this is simply
+     * "about once a day" -- 20 hours keeps it drifting earlier rather than later,
+     * which is what the person reading Settings expects from "every day".
      */
     const val INTERVAL_MILLIS: Long = 20L * 60 * 60 * 1000
 
@@ -22,9 +21,9 @@ object AutoBackup {
     fun shouldRun(
         enabled: Boolean,
         backupAllowed: Boolean,
-        serverAddress: String,
+        cloudConnected: Boolean,
         hasStoredToken: Boolean,
-    ): Boolean = enabled && backupAllowed && serverAddress.isNotBlank() && hasStoredToken
+    ): Boolean = enabled && backupAllowed && cloudConnected && hasStoredToken
 
     /** When to set the next alarm for, given when the last attempt finished. */
     fun nextRunAt(lastAttemptAtMillis: Long?): Long =
@@ -37,7 +36,7 @@ object AutoBackup {
     }
 
     /**
-     * Whether to offer bringing a server backup down onto this phone.
+     * Whether to offer bringing a cloud backup down onto this phone.
      *
      * Only when a backup actually exists, and never silently: the caller shows the
      * prompt and the patient chooses. [localDataExists] does not suppress the prompt,

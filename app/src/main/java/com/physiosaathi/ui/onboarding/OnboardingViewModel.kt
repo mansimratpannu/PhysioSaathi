@@ -75,15 +75,13 @@ enum class AccountMode { CREATE, RECOVER }
 
 data class AccountFields(
     val mode: AccountMode = AccountMode.CREATE,
-    /** Only used when recovering: where the backup lives. */
-    val serverAddress: String = "",
     /** Set once a recovery has actually landed, so [OnboardingViewModel.finish] knows. */
     val recovered: Boolean = false,
-    /** Why a recovery failed, in the patient's words rather than the server's. */
+    /** Why a recovery failed, in the patient's words. */
     val recoveryError: SyncErrorKind? = null,
     /** Whether the last recovery tried was with Google, which changes how some errors read. */
     val recoveringWithGoogle: Boolean = false,
-    /** The Google sheet itself failed, before anything reached the server. */
+    /** The Google sheet itself failed, before anything reached the cloud. */
     val googleProblem: GoogleProblem? = null,
     val email: String = "",
     val password: String = "",
@@ -98,20 +96,20 @@ data class AccountFields(
     val created: Boolean = false,
     val busy: Boolean = false,
     /**
-     * A backup was found on the server, made at this time, and the patient is being
+     * A cloud backup was found, made at this time, and the patient is being
      * asked whether to bring it back. Nothing is downloaded until they say yes.
      */
     val pendingBackupAt: Long? = null,
 ) {
     /** Everything filled in. Checked here so the Next button can be disabled, not just scolded. */
-    /** A Google recovery needs only the address: Google proves who they are. */
-    val readyToRecoverWithGoogle: Boolean get() = serverAddress.isNotBlank()
+    /** A Google recovery needs nothing typed: Google proves who they are. */
+    val readyToRecoverWithGoogle: Boolean get() = true
 
-    /** Enough typed to ask the server. The password's strength is the server's business. */
+    /** Enough typed to ask the cloud. The password's strength is not judged here. */
     // No answer required here: the question fields live on the Create tab, and recovery
     // being on by default must not silently block bringing records back.
     val readyToRecover: Boolean
-        get() = serverAddress.isNotBlank() && email.isNotBlank() && password.isNotEmpty()
+        get() = email.isNotBlank() && password.isNotEmpty()
 
     val complete: Boolean
         get() = email.isNotBlank() && password.isNotBlank() &&
@@ -193,33 +191,29 @@ class OnboardingViewModel(
         it.copy(mode = mode, problems = emptyList(), recoveryError = null, googleProblem = null, accountExists = if (mode == AccountMode.CREATE) false else it.accountExists)
     }
 
-    fun setRecoveryServerAddress(value: String) = updateAccount {
-        it.copy(serverAddress = value, recoveryError = null)
-    }
-
     /**
      * Fetches an existing account's backup onto this phone, then makes a local account for it.
      *
-     * Order matters. The server is asked first, so somebody who mistyped their password is told
+     * Order matters. The cloud is asked first, so somebody who mistyped their password is told
      * so instead of ending up with a local account and no records. Only once the backup is
      * actually down does a local account get made, using the same email and password they have
-     * just proved against the server -- one password for the person, not one per device.
+     * just proved -- one password for the person, not one per device.
      *
      * The security question is asked for even here, because it unlocks this phone when there is
-     * no internet to ask a server anything.
+     * no internet to ask the cloud anything.
      */
     fun recoverAccount() {
         val fields = _state.value.account
         if (fields.busy) return
 
         // Only the shape of what they typed is checked here, not the strength of it. The
-        // password is an existing one being proved against a server, so judging it by today's
+        // password is an existing one being proved, so judging it by today's
         // rules would lock out somebody whose account predates them.
         val problems = buildList {
             Credentials.checkEmail(fields.email)?.let { add(it) }
             if (fields.password.isEmpty()) add(CredentialProblem.PASSWORD_TOO_SHORT)
         }
-        if (problems.isNotEmpty() || fields.serverAddress.isBlank()) {
+        if (problems.isNotEmpty()) {
             updateAccount { it.copy(problems = problems) }
             return
         }
@@ -233,7 +227,6 @@ class OnboardingViewModel(
             // Ask first, download second: they are told a backup exists and when it
             // was made, and choose. Nothing on this phone is replaced by asking.
             when (val peek = sync.peekBackup(
-                fields.serverAddress,
                 com.physiosaathi.sync.ServerCredential.Password(fields.email, fields.password),
             )) {
                 is BackupPeek.Found -> {
@@ -261,7 +254,6 @@ class OnboardingViewModel(
         if (identity != null) {
             viewModelScope.launch {
                 val outcome = sync.recoverOnThisDevice(
-                    fields.serverAddress,
                     com.physiosaathi.sync.ServerCredential.Google(identity.idToken),
                 )
                 if (outcome is SyncOutcome.Failed) {
@@ -277,7 +269,6 @@ class OnboardingViewModel(
         }
         viewModelScope.launch {
             val outcome = sync.recoverOnThisDevice(
-                address = fields.serverAddress,
                 email = fields.email,
                 password = fields.password,
             )
@@ -287,7 +278,7 @@ class OnboardingViewModel(
             }
 
             // The backup is down. Give this phone a local account so they can get back in
-            // without a server next time.
+            // without the cloud next time.
             val result = accounts.signUp(
                 // The restored name, which is the one on their records, not the box on a page
                 // they skipped past.
@@ -316,7 +307,7 @@ class OnboardingViewModel(
      * on the phone is unlocked by Google too. The same order as [recoverAccount] -- the server
      * first, the local account only once the records are actually here.
      *
-     * If the server says this email has an older account made with a password, the patient is
+     * If this email has an older account made with a password, the patient is
      * told to type that password in the box above and press again, which joins the two and
      * keeps that backup. Starting fresh is not offered here: it deletes the very backup they
      * came to get back.
@@ -331,7 +322,7 @@ class OnboardingViewModel(
             // Peek, do not download yet: the prompt comes first.
             var peek: BackupPeek? = null
             val restore: suspend (com.physiosaathi.sync.ServerCredential) -> SyncOutcome = { credential ->
-                when (val found = sync.peekBackup(fields.serverAddress, credential)) {
+                when (val found = sync.peekBackup(credential)) {
                     is BackupPeek.Found -> { peek = found; SyncOutcome.AlreadyUpToDate }
                     BackupPeek.None -> { peek = found; SyncOutcome.Failed(SyncErrorKind.NO_BACKUP_THERE) }
                     is BackupPeek.Failed -> SyncOutcome.Failed(found.kind)

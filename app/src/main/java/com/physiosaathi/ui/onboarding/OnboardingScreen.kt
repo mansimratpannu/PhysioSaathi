@@ -246,7 +246,7 @@ private fun AccountPage(
     val loggingIn = fields.mode == AccountMode.RECOVER
     ModeToggle(selected = fields.mode, enabled = !fields.busy, onMode = onMode)
 
-    // A backup was found on the server. Ask before anything is downloaded or replaced.
+    // A cloud backup was found. Ask before anything is downloaded or replaced.
     fields.pendingBackupAt?.let { at ->
         AlertDialog(
             onDismissRequest = viewModel::dismissRecoverPrompt,
@@ -282,19 +282,10 @@ private fun AccountPage(
         }
         LoginScreen(onSignedIn = onSignedIn, embedded = true)
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        // New phone, records on a backup server: connect here, as a normal part of
+        // New phone, records in the cloud backup: connect here, as a normal part of
         // setup. We check for a backup first and ask before bringing anything back.
         Text(stringResource(R.string.auth_recover_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.auth_recover_note), style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(
-            value = fields.serverAddress,
-            onValueChange = viewModel::setRecoveryServerAddress,
-            label = { Text(stringResource(R.string.auth_recover_address)) },
-            placeholder = { Text(stringResource(R.string.backup_address_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-        )
         OutlinedTextField(
             value = fields.email,
             onValueChange = onEmail,
@@ -500,7 +491,7 @@ private fun ModeToggle(selected: AccountMode, enabled: Boolean, onMode: (Account
     }
 }
 
-/** Why a recovery did not work, said plainly rather than in the server's terms. */
+/** Why a recovery did not work, said plainly. */
 @StringRes
 private fun recoveryErrorText(kind: SyncErrorKind, google: Boolean): Int = when (kind) {
     SyncErrorKind.OFFLINE -> R.string.backup_err_offline
@@ -509,14 +500,15 @@ private fun recoveryErrorText(kind: SyncErrorKind, google: Boolean): Int = when 
     SyncErrorKind.TOO_MANY_TRIES -> R.string.backup_err_too_many_tries
     SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
     SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
-    SyncErrorKind.INSECURE_ADDRESS -> R.string.backup_err_insecure
+    SyncErrorKind.CLOUD_NOT_SET_UP -> R.string.backup_err_cloud_not_set_up
+    SyncErrorKind.EMAIL_NOT_VERIFIED -> R.string.backup_err_email_not_verified
+    SyncErrorKind.LINK_GONE -> R.string.err_link_gone
     SyncErrorKind.NO_BACKUP_THERE ->
         if (google) R.string.backup_err_no_backup_google else R.string.backup_err_no_backup
     // Recovering, the older password account is joined by typing its password in the box
     // below and pressing the Google button again -- said so, rather than the Settings wording.
     SyncErrorKind.PASSWORD_ACCOUNT_EXISTS -> R.string.auth_recover_google_password_account
     SyncErrorKind.GOOGLE_REFUSED -> R.string.backup_err_google_refused
-    SyncErrorKind.GOOGLE_NOT_SET_UP -> R.string.backup_err_google_not_set_up
     SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT -> R.string.backup_err_different_google
     // Family-link kinds cannot arise while recovering, but the when must stay exhaustive.
     SyncErrorKind.INVITE_INVALID -> R.string.err_invite_invalid

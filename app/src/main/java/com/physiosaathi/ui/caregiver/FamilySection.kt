@@ -94,7 +94,7 @@ fun FamilySection(
         return
     }
 
-    if (!connection.hasAddress) {
+    if (!connection.connected) {
         FamilyNote(stringResource(R.string.family_connect_first))
         Button(
             onClick = onOpenBackup,
@@ -174,7 +174,6 @@ fun FamilySection(
         InviteCodeCard(
             code = invite.code,
             expiresAtMillis = invite.expiresAtMillis,
-            address = connection.address,
             role = invite.role,
         )
     }
@@ -365,7 +364,7 @@ private fun ProposalCard(
 
 /** The code, big enough to read aloud, with a share button carrying the instructions. */
 @Composable
-private fun InviteCodeCard(code: String, expiresAtMillis: Long, address: String, role: LinkRole) {
+private fun InviteCodeCard(code: String, expiresAtMillis: Long, role: LinkRole) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val expires = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
@@ -373,7 +372,6 @@ private fun InviteCodeCard(code: String, expiresAtMillis: Long, address: String,
     val shareText = stringResource(
         if (role == LinkRole.DOCTOR) R.string.doctor_share_text else R.string.family_share_text,
         code,
-        address,
         expires,
     )
 
@@ -418,8 +416,6 @@ private fun InviteCodeCard(code: String, expiresAtMillis: Long, address: String,
             )
             Button(
                 onClick = {
-                    // The address travels with the code: on the other phone there is
-                    // no backup connection to read it from.
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareText)
