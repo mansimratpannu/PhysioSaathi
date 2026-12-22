@@ -1228,4 +1228,11 @@
     <string name="day_detail_weight">Weight: %1$s kg</string>
     <string name="day_detail_awards">Awards earned this day</string>
     <string name="day_detail_steps">Steps: %1$d</string>
+    <string name="err_security_answer_empty">Please type the answer to your recovery question, or turn recovery off. Without an answer the question cannot be saved.</string>
+    <string name="err_no_account">There is no account on this phone yet. Set the app up again to make one.</string>
+    <string name="auth_google_only">You made this account with Google, so it has no password. Use the button below to sign in.</string>
+    <string name="auth_google_unavailable">You made this account with Google, but this version of the app cannot sign in with Google.</string>
+    <string name="auth_or">or</string>
+    <string name="auth_other_roles">Not the patient?</string>
+    <string name="auth_other_roles_title">Who is signing in?</string>
 </resources>

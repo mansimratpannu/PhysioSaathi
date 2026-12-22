@@ -2007,4 +2007,11 @@
     <string name="day_detail_awards">ਇਸ ਦਿਨ ਮਿਲੇ ਇਨਾਮ</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="day_detail_steps">ਕਦਮ: %1$d</string>
+    <string name="err_security_answer_empty">ਕਿਰਪਾ ਆਪਣੇ ਰਿਕਵਰੀ ਸਵਾਲ ਦਾ ਜਵਾਬ ਲਿਖੋ, ਜਾਂ ਰਿਕਵਰੀ ਬੰਦ ਕਰੋЄ ਜਵਾਬ ਤੋਂ ਬਿਨਾ ਸਵਾਲ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾЄ</string> <!-- TODO: native speaker check -->
+    <string name="err_no_account">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਅਜੇ ਕੋਈ ਖਾਤਾ ਨਹੀਂ ਹੈЄ ਖਾਤਾ ਬਣਾਉਣ ਲਈ ਐਪ ਨੂੰ ਦੋਬਾਰਾ ਸੈੱਟ ਕਰੋЄ</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_only">ਤੁਸੀਂ ਇਹ ਖਾਤਾ Google ਨਾਲ ਬਣਾਇਆ ਸੀ, ਇਸ ਲਈ ਇਸ ਦਾ ਕੋਈ ਪਾਸਵਰਡ ਨਹੀਂЄ ਸਾਈਨ ਇਨ ਕਰਨ ਲਈ ਹੇਠਲਾ ਬਟਨ ਵਰਤੋЄ</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_unavailable">ਤੁਸੀਂ ਇਹ ਖਾਤਾ Google ਨਾਲ ਬਣਾਇਆ ਸੀ, ਪਰ ਐਪ ਦਾ ਇਹ ਸੰਸਕਰਨ Google ਨਾਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਕਰ ਸਕਦਾЄ</string> <!-- TODO: native speaker check -->
+    <string name="auth_or">ਜਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_roles">ਮਰੀਜ਼ ਨਹੀਂ ਹੋ?</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_roles_title">ਕੌਣ ਸਾਈਨ ਇਨ ਕਰ ਰਿਹਾ ਹੈ?</string> <!-- TODO: native speaker check -->
 </resources>

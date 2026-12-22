@@ -81,6 +81,13 @@ class AccountRepository(
         if (problems.isNotEmpty()) return@withContext AuthResult.Invalid(problems)
         if (hasAccount()) return@withContext AuthResult.AccountExists
 
+        // A question with no answer cannot be stored, and storing the question alone would
+        // be worse than useless: the screens would offer a recovery that can never succeed.
+        // Refused here as well as on the screen, so no caller can drop it in silence.
+        if (securityQuestion.isNotBlank() && securityAnswer.isBlank()) {
+            return@withContext AuthResult.Invalid(listOf(CredentialProblem.SECURITY_ANSWER_EMPTY))
+        }
+
         val hashed = Passwords.hash(password)
         // The answer is hashed exactly like the password, because it IS a password: anyone
         // who knows it can take the account over.

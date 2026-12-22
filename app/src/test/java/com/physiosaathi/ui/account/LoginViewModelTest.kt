@@ -300,4 +300,37 @@ class LoginViewModelTest {
         assertFalse(closed.signedIn)
         assertNull(closed.wrongField)
     }
+
+    @Test fun `a Google account is known to be one, so no password is offered`() = runTest {
+        // signUp stores a random UUID in the password column for a Google account, so the
+        // password check can only ever fail and the question can only ever be absent.
+        assertEquals(AuthResult.Ok, accounts.signInWithGoogle(googleIdentity()))
+        accounts.signOut()
+
+        val state = viewModel().settled()
+        assertTrue(state.googleAccount)
+        // Nothing for the forgotten-password flow to ask, which is why offering it lied.
+        assertNull(state.securityQuestionId)
+    }
+
+    @Test fun `a password account still offers the password`() = runTest {
+        passwordAccount()
+        val state = viewModel().settled()
+        assertFalse(state.googleAccount)
+        assertEquals("first_school", state.securityQuestionId)
+    }
+
+    @Test fun `no account on the phone is said plainly, not blamed on the password`() = runTest {
+        // No signUp at all: the gate should never route here, but when it does the screen
+        // used to report a wrong password for an account that does not exist.
+        val vm = viewModel()
+        vm.setEmail("mansi@example.com")
+        vm.setPassword("chardikala7")
+        vm.signIn()
+
+        val state = vm.settled()
+        assertTrue(state.noAccount)
+        assertNull(state.wrongField)
+        assertFalse(state.signedIn)
+    }
 }

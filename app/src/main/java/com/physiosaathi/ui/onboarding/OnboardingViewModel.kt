@@ -383,6 +383,10 @@ class OnboardingViewModel(
             email = fields.email,
             password = fields.password,
             repeat = fields.repeatPassword,
+            // Only when recovery is switched on. A blank answer used to pass straight
+            // through here and then be discarded by signUp without a word, so the question
+            // the patient thought they had set never existed.
+            recoveryAnswer = if (fields.recoveryEnabled) fields.answer else null,
         )
         if (problems.isNotEmpty()) {
             updateAccount { it.copy(problems = problems) }

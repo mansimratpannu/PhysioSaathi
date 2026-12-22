@@ -2007,4 +2007,11 @@
     <string name="day_detail_awards">इस दिन मिले पुरस्कार</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="day_detail_steps">कदम: %1$d</string>
+    <string name="err_security_answer_empty">कृपया अपने रिकवरी सवाल का जवाब लिखें, या रिकवरी बंद करें। जवाब के बिना सवाल सहेजा नहीं जा सकता।</string> <!-- TODO: native speaker check -->
+    <string name="err_no_account">इस फ़ोन पर अभी कोई खाता नहीं है। खाता बनाने के लिए ऐप को दोबारा सेट करें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_only">आपने यह खाता Google से बनाया था, इसलिए इसका कोई पासवर्ड नहीं है। साइन इन करने के लिए नीचे का बटन दबाएँ।</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_unavailable">आपने यह खाता Google से बनाया था, पर ऐप का यह संस्करण Google से साइन इन नहीं कर सकता।</string> <!-- TODO: native speaker check -->
+    <string name="auth_or">या</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_roles">मरीज़ नहीं हैं?</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_roles_title">कौन साइन इन कर रहा है?</string> <!-- TODO: native speaker check -->
 </resources>

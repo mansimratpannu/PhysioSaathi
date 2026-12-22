@@ -40,6 +40,18 @@ data class LoginUiState(
     val lockedOutSeconds: Long = 0,
     /** The stored id of the question to ask, where we recognise it. */
     val securityQuestionId: String? = null,
+    /**
+     * The account on this phone was made with Google, so it has no password and no
+     * security question. Offering either is offering a door with no key behind it:
+     * the password check runs against a random UUID and can only ever fail, and the
+     * forgotten-password flow can only ever report that no question was set up.
+     */
+    val googleAccount: Boolean = false,
+    /**
+     * There is no account on this phone. Said plainly rather than blamed on the
+     * password, which is what this screen used to do.
+     */
+    val noAccount: Boolean = false,
     /** True while the password is being hashed, which is slow on purpose. */
     val busy: Boolean = false,
     val signedIn: Boolean = false,
@@ -93,6 +105,7 @@ class LoginViewModel(
                 it.copy(
                     lockedOutSeconds = accounts.lockoutSecondsLeft(),
                     securityQuestionId = accounts.securityQuestion(),
+                    googleAccount = accounts.isGoogleAccount(),
                 )
             }
             // Pre-filled, because there is one account on this phone and making its owner
@@ -172,10 +185,12 @@ class LoginViewModel(
                 AuthResult.WrongCredentials ->
                     s.copy(busy = false, wrongField = WrongField.ANSWER, lockedOutSeconds = locked)
                 is AuthResult.LockedOut -> s.copy(busy = false, lockedOutSeconds = result.secondsLeft)
-                // No account on a sign-in screen should be impossible: the screen is only
-                // reached when one exists. Treated as a wrong password rather than a crash.
+                // The navigation gate only sends people here when an account exists, so this
+                // should not happen -- but when it does, blaming the password sends somebody
+                // hunting for a typo in a password that was never going to match anything.
+                // Say what is actually true and point at setting the phone up again.
                 AuthResult.NoAccount ->
-                    s.copy(busy = false, wrongField = WrongField.PASSWORD)
+                    s.copy(busy = false, noAccount = true, password = "")
                 // A Google sign-in for somebody else than the account on this phone. Refused
                 // by the repository so their plan and history are never replaced; say so
                 // plainly instead of calling it a wrong password.
