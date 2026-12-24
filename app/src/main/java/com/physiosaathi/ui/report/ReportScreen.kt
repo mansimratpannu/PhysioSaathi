@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.report
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -67,7 +67,7 @@ fun ReportScreen(
             val from = state.fromDay
             val to = state.toDay
             if (from != null && to != null) {
-                Panel(tone = PanelTone.LAVENDER) {
+                Panel(tone = PanelTone.SAGE) {
                     Text(stringResource(R.string.report_range), style = MaterialTheme.typography.titleMedium)
                     Text(
                         stringResource(R.string.report_period_short, formatDate(LocalDate.ofEpochDay(from)), formatDate(LocalDate.ofEpochDay(to))),
@@ -76,7 +76,7 @@ fun ReportScreen(
                     if (state.lastVisitDay == from) {
                         Text(stringResource(R.string.report_since_last_visit), style = MaterialTheme.typography.bodyMedium)
                     }
-                    OutlinedButton(onClick = { pickingDates = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.report_change_dates)) }
+                    QuietButton(onClick = { pickingDates = true }) { Text(stringResource(R.string.report_change_dates)) }
                 }
             }
 
