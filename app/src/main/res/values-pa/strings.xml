@@ -1294,7 +1294,7 @@
     <string name="caregiver_new_here">ਮੈਂ ਇੱਥੇ ਨਵਾਂ ਹਾਂ — ਮੇਰਾ ਖਾਤਾ ਬਣਾਓ</string>
     <string name="caregiver_have_account">ਮੇਰਾ ਪਹਿਲਾਂ ਹੀ ਖਾਤਾ ਹੈ — ਸਾਈਨ ਇਨ ਕਰੋ</string>
     <string name="caregiver_password_detail">ਇਸ ਖਾਤੇ ਲਈ ਤੁਹਾਡਾ ਆਪਣਾ ਪਾਸਵਰਡ, ਘੱਟੋ-ਘੱਟ %1$d ਅੱਖਰ। ਇਹ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾਂਦਾ।</string>
-    <string name="caregiver_as_of_backup">ਉਨ੍ਹਾਂ ਦੇ ਆਖਰੀ ਬੈਕਅੱਪ ਅਨੁਸਾਰ, %1$s। ਇਹ ਲਾਈਵ ਨਹੀਂ ਹੈ — ਜਦੋਂ ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੈਕਅੱਪ ਕਰਦਾ ਹੈ ਤਾਂ ਇਹ ਅੱਪਡੇਟ ਹੁੰਦਾ ਹੈ।</string>
+    <string name="caregiver_last_updated">ਆਖਰੀ ਅੱਪਡੇਟ: %1$s</string> <!-- TODO: native speaker check -->
     <string name="caregiver_no_backup_yet">ਉਨ੍ਹਾਂ ਨੇ ਅਜੇ ਤੱਕ ਬੈਕਅੱਪ ਨਹੀਂ ਕੀਤਾ, ਇਸ ਲਈ ਦੇਖਣ ਲਈ ਕੁਝ ਨਹੀਂ ਹੈ। ਉਨ੍ਹਾਂ ਨੂੰ ਕਹੋ ਕਿ ਐਪ ਖੋਲ੍ਹ ਕੇ ਇੱਕ ਵਾਰ ਬੈਕਅੱਪ ਕਰਨ, ਫਿਰ ਰਿਫ਼੍ਰੈਸ਼ ਕਰੋ।</string>
     <string name="caregiver_stale">ਇਹ ਬੈਕਅੱਪ ਦੋ ਦਿਨਾਂ ਤੋਂ ਵੱਧ ਪੁਰਾਣਾ ਹੈ। ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੰਦ ਹੋ ਸਕਦਾ ਹੈ ਜਾਂ ਸਿਗਨਲ ਤੋਂ ਬਾਹਰ ਹੋ ਸਕਦਾ ਹੈ, ਜਾਂ ਬੈਕਅੱਪ ਕੰਮ ਕਰਨਾ ਬੰਦ ਕਰ ਸਕਦਾ ਹੈ।</string>
     <string name="caregiver_offline_cached">ਕਲਾਉਡ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਸੰਭਾਲੀ ਕਾਪੀ ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ %1$s।</string>
@@ -1677,7 +1677,7 @@
     <string name="doctor_plan_write">ਯੋਜਨਾ ਬਣਾਓ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_change">ਯੋਜਨਾ ਬਦਲੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_none">ਅਜੇ ਕੋਈ ਯੋਜਨਾ ਨਹੀਂ ਭੇਜੀ ਗਈ।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_plan_received">%1$s ਨੂੰ ਭੇਜੀ ਗਈ। ਇਹ ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ ਤੇ ਪਹੁੰਚ ਗਈ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_received">%1$s ਨੂੰ ਭੇਜੀ ਗਈ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_on_its_way">%1$s ਨੂੰ ਭੇਜੀ ਗਈ। ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ ਤੇ ਅਜੇ ਨਹੀਂ ਪਹੁੰਚੀ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_load_again">ਤਾਜ਼ਾ ਯੋਜਨਾ ਖੋਲ੍ਹੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_send">ਯੋਜਨਾ ਭੇਜੋ</string> <!-- TODO: native speaker check -->

@@ -762,7 +762,7 @@
     <string name="caregiver_new_here">I am new here — create my account</string>
     <string name="caregiver_have_account">I already have an account — sign in</string>
     <string name="caregiver_password_detail">Your own password for this account, at least %1$d characters. It is not saved on this phone.</string>
-    <string name="caregiver_as_of_backup">As of their last backup, %1$s. This is not live — it updates when their phone backs up.</string>
+    <string name="caregiver_last_updated">Last updated: %1$s</string>
     <string name="caregiver_no_backup_yet">They have not backed up yet, so there is nothing to see. Ask them to open the app and back up once, then refresh.</string>
     <string name="caregiver_stale">This backup is more than two days old. Their phone may be off or out of signal, or backup may have stopped working.</string>
     <string name="caregiver_offline_cached">Could not reach the cloud. Showing the copy saved on this phone %1$s.</string>
@@ -1024,7 +1024,7 @@
     <string name="doctor_plan_write">Make a plan</string>
     <string name="doctor_plan_change">Change the plan</string>
     <string name="doctor_plan_none">No plan has been sent yet.</string>
-    <string name="doctor_plan_received">Sent %1$s. It is on the patient\'s phone.</string>
+    <string name="doctor_plan_received">Sent %1$s</string>
     <string name="doctor_plan_on_its_way">Sent %1$s. The patient\'s phone has not picked it up yet.</string>
     <string name="doctor_plan_load_again">Load the latest plan</string>
     <string name="doctor_plan_send">Send the plan</string>

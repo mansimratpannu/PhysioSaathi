@@ -489,8 +489,8 @@ through a `FileProvider`, so only that one file is shared, never storage access.
    app closed it can take a couple of hours, and longer with no internet.
 5. The phone compares the plan with what it has and changes only what differs, in one database
    transaction, keeping history. Reminders follow. A card on Home and a notification say what changed.
-6. The phone confirms the version, and the doctor's screen changes from "has not picked it up yet" to
-   "It is on the patient's phone".
+6. The phone confirms the version, and "has not picked it up yet" goes from the doctor's screen, leaving
+   only when the plan was sent.
 
 **What must never happen is a medicine stopping because a message went wrong.** So a plan is always sent
 whole, never as a list of changes; it is checked on both phones; one part that cannot be read makes the
@@ -938,7 +938,7 @@ message and the disclaimer).
    patient's ID. The doctor adds the patient by ID; the patient accepts. The doctor makes a plan with a mini squat
    (2 sets × 5 reps, 2 times a day), a medicine with two times and a note, and sends it. Reopen Home on the
    patient's phone: a card lists what is new, My plan shows it with the doctor's name, and nothing there can be
-   edited. The doctor's screen then says it is on the patient's phone. Change the dose and remove the squat: the
+   edited. The doctor's screen then says only when it was sent, no longer that it was not picked up. Change the dose and remove the squat: the
    doctor is told what stops before sending, and the patient sees "Changed" and "Stopped".
 3. **Home:** shows today's exercises and medicines with check marks, and no steps or calories; tap a medicine to mark it taken; a banner asks for notification permission.
 4. **Start exercise:** pick the planned squat → instructions → Start → allow the camera.

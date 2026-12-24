@@ -20,6 +20,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.R
 import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.sync.ApiResult
 import com.physiosaathi.sync.BackupJson
 import com.physiosaathi.sync.BackupProfile
@@ -37,6 +39,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.text.DateFormat
+import java.util.Date
 
 /** A doctor with two patients: a list first, then one patient at a time under their own name. */
 @RunWith(AndroidJUnit4::class)
@@ -160,5 +164,31 @@ class DoctorPatientsScreenTest {
         rule.onNode(hasText("Asha") and hasClickAction()).performClick()
         waitFor(text(R.string.home_overview_title))
         assertEquals(0, count("Ravi"))
+    }
+
+    @Test
+    fun `a patient's page says when it was updated and when the plan was sent, and no more`() {
+        val at = 1_800_000_000_000
+        val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, context.resources.configuration.locales[0])
+            .format(Date(at))
+        patient("mother@example.com", "Asha", "PT-2222-2222")
+        patient("father@example.com", "Ravi", "PT-3333-3333")
+        server.plans["mother@example.com"] = StoredPlan(2, DoctorPlan(note = "x"), updatedAtMillis = at, receivedRev = 2)
+        server.plans["father@example.com"] = StoredPlan(2, DoctorPlan(note = "x"), updatedAtMillis = at, receivedRev = 1)
+        show()
+
+        waitFor("Asha")
+        rule.onNode(hasText("Asha") and hasClickAction()).performClick()
+        waitFor("Last updated: $date")
+        rule.onNode(hasText(text(R.string.doctor_tab_plan)) and hasClickAction()).performClick()
+        waitFor("Sent $date")
+
+        // One that has not arrived is still said to be on its way.
+        rule.onNodeWithContentDescription(text(R.string.cd_navigate_back)).performClick()
+        waitFor("Ravi")
+        rule.onNode(hasText("Ravi") and hasClickAction()).performClick()
+        waitFor("Last updated: $date")
+        rule.onNode(hasText(text(R.string.doctor_tab_plan)) and hasClickAction()).performClick()
+        waitFor(context.getString(R.string.doctor_plan_on_its_way, date))
     }
 }

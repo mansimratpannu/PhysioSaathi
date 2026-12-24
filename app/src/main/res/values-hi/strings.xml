@@ -1294,7 +1294,7 @@
     <string name="caregiver_new_here">मैं यहाँ नया हूँ — मेरा खाता बनाएँ</string>
     <string name="caregiver_have_account">मेरा पहले से खाता है — साइन इन करें</string>
     <string name="caregiver_password_detail">इस खाते के लिए आपका अपना पासवर्ड, कम से कम %1$d अक्षर। यह इस फ़ोन पर सहेजा नहीं जाता।</string>
-    <string name="caregiver_as_of_backup">उनके अंतिम बैकअप के अनुसार, %1$s। यह लाइव नहीं है — जब उनका फ़ोन बैकअप करता है तब यह अपडेट होता है।</string>
+    <string name="caregiver_last_updated">आखिरी अपडेट: %1$s</string> <!-- TODO: native speaker check -->
     <string name="caregiver_no_backup_yet">उन्होंने अभी तक बैकअप नहीं किया है, इसलिए देखने के लिए कुछ नहीं है। उनसे कहें कि ऐप खोलकर एक बार बैकअप करें, फिर रिफ़्रेश करें।</string>
     <string name="caregiver_stale">यह बैकअप दो दिन से ज़्यादा पुराना है। उनका फ़ोन बंद हो सकता है या सिग्नल से बाहर हो सकता है, या बैकअप काम करना बंद कर सकता है।</string>
     <string name="caregiver_offline_cached">क्लाउड तक नहीं पहुँच सके। इस फ़ोन पर सहेजी प्रति दिखाई जा रही है %1$s।</string>
@@ -1677,7 +1677,7 @@
     <string name="doctor_plan_write">योजना बनाएँ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_change">योजना बदलें</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_none">अभी कोई योजना नहीं भेजी गई है।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_plan_received">%1$s को भेजी गई। यह मरीज़ के फ़ोन पर पहुँच गई है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_received">%1$s को भेजी गई</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_on_its_way">%1$s को भेजी गई। मरीज़ के फ़ोन पर अभी नहीं पहुँची है।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_load_again">ताज़ा योजना खोलें</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_send">योजना भेजें</string> <!-- TODO: native speaker check -->

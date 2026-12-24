@@ -844,7 +844,7 @@ private fun PatientDashboard(
                 patient.backupUpdatedAtMillis?.let { updatedAt ->
                     Text(
                         stringResource(
-                            R.string.caregiver_as_of_backup,
+                            R.string.caregiver_last_updated,
                             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(updatedAt)),
                         ),
                         style = MaterialTheme.typography.bodyMedium,

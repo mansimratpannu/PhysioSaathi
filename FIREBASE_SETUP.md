@@ -104,7 +104,7 @@ Use three different email addresses: patient, family, doctor.
    Confirm the dashboard is read-only and says "as of their last backup".
 4. Repeat with a doctor who signs up as **Doctor**; the doctor makes a plan and sends it.
    Reopen Home on the patient's phone: the plan is there without being asked for, and the doctor's screen
-   then says it has arrived. Send a changed one and check the card on Home names what changed.
+   no longer says it was not picked up. Send a changed one and check the card on Home names what changed.
    Remove that doctor, then link again by email (the patient must have verified theirs and opened Home
    since): the search shows the patient's ID and email before anything is sent. Then once more by ID: the doctor taps **Add a patient** and types the ID from
    the patient's profile. Decline it once (the doctor must see "Declined" and be held for a day), then
