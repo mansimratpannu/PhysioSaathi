@@ -6,7 +6,11 @@ import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.testing.MemoryPreferences
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -26,6 +30,7 @@ import org.junit.Test
  * Parsing a fetched backup needs Android's org.json, which plain JVM tests do not have,
  * so the snapshot success path is exercised on a device/CI, not here.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CaregiverRepositoryTest {
 
     private val server = FakeCaregiverServer()
@@ -370,6 +375,117 @@ class CaregiverRepositoryTest {
         assertTrue(repo.cachedPatients().isEmpty())
         assertNull(cache.backup("mother@example.com"))
     }
+
+    // ----- deleting a doctor's or family member's account ---------------------------------------
+
+    private val again = ServerCredential.Password("rao@example.com", "his-password")
+
+    private suspend fun signedInAs(role: AccountRole?) {
+        server.session = "server-token"
+        server.entry = role?.let { AccountEntry(it, "Dr Rao") }
+        settings.setCaregiverSession("rao@example.com", "enc:server-token")
+        settings.setCaregiverShareId("DR-2222-2222")
+        cache.savePatients(listOf(LinkedPatient("mother@example.com", 1_000, null)))
+        cache.saveBackup("mother@example.com", "{}")
+    }
+
+    private suspend fun assertNothingForgotten() {
+        assertEquals("rao@example.com", repo.caregiverSession()?.email)
+        assertEquals(1, repo.cachedPatients().size)
+        assertTrue(cache.backup("mother@example.com") != null)
+    }
+
+    @Test
+    fun `deleting the account asks who it is first and forgets everything last`() = runTest {
+        signedInAs(AccountRole.DOCTOR)
+        server.whileDeleting = { assertNothingForgotten() }
+
+        assertEquals(CaregiverResult.Ok(Unit), repo.deleteAccount(again))
+
+        assertEquals(
+            listOf("confirm:server-token:Password(email=rao@example.com)", "deleteAccount:server-token"),
+            server.calls.filterNot { it.startsWith("logout") },
+        )
+        assertNull(repo.caregiverSession())
+        assertNull(settings.caregiverToken())
+        assertNull(settings.caregiverShareId())
+        assertTrue(repo.cachedPatients().isEmpty())
+        assertNull(cache.backup("mother@example.com"))
+    }
+
+    @Test
+    fun `whoever cannot prove who they are deletes nothing and stays signed in`() = runTest {
+        signedInAs(AccountRole.FAMILY)
+        for (kind in listOf(SyncErrorKind.SIGN_IN_REFUSED, SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT, SyncErrorKind.OFFLINE)) {
+            server.identityAnswer = ApiResult.Failed(kind)
+            assertEquals(CaregiverResult.Failed(kind), repo.deleteAccount(again))
+        }
+        assertTrue(server.calls.none { it.startsWith("deleteAccount") || it.startsWith("logout") })
+        assertNothingForgotten()
+    }
+
+    @Test
+    fun `a deletion that stopped half way keeps the session and can be finished`() = runTest {
+        signedInAs(AccountRole.DOCTOR)
+        server.deleteAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.DELETE_UNFINISHED), repo.deleteAccount(again))
+        assertNothingForgotten()
+
+        // The entry went before the login did, so there is no role left to read.
+        server.entry = null
+        assertTrue(repo.accountToDelete() is CaregiverResult.Ok)
+        server.deleteAnswer = ApiResult.Ok(Unit)
+        assertEquals(CaregiverResult.Ok(Unit), repo.deleteAccount(again))
+        assertNull(repo.caregiverSession())
+    }
+
+    @Test
+    fun `an account that turns out to be gone already is only forgotten here`() = runTest {
+        signedInAs(AccountRole.DOCTOR)
+        server.identityAnswer = ApiResult.Ok(false)
+
+        assertEquals(CaregiverResult.Ok(Unit), repo.deleteAccount(again))
+        assertTrue(server.calls.none { it.startsWith("deleteAccount") })
+        assertNull(repo.caregiverSession())
+        assertTrue(repo.cachedPatients().isEmpty())
+    }
+
+    @Test
+    fun `a patient's own account is never deleted from the family side`() = runTest {
+        val refused = CaregiverResult.Failed(SyncErrorKind.ACCOUNT_IS_A_PATIENTS)
+        signedInAs(AccountRole.PATIENT)
+        assertEquals(refused, repo.accountToDelete())
+        assertEquals(refused, repo.deleteAccount(again))
+
+        // Marked as family, from before there were roles, but with somebody's records in it.
+        signedInAs(AccountRole.FAMILY)
+        server.savedAnswer = ApiResult.Ok(1_800_000_000_000)
+        assertEquals(refused, repo.accountToDelete())
+        assertEquals(refused, repo.deleteAccount(again))
+
+        // Not knowing is not a yes.
+        server.savedAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.OFFLINE), repo.deleteAccount(again))
+
+        assertTrue(server.calls.none { it.startsWith("deleteAccount") })
+        assertNothingForgotten()
+    }
+
+    @Test
+    fun `leaving the page half way does not leave their copies behind`() = runTest {
+        signedInAs(AccountRole.FAMILY)
+        val answer = CompletableDeferred<Unit>()
+        server.whileDeleting = { answer.await() }
+        val page = launch { repo.deleteAccount(again) }
+        runCurrent()
+        assertTrue(server.calls.contains("deleteAccount:server-token"))
+        page.cancel()
+        answer.complete(Unit)
+        page.join()
+
+        assertNull(repo.caregiverSession())
+        assertTrue(repo.cachedPatients().isEmpty())
+    }
 }
 
 /** The cloud, answering from a script. Answers not scripted default to "it worked". */
@@ -433,12 +549,27 @@ private class FakeCaregiverServer : CaregiverServer {
         return ApiResult.Ok(Unit)
     }
 
-    override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> = ApiResult.Ok(null)
+    var savedAnswer: ApiResult<Long?> = ApiResult.Ok(null)
+    override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> = savedAnswer
     override suspend fun upload(token: String, snapshot: JSONObject): ApiResult<Long> = ApiResult.Ok(0)
     override suspend fun download(token: String): ApiResult<JSONObject> =
         ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
     override suspend fun deleteBackup(token: String): ApiResult<Unit> = ApiResult.Ok(Unit)
-    override suspend fun deleteAccount(token: String): ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    var deleteAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    override suspend fun deleteAccount(token: String): ApiResult<Unit> {
+        calls += "deleteAccount:$token"
+        whileDeleting()
+        return deleteAnswer.also { if (it is ApiResult.Ok) session = null }
+    }
+    var whileDeleting: suspend () -> Unit = {}
+
+    override fun hasPassword(token: String): Boolean = true
+    var identityAnswer: ApiResult<Boolean> = ApiResult.Ok(true)
+    override suspend fun confirmIdentity(token: String, credential: ServerCredential): ApiResult<Boolean> {
+        calls += "confirm:$token:$credential"
+        return identityAnswer
+    }
 
     override suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite> {
         calls += "invite:$token:$role"

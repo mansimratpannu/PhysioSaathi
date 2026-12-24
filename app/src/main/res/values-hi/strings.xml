@@ -1766,4 +1766,12 @@
     <string name="doctor_link_title">मेरे डॉक्टर</string> <!-- TODO: native speaker check -->
     <string name="doctor_link_intro">आपके डॉक्टर आपकी योजना लिखते हैं: आपके व्यायाम, दवाएँ और एक नोट। वे जो भेजते हैं वह इस फ़ोन पर अपने आप शुरू होता है, और वे देख सकते हैं कि आप कैसे हैं। आप उन्हें कभी भी हटा सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="doctor_none_linked">अभी कोई डॉक्टर नहीं जुड़ा है। अपने डॉक्टर को ऊपर दी गई आईडी दें। उनका अनुरोध फिर यहाँ और होम पर दिखेगा।</string> <!-- TODO: native speaker check -->
+
+    <!-- A doctor or family member deleting their own account. -->
+    <string name="caregiver_deleting_account">आपका खाता मिटाया जा रहा है…</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_account_deleted">आपका खाता मिटा दिया गया है।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_delete_account_body">आपका लॉग इन और जिन लोगों की प्रगति आप देखते हैं उनसे आपके लिंक क्लाउड से मिटा दिए जाएँगे और वापस नहीं आ सकेंगे। उनकी प्रगति की सहेजी गई प्रतियाँ इस फ़ोन से भी हट जाएँगी। उनके अपने रिकॉर्ड को कुछ नहीं होगा।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_delete_account_body">आपका लॉग इन, आपकी डॉक्टर आईडी, आपके मरीज़ों से आपके लिंक और आपके भेजे हुए अनुरोध क्लाउड से मिटा दिए जाएँगे और वापस नहीं आ सकेंगे। उनकी प्रगति की सहेजी गई प्रतियाँ इस फ़ोन से भी हट जाएँगी। आपके मरीज़ों के रिकॉर्ड और आपकी भेजी हुई योजना उनके पास रहेगी, आपके नाम के साथ।</string> <!-- TODO: native speaker check -->
+    <string name="err_delete_unfinished">खाता अभी पूरी तरह नहीं मिटा है। इंटरनेट जाँचें और इसे फिर से मिटाएँ: काम वहीं से आगे बढ़ेगा जहाँ रुका था।</string> <!-- TODO: native speaker check -->
+    <string name="err_account_is_a_patients">यह एक मरीज़ का खाता भी है, जिसमें उनके अपने रिकॉर्ड हैं, इसलिए इसे यहाँ से नहीं मिटाया जा सकता। इससे मरीज़ के रूप में लॉग इन करें, फिर सेटिंग्स → बैकअप में जाएँ।</string> <!-- TODO: native speaker check -->
 </resources>

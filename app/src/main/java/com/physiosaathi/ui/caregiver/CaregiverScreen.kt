@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -58,6 +62,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.Credentials
 import com.physiosaathi.domain.CaregiverSummary
 import com.physiosaathi.domain.CustomExercise
@@ -139,6 +144,10 @@ fun CaregiverScreen(
     LaunchedEffect(open?.email, state.selectedEmail, state.busy) {
         if (open != null && !state.busy && state.selectedEmail != open.email) viewModel.selectPatient(open.email)
     }
+    // Nothing here leads away while the account is being deleted: leaving would not stop it, and
+    // they would not find out whether it was done.
+    val deleting = state.deletion?.running == true
+    BackHandler(enabled = deleting) {}
     // Whose plan is being written. Kept as an email, so that coming back to a page Android had
     // thrown away cannot open it on whoever happens to be first in the list.
     var writingFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -195,14 +204,16 @@ fun CaregiverScreen(
                     },
                 ),
                 state,
-                onBack = onBack,
-                onRefresh = viewModel::refresh.takeIf { state.phase == CaregiverPhase.DASHBOARD },
+                onBack = onBack.takeUnless { deleting },
+                onRefresh = viewModel::refresh.takeIf { state.phase == CaregiverPhase.DASHBOARD && !deleting },
             ) {
                 when (state.phase) {
                     CaregiverPhase.LOADING -> LoadingState()
                     CaregiverPhase.SIGN_IN -> if (onSignedOut == null) SignInForm(state, viewModel) else LoadingState()
                     CaregiverPhase.DASHBOARD ->
-                        if (entryRole == LinkRole.DOCTOR) {
+                        if (deleting) {
+                            LoadingState(stringResource(R.string.caregiver_deleting_account))
+                        } else if (entryRole == LinkRole.DOCTOR) {
                             PatientList(state, viewModel, onAddPatient = { adding = true }, onOpen = { openEmail = it })
                         } else {
                             Dashboard(state, viewModel)
@@ -560,6 +571,78 @@ private fun SignOutSection(state: CaregiverUiState, viewModel: CaregiverViewMode
         stringResource(R.string.caregiver_sign_out_detail),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    // Apart from logging out, and in red words: one can be undone and the other cannot.
+    Panel(Modifier.padding(top = 8.dp), padding = 0.dp) {
+        MenuRow(
+            icon = R.drawable.ic_set_clear,
+            label = stringResource(R.string.backup_delete_account),
+            onClick = viewModel::askToDeleteAccount,
+            tone = PanelTone.BLUSH,
+            danger = true,
+        )
+    }
+    state.deletion?.let { DeleteAccountDialog(it, viewModel) }
+}
+
+/**
+ * Whether to delete the account, with what is lost and what is not. What went wrong is said in
+ * here too: the row that opened it is at the foot of the page, and the messages are at the top.
+ */
+@Composable
+private fun DeleteAccountDialog(deletion: AccountDeletion, viewModel: CaregiverViewModel) {
+    val context = LocalContext.current
+    var password by remember { mutableStateOf("") }
+    val problem = deletion.problem?.let { stringResource(backupErrorText(it, google = false)) }
+    AlertDialog(
+        onDismissRequest = viewModel::keepAccount,
+        title = { Text(stringResource(R.string.backup_confirm_account_title)) },
+        text = {
+            // Scrolls: with large text and the keyboard open there is little room left.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (deletion.role) {
+                    null -> problem?.let { Text(it) }
+                    else -> {
+                        problem?.let { Text(it, color = StatusColors.warning) }
+                        Text(
+                            stringResource(
+                                if (deletion.role == AccountRole.DOCTOR) R.string.doctor_delete_account_body
+                                else R.string.caregiver_delete_account_body,
+                            ),
+                        )
+                        if (deletion.hasPassword) {
+                            PasswordField(password, { password = it }, R.string.auth_password, ImeAction.Done)
+                        } else {
+                            Text(stringResource(R.string.backup_delete_google_prompt))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (deletion.role == null) {
+                TextButton(onClick = viewModel::keepAccount) { Text(stringResource(R.string.action_ok)) }
+            } else {
+                val ready = !deletion.hasPassword || password.isNotEmpty()
+                TextButton(
+                    enabled = ready,
+                    onClick = {
+                        if (deletion.hasPassword) viewModel.deleteAccount(password)
+                        else viewModel.deleteGoogleAccount(context)
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.action_delete),
+                        color = if (ready) MaterialTheme.colorScheme.error else Color.Unspecified,
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            if (deletion.role != null) {
+                TextButton(onClick = viewModel::keepAccount) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
     )
 }
 

@@ -1102,4 +1102,12 @@
     <string name="doctor_link_title">My doctor</string>
     <string name="doctor_link_intro">Your doctor writes your plan: your exercises, medicines and a note. What they send starts on this phone by itself, and they can see how you are doing. You can remove them at any time.</string>
     <string name="doctor_none_linked">No doctor is linked yet. Give your doctor the ID above. Their request then appears here and on Home.</string>
+
+    <!-- A doctor or family member deleting their own account. -->
+    <string name="caregiver_deleting_account">Deleting your account…</string>
+    <string name="caregiver_account_deleted">Your account has been deleted.</string>
+    <string name="caregiver_delete_account_body">Your login and your links to the people you follow will be deleted from the cloud and cannot be brought back. The saved copies of their progress go from this phone too. Their own records are not touched.</string>
+    <string name="doctor_delete_account_body">Your login, your doctor ID, your links to your patients and the requests you have sent will be deleted from the cloud and cannot be brought back. The saved copies of their progress go from this phone too. Your patients keep their records and the plan you sent them, with your name on it.</string>
+    <string name="err_delete_unfinished">The account is not completely deleted yet. Check your internet and delete it again: it goes on from where it stopped.</string>
+    <string name="err_account_is_a_patients">This is also a patient\'s account, with their own records in it, so it cannot be deleted here. Log in with it as a patient, then go to Settings → Backup.</string>
 </resources>

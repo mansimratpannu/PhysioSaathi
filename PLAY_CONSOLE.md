@@ -102,8 +102,8 @@ Google's account id for the person to the server — so **User IDs** is now decl
 
 ### Account deletion
 Play asks for two things, because everybody creates an account:
-- **In-app deletion:** done for patients — Settings → Backup → Delete the account. **Not yet for doctor
-  and family accounts**, which Play's rule also covers.
+- **In-app deletion:** done — Settings → Backup → Delete the account for patients, and under Log out
+  on their own screen for doctors and family members.
 - **A web link** where somebody can ask for deletion without installing the app:
   [URL OF A PAGE WITH YOUR EMAIL ADDRESS OR A FORM — IT HAS TO EXIST AND YOU HAVE TO ANSWER IT]
 

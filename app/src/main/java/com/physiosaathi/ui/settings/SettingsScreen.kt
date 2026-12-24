@@ -808,6 +808,8 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.INVITE_INVALID -> R.string.err_invite_invalid
     SyncErrorKind.ALREADY_LINKED -> R.string.err_already_linked
     SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER -> R.string.err_account_exists_server
+    SyncErrorKind.DELETE_UNFINISHED -> R.string.err_delete_unfinished
+    SyncErrorKind.ACCOUNT_IS_A_PATIENTS -> R.string.err_account_is_a_patients
 }
 
 @Composable

@@ -249,6 +249,6 @@ last claim on this page resting on reading rather than running.
 - [ ] `app/google-services.json` in release build (committed or CI-injected fail-if-missing); SHA-1 fingerprints registered.
 - [ ] Manual rules checklist in `FIREBASE_SETUP.md` passed with patient/family/doctor accounts, including revoke/delete.
 - [ ] Every login tried on a real phone: patient and doctor, sign-up and log-in, email and Google, wrong side of the selector, forgotten password, second phone.
-- [ ] In-app account deletion for doctor and family accounts (patients have it). **Blocks the upload:** Play asks for a way to delete the account inside any app that lets people make one.
+- [x] In-app account deletion for doctor and family accounts (patients have it in Settings → Backup): under Log out on their own screen. Checked against the local emulators, not yet on the live project.
 - [ ] App Check Play Integrity tested/enforced, or decision not to recorded.
 - [ ] Spark quota/billing decision recorded; privacy/Data Safety name Google Firebase and Mumbai region.

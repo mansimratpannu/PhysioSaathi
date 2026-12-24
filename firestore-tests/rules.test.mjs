@@ -545,6 +545,122 @@ test('only the patient can delete the plan', async () => {
   await allowed(commit(mansi, del(planPath(mansi))))
 })
 
+// ----- a doctor or family member deleting their account -------------------------------------
+//
+// The writes FirebaseServer.deleteAllData makes, in its order. The other person's document goes
+// before one's own, which is how it is found again if the deletion stops in between.
+
+const throttles = ['plan', 'request']
+const unlinkFrom = (who, patient) =>
+  [del(`users/${patient.uid}/members/${who.uid}`), del(`users/${who.uid}/patients/${patient.uid}`)]
+const deleteLinks = (who, patients, asked = []) => [
+  del(`users/${who.uid}/backup/current`), ...patients.flatMap((patient) => unlinkFrom(who, patient)),
+  del(`users/${who.uid}/plan/current`), ...asked.map((patient) => del(requestPath(who, patient))),
+]
+const deleteEntry = (who, declined = []) => [
+  ...throttles.map((kind) => del(`users/${who.uid}/throttle/${kind}`)),
+  ...declined.map((patient) => del(requestPath(who, patient))),
+  ...(who.shareId ? [del(`shareIds/${who.shareId}`)] : []), del(`users/${who.uid}`),
+]
+const found = async (promise) => (await allowed(promise)).body.filter((r) => r.document).length
+
+test('a doctor deletes their account, and the patient keeps the plan', async () => {
+  await link(singh, mansi)
+  await allowed(commit(singh, ...plan(singh, mansi, 1)))
+  await commit(ADMIN, del('users/singh/throttle/request'))
+  await allowed(commit(singh, ask(singh, gurpreet), stamp(singh)))
+
+  // Everything the app looks up first, which must work without a verified address too.
+  const unverified = { ...singh, verified: false }
+  await allowed(commit(unverified, del(emailPath(singh))))
+  for (const mine of ['records', 'members', 'patients', 'proposals', 'requests', 'throttle']) {
+    await allowed(query(unverified, 'users/singh', mine))
+  }
+  await allowed(query(unverified, 'users/singh/backup/current', 'chunks'))
+  await allowed(query(unverified, '', 'invites', 'patientUid', 'singh'))
+  await allowed(query(unverified, '', 'proposals', 'doctorUid', 'singh', true))
+  assert.equal(await found(query(unverified, '', 'requests', 'doctorUid', 'singh', true)), 1)
+
+  await allowed(commit(unverified, ...deleteLinks(singh, [mansi], [gurpreet])))
+  await allowed(commit(unverified, ...deleteEntry(singh)))
+
+  for (const gone of ['users/singh', `shareIds/${singh.shareId}`, 'users/mansi/members/singh',
+    'users/singh/patients/mansi', requestPath(singh, gurpreet), 'users/singh/throttle/plan']) {
+    assert.equal(await exists(gone), false, gone)
+  }
+  // The plan is the patient's: still theirs to read and to say they have, and nobody else's.
+  await allowed(get(mansi, planPath(mansi)))
+  await allowed(commit(mansi, received(mansi, 1)))
+  await refused(get(singh, planPath(mansi)))
+  await refused(get(singh, 'users/mansi/records/profile'))
+  // The next doctor carries on from it.
+  await link(kaur, mansi)
+  await allowed(commit(kaur, ...plan(kaur, mansi, 2)))
+})
+
+test('a deletion that stopped can be done again from the start', async () => {
+  await link(singh, mansi)
+  // Between the two halves of a link: the doctor's own half still says where to look.
+  await allowed(commit(singh, unlinkFrom(singh, mansi)[0]))
+  assert.equal(await found(query(singh, 'users/singh', 'patients')), 1)
+  await allowed(commit(singh, ...deleteLinks(singh, [mansi])))
+  await allowed(commit(singh, ...deleteEntry(singh)))
+  // Everything has gone but the login itself. Nothing left to delete is not a refusal.
+  assert.equal((await get(singh, 'users/singh')).status, 404)
+  await allowed(commit(singh, del(emailPath(singh))))
+  await allowed(commit(singh, ...deleteLinks(singh, [])))
+  await allowed(commit(singh, del('users/singh')))
+})
+
+test('a doctor with many patients and many answers of no can still delete everything', async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ uid: `patient${i}` }))
+  const fresh = { status: 'DECLINED', doctorUid: 'singh', decidedAt: new Date() }
+  await allowed(commit(ADMIN, ...many.flatMap((patient) => [
+    set(`users/${patient.uid}/members/singh`, { role: 'DOCTOR' }),
+    set(`users/singh/patients/${patient.uid}`, { role: 'DOCTOR' }),
+    set(requestPath(singh, patient), fresh),
+  ])))
+  // Rules may look up only a few documents for one commit, however long it is.
+  await allowed(commit(singh, ...deleteLinks(singh, many)))
+  await refused(commit(singh, del(requestPath(singh, many[0]))))
+  await allowed(commit(singh, ...deleteEntry(singh, many)))
+  assert.equal(await exists(requestPath(singh, many[59])), false)
+})
+
+test('nobody can delete somebody else\'s account or links', async () => {
+  await link(singh, mansi)
+  await refused(commit(kaur, del('users/singh')))
+  await refused(commit(kaur, del('users/mansi/members/singh')))
+  await refused(commit(kaur, del('users/singh/patients/mansi')))
+  await refused(commit(kaur, del(`shareIds/${singh.shareId}`)))
+})
+
+test('a family member deletes their account, and their code does not work again', async () => {
+  const aunt = person('aunt', 'FAMILY', 'Aunt')
+  const uncle = person('uncle', 'FAMILY', 'Uncle')
+  const hash = 'b'.repeat(64)
+  const redeem = (who) => [
+    update(`invites/${hash}`, { usedBy: who.uid, usedAt: NOW }),
+    set(`users/mansi/members/${who.uid}`, { role: 'CAREGIVER', inviteHash: hash, memberEmail: who.email, createdAt: NOW }),
+    set(`users/${who.uid}/patients/mansi`, { role: 'CAREGIVER', inviteHash: hash, patientEmail: mansi.email, createdAt: NOW }),
+  ]
+  await allowed(commit(aunt, set('users/aunt', entry(aunt))))
+  await allowed(commit(mansi,
+    set(`invites/${hash}`, {
+      patientUid: 'mansi', patientEmail: mansi.email, role: 'CAREGIVER', createdAt: NOW,
+      expiresAt: new Date(Date.now() + DAY), usedBy: null, usedAt: null,
+    }),
+    set('users/mansi/throttle/invite', { at: NOW })))
+  await allowed(commit(aunt, ...redeem(aunt)))
+
+  await allowed(commit(aunt, ...deleteLinks(aunt, [mansi])))
+  await allowed(commit(aunt, del('users/aunt')))
+  assert.equal(await exists('users/mansi/members/aunt'), false)
+  await refused(get(aunt, 'users/mansi/records/profile'))
+  await refused(commit(uncle, ...redeem(uncle)))
+  await allowed(get(mansi, 'users/mansi/records/profile'))
+})
+
 test('the old suggestions can be cleared away, and no new ones made', async () => {
   await link(singh, mansi)
   const old = { doctorUid: 'singh', status: 'PENDING' }

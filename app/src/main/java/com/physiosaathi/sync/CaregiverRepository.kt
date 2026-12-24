@@ -6,6 +6,7 @@ import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.StoredPlan
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -461,6 +462,71 @@ class CaregiverRepository(
         // just on this phone. Local sign-out above does not wait on it succeeding.
         val api = apiFactory(CloudRole.CAREGIVER)
         (held ?: api.liveSession())?.let { api.logout(it) }
+    }
+
+    /** The account signed in here, as far as a question about deleting it needs to know. */
+    data class AccountToDelete(val role: AccountRole, val hasPassword: Boolean)
+
+    /**
+     * Whose account would go. [SyncErrorKind.ACCOUNT_IS_A_PATIENTS] when it is a patient's as
+     * well: anybody may follow a relative with the account they already have, and nobody deleting
+     * "the family account" means their own exercise history.
+     */
+    suspend fun accountToDelete(): CaregiverResult<AccountToDelete> = caregiverCall { api, token ->
+        when (val role = roleToDelete(api, token)) {
+            is ApiResult.Ok -> ApiResult.Ok(AccountToDelete(role.value, api.hasPassword(token)))
+            is ApiResult.Failed -> role
+        }
+    }
+
+    private suspend fun roleToDelete(api: CaregiverServer, token: String): ApiResult<AccountRole> {
+        val role = when (val entry = api.accountEntry(token)) {
+            // No entry is what a deletion that stopped just before the end leaves behind.
+            is ApiResult.Ok -> entry.value?.role ?: AccountRole.FAMILY
+            is ApiResult.Failed -> return entry
+        }
+        if (role == AccountRole.PATIENT) return ApiResult.Failed(SyncErrorKind.ACCOUNT_IS_A_PATIENTS)
+        // Accounts from before there were roles are marked as family when they first sign in
+        // here, whatever is saved in them.
+        return when (val saved = api.backupUpdatedAt(token)) {
+            is ApiResult.Ok ->
+                if (saved.value == null) ApiResult.Ok(role)
+                else ApiResult.Failed(SyncErrorKind.ACCOUNT_IS_A_PATIENTS)
+            is ApiResult.Failed -> saved
+        }
+    }
+
+    /**
+     * Deletes the account signed in here, for good: its login, entry and ID, its links to
+     * patients and its requests to them. The saved copies on this phone go last. A plan a doctor
+     * sent is the patient's and stays with them; the rules let nobody else delete it.
+     *
+     * [credential] is asked for again, as for a patient (see [SyncRepository.deleteAccount]).
+     * Until the deletion has gone all the way through the session is kept, because only the
+     * account itself may delete what is left of it: after
+     * [SyncErrorKind.DELETE_UNFINISHED], calling this again finishes it.
+     */
+    suspend fun deleteAccount(credential: ServerCredential): CaregiverResult<Unit> {
+        val api = apiFactory(CloudRole.CAREGIVER)
+        val uid = api.liveSession() ?: return CaregiverResult.NeedsSignIn
+        val stillThere = when (val proof = api.confirmIdentity(uid, credential)) {
+            is ApiResult.Ok -> proof.value
+            is ApiResult.Failed -> return CaregiverResult.Failed(proof.kind)
+        }
+        if (stillThere) {
+            // Again, because it may have become a patient's since the question was put.
+            val role = roleToDelete(api, uid)
+            if (role is ApiResult.Failed) return CaregiverResult.Failed(role.kind)
+        }
+        // Leaving the page must not stop it between the last deletion there and the one here.
+        return withContext(NonCancellable) {
+            if (stillThere && api.deleteAccount(uid) is ApiResult.Failed) {
+                CaregiverResult.Failed(SyncErrorKind.DELETE_UNFINISHED)
+            } else {
+                clearLocal()
+                CaregiverResult.Ok(Unit)
+            }
+        }
     }
 
     /**

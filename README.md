@@ -651,6 +651,15 @@ deletes anything on the phone. Play requires account deletion of any app that le
 people make an account, and a server holding somebody's medical history should offer it
 regardless. Deleting the account deletes the Firestore records, links, invites, requests, the doctor's plan and the account's ID first and the Firebase Auth user last.
 
+Doctors and family members have the same button under Log out on their own screen
+(`CaregiverRepository.deleteAccount`). It removes their name and ID, their links to patients, the
+requests they sent, the login, and the copies of patients' records on that phone. **A plan a doctor
+already sent stays with the patient**, with the doctor's name and account number on it: the patient is
+still doing those exercises, only the patient can delete it, and the dialog says so before anything
+happens. A login that is also a patient's cannot be deleted from here, because that would take the patient's
+own records with it; the screen sends them to Settings → Backup. If the connection drops half way, the
+login is still there and pressing Delete again finishes the job.
+
 **Firestore stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.
 
@@ -972,7 +981,7 @@ message and the disclaimer).
 - **The emulator is slow** for pose detection (it uses your PC's CPU through emulation). Real phones are faster.
 - Thresholds are placeholders and translations are machine-drafted (see above).
 - **Linked family/doctor accounts need the Firebase project** set up, rules deployed (`FIREBASE_SETUP.md`) and `app/google-services.json` in the build. The dashboard shows the last backup, never live data.
-- **Doctor and family accounts cannot delete themselves in the app yet.** Patients can, in Settings → Backup.
+- **A deleted doctor's name and account number stay on the plans they sent**, until the patient gets a new plan or deletes their own account. A family member's or doctor's account number also stays on the invite they used.
 - The weigh-in history is included in the backup snapshot and encrypted export.
 - Home, Medicines and My plan roll "today" over at midnight while the app is open.
 
