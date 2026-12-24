@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.caregiver
 
+import com.physiosaathi.ui.components.QuietButton
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -27,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,7 +93,7 @@ import java.util.Date
 /** On a patient's page: whether they have a plan, and whether it has arrived. */
 @Composable
 internal fun PlanStatusCard(plan: StoredPlan?, loaded: Boolean) {
-    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+    Panel(tone = PanelTone.SAGE, spacing = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -103,7 +103,6 @@ internal fun PlanStatusCard(plan: StoredPlan?, loaded: Boolean) {
                 Text(
                     stringResource(R.string.doctor_plan_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 // Without a connection it is not known whether there is one, so nothing is claimed.
                 if (loaded) Text(planStatus(plan), style = MaterialTheme.typography.bodyLarge)
@@ -215,7 +214,6 @@ internal fun PlanEditorPage(patient: LinkedPatient, state: PlanEditorState, view
                 Text(
                     patient.name ?: patient.email,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                 )
                 patient.shareId?.let { ShareIdText(it, MaterialTheme.typography.bodyMedium) }
             }
@@ -229,7 +227,7 @@ internal fun PlanEditorPage(patient: LinkedPatient, state: PlanEditorState, view
         if (!state.loaded) FamilyWarning(stringResource(backupErrorText(kind, google = false)))
         // Nothing to write on yet, or somebody else's changes to look at first.
         if (!state.loaded || kind == SyncErrorKind.PLAN_CHANGED) {
-            OutlinedButton(
+            QuietButton(
                 onClick = viewModel::load,
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -287,7 +285,7 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
             onRemove = { openExercise = -1; viewModel.removeExercise(index) },
         )
     }
-    OutlinedButton(
+    QuietButton(
         onClick = { addingExercise = true },
         enabled = plan.exercises.size < DoctorPlan.MAX_EXERCISES,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -304,7 +302,7 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
             onRemove = { viewModel.removeMedicine(index) },
         )
     }
-    OutlinedButton(
+    QuietButton(
         onClick = { medicineIndex = -1; medicineOpen = true },
         enabled = plan.medicines.size < DoctorPlan.MAX_MEDICINES,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -359,10 +357,10 @@ private fun ExerciseEditorCard(
         ) {
             if (definition != null) DemoThumbnail(definition) else IconBadge(R.drawable.ic_nav_exercises)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(exerciseName(exercise.exerciseId), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (definition?.oneSided == true) Text(stringResource(sideLabel(exercise.side)))
+                Text(exerciseName(exercise.exerciseId), style = MaterialTheme.typography.titleMedium)
+                val side = if (definition?.oneSided == true) stringResource(sideLabel(exercise.side)) + " · " else ""
                 Text(
-                    stringResource(R.string.plan_item_summary, exercise.sets, exercise.reps, exercise.timesPerDay),
+                    side + stringResource(R.string.plan_item_summary, exercise.sets, exercise.reps, exercise.timesPerDay),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -416,9 +414,9 @@ private fun MedicineEditorCard(medicine: PlanMedicine, onEdit: () -> Unit, onRem
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconBadge(R.drawable.ic_medicine, tone = PanelTone.BLUSH)
+            IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(medicine.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(medicine.name, style = MaterialTheme.typography.titleMedium)
                 Text(medicineLine(medicine), style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -493,7 +491,7 @@ private fun AddExerciseDialog(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 if (offered.isNotEmpty()) HorizontalDivider()
-                                OutlinedButton(
+                                QuietButton(
                                     onClick = { onPickCustom(term) },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 ) { Text(stringResource(R.string.doctor_add_custom, term)) }
@@ -535,7 +533,7 @@ private fun ConfirmPlanDialog(
                     Text(
                         stringResource(R.string.plan_news_stopped, stopped.joinToString(", ")),
                         color = StatusColors.caution,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
                 state.plan.exercises.forEach {
