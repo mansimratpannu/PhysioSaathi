@@ -646,12 +646,19 @@ backup connection and the "Back up my records" switch, because family and doctor
 Code: `sync/CaregiverApi.kt`, `sync/CaregiverRepository.kt`, `sync/PlanJson.kt`,
 `domain/CaregiverSummary.kt`, `domain/DoctorPlan.kt`, `ui/caregiver/`.
 
-**A doctor can also ask, using the patient's ID.** Every patient and doctor account has an ID of its
+**A doctor can also ask, using the patient's email address or ID.** Every patient and doctor account has an ID of its
 own, `PT-7K4M-2QXX` or `DR-…`, made at the first login and never changed. The patient finds theirs on
-the profile and at the top of Settings, and reads it out. The doctor types it under **Add a
-patient** and sends a request; the patient sees a banner on Home, with the doctor's name, email and
+the profile and at the top of Settings, and reads it out. The doctor types it, or the email address
+the patient logs in with, under **Add a patient**; **Search** shows the ID (and the email, if that is
+what they typed), and **Send request** asks. The patient sees a banner on Home, with the doctor's name, email and
 own ID, and accepts or declines. Accepting makes the same link an invite code does. Declining shows
 the doctor nothing, and they may ask again a day later.
+
+**Finding by email** works through `patientEmails/{email}`, which holds the patient's ID and account
+number. The patient's own app lists the address, once, when Home opens and the address is verified, so
+a patient from before this version can be found only after updating and opening Home. Whoever knows the
+address can learn that it belongs to a patient here; the list itself cannot be read. The rules must be
+deployed before the search works.
 
 The ID is a name, not a key, which is why it can be short. The doctor learns nothing by typing it,
 not even whose it is, until the patient says yes; the app only tells them whether some patient has

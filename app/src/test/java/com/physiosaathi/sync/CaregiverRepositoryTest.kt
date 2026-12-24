@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -163,14 +164,27 @@ class CaregiverRepositoryTest {
     }
 
     @Test
-    fun `a request is sent with the ID as it is stored, and a mistyped one is not sent`() = runTest {
-        settings.setCaregiverSession("rao@example.com", "enc:server-token")
+    fun `what a doctor types is an email address, an ID or neither`() {
+        assertEquals(PatientQuery.ById(ShareId.EXAMPLE), PatientQuery.parse("pt 7k4m 2qxx"))
+        assertEquals(PatientQuery.ByEmail("mansi@example.com"), PatientQuery.parse(" Mansi@Example.com "))
+        listOf("PT-7K4M-2QXY", "DR-2222-2222", "mansi@", "mansi@example", "mansi", "").forEach {
+            assertNull(it, PatientQuery.parse(it))
+        }
+    }
 
-        assertEquals(CaregiverResult.Ok(ShareId.EXAMPLE), repo.sendRequest("pt 7k4m 2qxx"))
-        assertEquals(listOf("sendRequest:${ShareId.EXAMPLE}"), server.calls)
+    @Test
+    fun `an email address is listed once for each person, and tried again until it is verified`() = runTest {
+        connectBackup()
+        server.session = "stored-token"
+        server.listEmailAnswer = ApiResult.Failed(SyncErrorKind.EMAIL_NOT_VERIFIED)
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.EMAIL_NOT_VERIFIED), repo.listEmail())
 
-        assertEquals(CaregiverResult.Failed(SyncErrorKind.SHARE_ID_NOT_FOUND), repo.sendRequest("PT-7K4M-2QXY"))
-        assertEquals(1, server.calls.size)
+        server.listEmailAnswer = ApiResult.Ok(Unit)
+        repeat(3) { assertEquals(CaregiverResult.Ok(Unit), repo.listEmail()) }
+        assertEquals(2, server.calls.count { it.startsWith("listEmail") })
+
+        settings.setOwnerUid("father")
+        assertFalse("the next person on this phone is not listed yet", settings.emailListed())
     }
 
     @Test
@@ -497,8 +511,23 @@ private class FakeCaregiverServer : CaregiverServer {
         calls += "shareId:$token"; return shareIdAnswer
     }
 
-    override suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit> {
-        calls += "sendRequest:$patientShareId"; return sendAnswer
+    var listEmailAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    /** What a search finds, or null for the one patient there is, found by whatever was typed. */
+    var findAnswer: ApiResult<FoundPatient>? = null
+
+    override suspend fun listEmail(token: String): ApiResult<Unit> {
+        calls += "listEmail:$token"; return listEmailAnswer
+    }
+
+    override suspend fun findPatient(token: String, query: PatientQuery): ApiResult<FoundPatient> {
+        calls += "findPatient:$query"
+        return findAnswer
+            ?: ApiResult.Ok(FoundPatient(ShareId.EXAMPLE, (query as? PatientQuery.ByEmail)?.email))
+    }
+
+    override suspend fun sendRequest(token: String, patient: FoundPatient): ApiResult<Unit> {
+        calls += "sendRequest:${patient.shareId}:${patient.email}"; return sendAnswer
     }
 
     override suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>> {

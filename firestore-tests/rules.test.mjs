@@ -1,4 +1,4 @@
-// Tests for firestore.rules: share IDs, doctors' requests to patients, and the plans they send.
+// Tests for firestore.rules: share IDs, finding a patient by email, doctors' requests to patients, and the plans they send.
 //
 // Runs against the Firestore emulator on this computer, never the live project:
 //   npx firebase-tools emulators:exec --only firestore --project demo-physiosaathi "node --test firestore-tests/rules.test.mjs"
@@ -108,6 +108,10 @@ const takeId = (who, id = who.shareId, role = who.role) => [
   update(`users/${who.uid}`, { shareId: id, email: who.email, updatedAt: NOW }),
 ]
 
+const emailPath = (who) => `patientEmails/${who.email.toLowerCase()}`
+const listEmail = (who, extra = {}) =>
+  set(emailPath(who), { uid: who.uid, shareId: who.shareId, createdAt: NOW, ...extra })
+
 const requestPath = (doctor, patient) => `users/${patient.uid}/requests/${doctor.uid}`
 const ask = (doctor, patient, extra = {}) => set(requestPath(doctor, patient), {
   doctorUid: doctor.uid, doctorShareId: doctor.shareId, doctorName: doctor.name, doctorEmail: doctor.email,
@@ -190,6 +194,63 @@ test('an ID can be looked up by a verified person who has it, and never listed',
   // It says whose it is and nothing about them.
   const { body } = await get(singh, `shareIds/${mansi.shareId}`)
   assert.deepEqual(Object.keys(body.fields).sort(), ['createdAt', 'role', 'uid'])
+})
+
+// ----- finding a patient by email ------------------------------------------------------------
+
+test('a patient lists their own verified address, and it gives a doctor the ID and nothing more', async () => {
+  await allowed(commit(mansi, listEmail(mansi)))
+  await allowed(commit(mansi, listEmail(mansi)))
+  const { body } = await allowed(get(singh, emailPath(mansi)))
+  assert.deepEqual(Object.keys(body.fields).sort(), ['createdAt', 'shareId', 'uid'])
+  assert.equal(body.fields.shareId.stringValue, mansi.shareId)
+  await refused(get(singh, 'users/mansi'))
+  // An address nobody listed is a plain "no", not a refusal.
+  assert.equal((await get(singh, emailPath(gurpreet))).status, 404)
+})
+
+test('an address signed up with in capitals is listed in small letters', async () => {
+  const capitals = { ...mansi, email: 'Mansi@Example.com' }
+  await allowed(commit(capitals, listEmail(capitals)))
+  await refused(commit(capitals, set('patientEmails/Mansi@Example.com',
+    { uid: capitals.uid, shareId: capitals.shareId, createdAt: NOW })))
+})
+
+test('addresses cannot be listed out, or looked up without a verified one', async () => {
+  await allowed(commit(mansi, listEmail(mansi)))
+  await refused(query(singh, '', 'patientEmails'))
+  await refused(query(singh, '', 'patientEmails', 'uid', 'mansi'))
+  await refused(get({ ...singh, verified: false }, emailPath(mansi)))
+})
+
+test('nobody can stand in for somebody else', async () => {
+  await refused(commit({ ...mansi, verified: false }, listEmail(mansi)))
+  await refused(commit(gurpreet, set(emailPath(mansi), { uid: 'gurpreet', shareId: gurpreet.shareId, createdAt: NOW })))
+  await refused(commit(mansi, listEmail(mansi, { shareId: gurpreet.shareId })))
+  await refused(commit(mansi, listEmail(mansi, { uid: 'gurpreet' })))
+  await refused(commit(mansi, listEmail(mansi, { name: 'Mansi' })))
+  await refused(commit(mansi, listEmail(mansi, { createdAt: new Date(0) })))
+  await refused(commit(singh, listEmail(singh)))
+  await allowed(commit(mansi, listEmail(mansi)))
+  await refused(commit(gurpreet, del(emailPath(mansi))))
+  await refused(commit(singh, del(emailPath(mansi))))
+})
+
+test('an address goes with its account, listed or not, and whoever has it next can list it', async () => {
+  await allowed(commit({ ...gurpreet, verified: false }, del(emailPath(gurpreet))))
+  await allowed(commit(mansi, listEmail(mansi)))
+  await allowed(commit(mansi, del(emailPath(mansi))))
+  await commit(ADMIN, set(emailPath(mansi), { uid: 'an-account-that-is-gone', shareId: 'PT-9999-9999' }))
+  await allowed(commit(mansi, listEmail(mansi)))
+})
+
+test('a request may say which address found the patient, if it did', async () => {
+  await refused(commit(singh, ask(singh, mansi, { patientEmail: mansi.email }), stamp(singh)))
+  await allowed(commit(mansi, listEmail(mansi)))
+  await allowed(commit(gurpreet, listEmail(gurpreet)))
+  await refused(commit(singh, ask(singh, mansi, { patientEmail: gurpreet.email }), stamp(singh)))
+  await allowed(commit(singh, ask(singh, mansi, { patientEmail: mansi.email }), stamp(singh)))
+  await allowed(commit(mansi, ...accept(singh, mansi)))
 })
 
 // ----- asking ------------------------------------------------------------------------------

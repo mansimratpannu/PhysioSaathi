@@ -27,10 +27,13 @@ import com.physiosaathi.sync.CaregiverInvite
 import com.physiosaathi.sync.CaregiverLinks
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverServer
+import com.physiosaathi.sync.FoundPatient
 import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedPatient
 import com.physiosaathi.sync.RedeemResult
+import com.physiosaathi.sync.ShareId
+import com.physiosaathi.sync.PatientQuery
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.testing.FakeGoogleAccounts
 import com.physiosaathi.testing.MainDispatcherRule
@@ -775,8 +778,23 @@ class ScriptedCaregiverServer : CaregiverServer {
         calls += "shareId:$token"; return shareIdAnswer
     }
 
-    override suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit> {
-        calls += "sendRequest:$patientShareId"; return sendAnswer
+    var listEmailAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    /** What a search finds, or null for the one patient there is, found by whatever was typed. */
+    var findAnswer: ApiResult<FoundPatient>? = null
+
+    override suspend fun listEmail(token: String): ApiResult<Unit> {
+        calls += "listEmail:$token"; return listEmailAnswer
+    }
+
+    override suspend fun findPatient(token: String, query: PatientQuery): ApiResult<FoundPatient> {
+        calls += "findPatient:$query"
+        return findAnswer
+            ?: ApiResult.Ok(FoundPatient(ShareId.EXAMPLE, (query as? PatientQuery.ByEmail)?.email))
+    }
+
+    override suspend fun sendRequest(token: String, patient: FoundPatient): ApiResult<Unit> {
+        calls += "sendRequest:${patient.shareId}:${patient.email}"; return sendAnswer
     }
 
     override suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>> {

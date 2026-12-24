@@ -1016,7 +1016,7 @@
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
     <string name="share_id_title_patient">Your patient ID</string>
     <string name="share_id_title_doctor">Your doctor ID</string>
-    <string name="share_id_detail_patient">Give this ID to your doctor so they can ask to add you. The ID alone shows them nothing. They see your records only after you accept.</string>
+    <string name="share_id_detail_patient">Your doctor can ask to add you with this ID, or with the email address you log in with. Anybody who has that address can find this ID in the app. They see your records only after you accept.</string>
     <string name="share_id_detail_doctor">Tell your patient this ID. It is shown on your request, so they can check that it really came from you.</string>
     <string name="share_id_share">Share my ID</string>
     <string name="share_id_text_patient">My Physio Saathi patient ID is %1$s. In the app, tap \'Add a patient\' and type it.</string>
@@ -1024,10 +1024,14 @@
     <string name="share_id_unavailable">Your ID could not be loaded. Check your internet, then open this page again.</string>
     <string name="doctor_your_id">Your ID: %1$s</string>
     <string name="doctor_add_patient">Add a patient</string>
-    <string name="doctor_add_detail">Ask your patient for their ID. It is in their app, at the top of Settings and on their profile. You can see their progress once they accept.</string>
+    <string name="doctor_add_detail">Search with the email address your patient logs in with, or with their patient ID. You can see their progress once they accept.</string>
+    <string name="doctor_find_label">Patient\'s email or ID</string>
     <string name="doctor_patient_id_label">Patient ID</string>
-    <string name="doctor_patient_id_hint">It looks like %1$s.</string>
-    <string name="doctor_patient_id_invalid">That is not a patient ID. Check each letter and number. It looks like %1$s.</string>
+    <string name="doctor_find_hint">An ID looks like %1$s.</string>
+    <string name="doctor_find_invalid">That is not an email address or a patient ID. Check each letter and number. An ID looks like %1$s.</string>
+    <string name="doctor_find_action">Search</string>
+    <string name="doctor_found_title">Patient found</string>
+    <string name="doctor_found_email_later">You can see their email once they accept.</string>
     <string name="doctor_request_send">Send request</string>
     <string name="doctor_request_sent">Request sent to %1$s. They will see it when they open the app.</string>
     <string name="doctor_requests_title">Requests you sent</string>
@@ -1039,7 +1043,7 @@
     <string name="doctor_request_accepted">%1$s accepted. You can now follow their recovery.</string>
     <string name="doctor_by_code_title">Or use an invite code</string>
     <string name="doctor_by_code_detail">If the patient sent you a code, type it here.</string>
-    <string name="doctor_no_patients">You have no patients yet. Ask a patient for their ID and send them a request.</string>
+    <string name="doctor_no_patients">You have no patients yet. Ask a patient for their email or ID and send them a request.</string>
     <string name="request_title">A doctor wants to add you as a patient</string>
     <string name="request_sees">If you accept, they can see your name, email, exercises, medicines and progress. They also decide your exercises and medicines: a plan they send starts on this phone by itself. You can remove them at any time.</string>
     <string name="request_check">Anybody can sign up as a doctor. Accept only if you know them and the ID above is the one they told you.</string>
@@ -1049,6 +1053,7 @@
     <string name="home_request_title">A doctor wants to add you</string>
     <string name="home_request_banner">Tap to see who it is, and accept or decline.</string>
     <string name="err_share_id_not_found">No patient has that ID. Check it with them and try again.</string>
+    <string name="err_patient_email_not_found">No patient was found with that email. Check the spelling. The patient also has to update the app, verify their email and open Home once. You can use their patient ID instead.</string>
     <string name="err_request_waiting">You have already asked this patient. They have not answered yet.</string>
     <string name="err_request_declined">This patient declined your request. You can ask again a day after they did.</string>
     <string name="err_request_too_soon">You just sent a request. Wait a few seconds, then try again.</string>

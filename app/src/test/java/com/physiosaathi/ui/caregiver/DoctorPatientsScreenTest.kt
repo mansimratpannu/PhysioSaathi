@@ -4,12 +4,14 @@ import android.app.Application
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.R
@@ -21,6 +23,7 @@ import com.physiosaathi.sync.BackupProfile
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedPatient
+import com.physiosaathi.sync.ShareId
 import com.physiosaathi.testing.FakeGoogleAccounts
 import com.physiosaathi.testing.MemoryPreferences
 import com.physiosaathi.ui.theme.PhysioTheme
@@ -71,6 +74,25 @@ class DoctorPatientsScreenTest {
                 CaregiverScreen(onBack = null, entryRole = LinkRole.DOCTOR, onSignedOut = {}, viewModel = viewModel)
             }
         }
+    }
+
+    @Test
+    fun `searching by email shows the patient's ID and email before anything is sent`() {
+        show()
+        waitFor(text(R.string.doctor_add_patient))
+        rule.onNode(hasText(text(R.string.doctor_add_patient)) and hasClickAction()).performScrollTo().performClick()
+        waitFor(text(R.string.doctor_find_action))
+        rule.onNode(hasSetTextAction() and hasText(text(R.string.doctor_find_label))).performTextInput("mansi@example.com")
+        rule.onNode(hasText(text(R.string.doctor_find_action)) and hasClickAction()).performClick()
+
+        waitFor(text(R.string.doctor_found_title))
+        assertEquals(1, count(ShareId.EXAMPLE))
+        assertEquals("in the box and on the card", 2, count("mansi@example.com"))
+        assertTrue(server.calls.none { it.startsWith("sendRequest") })
+
+        rule.onNode(hasText(text(R.string.doctor_request_send)) and hasClickAction()).performScrollTo().performClick()
+        waitFor(context.getString(R.string.doctor_request_sent, "mansi@example.com"))
+        assertTrue(server.calls.contains("sendRequest:${ShareId.EXAMPLE}:mansi@example.com"))
     }
 
     @Test

@@ -789,6 +789,7 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.VERIFY_EMAIL_NOT_SENT -> R.string.err_verify_email_not_sent
     SyncErrorKind.LINK_GONE -> R.string.err_link_gone
     SyncErrorKind.SHARE_ID_NOT_FOUND -> R.string.err_share_id_not_found
+    SyncErrorKind.PATIENT_EMAIL_NOT_FOUND -> R.string.err_patient_email_not_found
     SyncErrorKind.REQUEST_WAITING -> R.string.err_request_waiting
     SyncErrorKind.REQUEST_DECLINED -> R.string.err_request_declined
     SyncErrorKind.REQUEST_TOO_SOON -> R.string.err_request_too_soon

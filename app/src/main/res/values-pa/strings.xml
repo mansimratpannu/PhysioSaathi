@@ -1680,7 +1680,7 @@
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
     <string name="share_id_title_patient">ਤੁਹਾਡੀ ਮਰੀਜ਼ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
     <string name="share_id_title_doctor">ਤੁਹਾਡੀ ਡਾਕਟਰ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
-    <string name="share_id_detail_patient">ਇਹ ਆਈਡੀ ਆਪਣੇ ਡਾਕਟਰ ਨੂੰ ਦਿਓ ਤਾਂ ਜੋ ਉਹ ਤੁਹਾਨੂੰ ਜੋੜਨ ਦੀ ਬੇਨਤੀ ਭੇਜ ਸਕਣ। ਸਿਰਫ਼ ਆਈਡੀ ਨਾਲ ਉਨ੍ਹਾਂ ਨੂੰ ਕੁਝ ਨਹੀਂ ਦਿਸਦਾ। ਤੁਹਾਡੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਹੀ ਉਹ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦੇਖ ਸਕਦੇ ਹਨ।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_detail_patient">ਤੁਹਾਡੇ ਡਾਕਟਰ ਇਸ ਆਈਡੀ ਨਾਲ, ਜਾਂ ਜਿਸ ਈਮੇਲ ਨਾਲ ਤੁਸੀਂ ਲੌਗ ਇਨ ਕਰਦੇ ਹੋ ਉਸ ਨਾਲ, ਤੁਹਾਨੂੰ ਜੋੜਨ ਦੀ ਬੇਨਤੀ ਭੇਜ ਸਕਦੇ ਹਨ। ਜਿਸ ਕੋਲ ਉਹ ਈਮੇਲ ਪਤਾ ਹੈ, ਉਹ ਐਪ ਵਿੱਚ ਇਹ ਆਈਡੀ ਲੱਭ ਸਕਦਾ ਹੈ। ਤੁਹਾਡੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਹੀ ਉਹ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦੇਖ ਸਕਦੇ ਹਨ।</string> <!-- TODO: native speaker check -->
     <string name="share_id_detail_doctor">ਆਪਣੇ ਮਰੀਜ਼ ਨੂੰ ਇਹ ਆਈਡੀ ਦੱਸੋ। ਇਹ ਤੁਹਾਡੀ ਬੇਨਤੀ ਉੱਤੇ ਦਿਸਦੀ ਹੈ, ਤਾਂ ਜੋ ਉਹ ਜਾਂਚ ਸਕਣ ਕਿ ਬੇਨਤੀ ਸੱਚਮੁੱਚ ਤੁਹਾਡੀ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="share_id_share">ਮੇਰੀ ਆਈਡੀ ਸਾਂਝੀ ਕਰੋ</string> <!-- TODO: native speaker check -->
     <string name="share_id_text_patient">ਮੇਰੀ Physio Saathi ਮਰੀਜ਼ ਆਈਡੀ %1$s ਹੈ। ਐਪ ਵਿੱਚ \'ਮਰੀਜ਼ ਜੋੜੋ\' ਉੱਤੇ ਟੈਪ ਕਰਕੇ ਇਸਨੂੰ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
@@ -1688,10 +1688,14 @@
     <string name="share_id_unavailable">ਤੁਹਾਡੀ ਆਈਡੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ। ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਜਾਂਚੋ, ਫਿਰ ਇਹ ਪੰਨਾ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_your_id">ਤੁਹਾਡੀ ਆਈਡੀ: %1$s</string> <!-- TODO: native speaker check -->
     <string name="doctor_add_patient">ਮਰੀਜ਼ ਜੋੜੋ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_add_detail">ਆਪਣੇ ਮਰੀਜ਼ ਤੋਂ ਉਹਨਾਂ ਦੀ ਆਈਡੀ ਮੰਗੋ। ਉਹ ਉਹਨਾਂ ਦੀ ਐਪ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸਭ ਤੋਂ ਉੱਪਰ ਅਤੇ ਉਹਨਾਂ ਦੀ ਪ੍ਰੋਫ਼ਾਈਲ ਤੇ ਹੈ। ਉਹਨਾਂ ਦੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_add_detail">ਜਿਸ ਈਮੇਲ ਨਾਲ ਤੁਹਾਡਾ ਮਰੀਜ਼ ਲੌਗ ਇਨ ਕਰਦਾ ਹੈ ਉਸ ਨਾਲ, ਜਾਂ ਉਹਨਾਂ ਦੀ ਮਰੀਜ਼ ਆਈਡੀ ਨਾਲ ਖੋਜੋ। ਉਹਨਾਂ ਦੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_label">ਮਰੀਜ਼ ਦੀ ਈਮੇਲ ਜਾਂ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
     <string name="doctor_patient_id_label">ਮਰੀਜ਼ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_patient_id_hint">ਇਹ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_patient_id_invalid">ਇਹ ਮਰੀਜ਼ ਆਈਡੀ ਨਹੀਂ ਹੈ। ਹਰ ਅੱਖਰ ਅਤੇ ਅੰਕ ਜਾਂਚੋ। ਇਹ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_hint">ਆਈਡੀ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_invalid">ਇਹ ਈਮੇਲ ਪਤਾ ਜਾਂ ਮਰੀਜ਼ ਆਈਡੀ ਨਹੀਂ ਹੈ। ਹਰ ਅੱਖਰ ਅਤੇ ਅੰਕ ਜਾਂਚੋ। ਆਈਡੀ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_action">ਖੋਜੋ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_found_title">ਮਰੀਜ਼ ਮਿਲ ਗਿਆ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_found_email_later">ਉਹਨਾਂ ਦੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਈਮੇਲ ਦੇਖ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_send">ਬੇਨਤੀ ਭੇਜੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_sent">%1$s ਨੂੰ ਬੇਨਤੀ ਭੇਜੀ ਗਈ। ਐਪ ਖੋਲ੍ਹਣ ਉੱਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਇਹ ਦਿਸੇਗੀ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_requests_title">ਤੁਹਾਡੀਆਂ ਭੇਜੀਆਂ ਬੇਨਤੀਆਂ</string> <!-- TODO: native speaker check -->
@@ -1703,7 +1707,7 @@
     <string name="doctor_request_accepted">%1$s ਨੇ ਸਵੀਕਾਰ ਕੀਤਾ। ਹੁਣ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦੀ ਰਿਕਵਰੀ ਦੇਖ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_title">ਜਾਂ ਸੱਦਾ ਕੋਡ ਵਰਤੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_detail">ਜੇ ਮਰੀਜ਼ ਨੇ ਤੁਹਾਨੂੰ ਕੋਡ ਭੇਜਿਆ ਹੈ, ਤਾਂ ਉਸਨੂੰ ਇੱਥੇ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_no_patients">ਅਜੇ ਤੁਹਾਡਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਕਿਸੇ ਮਰੀਜ਼ ਤੋਂ ਉਨ੍ਹਾਂ ਦੀ ਆਈਡੀ ਪੁੱਛੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਭੇਜੋ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_no_patients">ਅਜੇ ਤੁਹਾਡਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਕਿਸੇ ਮਰੀਜ਼ ਤੋਂ ਉਨ੍ਹਾਂ ਦੀ ਈਮੇਲ ਜਾਂ ਆਈਡੀ ਪੁੱਛੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਭੇਜੋ।</string> <!-- TODO: native speaker check -->
     <string name="request_title">ਇੱਕ ਡਾਕਟਰ ਤੁਹਾਨੂੰ ਮਰੀਜ਼ ਵਜੋਂ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="request_sees">ਸਵੀਕਾਰ ਕਰਨ ਤੇ ਉਹ ਤੁਹਾਡਾ ਨਾਮ, ਈਮੇਲ, ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕਣਗੇ। ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਵੀ ਉਹੀ ਤੈਅ ਕਰਨਗੇ: ਉਹਨਾਂ ਦੀ ਭੇਜੀ ਯੋਜਨਾ ਇਸ ਫ਼ੋਨ ਤੇ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋਵੇਗੀ। ਤੁਸੀਂ ਉਹਨਾਂ ਨੂੰ ਕਦੇ ਵੀ ਹਟਾ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="request_check">ਕੋਈ ਵੀ ਡਾਕਟਰ ਵਜੋਂ ਸਾਈਨ ਅੱਪ ਕਰ ਸਕਦਾ ਹੈ। ਤਾਂ ਹੀ ਸਵੀਕਾਰ ਕਰੋ ਜੇ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਜਾਣਦੇ ਹੋ ਅਤੇ ਉੱਪਰਲੀ ਆਈਡੀ ਉਹੀ ਹੈ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਨੂੰ ਦੱਸੀ।</string> <!-- TODO: native speaker check -->
@@ -1713,6 +1717,7 @@
     <string name="home_request_title">ਇੱਕ ਡਾਕਟਰ ਤੁਹਾਨੂੰ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="home_request_banner">ਕੌਣ ਹਨ ਇਹ ਦੇਖਣ ਅਤੇ ਸਵੀਕਾਰ ਜਾਂ ਅਸਵੀਕਾਰ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="err_share_id_not_found">ਇਸ ਆਈਡੀ ਦਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਉਨ੍ਹਾਂ ਤੋਂ ਪੁੱਛ ਕੇ ਜਾਂਚੋ ਅਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="err_patient_email_not_found">ਇਸ ਈਮੇਲ ਨਾਲ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਮਿਲਿਆ। ਸ਼ਬਦ-ਜੋੜ ਜਾਂਚੋ। ਮਰੀਜ਼ ਨੂੰ ਐਪ ਅੱਪਡੇਟ ਕਰਕੇ, ਆਪਣੀ ਈਮੇਲ ਤਸਦੀਕ ਕਰਕੇ ਇੱਕ ਵਾਰ ਹੋਮ ਵੀ ਖੋਲ੍ਹਣਾ ਪਵੇਗਾ। ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਮਰੀਜ਼ ਆਈਡੀ ਵੀ ਵਰਤ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="err_request_waiting">ਤੁਸੀਂ ਇਸ ਮਰੀਜ਼ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਪੁੱਛ ਚੁੱਕੇ ਹੋ। ਉਨ੍ਹਾਂ ਨੇ ਅਜੇ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ।</string> <!-- TODO: native speaker check -->
     <string name="err_request_declined">ਇਸ ਮਰੀਜ਼ ਨੇ ਤੁਹਾਡੀ ਬੇਨਤੀ ਅਸਵੀਕਾਰ ਕੀਤੀ। ਉਸ ਤੋਂ ਇੱਕ ਦਿਨ ਬਾਅਦ ਤੁਸੀਂ ਫਿਰ ਪੁੱਛ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="err_request_too_soon">ਤੁਸੀਂ ਹੁਣੇ ਇੱਕ ਬੇਨਤੀ ਭੇਜੀ ਹੈ। ਕੁਝ ਸਕਿੰਟ ਰੁਕ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->

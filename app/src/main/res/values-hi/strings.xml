@@ -1680,7 +1680,7 @@
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
     <string name="share_id_title_patient">आपकी मरीज़ आईडी</string> <!-- TODO: native speaker check -->
     <string name="share_id_title_doctor">आपकी डॉक्टर आईडी</string> <!-- TODO: native speaker check -->
-    <string name="share_id_detail_patient">यह आईडी अपने डॉक्टर को दें ताकि वे आपको जोड़ने का अनुरोध भेज सकें। केवल आईडी से उन्हें कुछ नहीं दिखता। आपके स्वीकार करने के बाद ही वे आपके रिकॉर्ड देख सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_detail_patient">आपके डॉक्टर इस आईडी से, या जिस ईमेल से आप लॉग इन करते हैं उससे, आपको जोड़ने का अनुरोध भेज सकते हैं। जिसके पास वह ईमेल पता है, वह ऐप में यह आईडी ढूँढ सकता है। आपके स्वीकार करने के बाद ही वे आपके रिकॉर्ड देख सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="share_id_detail_doctor">अपने मरीज़ को यह आईडी बताएँ। यह आपके अनुरोध पर दिखती है, ताकि वे जाँच सकें कि अनुरोध सचमुच आपका है।</string> <!-- TODO: native speaker check -->
     <string name="share_id_share">मेरी आईडी साझा करें</string> <!-- TODO: native speaker check -->
     <string name="share_id_text_patient">मेरी Physio Saathi मरीज़ आईडी %1$s है। ऐप में \'मरीज़ जोड़ें\' पर टैप करके इसे लिखें।</string> <!-- TODO: native speaker check -->
@@ -1688,10 +1688,14 @@
     <string name="share_id_unavailable">आपकी आईडी लोड नहीं हो सकी। अपना इंटरनेट जाँचें, फिर यह पेज दोबारा खोलें।</string> <!-- TODO: native speaker check -->
     <string name="doctor_your_id">आपकी आईडी: %1$s</string> <!-- TODO: native speaker check -->
     <string name="doctor_add_patient">मरीज़ जोड़ें</string> <!-- TODO: native speaker check -->
-    <string name="doctor_add_detail">अपने मरीज़ से उनकी आईडी माँगें। वह उनके ऐप में सेटिंग्स में सबसे ऊपर और उनकी प्रोफ़ाइल पर है। उनके स्वीकार करने के बाद आप उनकी प्रगति देख सकेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_add_detail">जिस ईमेल से आपका मरीज़ लॉग इन करता है उससे, या उनकी मरीज़ आईडी से खोजें। उनके स्वीकार करने के बाद आप उनकी प्रगति देख सकेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_label">मरीज़ का ईमेल या आईडी</string> <!-- TODO: native speaker check -->
     <string name="doctor_patient_id_label">मरीज़ आईडी</string> <!-- TODO: native speaker check -->
-    <string name="doctor_patient_id_hint">यह %1$s जैसी दिखती है।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_patient_id_invalid">यह मरीज़ आईडी नहीं है। हर अक्षर और अंक जाँचें। यह %1$s जैसी दिखती है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_hint">आईडी %1$s जैसी दिखती है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_invalid">यह ईमेल पता या मरीज़ आईडी नहीं है। हर अक्षर और अंक जाँचें। आईडी %1$s जैसी दिखती है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_action">खोजें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_found_title">मरीज़ मिल गया</string> <!-- TODO: native speaker check -->
+    <string name="doctor_found_email_later">उनके स्वीकार करने के बाद आप उनका ईमेल देख सकेंगे।</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_send">अनुरोध भेजें</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_sent">%1$s को अनुरोध भेजा गया। ऐप खोलने पर उन्हें यह दिखेगा।</string> <!-- TODO: native speaker check -->
     <string name="doctor_requests_title">आपके भेजे अनुरोध</string> <!-- TODO: native speaker check -->
@@ -1703,7 +1707,7 @@
     <string name="doctor_request_accepted">%1$s ने स्वीकार किया। अब आप उनकी रिकवरी देख सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_title">या आमंत्रण कोड इस्तेमाल करें</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_detail">अगर मरीज़ ने आपको कोड भेजा है, तो उसे यहाँ लिखें।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_no_patients">अभी आपका कोई मरीज़ नहीं है। किसी मरीज़ से उनकी आईडी पूछें और उन्हें अनुरोध भेजें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_no_patients">अभी आपका कोई मरीज़ नहीं है। किसी मरीज़ से उनका ईमेल या आईडी पूछें और उन्हें अनुरोध भेजें।</string> <!-- TODO: native speaker check -->
     <string name="request_title">एक डॉक्टर आपको मरीज़ के रूप में जोड़ना चाहते हैं</string> <!-- TODO: native speaker check -->
     <string name="request_sees">स्वीकार करने पर वे आपका नाम, ईमेल, व्यायाम, दवाइयाँ और प्रगति देख सकेंगे। आपके व्यायाम और दवाइयाँ भी वही तय करेंगे: उनकी भेजी योजना इस फ़ोन पर अपने आप शुरू होगी। आप उन्हें कभी भी हटा सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="request_check">कोई भी डॉक्टर के रूप में साइन अप कर सकता है। तभी स्वीकार करें जब आप उन्हें जानते हों और ऊपर की आईडी वही हो जो उन्होंने आपको बताई।</string> <!-- TODO: native speaker check -->
@@ -1713,6 +1717,7 @@
     <string name="home_request_title">एक डॉक्टर आपको जोड़ना चाहते हैं</string> <!-- TODO: native speaker check -->
     <string name="home_request_banner">कौन हैं यह देखने और स्वीकार या अस्वीकार करने के लिए टैप करें।</string> <!-- TODO: native speaker check -->
     <string name="err_share_id_not_found">इस आईडी का कोई मरीज़ नहीं है। उनसे पूछकर जाँचें और फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="err_patient_email_not_found">इस ईमेल से कोई मरीज़ नहीं मिला। वर्तनी जाँचें। मरीज़ को ऐप अपडेट करके, अपना ईमेल सत्यापित करके एक बार होम भी खोलना होगा। आप उनकी मरीज़ आईडी भी इस्तेमाल कर सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="err_request_waiting">आप इस मरीज़ से पहले ही पूछ चुके हैं। उन्होंने अभी जवाब नहीं दिया है।</string> <!-- TODO: native speaker check -->
     <string name="err_request_declined">इस मरीज़ ने आपका अनुरोध अस्वीकार किया। उसके एक दिन बाद आप फिर पूछ सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="err_request_too_soon">आपने अभी एक अनुरोध भेजा है। कुछ सेकंड रुककर फिर कोशिश करें।</string> <!-- TODO: native speaker check -->

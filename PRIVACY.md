@@ -127,6 +127,11 @@ Every patient and doctor also gets an **ID**, such as PT-7K4M-2QXX. Give yours t
 can ask to add you. It does not contain your name, and somebody who has it can ask, but sees nothing
 about you unless you accept.
 
+**If you are a patient, your email address also finds your ID.** Once you have verified your email
+address, anybody logged in with a verified account who already knows that address can look it up. They
+then learn that it belongs to a patient who uses this app, and your ID. They do not learn your name or see any
+of your records unless you accept their request. Deleting your account removes this.
+
 **We never see or store your password.** It goes over an encrypted connection to Firebase
 Authentication, which keeps it in a scrambled form. It is not kept on your phone. If you forget it,
 Firebase sends a link to your email address to set a new one.
@@ -198,9 +203,10 @@ received it, which the doctor can see. Seeing how you are doing only works
 while your records are being saved online, because what they see is that copy, as of the last time
 your phone saved it.
 
-A doctor can also ask to add you, using your ID. You then see their name, email and ID, and can
+A doctor can also ask to add you, using your email address or your ID. You then see their name, email and ID, and can
 accept or decline. If you accept, they can see the same things as a doctor you invited, and your name
-and email address. If you decline, they see only that you declined. Anybody can sign up as a doctor
+and email address. If you decline, they see only that you declined, beside the email address or ID they
+searched for. Anybody can sign up as a doctor
 and choose the name shown, so accept only somebody you know, whose ID matches the one they told you.
 A doctor's name, email and ID are shown to the patients they ask.
 

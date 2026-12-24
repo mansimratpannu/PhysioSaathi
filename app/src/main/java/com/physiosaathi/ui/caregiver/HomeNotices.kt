@@ -77,6 +77,7 @@ class HomeNoticesViewModel(
             doctorPlan.check()
             // Fetched here so that everybody has it on the phone before the day they need it.
             caregiver.patientShareId()
+            caregiver.listEmail()
             val waiting = caregiver.waitingRequests()
             if (waiting is CaregiverResult.Ok) _requests.value = waiting.value.size
         }

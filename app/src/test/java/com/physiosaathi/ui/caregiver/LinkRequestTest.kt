@@ -16,6 +16,7 @@ import com.physiosaathi.sync.ApiResult
 import com.physiosaathi.sync.CaregiverLinks
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.DoctorPlanSync
+import com.physiosaathi.sync.FoundPatient
 import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedPatient
@@ -42,7 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** A doctor asking to add a patient by ID, and the patient's answer, from both phones. */
+/** A doctor asking to add a patient by email address or ID, and the patient's answer, from both phones. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class LinkRequestTest {
@@ -104,19 +105,72 @@ class LinkRequestTest {
     // ----- the doctor's phone ---------------------------------------------------------------
 
     @Test
+    fun `a patient is found by email address, and asked only when the doctor says so`() =
+        runTest(main.dispatcher.scheduler) {
+            val vm = doctor()
+            vm.setPatientQuery("Mansi@Example.com")
+            vm.sendRequest()
+            vm.findPatient()
+            advanceUntilIdle()
+
+            assertEquals(FoundPatient(ShareId.EXAMPLE, "mansi@example.com"), vm.state.value.found)
+            assertTrue("only looked up so far", server.calls.none { it.startsWith("sendRequest") })
+
+            vm.sendRequest()
+            advanceUntilIdle()
+            assertTrue(server.calls.contains("sendRequest:${ShareId.EXAMPLE}:mansi@example.com"))
+            assertNull(vm.state.value.found)
+            assertEquals("mansi@example.com", vm.state.value.noticeEmail)
+        }
+
+    @Test
+    fun `whoever was found goes away when something else is typed`() = runTest(main.dispatcher.scheduler) {
+        val vm = doctor()
+        vm.setPatientQuery("mansi@example.com")
+        vm.findPatient()
+        advanceUntilIdle()
+        vm.setPatientQuery("ravi@example.com")
+        assertNull(vm.state.value.found)
+
+        // And an answer that comes after the box has changed is not shown as the answer to it.
+        vm.findPatient()
+        vm.setPatientQuery("asha@example.com")
+        advanceUntilIdle()
+        assertNull(vm.state.value.found)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `an email address nobody can be found by says so and stays in the box`() =
+        runTest(main.dispatcher.scheduler) {
+            val vm = doctor()
+            server.findAnswer = ApiResult.Failed(SyncErrorKind.PATIENT_EMAIL_NOT_FOUND)
+            vm.setPatientQuery("nobody@example.com")
+            vm.findPatient()
+            advanceUntilIdle()
+
+            assertEquals(SyncErrorKind.PATIENT_EMAIL_NOT_FOUND, vm.state.value.error)
+            assertNull(vm.state.value.found)
+            assertEquals("nobody@example.com", vm.state.value.patientQuery)
+            assertEquals(CaregiverPhase.DASHBOARD, vm.state.value.phase)
+        }
+
+    @Test
     fun `sending a request clears the box and shows it waiting`() = runTest(main.dispatcher.scheduler) {
         server.shareIdAnswer = ApiResult.Ok("DR-2222-2222")
         val vm = doctor()
         assertEquals("DR-2222-2222", vm.state.value.shareId)
 
         server.sentRequestsAnswer = ApiResult.Ok(listOf(request()))
-        vm.setPatientId("pt7k4m2qxx")
+        vm.setPatientQuery("pt7k4m2qxx")
+        vm.findPatient()
+        advanceUntilIdle()
         vm.sendRequest()
         advanceUntilIdle()
 
         val s = vm.state.value
-        assertTrue(server.calls.contains("sendRequest:${ShareId.EXAMPLE}"))
-        assertEquals("", s.patientId)
+        assertTrue(server.calls.contains("sendRequest:${ShareId.EXAMPLE}:null"))
+        assertEquals("", s.patientQuery)
         assertEquals(R.string.doctor_request_sent, s.notice)
         assertEquals(1, s.requestsWaiting)
         assertFalse(s.busy)
@@ -125,16 +179,16 @@ class LinkRequestTest {
     @Test
     fun `a mistyped ID is caught on the phone and stays in the box`() = runTest(main.dispatcher.scheduler) {
         val vm = doctor()
-        vm.setPatientId("PT-7K4M-2QXY")
-        vm.sendRequest()
+        vm.setPatientQuery("PT-7K4M-2QXY")
+        vm.findPatient()
         advanceUntilIdle()
 
-        assertTrue(vm.state.value.patientIdInvalid)
-        assertEquals("PT-7K4M-2QXY", vm.state.value.patientId)
-        assertTrue(server.calls.none { it.startsWith("sendRequest") })
+        assertTrue(vm.state.value.patientQueryInvalid)
+        assertEquals("PT-7K4M-2QXY", vm.state.value.patientQuery)
+        assertTrue(server.calls.none { it.startsWith("findPatient") })
 
-        vm.setPatientId("PT-7K4M-2QX")
-        assertFalse(vm.state.value.patientIdInvalid)
+        vm.setPatientQuery("PT-7K4M-2QX")
+        assertFalse(vm.state.value.patientQueryInvalid)
     }
 
     @Test
@@ -146,12 +200,14 @@ class LinkRequestTest {
             SyncErrorKind.EMAIL_NOT_VERIFIED, SyncErrorKind.VERIFY_EMAIL_NOT_SENT,
         ).forEach { kind ->
             server.sendAnswer = ApiResult.Failed(kind)
-            vm.setPatientId(ShareId.EXAMPLE)
+            vm.setPatientQuery(ShareId.EXAMPLE)
+            vm.findPatient()
+            advanceUntilIdle()
             vm.sendRequest()
             advanceUntilIdle()
             assertEquals(kind, vm.state.value.error)
             assertEquals(CaregiverPhase.DASHBOARD, vm.state.value.phase)
-            assertEquals(ShareId.EXAMPLE, vm.state.value.patientId)
+            assertEquals(ShareId.EXAMPLE, vm.state.value.patientQuery)
         }
     }
 
@@ -298,6 +354,7 @@ class LinkRequestTest {
         advanceUntilIdle()
         assertEquals(0, vm.requests.value)
         assertEquals("the plan is looked for each time too", 3, server.calls.count { it == "ownPlan" })
+        assertEquals("a doctor can find them by email", 1, server.calls.count { it.startsWith("listEmail") })
     }
 
     @Test

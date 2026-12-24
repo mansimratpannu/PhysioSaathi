@@ -262,6 +262,17 @@ class CaregiverRepository(
         return result
     }
 
+    /**
+     * Lets a doctor find this patient by email address. Done once for each account; until the
+     * address is verified it fails quietly, and is tried again the next time.
+     */
+    suspend fun listEmail(): CaregiverResult<Unit> {
+        if (settings.emailListed()) return CaregiverResult.Ok(Unit)
+        val result = patientCall(null) { api, token -> api.listEmail(token) }
+        if (result is CaregiverResult.Ok) settings.setEmailListed()
+        return result
+    }
+
     /** Doctors waiting for this patient's answer. */
     suspend fun waitingRequests(): CaregiverResult<List<LinkRequest>> =
         patientCall(null) { api, token -> api.waitingRequests(token) }
@@ -286,17 +297,13 @@ class CaregiverRepository(
         patientCall(credential) { api, token -> api.declineRequest(token, request.doctorUid) }
             .alreadyGoneIsFine(SyncErrorKind.REQUEST_GONE)
 
-    /** Doctor: asks the patient whose ID is [typed]. A mistyped ID never leaves the phone. */
-    suspend fun sendRequest(typed: String): CaregiverResult<String> {
-        val id = ShareId.parse(typed, AccountRole.PATIENT)
-            ?: return CaregiverResult.Failed(SyncErrorKind.SHARE_ID_NOT_FOUND)
-        return caregiverCall { api, token ->
-            when (val sent = api.sendRequest(token, id)) {
-                is ApiResult.Ok -> ApiResult.Ok(id)
-                is ApiResult.Failed -> sent
-            }
-        }
-    }
+    /** Doctor: looks up a patient by email address or ID. */
+    suspend fun findPatient(query: PatientQuery): CaregiverResult<FoundPatient> =
+        caregiverCall { api, token -> api.findPatient(token, query) }
+
+    /** Doctor: asks a patient they have found. */
+    suspend fun sendRequest(patient: FoundPatient): CaregiverResult<Unit> =
+        caregiverCall { api, token -> api.sendRequest(token, patient) }
 
     /** Doctor: requests that have not become a link, newest first. */
     suspend fun sentRequests(): CaregiverResult<List<LinkRequest>> =

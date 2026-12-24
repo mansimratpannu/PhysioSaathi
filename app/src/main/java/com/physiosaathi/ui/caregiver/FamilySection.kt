@@ -409,9 +409,10 @@ private fun LinkedViewerRow(
 ) {
     var confirming by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
+    val detailed = viewer.name != null || viewer.shareId != null
     Card(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (viewer.shareId == null) 16.dp else 4.dp),
+            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (detailed) 4.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -444,10 +445,14 @@ private fun LinkedViewerRow(
                 Text(stringResource(R.string.family_revoke))
             }
         }
-        // A line of its own, under the name: beside the button, large text broke it in two.
-        viewer.shareId?.let { id ->
-            Row(Modifier.padding(start = 72.dp, end = 16.dp, bottom = 16.dp)) {
-                ShareIdText(id, MaterialTheme.typography.bodyMedium)
+        // Lines of their own, under the name: beside the button, large text broke them in two.
+        if (detailed) {
+            Column(
+                Modifier.padding(start = 72.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (viewer.name != null) Text(viewer.email, style = MaterialTheme.typography.bodyMedium)
+                viewer.shareId?.let { ShareIdText(it, MaterialTheme.typography.bodyMedium) }
             }
         }
     }

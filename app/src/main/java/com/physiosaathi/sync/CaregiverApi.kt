@@ -1,5 +1,7 @@
 package com.physiosaathi.sync
 
+import com.physiosaathi.account.AccountRole
+import com.physiosaathi.account.Credentials
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.StoredPlan
 import org.json.JSONObject
@@ -21,8 +23,8 @@ import org.json.JSONObject
  * One active invite per patient per role: inviting a doctor does not disturb a waiting
  * family invite, and the other way round.
  *
- * A doctor can also start it. They type the patient's [ShareId] and send a [LinkRequest],
- * which shows them nothing; the patient accepts or declines, and accepting makes the same
+ * A doctor can also start it. They find the patient by email address or [ShareId] and send a
+ * [LinkRequest], which shows them no records; the patient accepts or declines, and accepting makes the same
  * link an invite code does.
  */
 
@@ -79,10 +81,35 @@ data class LinkedPatient(
     val shareId: String? = null,
 )
 
+/** What a doctor may type to find a patient. */
+sealed interface PatientQuery {
+    data class ById(val shareId: String) : PatientQuery
+
+    /** In small letters, as addresses are listed. */
+    data class ByEmail(val email: String) : PatientQuery
+
+    companion object {
+        /** Null for what can be neither, which is then said on the phone and never sent. */
+        fun parse(typed: String): PatientQuery? =
+            if ('@' in typed) {
+                typed.trim().lowercase().takeIf { Credentials.checkEmail(it) == null }?.let(::ByEmail)
+            } else {
+                ShareId.parse(typed, AccountRole.PATIENT)?.let(::ById)
+            }
+    }
+}
+
+/** A patient a doctor has found and can ask to be linked. Their name comes only with a yes. */
+data class FoundPatient(
+    val shareId: String,
+    /** The address they were found by. Null when it was the ID, which does not give it away. */
+    val email: String? = null,
+)
+
 /**
  * A doctor asking a patient to be linked, as either of them sees it.
  *
- * It holds nothing about the patient but the ID the doctor typed. There is no "accepted":
+ * It holds nothing about the patient but the ID, and the email if the doctor searched for that. There is no "accepted":
  * accepting replaces the request with the link itself.
  */
 data class LinkRequest(
@@ -95,6 +122,7 @@ data class LinkRequest(
     val sentAtMillis: Long,
     /** When the patient said no, or null while it waits for an answer. */
     val declinedAtMillis: Long? = null,
+    val patientEmail: String? = null,
 ) {
     val isPending: Boolean get() = declinedAtMillis == null
 }
@@ -123,8 +151,17 @@ interface CaregiverServer : BackupServer {
     suspend fun caregiverLinks(token: String): ApiResult<CaregiverLinks>
     suspend fun revokeCaregiver(token: String, email: String): ApiResult<Unit>
 
-    /** Doctor: ask the patient with this [ShareId] to be linked. */
-    suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit>
+    /**
+     * Patient: lets a doctor find them by the email address they log in with.
+     * [SyncErrorKind.EMAIL_NOT_VERIFIED] until they have shown that it is theirs.
+     */
+    suspend fun listEmail(token: String): ApiResult<Unit>
+
+    /** Doctor: look up a patient. Tells the patient nothing. */
+    suspend fun findPatient(token: String, query: PatientQuery): ApiResult<FoundPatient>
+
+    /** Doctor: ask this patient to be linked. */
+    suspend fun sendRequest(token: String, patient: FoundPatient): ApiResult<Unit>
 
     /** Doctor: requests not accepted yet, declined ones included, newest first. */
     suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>>

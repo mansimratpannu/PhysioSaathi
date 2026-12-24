@@ -404,6 +404,7 @@ private fun PatientListRow(patient: LinkedPatient, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
+                if (patient.name != null) Text(patient.email, style = MaterialTheme.typography.bodyMedium)
                 // Two patients may share a name, but never an ID.
                 patient.shareId?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 Text(

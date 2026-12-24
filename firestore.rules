@@ -11,6 +11,7 @@ rules_version = '2';
 // Shape:
 //   users/{uid}                            {email, name, role, shareId, createdAt, updatedAt}
 //   shareIds/{PT-XXXX-XXXX | DR-XXXX-XXXX} {uid, role, createdAt}: whose ID that is
+//   patientEmails/{email in small letters} {uid, shareId, createdAt}: which patient that is
 //   users/{uid}/records/{id}               profile, plan and day_yyyy-MM-dd: what the
 //                                           app calls the patient's records
 //   users/{uid}/backup/current             {updatedAt, formatVersion, encoding, hashes}
@@ -25,7 +26,8 @@ rules_version = '2';
 //                                           patientName, patientShareId, createdAt}
 //   users/{uid}/requests/{doctorUid}       {doctorUid, doctorShareId, doctorName,
 //                                           doctorEmail, patientUid, patientShareId,
-//                                           status, createdAt, decidedAt}
+//                                           status, createdAt, decidedAt}, and patientEmail
+//                                           when that is what the doctor searched for
 //   users/{uid}/plan/current               {rev, planJson, doctorUid, doctorName,
 //                                           updatedAt, receivedRev, receivedAt}
 //                                           the plan this patient's doctor gave them
@@ -44,6 +46,11 @@ rules_version = '2';
 // linked and shows them nothing; the patient's own account has to say yes. Each
 // patient and doctor has one for good: its document can only be created, so two
 // people can never hold the same one, and users/{uid}.shareId never changes.
+//
+// A patient's email address finds that ID, so a doctor can type what the patient
+// remembers. Whoever has the address therefore learns that it belongs to a patient
+// here, and their ID, and nothing else. Only an address its owner has verified is
+// listed, and only by them, so nobody can stand in for somebody else.
 //
 // Sharing (invites, links, plans, reading somebody else's backup) needs a
 // verified email address: an address nobody proved they own must not become a
@@ -154,6 +161,23 @@ service cloud.firestore {
       // Only along with the account itself, or somebody could swap IDs at will.
       allow delete: if signedIn() && resource.data.uid == request.auth.uid
         && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    match /patientEmails/{email} {
+      // Get only, never list, as for an ID: you have to know the address already.
+      allow get: if verified();
+      // Update as well as create: the address may have belonged to an account that
+      // is gone, and a verified login is the proof of whose it is now.
+      allow create, update: if verified()
+        && email == request.auth.token.email.lower()
+        && request.resource.data.keys().hasOnly(['uid', 'shareId', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && ownsShareId(request.resource.data.shareId, request.auth.uid, 'PATIENT');
+      // One that was never listed may be deleted too, so that deleting an account
+      // does not have to look first: an unverified one could not.
+      allow delete: if signedIn()
+        && (resource == null || resource.data.uid == request.auth.uid);
     }
 
     match /invites/{hash} {
@@ -344,7 +368,7 @@ service cloud.firestore {
           return verified() && doctor == request.auth.uid && uid != request.auth.uid
             && ask.keys().hasOnly(
                  ['doctorUid', 'doctorShareId', 'doctorName', 'doctorEmail', 'patientUid',
-                  'patientShareId', 'status', 'createdAt', 'decidedAt'])
+                  'patientShareId', 'patientEmail', 'status', 'createdAt', 'decidedAt'])
             && ask.doctorUid == request.auth.uid
             && ask.doctorEmail == request.auth.token.email
             && ask.doctorName is string
@@ -356,6 +380,8 @@ service cloud.firestore {
             && ask.decidedAt == null
             && ownsShareId(ask.doctorShareId, request.auth.uid, 'DOCTOR')
             && ownsShareId(ask.patientShareId, uid, 'PATIENT')
+            && (!('patientEmail' in ask)
+                || get(/databases/$(database)/documents/patientEmails/$(ask.patientEmail)).data.uid == uid)
             && !exists(/databases/$(database)/documents/users/$(uid)/members/$(request.auth.uid))
             && throttled(request.auth.uid, 'request');
         }
