@@ -5,7 +5,8 @@ import com.physiosaathi.R
 
 // ┌──────────────────────────────────────────────────────────────────────────────┐
 // │  THRESHOLDS MUST BE REVIEWED BY A PHYSIOTHERAPIST BEFORE REAL USE.            │
-// │  Every angle below is a PLACEHOLDER chosen by students for testing only.     │
+// │  Every angle below is a PLACEHOLDER chosen by students for testing only,     │
+// │  except four rest angles marked "measured": those fit what the camera reads. │
 // └──────────────────────────────────────────────────────────────────────────────┘
 
 /** Where the phone should be placed for an exercise. */
@@ -116,6 +117,11 @@ data class ExerciseDefinition(
     val cameraCounted: Boolean = true,
     /** Verified YouTube demonstration video id (see README table). Empty = none. */
     val youtubeId: String = "",
+    /**
+     * Where the demo figure rests. Differs from [restAngle] where a rep is counted before the
+     * body is fully back: the figure must still show the patient the whole movement.
+     */
+    val demoRestAngle: Float = restAngle,
 ) {
     val youtubeUrl: String? get() = youtubeId.takeIf { it.isNotBlank() }
         ?.let { "https://www.youtube.com/watch?v=$it" }
@@ -123,7 +129,7 @@ data class ExerciseDefinition(
 
 object Exercises {
 
-    /** 1. Mini squat (knee). Phone at the side. Rep: knee bends below 140°, then straightens above 160°. */
+    /** 1. Mini squat (knee). Phone at the side. Rep: knee bends below 140°, then straightens above 155°. */
     val MINI_SQUAT = ExerciseDefinition(
         id = "mini_squat",
         youtubeId = "T7IvhaF7PY0",
@@ -135,7 +141,8 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.KNEE,
         direction = RepDirection.DECREASE,
-        restAngle = 160f,     // standing (placeholder)
+        restAngle = 155f,     // measured on REHAB24-6 (README, section 5)
+        demoRestAngle = 160f,
         targetAngle = 140f,   // small bend counts as a rep (placeholder)
         formChecks = listOf(
             FormCheck("lean_forward", Joint.TRUNK_LEAN, max = 45f, messageRes = R.string.warn_lean_forward),
@@ -480,7 +487,8 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.ELBOW,
         direction = RepDirection.DECREASE,
-        restAngle = 165f,      // placeholder, physio validation needed
+        restAngle = 150f,      // measured on REHAB24-6 (README, section 5)
+        demoRestAngle = 165f,
         targetAngle = 100f,    // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.SHOULDER,
@@ -664,7 +672,8 @@ object Exercises {
         cameraView = CameraView.FRONT,
         primaryAngle = Joint.SHOULDER_ABDUCTION,
         direction = RepDirection.INCREASE,
-        restAngle = 60f,      // placeholder, physio validation needed
+        restAngle = 85f,      // measured on REHAB24-6 (README, section 5)
+        demoRestAngle = 60f,
         targetAngle = 125f,    // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.SHOULDER,
@@ -756,7 +765,8 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.KNEE,
         direction = RepDirection.DECREASE,
-        restAngle = 160f,      // placeholder, physio validation needed
+        restAngle = 140f,      // measured on REHAB24-6 (README, section 5)
+        demoRestAngle = 160f,
         targetAngle = 125f,    // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.KNEE,

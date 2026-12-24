@@ -269,7 +269,7 @@ medicines, walks/steps, weight, awards earned that day).
 
 | # | Exercise | Phone position | Main angle | One rep = | Form checks (warning shown) |
 |---|---|---|---|---|---|
-| 1 | Mini squat | side, hip height | knee (hip–knee–ankle) | bend **below 140°**, back **above 160°** | trunk lean > 45° ("Keep your back straighter"); knee past toes > 15% of shin ("Knee too far forward") |
+| 1 | Mini squat | side, hip height | knee (hip–knee–ankle) | bend **below 140°**, back **above 155°** † | trunk lean > 45° ("Keep your back straighter"); knee past toes > 15% of shin ("Knee too far forward") |
 | 2 | Seated knee extension | side, hip height | knee | straighten **above 155°**, back **below 100°** | trunk lean > 30° ("Don't lean back") |
 | 3 | Arm raise to the side (shoulder abduction) | front, waist height | hip–shoulder–elbow | raise **above 80°**, back **below 30°** | elbow < 150° ("Keep your elbow straight"); trunk lean > 15° ("Don't lean sideways") |
 | 4 | Leg raise to the side (hip abduction) | front, waist height | leg vs trunk | raise **above 25°**, back **below 10°** | trunk lean > 15° ("Don't lean sideways") |
@@ -282,7 +282,7 @@ medicines, walks/steps, weight, awards earned that day).
 | 11 | Straight leg raise (lying on the back) | side | leg vs trunk | raise **above 30°**, back **below 12°** | knee < 150° ("Keep your knee straight") |
 | 12 | Knee bend lying face down (prone) | side | knee | bend **below 105°**, back **above 160°** | — |
 | 13 | Step-ups (advanced) | side | knee | straighten **above 160°**, back **below 115°** | — |
-| 14 | Wall push-ups | side | elbow | bend **below 100°**, back **above 165°** | — |
+| 14 | Wall push-ups | side | elbow | bend **below 100°**, back **above 150°** † | — |
 | 15 | Marching, high knees (advanced) | front | leg vs trunk | lift **above 50°**, back **below 12°** | — |
 | 16 | Glute bridge | tap-counted | — | hips lift and lower | — |
 | 17 | Tandem balance (advanced) | tap-counted hold | — | heel-to-toe hold, slow count of ten | — |
@@ -290,15 +290,58 @@ medicines, walks/steps, weight, awards earned that day).
 | 19 | Resistance band row | tap-counted | — | elbows pull back | — |
 | 20 | Clamshell with band | tap-counted | — | top knee opens, feet together | — |
 | 21 | Side-lying leg raise | front | leg vs trunk | lift **above 35°**, back **below 8°** | — |
-| 22 | Wall arm slides | front | hip–shoulder–elbow | slide **above 125°**, back **below 60°** | — |
+| 22 | Wall arm slides | front | hip–shoulder–elbow | slide **above 125°**, back **below 85°** † | — |
 | 23 | Standing knee lifts | front | leg vs trunk | lift **above 40°**, back **below 12°** | — |
 | 24 | Single-leg balance (advanced) | tap-counted hold | — | hold, slow count of ten | — |
 | 25 | Side stepping (advanced) | tap-counted | — | each side step | — |
-| 26 | Mini lunge (advanced) | side | knee | bend **below 125°**, back **above 160°** | — |
+| 26 | Mini lunge (advanced) | side | knee | bend **below 125°**, back **above 140°** † | — |
 | 27 | Chair dips (advanced) | side | elbow | bend **below 105°**, back **above 165°** | — |
 | 28 | Standing hip hinge | side | trunk lean | lean **above 40°**, back **below 8°** | — |
 | 29 | Plank hold (advanced) | tap-counted hold | — | hold, slow count of ten | — |
 | 30 | Step jack (advanced) | front | hip–shoulder–elbow | arms **above 110°**, back **below 25°** | — |
+
+† Measured, not guessed: see below.
+
+### Checked against labelled repetitions (REHAB24-6)
+
+[REHAB24-6](https://zenodo.org/records/13305826) is a set of exercise videos whose repetitions were labelled
+correct or incorrect. The app's own pose model and engine were run on 56 of its recordings
+(10 people, 606 repetitions), using only the camera that saw the person from the side the app asks for.
+
+| App exercise | Dataset exercise | Repetitions | Counted before | Counted now |
+|---|---|---|---|---|
+| Arm raise to the side | arm abduction | 88 | 88 | 88 |
+| Leg raise to the side | leg abduction | 116 | 112 | 112 |
+| Mini squat | squats | 98 | 94 | 98 |
+| Mini lunge | leg lunge | 88 | 55 | 79 |
+| Wall arm slides | arm VW, no wall | 109 | 80 | 106 |
+| Wall push-ups | push-ups on a table | 107 | 7 | 42 |
+
+Only the return angles marked † changed. In push-ups the pose model read a straight arm as 3 to 21
+degrees more bent than motion capture did. In lunges and arm slides it agreed with motion capture: people
+simply did not return as far as the old limits asked. The new limits accept that, so a physiotherapist should
+confirm that a lunge may count without the front leg fully straight. Choosing each limit without one person and testing it on
+that person gave nearly the same counts (98, 79, 106 and 40).
+
+What this does **not** show:
+
+- The target angles say how far a patient must move, so they were left for a physiotherapist. The wall
+  push-up target of 100° is why 65 of 107 are still missed.
+- The form warnings were not changed. "Knee too far forward" and "Keep your back straighter" together fired on
+  29 of 72 **correct** squats and 25 of 26 incorrect ones. "Don't lean sideways" fired on 22 of 62 correct leg
+  raises and 42 of 50 incorrect ones.
+- The people were filmed in a lab, not at home on a phone, and the other 24 exercises are untested.
+
+To repeat it, put `Segmentation.csv` and the unzipped `videos.zip` (2.7 GB) in a folder **outside** this repository:
+
+```
+uv run --python 3.12 --with mediapipe python tools/rehab24_poses.py <folder>
+REHAB24_DIR=<folder> ./gradlew testDebugUnitTest --tests '*Rehab246Test' --info
+```
+
+The dataset is licensed CC BY-NC 4.0, for academic or non-profit research only (Černek, Sedmidubsky and
+Budikova, SISAP 2024). Never commit it or ship it in the app. Before any commercial use of the limits marked †,
+ask the authors (info@visioncraft.ai).
 
 Sit to stand is there because it is the movement patients lose after a hip or knee injury, and the one a
 physiotherapist times to judge whether someone can manage at home. The calf raise watches the knees,
@@ -782,7 +825,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **720 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **685 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -790,6 +833,7 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `engine/SmootherTest` | moving average, spike damping, reset |
 | `engine/RepCounterTest` | clean reps, half reps, jitter around target and rest, single-frame spikes, INCREASE direction |
 | `engine/ExerciseEngineTest` | camera-counted exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
+| `engine/Rehab246Test` | counting and form warnings against physiotherapist-labelled videos; skipped unless `REHAB24_DIR` is set (section 5) |
 | `domain/ProgressTest` | complete/partial/missed days, pain stops, sides, plan dates, two identical plan rows sharing their sessions, streak rules, missed days |
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
