@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -326,7 +325,6 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
         AddExerciseDialog(
             already = plan.exercises,
             onPick = { openExercise = plan.exercises.size; viewModel.addExercise(it); addingExercise = false },
-            onPickCustom = { openExercise = plan.exercises.size; viewModel.addCustomExercise(it); addingExercise = false },
             onDismiss = { addingExercise = false },
         )
     }
@@ -455,12 +453,11 @@ private fun medicineLine(medicine: PlanMedicine): String =
     (listOf(medicine.dose).filter { it.isNotBlank() } + medicine.times.map { formatTimeOfDay(it) }.joinToString(", "))
         .joinToString(" · ")
 
-/** The app's exercises, searched by name. What is typed can also be added as it is. */
+/** The app's exercises, searched by name. Only these: the camera has to be able to count it. */
 @Composable
 private fun AddExerciseDialog(
     already: List<PlanExercise>,
     onPick: (String) -> Unit,
-    onPickCustom: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var typed by rememberSaveable { mutableStateOf("") }
@@ -478,7 +475,7 @@ private fun AddExerciseDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PhysioField(
                     value = typed,
-                    onValueChange = { typed = it.take(MAX_CUSTOM_NAME) },
+                    onValueChange = { typed = it },
                     label = { Text(stringResource(R.string.doctor_find_exercise)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -498,32 +495,12 @@ private fun AddExerciseDialog(
                             Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                         }
                     }
-                    if (term.isNotEmpty() && offered.none { it.second.equals(term, ignoreCase = true) }) {
-                        item {
-                            Column(
-                                Modifier.padding(vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (offered.isNotEmpty()) HorizontalDivider()
-                                QuietButton(
-                                    onClick = { onPickCustom(term) },
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                ) { Text(stringResource(R.string.doctor_add_custom, term)) }
-                                Text(
-                                    stringResource(R.string.doctor_custom_detail),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
-
-private const val MAX_CUSTOM_NAME = 60
 
 /**
  * The last look before it goes. What stops is said first and in words, because leaving something

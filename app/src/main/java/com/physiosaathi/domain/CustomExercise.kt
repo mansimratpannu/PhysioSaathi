@@ -17,10 +17,4 @@ object CustomExercise {
     /** The name as the patient typed it, or null for a built-in exercise. */
     fun nameOf(exerciseId: String): String? =
         if (isCustom(exerciseId)) exerciseId.removePrefix(PREFIX).ifBlank { null } else null
-
-    /** An id for [name], or null if the name is empty once tidied. */
-    fun idFor(name: String): String? {
-        val tidy = name.trim().replace(Regex("\\s+"), " ").take(60)
-        return if (tidy.isEmpty()) null else PREFIX + tidy
-    }
 }

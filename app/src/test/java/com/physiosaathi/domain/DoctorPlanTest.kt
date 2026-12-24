@@ -141,7 +141,7 @@ class DoctorPlanTest {
 
     @Test
     fun `an exercise this app does not know is left out and counted, one written by name is kept`() {
-        val own = CustomExercise.idFor("Towel stretch")!!
+        val own = "custom:Towel stretch"
         val plan = DoctorPlan(exercises = listOf(PlanExercise("from_the_future"), PlanExercise(own)))
         assertEquals(listOf(own), changes(plan).addExercises.map { it.exerciseId })
         assertEquals(listOf("from_the_future"), PlanChanges.unknownExercises(plan, known).map { it.exerciseId })

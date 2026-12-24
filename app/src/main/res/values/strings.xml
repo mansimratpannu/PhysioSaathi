@@ -1052,8 +1052,6 @@
     <string name="doctor_plan_send">Send the plan</string>
     <string name="doctor_plan_explain">This is the patient\'s whole plan. It takes the place of what they have now, and starts on their phone by itself.</string>
     <string name="doctor_find_exercise">Exercise name</string>
-    <string name="doctor_add_custom">Add \"%1$s\"</string>
-    <string name="doctor_custom_detail">This is not in the app\'s list. The patient gets no moving picture or camera for it, and counts by tapping.</string>
     <string name="doctor_note_count">%1$d of %2$d characters</string>
     <string name="doctor_plan_confirm_title">Send this plan to %1$s?</string>
     <string name="doctor_plan_confirm_detail">It starts on their phone by itself, and their medicine reminders follow it.</string>

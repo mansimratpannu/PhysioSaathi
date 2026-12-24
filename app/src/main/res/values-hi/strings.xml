@@ -1718,8 +1718,6 @@
     <string name="doctor_plan_send">योजना भेजें</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_explain">यह मरीज़ की पूरी योजना है। यह उनकी अभी की योजना की जगह लेगी और उनके फ़ोन पर अपने आप शुरू हो जाएगी।</string> <!-- TODO: native speaker check -->
     <string name="doctor_find_exercise">व्यायाम का नाम</string> <!-- TODO: native speaker check -->
-    <string name="doctor_add_custom">\"%1$s\" जोड़ें</string> <!-- TODO: native speaker check -->
-    <string name="doctor_custom_detail">यह ऐप की सूची में नहीं है। मरीज़ को इसका चलता चित्र या कैमरा नहीं मिलेगा, वे टैप करके गिनेंगे।</string> <!-- TODO: native speaker check -->
     <string name="doctor_note_count">%2$d में से %1$d अक्षर</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_confirm_title">यह योजना %1$s को भेजें?</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_confirm_detail">यह उनके फ़ोन पर अपने आप शुरू होगी, और दवा के रिमाइंडर इसी के अनुसार आएँगे।</string> <!-- TODO: native speaker check -->

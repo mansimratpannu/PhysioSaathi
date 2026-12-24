@@ -142,7 +142,7 @@ class PlanEditorViewModelTest {
         vm.review()
         assertEquals(PlanProblem.EMPTY, vm.state.value.problem)
         assertFalse(vm.state.value.confirming)
-        vm.addCustomExercise("Towel stretch")
+        vm.addExercise("mini_squat")
         assertNull(vm.state.value.problem)
     }
 

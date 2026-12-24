@@ -2,7 +2,6 @@ package com.physiosaathi.ui.caregiver
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.physiosaathi.domain.CustomExercise
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.PlanChanges
 import com.physiosaathi.domain.PlanExercise
@@ -84,11 +83,6 @@ class PlanEditorViewModel(
         val sides = if (Exercises.byId(exerciseId)?.oneSided == true) listOf(Side.LEFT, Side.RIGHT) else listOf(Side.EITHER)
         val side = sides.firstOrNull { it !in taken } ?: return@edit plan
         plan.copy(exercises = plan.exercises + PlanExercise(exerciseId, side, holdSeconds = Exercises.holdSeconds(exerciseId, null)))
-    }
-
-    /** An exercise the app does not have, by name. The patient counts it by tapping. */
-    fun addCustomExercise(name: String) {
-        CustomExercise.idFor(name)?.let(::addExercise)
     }
 
     fun changeExercise(index: Int, exercise: PlanExercise) = edit { plan ->

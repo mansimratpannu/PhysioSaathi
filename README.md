@@ -8,7 +8,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each of the 28 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. An exercise the doctor writes in by name is counted by tapping. |
+| **Guide** | Shows each of the 28 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. |
 | **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); times a hold (balance, plank) only while the patient is in position; or counts by tapping, or by a plain timer, when the camera cannot be used (no form or range-of-motion claim then). |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Plan** | The patient's plan comes from their doctor, through the app: exercises, medicines with dose and times, and a note. It starts on the patient's phone by itself and a card on Home says what changed. The patient reads it and follows it; only the doctor changes it. |
@@ -389,7 +389,7 @@ The leg raise is measured against the **trunk**, not the floor. Because of that,
 
 ## 6. Plan, streak, voice, charts, reminders and report
 
-**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list, or written in by name) with sets, reps per set, times per day and, for a timed hold, how many seconds — animated stick-figure thumbnails beside each; medicines with
+**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list) with sets, reps per set, times per day and, for a timed hold, how many seconds — animated stick-figure thumbnails beside each; medicines with
 name, dose, times of day and an optional tablet count that warns when stock runs low (about a week left). The tablet count is the patient's own and survives a change of dose. Changes **keep history**: each item has a start and end day. A change ends the
 old version and starts a new one today, so past days and reports keep the plan they really had.
 
