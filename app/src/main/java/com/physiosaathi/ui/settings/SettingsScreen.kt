@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.settings
 
+import com.physiosaathi.ui.components.QuietButton
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
@@ -21,11 +22,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -200,13 +199,13 @@ internal fun SettingsList(
             R.drawable.ic_set_sounds,
             stringResource(R.string.settings_sounds),
             { onOpen(SettingsSection.SOUNDS) },
-            tone = PanelTone.MINT,
+            tone = PanelTone.SAGE,
         )
         MenuRow(
             R.drawable.ic_set_camera,
             stringResource(R.string.settings_camera),
             { onOpen(SettingsSection.CAMERA) },
-            tone = PanelTone.MINT,
+            tone = PanelTone.SAGE,
         )
     }
 
@@ -268,7 +267,7 @@ private fun SettingsGroup(@StringRes title: Int, rows: @Composable ColumnScope.(
 /** Logging out. Not red and not behind a question, because it deletes nothing. */
 @Composable
 private fun LogOutSection(onLogOut: () -> Unit) {
-    OutlinedButton(
+    QuietButton(
         onClick = onLogOut,
         modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
     ) {
@@ -307,7 +306,7 @@ private fun ClearDataRow(onConfirm: () -> Unit) {
             R.drawable.ic_set_clear,
             stringResource(R.string.settings_clear_data),
             { showDialog = true },
-            tone = PanelTone.BLUSH,
+            tone = PanelTone.SAND,
             danger = true,
         )
     }
@@ -454,7 +453,7 @@ private fun PermissionRow(
     @StringRes why: Int,
     state: PermissionState,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -466,7 +465,7 @@ private fun PermissionRow(
             }
             Text(stringResource(why), style = MaterialTheme.typography.bodySmall)
             if (!state.granted) {
-                OutlinedButton(onClick = state.request, modifier = Modifier.fillMaxWidth()) {
+                QuietButton(onClick = state.request, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.perm_allow))
                 }
             }
@@ -560,7 +559,7 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
             }
         }
     }
-    OutlinedButton(
+    QuietButton(
         onClick = { com.physiosaathi.reminders.SnoozeReceiver.scheduleTest(context) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(R.string.settings_test_reminder)) }
@@ -623,12 +622,12 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
         is SyncOutcome.BothChanged -> {
             BackupBad(R.string.backup_both_changed)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
+                QuietButton(
                     onClick = viewModel::keepThisPhone,
                     enabled = !backup.busy,
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.backup_keep_phone)) }
-                OutlinedButton(
+                QuietButton(
                     onClick = viewModel::useTheBackup,
                     enabled = !backup.busy,
                     modifier = Modifier.weight(1f),
@@ -724,12 +723,12 @@ private fun DeleteFromServer(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(
+        QuietButton(
             onClick = { confirming = DeleteWhat.BACKUP },
             enabled = enabled,
             modifier = Modifier.weight(1f),
         ) { Text(stringResource(R.string.backup_delete_backup)) }
-        OutlinedButton(
+        QuietButton(
             onClick = { confirming = DeleteWhat.ACCOUNT },
             enabled = enabled,
             modifier = Modifier.weight(1f),
@@ -856,7 +855,7 @@ private fun AccountSettings(viewModel: SettingsViewModel) {
             // Their password is Google's to change; there is none here.
             Text(stringResource(R.string.auth_google_account_note), style = MaterialTheme.typography.bodyMedium)
         } else if (!changing) {
-            OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
+            QuietButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.auth_change_password))
             }
         } else {
@@ -879,7 +878,7 @@ private fun AccountSettings(viewModel: SettingsViewModel) {
                 else -> Unit
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
+                QuietButton(
                     onClick = {
                         changing = false
                         current = ""
@@ -955,7 +954,7 @@ private fun ExportSection(viewModel: SettingsViewModel) {
         onClick = { asking = "export" },
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.action_export_file)) }
-    OutlinedButton(
+    QuietButton(
         onClick = { openFile.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) },
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.action_import_file)) }
