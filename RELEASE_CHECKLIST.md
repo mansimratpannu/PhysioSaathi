@@ -65,8 +65,8 @@ it either way. Until then it stays declared in the Data Safety form, which is th
 
 ### ☐ The translations have never been read by a native speaker
 
-**505 strings in Punjabi and 505 in Hindi** carry `TODO: native speaker check` — which is
-essentially all of them (519 each).
+**Nearly every string in Punjabi and Hindi** carries `TODO: native speaker check` (892 marks in each
+file on 2026-12-24).
 
 The app exists because its users read Punjabi and Hindi. Machine-shaped phrasing in a medical
 instruction is not a cosmetic problem: "breathe out as you push" landing as something slightly
@@ -249,6 +249,6 @@ last claim on this page resting on reading rather than running.
 - [ ] `app/google-services.json` in release build (committed or CI-injected fail-if-missing); SHA-1 fingerprints registered.
 - [ ] Manual rules checklist in `FIREBASE_SETUP.md` passed with patient/family/doctor accounts, including revoke/delete.
 - [ ] Every login tried on a real phone: patient and doctor, sign-up and log-in, email and Google, wrong side of the selector, forgotten password, second phone.
-- [ ] In-app account deletion for doctor and family accounts (patients have it).
+- [ ] In-app account deletion for doctor and family accounts (patients have it). **Blocks the upload:** Play asks for a way to delete the account inside any app that lets people make one.
 - [ ] App Check Play Integrity tested/enforced, or decision not to recorded.
 - [ ] Spark quota/billing decision recorded; privacy/Data Safety name Google Firebase and Mumbai region.

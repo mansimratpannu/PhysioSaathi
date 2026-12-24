@@ -1,7 +1,6 @@
 package com.physiosaathi.ui.history
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,12 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,8 +43,9 @@ import com.physiosaathi.domain.StepWeek
 import com.physiosaathi.domain.WeekBar
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.ChoicePill
-import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.barFromBottom
 import com.physiosaathi.ui.components.formatDate
+import com.physiosaathi.ui.components.growTo
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
@@ -65,7 +66,6 @@ fun ProgressSection(
     showJointRange: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeading(stringResource(R.string.progress_title))
         if (data == null) return@Column
         val anyWalking = data.stepWeeks.any { it.steps > 0 }
         // Somebody who is not here about a joint is not shown an empty-handed message about
@@ -178,6 +178,7 @@ private fun RomChart(trend: RomTrend) {
     val targetColor = MaterialTheme.colorScheme.outline
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val label = stringResource(R.string.cd_rom_chart)
+    val drawn = key(trend.exerciseId, trend.side) { growTo(1f) }
     val summary = stringResource(
         R.string.progress_first_best,
         trend.first.roundToInt(),
@@ -225,15 +226,22 @@ private fun RomChart(trend: RomTrend) {
                     val py = y(point.angle)
                     if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
                 }
-                drawPath(path, lineColor, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                // Drawn from left to right, the way the weeks went.
+                clipRect(right = size.width * drawn.value) {
+                    drawPath(path, lineColor, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                }
             }
+            val last = trend.points.lastIndex
             trend.points.forEachIndexed { i, point ->
                 val centre = Offset(x(i), y(point.angle))
-                drawCircle(lineColor, radius = 5.dp.toPx(), center = centre)
-                // Pain is marked on the day it happened, so a dip has its explanation beside it.
+                // A dot where the line starts and ends. One on every session hid the line.
+                if (i == 0 || i == last) drawCircle(lineColor, radius = 5.dp.toPx(), center = centre)
+                // Pain is marked under the day it happened, so a dip has its explanation below it
+                // and the line stays a line.
+                val foot = Offset(x(i), padY + chartHeight)
                 when (point.painLevel) {
-                    2 -> drawCircle(painColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
-                    1 -> drawCircle(somePainColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
+                    2 -> drawCircle(painColor, radius = 5.dp.toPx(), center = foot)
+                    1 -> drawCircle(somePainColor, radius = 3.dp.toPx(), center = foot)
                 }
             }
         }
@@ -246,7 +254,8 @@ private fun RomChart(trend: RomTrend) {
         Text(
             stringResource(R.string.progress_degrees, worseEnd(trend).roundToInt()),
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.align(Alignment.BottomEnd),
+            // Clear of the row of pain dots along the foot.
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 16.dp),
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -259,7 +268,7 @@ private fun RomChart(trend: RomTrend) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.size(10.dp).padding(1.dp)) {
                     Canvas(Modifier.fillMaxSize()) {
-                        drawCircle(painColor, style = Stroke(width = 2.dp.toPx()))
+                        drawCircle(somePainColor)
                     }
                 }
                 Text(stringResource(R.string.progress_pain_title), style = MaterialTheme.typography.labelMedium)
@@ -366,17 +375,8 @@ private fun StepColumn(week: StepWeek, best: Int, modifier: Modifier = Modifier,
         // A week with no walking still shows a sliver, so it reads as a quiet week rather than
         // as a gap in the chart.
         val filled = (fraction * 0.86f).coerceAtLeast(0.03f)
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(filled)
-                    .background(
-                        if (week.steps == 0) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(8.dp),
-                    ),
-            )
-        }
+        val color = if (week.steps == 0) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.primary
+        Box(Modifier.fillMaxWidth().weight(1f).barFromBottom(growTo(filled), color, 8.dp))
     }
 }
 
@@ -394,7 +394,7 @@ private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier, showLabel: 
     }
     Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
         if (showLabel) Text(
-            if (week.planned == 0) "" else stringResource(R.string.progress_week_done, week.done, week.planned),
+            if (week.planned == 0) "" else week.done.toString(),
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -402,14 +402,7 @@ private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier, showLabel: 
         // An empty week still shows a sliver, so the column is visibly "nothing done" rather
         // than missing altogether.
         val filled = (week.fraction * 0.86f).coerceAtLeast(0.03f)
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.BottomCenter) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(filled)
-                    .background(color, RoundedCornerShape(8.dp)),
-            )
-        }
+        Box(Modifier.fillMaxWidth().weight(1f).barFromBottom(growTo(filled), color, 8.dp))
         Text(
             LocalDate.ofEpochDay(week.startDay).dayOfMonth.toString(),
             style = MaterialTheme.typography.labelMedium,

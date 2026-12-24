@@ -48,7 +48,8 @@ fun InjuryFields(
                         val areas = if (on) profile.affectedAreas - part else profile.affectedAreas + part
                         onChange(profile.copy(affectedAreas = areas))
                     },
-                    label = { Text(stringResource(partLabel(part))) },
+                    // The words are kept as they stand in a sentence.
+                    label = { Text(stringResource(partLabel(part)).replaceFirstChar { it.titlecase() }) },
                 )
             }
         }

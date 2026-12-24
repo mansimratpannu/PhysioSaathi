@@ -7,17 +7,16 @@ import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.PatientProfile
-import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverResult
 import com.physiosaathi.sync.SyncRepository
-import kotlinx.coroutines.flow.first
+import com.physiosaathi.ui.physioViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /**
  * The onboarding pages, in order.
@@ -34,13 +33,13 @@ import java.time.LocalDate
  * their old answers could have come back -- recovery overwrites everything they just typed.
  * LANGUAGE comes first so the account page uses the selected language.
  */
-enum class OnboardingStep { LANGUAGE, ACCOUNT, GOAL, DETAILS, ABOUT_YOU, DOCTOR, PERMISSIONS }
+enum class OnboardingStep { LANGUAGE, ACCOUNT, GOAL, ABOUT_YOU, DOCTOR, PERMISSIONS }
 
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.LANGUAGE,
     val patientName: String = "",
-    val doctorName: String = "",
-    val nextVisit: LocalDate? = null,
+    /** The account came without a name, so it has to be asked for here. */
+    val askName: Boolean = false,
     val showNameError: Boolean = false,
     /** Everything the questions collect, built up as the pages go by and saved at the end. */
     val profile: PatientProfile = PatientProfile(),
@@ -92,6 +91,7 @@ class OnboardingViewModel(
                 signedIn = true,
                 recovered = recovered,
                 patientName = it.patientName.ifBlank { name },
+                askName = it.askName || (it.patientName.isBlank() && name.isBlank()),
             )
         }
         loadShareId()
@@ -132,17 +132,15 @@ class OnboardingViewModel(
     fun setProfile(profile: PatientProfile) = _state.update { it.copy(profile = profile) }
 
     fun setPatientName(v: String) = _state.update { it.copy(patientName = v, showNameError = false) }
-    fun setDoctorName(v: String) = _state.update { it.copy(doctorName = v) }
-    fun setNextVisit(v: LocalDate?) = _state.update { it.copy(nextVisit = v) }
 
     /**
-     * Moves on from the details page, refusing only if the name is empty.
+     * Moves on from the page about them, refusing only if the name is empty.
      *
-     * The name is the one required answer in the whole of onboarding. The doctor and the next
-     * visit are optional for everybody: most people here to lose weight or stay active have
-     * neither, and someone recovering can still fill them in.
+     * The name is the one required answer in the whole of onboarding, and nearly always came
+     * with the account. The doctor's name and the next visit are not asked for: the plan says
+     * who the doctor is, and the visit is a row in Settings for whoever has one.
      */
-    fun nextFromDetails() {
+    fun nextFromAboutYou() {
         if (_state.value.patientName.isBlank()) {
             _state.update { it.copy(showNameError = true) }
             return
@@ -166,11 +164,11 @@ class OnboardingViewModel(
         }
 
         if (s.patientName.isBlank()) {
-            _state.update { it.copy(step = OnboardingStep.DETAILS, showNameError = true) }
+            _state.update { it.copy(step = OnboardingStep.ABOUT_YOU, askName = true, showNameError = true) }
             return
         }
         viewModelScope.launch {
-            settings.completeOnboarding(s.patientName, s.doctorName, s.nextVisit, s.profile)
+            settings.completeOnboarding(s.patientName, doctorName = "", nextVisit = null, s.profile)
             onDone()
         }
     }

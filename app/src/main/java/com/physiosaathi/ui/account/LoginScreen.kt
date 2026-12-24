@@ -177,7 +177,7 @@ private fun Outcome(state: LoginUiState) {
 @Composable
 private fun EmailFields(state: LoginUiState, viewModel: LoginViewModel, onBack: () -> Unit) {
     PillEmailField(state.email, viewModel::setEmail)
-    PillPasswordField(state.password, viewModel::setPassword, imeAction = ImeAction.Done)
+    PillPasswordField(state.password, viewModel::setPassword, onDone = viewModel::submit)
     Outcome(state)
     AuthButton(R.string.auth_log_in, onClick = viewModel::submit, enabled = !state.busy)
     PromptLink(
@@ -204,7 +204,7 @@ private fun SignUpFields(state: LoginUiState, viewModel: LoginViewModel) {
         state.repeatPassword,
         viewModel::setRepeatPassword,
         R.string.auth_password_repeat,
-        imeAction = ImeAction.Done,
+        onDone = viewModel::submit,
     )
     Outcome(state)
     AuthButton(R.string.auth_sign_up, onClick = viewModel::submit, enabled = !state.busy)

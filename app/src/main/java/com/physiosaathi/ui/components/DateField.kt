@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,62 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-
-/**
- * Patient name, doctor name and next visit date.
- * Used both in onboarding and in Settings.
- */
-@Composable
-fun PatientDetailsForm(
-    patientName: String,
-    onPatientNameChange: (String) -> Unit,
-    doctorName: String,
-    onDoctorNameChange: (String) -> Unit,
-    nextVisit: LocalDate?,
-    onNextVisitChange: (LocalDate?) -> Unit,
-    showNameError: Boolean,
-    modifier: Modifier = Modifier,
-    /**
-     * False where the name has already been asked for. Onboarding collects it on the account
-     * page now, and asking again two pages later reads as the app having lost it.
-     */
-    showName: Boolean = true,
-) {
-    Column(modifier, verticalArrangement = FormSpacing) {
-        if (showName) PhysioField(
-            value = patientName,
-            onValueChange = onPatientNameChange,
-            label = { Text(stringResource(R.string.label_patient_name)) },
-            isError = showNameError,
-            supportingText = if (showNameError) {
-                { Text(stringResource(R.string.error_name_required)) }
-            } else null,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        PhysioField(
-            value = doctorName,
-            onValueChange = onDoctorNameChange,
-            label = { Text(stringResource(R.string.label_doctor_name)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DateField(
-            label = stringResource(R.string.label_next_visit),
-            date = nextVisit,
-            onDateChange = onNextVisitChange,
-        )
-    }
-}
 
 /** Shows the chosen date; tapping it opens a calendar. Only today or later can be picked. */
 @OptIn(ExperimentalMaterial3Api::class)

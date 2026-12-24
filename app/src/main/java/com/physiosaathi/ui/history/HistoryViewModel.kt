@@ -7,7 +7,6 @@ import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.TrendData
 import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.data.WeightRepository
-import com.physiosaathi.domain.Weighing
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.Award
 import com.physiosaathi.domain.AwardStats
@@ -15,6 +14,7 @@ import com.physiosaathi.domain.DayIcon
 import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.MonthProgress
 import com.physiosaathi.domain.ProgressWeek
+import com.physiosaathi.domain.Weighing
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.todayEpochDay
 import java.time.DayOfWeek
@@ -43,12 +43,6 @@ class HistoryViewModel(
         ?: kotlinx.coroutines.flow.flowOf(emptyList()))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Awards first earned on [day]: earned by that day minus earned by the day before. */
-    fun awardsOn(day: Long): StateFlow<List<Award>> = combine(
-        observeAwards(history, walks, settings, day),
-        observeAwards(history, walks, settings, day - 1),
-    ) { upTo, before -> upTo.earned.filterNot { it in before.earned } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val today: Long = todayEpochDay()
 
     private val _month = MutableStateFlow(YearMonth.now())
@@ -56,6 +50,14 @@ class HistoryViewModel(
 
     private val _selectedDay = MutableStateFlow(today)
     val selectedDay: StateFlow<Long> = _selectedDay.asStateFlow()
+
+    /** Awards first earned on the selected day: earned by then, less those earned by the day before. */
+    val selectedAwards: StateFlow<List<Award>> = _selectedDay.flatMapLatest { day ->
+        combine(
+            observeAwards(history, walks, settings, day),
+            observeAwards(history, walks, settings, day - 1),
+        ) { upTo, before -> upTo.fromRecords.filterNot { it in before.fromRecords } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Status of each day of the shown month. flatMapLatest = switch to the new month's data when the month changes. */
     val statuses: StateFlow<Map<Long, DayStatus>> = _month
@@ -174,6 +176,8 @@ class HistoryViewModel(
 /** The awards won so far, and the figures the rest are measured against. */
 data class AwardsState(
     val earned: List<Award> = emptyList(),
+    /** Only what the records up to that day earn, without what was written down later. */
+    val fromRecords: List<Award> = emptyList(),
     val stats: AwardStats = AwardStats(),
     val newlyEarned: List<Award> = emptyList(),
 )

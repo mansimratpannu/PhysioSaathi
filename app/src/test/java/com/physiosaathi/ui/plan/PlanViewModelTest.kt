@@ -6,8 +6,10 @@ import android.app.Application
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.StoredPlan
@@ -39,7 +41,7 @@ class PlanViewModelTest {
 
     private val database = inMemoryDatabase(ApplicationProvider.getApplicationContext())
     private val settings = SettingsRepository(MemoryPreferences())
-    private val vm by lazy { PlanViewModel(PlanRepository(database), settings) }
+    private val vm by lazy { PlanViewModel(PlanRepository(database), HistoryRepository(database), settings) }
     private val today = todayEpochDay()
 
     @After
@@ -75,5 +77,21 @@ class PlanViewModelTest {
         vm.remove(row).join()
 
         assertEquals(listOf(row), database.planDao().getExercises())
+    }
+
+    @Test
+    fun `a card knows how many of today's times are done`() = runTest(main.dispatcher.scheduler) {
+        val row = squat()
+        assertEquals(mapOf(row.id to 0), vm.state.first { !it.loading }.doneToday)
+
+        database.sessionDao().insert(
+            SessionEntity(
+                planExerciseId = row.id, exerciseId = row.exerciseId, side = row.side, day = today,
+                startedAtMillis = 1_000, durationMs = 60_000, targetReps = 20, reps = 20,
+                repsWithWarning = 0, warningCounts = emptyMap(), stoppedForPain = false, bestAngle = null,
+            ),
+        )
+
+        assertEquals(1, vm.state.first { it.doneToday[row.id] != 0 }.doneToday[row.id])
     }
 }

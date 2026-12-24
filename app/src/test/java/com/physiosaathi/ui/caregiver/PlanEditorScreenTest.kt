@@ -95,8 +95,9 @@ class PlanEditorScreenTest {
         }
 
         rule.waitUntil(10_000) { rule.onAllNodes(hasText("Calcium")).fetchSemanticsNodes().isNotEmpty() }
-        buttons(text(R.string.action_remove))[1].performScrollTo().performClick()
-        buttons(text(R.string.doctor_plan_send))[0].performScrollTo().performClick()
+        // Only the medicine offers it: the exercise is folded up until it is tapped.
+        buttons(text(R.string.action_remove))[0].performScrollTo().performClick()
+        buttons(text(R.string.doctor_plan_send))[0].performClick()
 
         rule.onNodeWithText(text(R.string.doctor_plan_confirm_title, "Mother")).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.plan_news_stopped, "Calcium")).assertIsDisplayed()

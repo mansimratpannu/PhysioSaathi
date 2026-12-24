@@ -3,6 +3,7 @@ package com.physiosaathi.ui.caregiver
 import android.app.Application
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -106,11 +107,11 @@ class DoctorPatientsScreenTest {
 
         rule.onNode(hasText("Ravi") and hasClickAction()).performClick()
         waitFor(text(R.string.home_overview_title))
-        assertEquals("in the bar and on the card", 2, count("Ravi"))
+        // Once, in the bar, which does not scroll: it is still there beside the last card.
+        assertEquals(1, count("Ravi"))
         assertEquals(0, count("Asha"))
-        // The bar does not scroll, so the name is still there beside the last chart.
-        rule.onNode(hasText(text(R.string.caregiver_refresh))).performScrollTo()
-        assertTrue((0 until 2).any { rule.onAllNodes(hasText("Ravi"))[it].isDisplayed() })
+        rule.onNode(hasText(text(R.string.doctor_sessions_30d))).performScrollTo()
+        rule.onNode(hasText("Ravi")).assertIsDisplayed()
 
         rule.onNodeWithContentDescription(text(R.string.cd_navigate_back)).performClick()
         waitFor("Asha")

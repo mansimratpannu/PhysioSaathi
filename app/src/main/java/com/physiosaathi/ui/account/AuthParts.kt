@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -184,7 +185,8 @@ fun PillPasswordField(
     value: String,
     onChange: (String) -> Unit,
     @StringRes label: Int = R.string.auth_password,
-    imeAction: ImeAction = ImeAction.Next,
+    /** What Done on the keyboard does. Without it the key moves on to the next box. */
+    onDone: (() -> Unit)? = null,
 ) {
     var visible by remember { mutableStateOf(false) }
     PhysioField(
@@ -199,7 +201,11 @@ fun PillPasswordField(
         },
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
         modifier = Modifier.fillMaxWidth(),
     )
 }

@@ -2,6 +2,7 @@ package com.physiosaathi.ui.session
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,8 +57,12 @@ import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.JointMeasure
 import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.components.BottomActions
+import com.physiosaathi.ui.components.IconBadge
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.popOn
+import com.physiosaathi.ui.components.stepTransition
 import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import kotlin.math.roundToInt
@@ -123,18 +128,18 @@ fun SessionScreen(
                 if (inProgress) viewModel.finish(stoppedForPain = false) else onClose()
             })
         },
+        bottomBar = { SessionActions(viewModel, state, onClose) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (state.phase) {
-                SessionPhase.INSTRUCTIONS -> CountdownPage(
-                    title = stringResource(R.string.session_get_ready),
-                    detail = "",
-                    seconds = 0,
-                    actionLabel = stringResource(R.string.action_start_now),
-                    onSkip = {},
-                    onStopPain = { viewModel.finish(stoppedForPain = true) },
-                )
-                SessionPhase.GET_READY -> CountdownPage(
+        AnimatedContent(
+            state.phase,
+            Modifier.fillMaxSize().padding(padding),
+            transitionSpec = stepTransition { _, _ -> true },
+            // Getting ready begins before its first second has been counted: one page, not two.
+            contentKey = { if (it == SessionPhase.INSTRUCTIONS) SessionPhase.GET_READY else it },
+            label = "phase",
+        ) { phase ->
+            when (phase) {
+                SessionPhase.INSTRUCTIONS, SessionPhase.GET_READY -> CountdownPage(
                     title = stringResource(R.string.session_get_ready),
                     detail = stringResource(
                         when {
@@ -144,21 +149,15 @@ fun SessionScreen(
                         },
                     ),
                     seconds = state.secondsLeft,
-                    actionLabel = stringResource(R.string.action_start_now),
-                    onSkip = viewModel::skipCountdown,
-                    onStopPain = { viewModel.finish(stoppedForPain = true) },
                 )
                 SessionPhase.ACTIVE -> ActivePage(viewModel, state, voice)
                 SessionPhase.RESTING -> CountdownPage(
                     title = stringResource(R.string.session_set_done, state.setJustFinished, viewModel.sets),
                     detail = stringResource(R.string.session_rest_detail),
                     seconds = state.secondsLeft,
-                    actionLabel = stringResource(R.string.action_skip_rest),
-                    onSkip = viewModel::skipCountdown,
-                    onStopPain = { viewModel.finish(stoppedForPain = true) },
                 )
                 SessionPhase.SUMMARY -> state.result?.let {
-                    SummaryPage(it, state.painLevel, viewModel::setPainLevel, onDone = onClose)
+                    SummaryPage(it, state.painLevel, viewModel::setPainLevel)
                 }
             }
         }
@@ -166,29 +165,46 @@ fun SessionScreen(
 }
 
 /**
- * "Listen to the steps", and a note when the phone cannot speak.
+ * The buttons, at the foot of the screen in every phase.
  *
- * A patient who reads little cannot use written steps at all, and those are exactly the
- * patients a paper exercise sheet already failed. The words come from [SessionVoice.strings]
- * rather than from the screen, because the voice may be speaking a different language from
- * the one on screen (see [rememberSessionVoice]).
+ * STOP – PAIN has the full width, the only red on the screen, and the same place whether the
+ * patient is getting ready, moving or resting: it is tapped without looking. What is under it
+ * changes with the phase and keeps the same height, so that it cannot push the red one about.
+ *
+ * The mockup this layout came from puts a red "End Session" beside a dark "Pause". That is not
+ * done here: a second red button beside the first would cost a patient in pain the half second
+ * it takes to tell them apart.
  */
-/** What this exercise helps with, in two sentences, before the steps. */
 @Composable
-fun WhyThisExercise(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
-    Card(modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(R.string.why_this_exercise),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(stringResource(exercise.whyRes), style = MaterialTheme.typography.bodyLarge)
-            // The app does not prescribe, and a paragraph explaining what an exercise is for
-            // reads like advice unless it says plainly that it is not.
-            Text(
-                stringResource(R.string.why_general_note),
-                style = MaterialTheme.typography.bodySmall,
-            )
+private fun SessionActions(viewModel: SessionViewModel, state: SessionUiState, onClose: () -> Unit) {
+    BottomActions {
+        if (state.phase == SessionPhase.SUMMARY) {
+            Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_done), style = MaterialTheme.typography.titleMedium)
+            }
+            return@BottomActions
+        }
+        StopPainButton(onClick = { viewModel.finish(stoppedForPain = true) })
+        if (state.phase == SessionPhase.ACTIVE) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = viewModel::togglePause,
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                ) {
+                    Text(stringResource(if (state.paused) R.string.session_resume else R.string.session_pause))
+                }
+                OutlinedButton(
+                    onClick = { viewModel.finish(stoppedForPain = false) },
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                ) { Text(stringResource(R.string.action_end_session)) }
+            }
+        } else {
+            Button(onClick = viewModel::skipCountdown, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text(
+                    stringResource(if (state.phase == SessionPhase.RESTING) R.string.action_skip_rest else R.string.action_start_now),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }
@@ -208,6 +224,14 @@ fun BreathingGuidance(exercise: ExerciseDefinition) {
     }
 }
 
+/**
+ * "Listen to the steps", and a note when the phone cannot speak.
+ *
+ * A patient who reads little cannot use written steps at all, and those are exactly the
+ * patients a paper exercise sheet already failed. The words come from [SessionVoice.strings]
+ * rather than from the screen, because the voice may be speaking a different language from
+ * the one on screen (see [rememberSessionVoice]).
+ */
 @Composable
 fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVoice) {
     if (voice.status == VoiceStatus.NO_VOICE) {
@@ -297,17 +321,12 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
     val weightKg by viewModel.weightKg.collectAsStateWithLifecycle()
 
     Column(Modifier.fillMaxSize()) {
-        // The figures, over the camera at the top: time, reps, how cleanly they were done,
-        // and the calorie estimate. Everything here is measured as the session runs; see
+        // The figures, over the camera at the top: time, how cleanly the reps were done, and
+        // the calorie estimate. The count itself is the large one over the picture. Everything here is measured as the session runs; see
         // SessionUiState.accuracy and domain/Exercising for what each one does and does not
         // claim.
         LiveStats(
             state = state,
-            setLabel = viewModel.setProgress(state.reps).let { (set, _) ->
-                if (viewModel.sets > 1) stringResource(R.string.session_set_progress, set, viewModel.sets) else null
-            },
-            repsPerSet = viewModel.repsPerSet,
-            repsInSet = viewModel.setProgress(state.reps).second,
             kilocalories = Exercising.kilocalories(viewModel.exercise.effort, weightKg, state.elapsedMs),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
@@ -357,6 +376,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                     color = Color.White,
                     fontSize = 56.sp,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.popOn(state.repEvent),
                 )
                 // The same number the ring is drawing, for anyone close enough to read it.
                 state.angle?.let { angle ->
@@ -368,29 +388,6 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                 }
             }
           }
-        }
-
-        // Buttons: always visible, even without camera permission.
-        //
-        // STOP-PAIN keeps the full width and the only red on the screen. The mockup this
-        // layout came from puts a red "End Session" beside a dark "Pause"; that is not done
-        // here, because red in this app means one thing only and a second red button beside
-        // the first would cost a patient in pain the half second it takes to tell them
-        // apart. Pause and End session are ordinary buttons underneath.
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StopPainButton(onClick = { viewModel.finish(stoppedForPain = true) })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
-                    onClick = viewModel::togglePause,
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                ) {
-                    Text(stringResource(if (state.paused) R.string.session_resume else R.string.session_pause))
-                }
-                OutlinedButton(
-                    onClick = { viewModel.finish(stoppedForPain = false) },
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                ) { Text(stringResource(R.string.action_end_session)) }
-            }
         }
     }
 }
@@ -419,6 +416,7 @@ private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) 
             stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
             fontSize = 64.sp,
             fontWeight = FontWeight.Bold,
+            modifier = Modifier.popOn(state.reps),
         )
         Text(
             stringResource(R.string.session_tap_hint),
@@ -484,28 +482,36 @@ private fun SummaryPage(
     result: SessionResult,
     painLevel: Int?,
     onPainLevel: (Int) -> Unit,
-    onDone: () -> Unit,
 ) {
     val s = result.summary
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.summary_title), style = MaterialTheme.typography.headlineSmall)
         if (result.stoppedForPain) {
             Panel(tone = PanelTone.BLUSH, padding = 0.dp) {
                 Text(stringResource(R.string.summary_pain_stop), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             }
         } else if (s.reps >= result.targetReps) {
-            Text(stringResource(R.string.summary_well_done), style = MaterialTheme.typography.headlineMedium, color = StatusColors.good)
+            Panel(tone = PanelTone.MINT) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconBadge(
+                        R.drawable.ic_check,
+                        Modifier.popOn(Unit, atStart = true),
+                        tone = PanelTone.WHITE,
+                        size = 56.dp,
+                        tint = StatusColors.good,
+                    )
+                    Text(stringResource(R.string.summary_well_done), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         Panel {
             Text(stringResource(R.string.summary_reps, s.reps, result.targetReps), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.summary_duration, formatDuration(result.durationMs)), style = MaterialTheme.typography.bodyLarge)
             if (result.countingMode == CountingMode.TAP) {
                 Text(stringResource(R.string.summary_tap_counted), style = MaterialTheme.typography.bodyLarge)
-            }
-            if (s.repsWithWarning == 0 && result.countingMode != CountingMode.TAP) {
+            } else if (s.repsWithWarning == 0) {
                 Text(stringResource(R.string.summary_no_warnings), style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(stringResource(R.string.summary_reps_with_warning, s.repsWithWarning), style = MaterialTheme.typography.bodyLarge)
@@ -518,7 +524,6 @@ private fun SummaryPage(
             }
         }
         Panel { PainQuestion(painLevel, onPainLevel) }
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.action_done)) }
     }
 }
 
@@ -542,21 +547,16 @@ private fun StopPainButton(onClick: () -> Unit) {
  * Nothing is counted while this is on screen, so walking back to the phone costs the patient
  * nothing and the rest the doctor asked for actually happens.
  *
- * STOP – PAIN is here too, in the flow under the skip button rather than over the
- * countdown: pain does not wait for the rest to end, and a patient who hurts during
- * it should not have to skip into the next set to reach the button that stops.
+ * STOP – PAIN stays under it (see [SessionActions]): pain does not wait for the rest to end.
  */
 @Composable
 private fun CountdownPage(
     title: String,
     detail: String,
     seconds: Int,
-    actionLabel: String,
-    onSkip: () -> Unit,
-    onStopPain: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -566,15 +566,9 @@ private fun CountdownPage(
             fontSize = 140.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = 8.dp).popOn(seconds),
         )
         Text(detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Button(
-            onClick = onSkip,
-            modifier = Modifier.padding(top = 32.dp).fillMaxWidth().heightIn(min = 64.dp),
-        ) { Text(actionLabel, style = MaterialTheme.typography.titleMedium) }
-        Spacer(Modifier.height(12.dp))
-        StopPainButton(onClick = onStopPain)
     }
 }
 
@@ -674,42 +668,29 @@ private const val BREATHING_CUE_ON_SCREEN_MS = 4_000L
 /**
  * The figures across the top of a running session.
  *
- * Four things, all measured rather than guessed, and each one says what it is worth:
+ * Three things, all measured rather than guessed, and each one says what it is worth:
  *  - time: the clock in the view model, which stops when the session is paused
- *  - reps: counted by the camera, shown against the target for the current set
  *  - accuracy: the share of those reps with no form warning, blank until the first rep
  *  - calories: an estimate from body weight and effort, blank when no weight is known
  */
 @Composable
 private fun LiveStats(
     state: SessionUiState,
-    setLabel: String?,
-    repsPerSet: Int,
-    repsInSet: Int,
     kilocalories: Int,
     modifier: Modifier = Modifier,
 ) {
     Panel(modifier, padding = 0.dp) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            if (setLabel != null || state.paused) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    setLabel?.let {
-                        Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-                    if (state.paused) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.session_paused),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+            if (state.paused) {
+                Text(
+                    stringResource(R.string.session_paused),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
                 Spacer(Modifier.height(6.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Stat(R.string.session_stat_time, clockText(state.elapsedMs))
-                Stat(R.string.session_stat_reps, "$repsInSet/$repsPerSet")
                 Stat(
                     R.string.session_stat_accuracy,
                     state.accuracy?.let { stringResource(R.string.home_accuracy_value, it) }

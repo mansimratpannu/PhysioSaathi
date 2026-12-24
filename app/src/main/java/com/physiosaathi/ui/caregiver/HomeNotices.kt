@@ -1,9 +1,13 @@
 package com.physiosaathi.ui.caregiver
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -32,6 +39,8 @@ import com.physiosaathi.sync.CaregiverResult
 import com.physiosaathi.sync.DoctorPlanSync
 import com.physiosaathi.ui.components.IconBadge
 import com.physiosaathi.ui.components.Panel
+import com.physiosaathi.ui.components.fadeSpec
+import com.physiosaathi.ui.components.moveSpec
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.ui.theme.PanelTone
 import kotlinx.coroutines.Job
@@ -102,12 +111,21 @@ fun HomeNotices(
         viewModel.check()
         onPauseOrDispose { }
     }
-    news?.let {
-        PlanNewsCard(
-            news = it,
-            onOpenPlan = { viewModel.newsSeen(); onOpenPlan() },
-            onSeen = { viewModel.newsSeen() },
-        )
+    // Kept while the card folds away, so that it does not empty itself first.
+    var last by remember { mutableStateOf<PlanNews?>(null) }
+    news?.let { last = it }
+    AnimatedVisibility(
+        visible = news != null,
+        enter = expandVertically(moveSpec()) + fadeIn(fadeSpec()),
+        exit = shrinkVertically(moveSpec()) + fadeOut(fadeSpec()),
+    ) {
+        last?.let {
+            PlanNewsCard(
+                news = it,
+                onOpenPlan = { viewModel.newsSeen(); onOpenPlan() },
+                onSeen = { viewModel.newsSeen() },
+            )
+        }
     }
     if (requests > 0) RequestNotice(onOpenRequests)
 }
@@ -146,11 +164,13 @@ internal fun PlanNewsCard(news: PlanNews, onOpenPlan: () -> Unit, onSeen: () -> 
         if (added.isEmpty() && changed.isEmpty() && stopped.isEmpty()) {
             Text(stringResource(R.string.plan_news_note), style = MaterialTheme.typography.bodyLarge)
         }
-        OutlinedButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.action_see_plan), style = MaterialTheme.typography.titleMedium)
-        }
-        TextButton(onClick = onSeen, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.action_ok))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onOpenPlan, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_see_plan), style = MaterialTheme.typography.titleMedium)
+            }
+            TextButton(onClick = onSeen, modifier = Modifier.heightIn(min = 56.dp)) {
+                Text(stringResource(R.string.action_ok))
+            }
         }
     }
 }

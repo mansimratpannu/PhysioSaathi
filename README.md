@@ -372,8 +372,8 @@ This list is in the doctor's editor, where a dose is required.
 pain stop. Practice sessions (exercises not in the plan) are saved but do not count for the plan.
 
 **Home** shows what the doctor asked for today and nothing else: anything new from the doctor, the next
-exercise, all of today's exercises, today's medicines, the next visit with the report for it, and the
-streak. With no plan yet it shows the patient's ID to give to the doctor. Steps, calories and charts are
+exercise, all of today's exercises, today's medicines and the report for the next visit. The streak is
+the flame beside the bell. With no plan yet it shows the patient's ID to give to the doctor. Steps, calories and charts are
 on Progress.
 
 **Streak.** A day is **complete** when every planned exercise session **and** every scheduled medicine
@@ -676,7 +676,7 @@ rules the patient's own screens use, and labelled "as of their last backup" with
 that backup is more than two days old. It is never live; the page asks the cloud again when it comes back
 on screen, unless it did so in the last minute. A doctor starts from a list of
 patients; a tap opens that patient's own page, with their name in the bar, and no figures are shown until
-then. That page adds the current
+then. Overview, Progress and Plan are three views of that page. It adds the current
 plan and medicines, session counts, and a range-of-motion trend per exercise (latest best angle
 against the earlier average). A doctor also writes the plan (section 7); family
 only look. The snapshot is parsed in memory and cached in a directory of its own for
@@ -887,7 +887,7 @@ message and the disclaimer).
 
 ## 11. Manual test checklist (emulator or phone)
 
-1. **First launch:** choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → details (empty name shows an error; doctor and next visit can be left blank) → about you (injury questions appear only for the recovery goal) → **your doctor** (shows the patient's ID) → permissions (only the ones that goal needs; all skippable) → Home.
+1. **First launch:** choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → about you (asks for a name only if the account has none, and an empty one shows an error; injury questions appear only for the recovery goal) → **your doctor** (shows the patient's ID) → permissions (only the ones that goal needs; all skippable) → Home.
 2. **The plan** (two phones, or one phone and one doctor account): before any doctor, Home and My plan show the
    patient's ID. The doctor adds the patient by ID; the patient accepts. The doctor makes a plan with a mini squat
    (2 sets × 5 reps, 2 times a day), a medicine with two times and a note, and sends it. Reopen Home on the
@@ -906,10 +906,10 @@ message and the disclaimer).
    - Try one of the new exercises too: **sit to stand** (side view) and **neck side bend** (front view).
    - **Switch camera** works.
    - **STOP – PAIN** ends the session immediately and the summary shows the pain message.
-5. **Streak and history:** today's colour changes as you complete things; tap a day to see sessions and pain stops.
+5. **Streak and history:** today's colour changes as you complete things; tap a day and the card under the calendar shows its sessions, pain, medicines, steps and weight.
    - Scroll to **Progress**: after two or more finished sessions of the same exercise there should be a line
      with a dashed target, the first/best angles underneath, and a bar per week. Report "bad pain" after a
-     session and check that day's point gets a red ring.
+     session and check that day gets a red dot under the line.
 6. **Progress, lower half:** today's steps, calories (a dash without a weight) and accuracy.
    No step goal and no box to type a step length should be shown. With the goal **Lose weight**, a weight card: type 7.25 and check it is refused.
 7. **Walk or run** (Workout, under Other activities) — **needs a real phone**: the emulator has
@@ -974,7 +974,7 @@ message and the disclaimer).
 - **Linked family/doctor accounts need the Firebase project** set up, rules deployed (`FIREBASE_SETUP.md`) and `app/google-services.json` in the build. The dashboard shows the last backup, never live data.
 - **Doctor and family accounts cannot delete themselves in the app yet.** Patients can, in Settings → Backup.
 - The weigh-in history is included in the backup snapshot and encrypted export.
-- Home, Medicines and the exercise list roll "today" over at midnight while the app is open.
+- Home, Medicines and My plan roll "today" over at midnight while the app is open.
 
 ## 13. Open-source libraries and licences
 

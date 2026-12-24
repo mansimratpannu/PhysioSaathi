@@ -12,16 +12,9 @@ object Routes {
     const val PLAN = "plan"
     const val EXERCISE_PICKER = "exercise_picker"
 
-    /** The plan for today, opened from the Exercises card on the Workout tab. */
-    const val EXERCISE_LIST = "exercise_list"
-
     /** Everything earned so far, opened from the profile. */
     const val AWARDS = "awards"
 
-    /** One day's full details, opened from Progress. Argument is the epoch day. */
-    const val DAY_DETAIL = "day/{day}"
-    const val ARG_DAY = "day"
-    fun dayDetail(day: Long) = "day/$day"
     const val NOTIFICATIONS = "notifications"
 
     /** The recorder with one activity already chosen, e.g. walk/CYCLE. */

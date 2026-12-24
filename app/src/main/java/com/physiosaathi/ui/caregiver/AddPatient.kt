@@ -5,10 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -48,8 +47,6 @@ internal fun AddPatientPage(state: CaregiverUiState, viewModel: CaregiverViewMod
         keyboard?.hide()
         viewModel.findPatient()
     }
-    if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-
     Panel(spacing = 12.dp) {
         Text(stringResource(R.string.doctor_add_detail), style = MaterialTheme.typography.bodyLarge)
         PhysioField(
@@ -70,8 +67,9 @@ internal fun AddPatientPage(state: CaregiverUiState, viewModel: CaregiverViewMod
             keyboardOptions = KeyboardOptions(
                 autoCorrectEnabled = false,
                 keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Done,
+                imeAction = ImeAction.Search,
             ),
+            keyboardActions = KeyboardActions(onSearch = { search() }),
             modifier = Modifier.fillMaxWidth(),
         )
         // One ink button at a time: once somebody is found, the next step is asking them.
@@ -94,13 +92,6 @@ internal fun AddPatientPage(state: CaregiverUiState, viewModel: CaregiverViewMod
         SectionHeading(stringResource(R.string.doctor_requests_title))
         state.requests.forEach { request ->
             SentRequestRow(request, enabled = !state.busy, onWithdraw = { viewModel.withdrawRequest(request) })
-        }
-        FilledTonalButton(
-            onClick = viewModel::refresh,
-            enabled = !state.busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(stringResource(R.string.caregiver_refresh), style = MaterialTheme.typography.titleMedium)
         }
     }
 

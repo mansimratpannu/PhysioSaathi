@@ -22,7 +22,6 @@ class OnboardingStepOrderTest {
         // answer anything, because recovering overwrites whatever they typed first.
         val account = OnboardingStep.ACCOUNT.ordinal
         assertTrue(account < OnboardingStep.GOAL.ordinal)
-        assertTrue(account < OnboardingStep.DETAILS.ordinal)
         assertTrue(account < OnboardingStep.ABOUT_YOU.ordinal)
         assertTrue(account < OnboardingStep.DOCTOR.ordinal)
     }

@@ -220,6 +220,22 @@ class HistoryViewModelTest {
         }
 
     @Test
+    fun `an award is shown on the day it was first earned and not on later days`() =
+        runTest(main.dispatcher.scheduler) {
+            plan()
+            session(today - 1)
+            session(today)
+            // Written down by now, which once made it look earned on every day before.
+            vm.awards.first { it.earned.isNotEmpty() }
+            settings.earnedAwards.first { it.isNotEmpty() }
+
+            vm.select(today - 1)
+            assertTrue(Award.FIRST_EXERCISE in vm.selectedAwards.first { it.isNotEmpty() })
+            vm.select(today)
+            assertFalse(Award.FIRST_EXERCISE in vm.selectedAwards.first { Award.FIRST_EXERCISE !in it })
+        }
+
+    @Test
     fun `every award and level has its own name`() {
         val titles = Award.entries.map { awardTitle(it) }
         assertEquals(titles.size, titles.toSet().size)
