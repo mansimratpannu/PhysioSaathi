@@ -46,7 +46,7 @@ class HoldEngineTest {
 
     @Test fun `balance and plank are the timed ones, ten seconds each`() {
         assertEquals(setOf("tandem_balance", "single_leg_balance", "plank_hold"), holds.map { it.id }.toSet())
-        assertTrue(holds.all { it.hold!!.seconds == 10 && it.cameraCounted })
+        assertTrue(holds.all { it.hold!!.seconds == 10 })
     }
 
     @Test fun `copying the figure for the full time counts one hold`() {

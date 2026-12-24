@@ -330,12 +330,12 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
             Routes.WALK_ACTIVITY,
             arguments = listOf(navArgument(Routes.ARG_ACTIVITY) { type = NavType.StringType }),
         ) { entry ->
-            // An activity this build no longer has sends them to the recorder with its own
-            // default rather than crashing, the same courtesy the database gets.
+            // An activity this build no longer has opens the walk rather than crashing, the
+            // same courtesy the database gets.
             val name = entry.arguments?.getString(Routes.ARG_ACTIVITY)
             WalkScreen(
+                activity = ActivityType.entries.firstOrNull { it.name == name } ?: ActivityType.DEFAULT,
                 onBack = { nav.popBackStack() },
-                startWith = ActivityType.entries.firstOrNull { it.name == name },
             )
         }
         composable(Routes.MEDICINES) {

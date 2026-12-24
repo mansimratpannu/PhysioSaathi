@@ -574,15 +574,12 @@
 
     <!-- ===== Walking and running ===== -->
     <!-- TODO: native speaker check -->
-    <string name="nav_walk">टहलना या दौड़ना</string>
     <!-- TODO: native speaker check -->
     <string name="walk_ready">जब आप तैयार हों</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_finished">सैर पूरी हुई</string>
+    <string name="walk_finished">पूरा हुआ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="walk_gait_walk">टहलना</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_gait_run">दौड़ना</string>
     <!-- TODO: native speaker check -->
     <string name="walk_steps_label">कदम</string>
     <!-- TODO: native speaker check -->
@@ -594,7 +591,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_pace">गति</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_start">सैर शुरू करें</string>
+    <string name="walk_start">शुरू करें</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_stop">रोकें</string>
     <!-- TODO: native speaker check -->
@@ -604,9 +601,9 @@
     <!-- TODO: native speaker check -->
     <string name="walk_too_short">यह सहेजने के लिए बहुत छोटी थी।</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_today">आज की सैर</string>
+    <string name="walk_today">आज</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="walk_today_list">आज की सैरें</string>
+    <string name="walk_today_list">आज दर्ज किया गया</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -628,7 +625,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_stride_average">दूरी औसत कदम से अनुमानित (%1$d सें.मी.)। अधिक सही आँकड़े के लिए अपनी ऊँचाई बताएँ।</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_no_sensor">इस फ़ोन में कदम गिनने वाला सेंसर नहीं है, इसलिए यहाँ सैर नहीं मापी जा सकती। ऐप का बाकी सब कुछ काम करता है।</string>
+    <string name="walk_no_sensor">इस फ़ोन में कदम गिनने वाला सेंसर नहीं है, इसलिए यहाँ इसे नहीं मापा जा सकता। ऐप का बाकी सब कुछ काम करता है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_needs_permission">आपके कदम गिनने के लिए ऐप को आपकी शारीरिक गतिविधि देखने की अनुमति चाहिए। कुछ भी कहीं नहीं भेजा जाता।</string>
     <!-- TODO: native speaker check -->
@@ -734,9 +731,7 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="walk_pick_activity">आप क्या कर रहे हैं?</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_time_only_note">इनके लिए फ़ोन सिर्फ़ समय रिकॉर्ड कर सकता है। न कदम, न दूरी।</string>
     <!-- TODO: native speaker check -->
     <string name="walk_all_day_title">आज, पूरे दिन</string>
     <!-- TODO: native speaker check -->
@@ -1420,8 +1415,6 @@
     <string name="ex_tandem_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_heel_to_toe_walk">एड़ी से पंजा चलना</string>
-    <string name="ex_heel_to_toe_walk_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_heel_to_toe_walk_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_resistance_band_row">रेज़िस्टेंस बैंड रो</string>
     <string name="ex_resistance_band_row_steps">1. सामने बँधे बैंड को पकड़कर सीधे बैठें या खड़े हों।\n2. कोहनियाँ पीछे खींचें और कंधों की हड्डियों को पास लाएँ।\n3. धीरे-धीरे वापस जाएँ जब तक बाँहें सीधी न हो जाएँ। यह एक बार हुआ।</string>
@@ -1446,8 +1439,6 @@
     <string name="ex_single_leg_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_side_stepping">बगल की ओर कदम</string>
-    <string name="ex_side_stepping_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_side_stepping_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_mini_lunge">छोटा लंज</string>
     <string name="ex_mini_lunge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
@@ -1508,7 +1499,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="video_unavailable">वीडियो नहीं खुल सका। इंटरनेट जाँचें, या लिखे कदम और चलती तस्वीर का उपयोग करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="session_tap_only_note">यह व्यायाम टैप करके गिना जाता है। कैमरा इसे सही ढंग से नहीं गिन सकता, इसलिए यह आपकी मुद्रा नहीं जाँचता।</string>
 
     <!-- ===== Timed holds: balance and plank ===== -->
     <!-- TODO native-speaker check: machine-drafted -->

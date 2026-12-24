@@ -21,7 +21,7 @@ object Routes {
 
     const val NOTIFICATIONS = "notifications"
 
-    /** The recorder with one activity already chosen, e.g. walk/CYCLE. */
+    /** The page of one activity, e.g. walk/CYCLE. */
     const val WALK_ACTIVITY = "walk/{activity}"
     const val ARG_ACTIVITY = "activity"
 

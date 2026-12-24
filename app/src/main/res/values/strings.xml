@@ -341,23 +341,20 @@
     <string name="rec_part_neck">neck</string>
 
     <!-- ===== Walking and running ===== -->
-    <string name="nav_walk">Walk or run</string>
     <string name="walk_ready">Ready when you are</string>
-    <string name="walk_finished">Walk finished</string>
-    <string name="walk_gait_walk">Walking</string>
-    <string name="walk_gait_run">Running</string>
+    <string name="walk_finished">Finished</string>
     <string name="walk_steps_label">steps</string>
     <string name="walk_distance">Distance</string>
     <string name="walk_time">Time</string>
     <string name="walk_calories">Calories</string>
     <string name="walk_pace">Pace</string>
-    <string name="walk_start">Start walking</string>
+    <string name="walk_start">Start</string>
     <string name="walk_stop">Stop</string>
     <string name="walk_again">Go again</string>
     <string name="walk_saved">Saved. It will be in your history and your report.</string>
     <string name="walk_too_short">That was too short to keep.</string>
-    <string name="walk_today">Walked today</string>
-    <string name="walk_today_list">Today\'s walks</string>
+    <string name="walk_today">Today</string>
+    <string name="walk_today_list">Recorded today</string>
     <string name="walk_km_value">%1$.2f km</string>
     <string name="walk_m_value">%1$d m</string>
     <string name="walk_pace_value">%1$s /km</string>
@@ -367,7 +364,7 @@
     <string name="walk_no_weight">Add your weight in My details and we can estimate the calories.</string>
     <string name="walk_stride_height">Distance estimated from your height (about %1$d cm a step).</string>
     <string name="walk_stride_average">Distance estimated from an average step (%1$d cm). Tell us your height for a closer figure.</string>
-    <string name="walk_no_sensor">This phone has no step counter, so walks cannot be measured here. Everything else in the app still works.</string>
+    <string name="walk_no_sensor">This phone has no step counter, so this cannot be measured here. Everything else in the app still works.</string>
     <string name="walk_needs_permission">To count your steps, the app needs permission to see your physical activity. Nothing is sent anywhere.</string>
     <string name="walk_allow_steps">Allow step counting</string>
     <string name="history_walks">Walking</string>
@@ -416,8 +413,6 @@
     <string name="activity_hike">Hike</string>
     <string name="activity_stairs">Stairs</string>
     <string name="activity_cycle">Cycling</string>
-    <string name="walk_pick_activity">What are you doing?</string>
-    <string name="walk_time_only_note">For these the phone can only record how long you went for. No steps, no distance.</string>
     <string name="walk_all_day_title">Today, all day</string>
     <string name="walk_all_day_steps">%1$d steps</string>
     <string name="walk_all_day_includes">Your recorded activities below are part of this total, not extra to it.</string>
@@ -859,8 +854,6 @@
     <string name="ex_tandem_balance_steps">1. Stand beside a wall or chair you can hold.\n2. Put one foot directly in front of the other, heel to toe.\n3. Hold steady until the timer ends. That is one rep.</string>
     <string name="ex_tandem_balance_why">Trains balance in a narrow stance, like walking a straight line.</string>
     <string name="ex_heel_to_toe_walk">Heel-to-toe walk</string>
-    <string name="ex_heel_to_toe_walk_steps">1. Stand beside a wall you can touch for balance.\n2. Walk slowly, placing each heel right in front of the other toes.\n3. Each step is one rep. Count by tapping.</string>
-    <string name="ex_heel_to_toe_walk_why">Trains balance and careful walking. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_resistance_band_row">Resistance band row</string>
     <string name="ex_resistance_band_row_steps">1. Sit or stand tall holding a band anchored in front of you.\n2. Pull the elbows back, squeezing the shoulder blades.\n3. Return slowly until your arms are straight. That is one rep.</string>
     <string name="ex_resistance_band_row_why">Strengthens the upper back and arms against the band.</string>
@@ -878,8 +871,6 @@
     <string name="ex_single_leg_balance_steps">1. Stand beside a chair you can hold.\n2. Lift one foot clearly off the floor.\n3. Hold steady until the timer ends. That is one rep.</string>
     <string name="ex_single_leg_balance_why">Trains balance on one leg, as in every step you take. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_side_stepping">Side stepping</string>
-    <string name="ex_side_stepping_steps">1. Stand tall, knees slightly bent, holding support if needed.\n2. Step sideways with one foot, then bring the other to meet it.\n3. Each side step is one rep. Count by tapping.</string>
-    <string name="ex_side_stepping_why">Strengthens outer hips and practises moving sideways safely. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_mini_lunge">Mini lunge</string>
     <string name="ex_mini_lunge_steps">1. Stand holding a chair, one foot a short step forward.\n2. Bend both knees a little, keeping the trunk tall.\n3. Push back up slowly. That is one rep.</string>
     <string name="ex_mini_lunge_why">Builds leg strength in a split stance, like climbing and walking. Advanced: only if your physiotherapist agrees.</string>
@@ -901,7 +892,6 @@
     <string name="video_watch">Watch on YouTube</string>
     <string name="video_note">Opens YouTube (Google) in your browser or the YouTube app. Needs internet. The video is a general demonstration, not your prescription — follow your physiotherapist if it differs.</string>
     <string name="video_unavailable">No video could be opened. Check your internet connection, or use the written steps and moving picture.</string>
-    <string name="session_tap_only_note">This exercise is counted by tapping. The camera cannot honestly count it, so it does not check your form.</string>
 
     <!-- ===== Timed holds: balance and plank ===== -->
     <string name="hold_note">Each hold lasts %1$d seconds. The camera starts the timer when you are in position, and it goes back to zero if you come out early.</string>

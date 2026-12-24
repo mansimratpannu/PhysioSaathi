@@ -174,9 +174,9 @@ class ExerciseEngineTest {
     }
 
     @Test fun `every built-in exercise has valid thresholds and unique id`() {
-        val ids = Exercises.KNOWN.map { it.id }
+        val ids = Exercises.ALL.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        Exercises.KNOWN.forEach { def ->
+        Exercises.ALL.forEach { def ->
             // Constructing a counter checks the threshold order.
             RepCounter(def.direction, def.restAngle, def.targetAngle)
             assertEquals(def, Exercises.byId(def.id))
@@ -271,7 +271,7 @@ class ExerciseEngineTest {
     @Test fun `every exercise has a gauge anchor the engine can actually see`() {
         // If an exercise measured a joint whose anchor was never visible, its ring would never
         // be drawn. The anchor must be one of the landmarks the measurement itself needs.
-        for (exercise in Exercises.KNOWN) {
+        for (exercise in Exercises.ALL) {
             for (side in BodySide.entries) {
                 val needed = JointMeasure.landmarksFor(exercise.primaryAngle, side)
                 val anchor = JointMeasure.gaugeAnchor(exercise.primaryAngle, side)
@@ -497,20 +497,8 @@ class ExerciseEngineTest {
         )
     }
 
-    @Test fun `the camera can follow every exercise a doctor can choose`() {
-        assertEquals(emptyList<String>(), Exercises.ALL.filterNot { it.cameraCounted }.map { it.id })
-    }
-
-    @Test fun `retired exercises are not offered, but old plans and records can still name them`() {
-        assertEquals(setOf("heel_to_toe_walk", "side_stepping"), Exercises.RETIRED.map { it.id }.toSet())
-        for (exercise in Exercises.RETIRED) {
-            assertFalse(exercise in Exercises.ALL)
-            assertNotNull(Exercises.byId(exercise.id))
-            assertTrue("a plan with ${exercise.id} would lose it", exercise.id in com.physiosaathi.sync.DoctorPlanSync.KNOWN_EXERCISES)
-        }
-    }
-
     @Test fun `a deleted exercise is gone, except for its name in old records`() {
+        assertEquals(setOf("clamshell_band", "heel_to_toe_walk", "side_stepping"), Exercises.DELETED.keys)
         for (id in Exercises.DELETED.keys) {
             assertNull(Exercises.byId(id))
             assertNotNull(Exercises.nameRes(id))

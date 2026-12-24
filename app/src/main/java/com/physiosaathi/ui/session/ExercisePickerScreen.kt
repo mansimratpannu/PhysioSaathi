@@ -30,6 +30,7 @@ import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.theme.PanelTone
+import com.physiosaathi.ui.walk.activityIcon
 import com.physiosaathi.ui.walk.activityLabel
 
 /**
@@ -37,7 +38,7 @@ import com.physiosaathi.ui.walk.activityLabel
  * record.
  *
  * @param onOpenExercises opens the list of exercises from the plan.
- * @param onPickActivity opens the recorder with that activity already chosen.
+ * @param onPickActivity opens the page of that activity.
  */
 @Composable
 fun ExercisePickerScreen(
@@ -121,15 +122,4 @@ private fun WorkoutCard(
             )
         }
     }
-}
-
-/** The picture on each activity card. Shared with the calendar, so the two always agree. */
-@DrawableRes
-private fun activityIcon(type: ActivityType): Int = when (type) {
-    ActivityType.WALK -> R.drawable.ic_activity_walk
-    ActivityType.RUN -> R.drawable.ic_activity_run
-    ActivityType.HIKE -> R.drawable.ic_activity_hike
-    ActivityType.STAIRS -> R.drawable.ic_activity_stairs
-    ActivityType.CYCLE -> R.drawable.ic_activity_cycle
-    ActivityType.MEDITATE -> R.drawable.ic_activity_meditate
 }

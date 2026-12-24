@@ -1,12 +1,12 @@
 package com.physiosaathi.ui.walk
 
 import com.physiosaathi.ui.components.QuietButton
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,12 +37,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.db.WalkEntity
 import com.physiosaathi.domain.ActivityType
-import com.physiosaathi.domain.Gait
 import com.physiosaathi.domain.StrideSource
 import com.physiosaathi.domain.WalkResult
 import com.physiosaathi.domain.WalkTotals
+import com.physiosaathi.domain.Walks
 import com.physiosaathi.steps.StepSensor
-import com.physiosaathi.ui.components.ChoicePill
+import com.physiosaathi.ui.components.IconBadge
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PermissionState
 import com.physiosaathi.ui.components.PhysioField
@@ -54,7 +54,7 @@ import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 
 /**
- * Walking and running: a stopwatch over the phone's pedometer.
+ * One activity, and nothing about the others: a stopwatch over the phone's pedometer.
  *
  * Steps are counted by the phone. Distance and calories are worked out from them and from the
  * patient's height and weight, and the screen says so rather than pretending to a GPS trace it
@@ -62,25 +62,66 @@ import com.physiosaathi.ui.theme.StatusColors
  */
 @Composable
 fun WalkScreen(
+    activity: ActivityType,
     onBack: () -> Unit,
-    startWith: ActivityType? = null,
     viewModel: WalkViewModel = viewModel(factory = WalkViewModel.Factory),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    // Only on the way in. Setting it on every recomposition would overwrite the choice the
-    // moment somebody changed their mind on this screen.
-    LaunchedEffect(startWith) { startWith?.let(viewModel::setActivity) }
+    LaunchedEffect(activity) { viewModel.setActivity(activity) }
     val permission = rememberStepPermission(onChanged = viewModel::refreshAvailability)
     val locationPermission = rememberLocationPermission()
 
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_walk), onBack = onBack) }) { padding ->
+    ActivityPage(
+        activity = activity,
+        ui = ui,
+        onBack = onBack,
+        onStart = viewModel::start,
+        onStop = viewModel::stop,
+        onAgain = viewModel::reset,
+        onDelete = viewModel::deleteWalk,
+        onAllowSteps = permission.request,
+    ) {
+        // Satellites first, because they are the only thing here that measures.
+        if (activity.hasDistance) GpsRow(locationPermission, ui)
+
+        // The box stays, but only as the fallback it now is: for a ride where the
+        // patient will not give location, or cannot get a signal. On a walk the steps
+        // still decide it, and a box to override them would invite somebody to
+        // improve their own figures, which is the opposite of what this app is for.
+        if (activity.entersDistance && !locationPermission.granted) {
+            DistanceField(viewModel::setEnteredKilometres)
+        }
+    }
+}
+
+/**
+ * The page itself, apart from the ViewModel so that it can be drawn without one.
+ *
+ * @param beforeStart what has to be asked before recording starts, such as location.
+ */
+@Composable
+internal fun ActivityPage(
+    activity: ActivityType,
+    ui: WalkUiState,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onAgain: () -> Unit,
+    onDelete: (Long) -> Unit,
+    onAllowSteps: () -> Unit,
+    beforeStart: @Composable () -> Unit = {},
+) {
+    val recorded = ui.todayWalks.filter { it.activity == activity }
+    val totals = Walks.total(recorded)
+
+    Scaffold(topBar = { PhysioTopBar(stringResource(activityLabel(activity)), onBack = onBack) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The warning is shown when it matters, but it no longer hides the screen: a
             // bicycle ride is recorded with the clock and needs no pedometer at all.
-            if (ui.activity.countsSteps) {
+            if (activity.countsSteps) {
                 when (ui.availability) {
                     StepSensor.Availability.NO_SENSOR -> item {
                         Panel(Modifier.padding(top = 8.dp), tone = PanelTone.SAND) {
@@ -93,7 +134,7 @@ fun WalkScreen(
                             WarningCard(
                                 text = stringResource(R.string.walk_needs_permission),
                                 action = stringResource(R.string.walk_allow_steps),
-                                onAction = permission.request,
+                                onAction = onAllowSteps,
                             )
                         }
                     }
@@ -102,39 +143,20 @@ fun WalkScreen(
                 }
             }
 
-            if (ui.state == WalkState.IDLE) {
-                // The chooser only appears when the screen was opened without an activity.
-                // Arriving from the Workout list, the choice has already been made -- asking
-                // "what are you doing?" straight after somebody taps Walk is the app not
-                // listening, and offers them a chance to contradict themselves by accident.
-                if (startWith == null) {
-                    item { SectionHeading(stringResource(R.string.walk_pick_activity)) }
-                    item { ActivityPicker(ui.activity, viewModel::setActivity) }
-                }
-
-                // Satellites first, because they are the only thing here that measures.
-                if (ui.activity.hasDistance) {
-                    item { GpsRow(locationPermission, ui) }
-                }
-
-                // The box stays, but only as the fallback it now is: for a ride where the
-                // patient will not give location, or cannot get a signal. On a walk the steps
-                // still decide it, and a box to override them would invite somebody to
-                // improve their own figures, which is the opposite of what this app is for.
-                if (ui.activity.entersDistance && !locationPermission.granted) {
-                    item { DistanceField(viewModel::setEnteredKilometres) }
-                }
+            if (ui.state == WalkState.IDLE && activity.hasDistance) {
+                item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { beforeStart() } }
             }
-            item { LiveCard(ui) }
-            item { Controls(ui, viewModel) }
+            item { LiveCard(activity, ui) }
+            item { Controls(ui.state, onStart, onStop, onAgain) }
 
-            item { StepsTodayCard(ui.stepsToday, ui.today) }
-            item { TodayCard(ui.today) }
+            if (activity.countsSteps) item { StepsTodayCard(ui.stepsToday, totals) }
 
-            if (ui.todayWalks.isNotEmpty()) {
+            if (recorded.isNotEmpty()) {
                 item { SectionHeading(stringResource(R.string.walk_today_list)) }
-                items(ui.todayWalks, key = { it.id }) { walk ->
-                    WalkRow(walk) { viewModel.deleteWalk(walk.id) }
+                // One row already says everything there is to add up.
+                if (recorded.size > 1) item { TodayCard(activity, totals) }
+                items(recorded, key = { it.id }) { walk ->
+                    WalkRow(walk) { onDelete(walk.id) }
                 }
             }
             item { Text("", Modifier.padding(bottom = 16.dp)) }
@@ -142,42 +164,9 @@ fun WalkScreen(
     }
 }
 
-/**
- * The activities a person can record, measured ones first.
- *
- * The ones a pedometer genuinely measures are grouped above the ones where only the clock is
- * real, with a line of text saying so, rather than mixed together as if the app knew how far
- * a bicycle went.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ActivityPicker(selected: ActivityType, onSelect: (ActivityType) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActivityType.STEP_BASED.forEach { type ->
-                ChoicePill(
-                    selected = type == selected,
-                    onClick = { onSelect(type) },
-                    label = { Text(stringResource(activityLabel(type))) },
-                )
-            }
-        }
-        Text(stringResource(R.string.walk_time_only_note), style = MaterialTheme.typography.bodySmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActivityType.TIME_ONLY.forEach { type ->
-                ChoicePill(
-                    selected = type == selected,
-                    onClick = { onSelect(type) },
-                    label = { Text(stringResource(activityLabel(type))) },
-                )
-            }
-        }
-    }
-}
-
 /** The phone's own count for today, which includes walking the app never saw. */
 @Composable
-private fun StepsTodayCard(stepsToday: Int, recorded: com.physiosaathi.domain.WalkTotals) {
+private fun StepsTodayCard(stepsToday: Int, recorded: WalkTotals) {
     Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.walk_all_day_title), style = MaterialTheme.typography.titleMedium)
@@ -202,55 +191,85 @@ fun activityLabel(type: ActivityType): Int = when (type) {
     ActivityType.MEDITATE -> R.string.activity_meditate
 }
 
-/** The big figures: what the patient looks at while they are walking. */
+/** The picture of each activity: in the Workout list and on its own page. */
+@DrawableRes
+internal fun activityIcon(type: ActivityType): Int = when (type) {
+    ActivityType.WALK -> R.drawable.ic_activity_walk
+    ActivityType.RUN -> R.drawable.ic_activity_run
+    ActivityType.HIKE -> R.drawable.ic_activity_hike
+    ActivityType.STAIRS -> R.drawable.ic_activity_stairs
+    ActivityType.CYCLE -> R.drawable.ic_activity_cycle
+    ActivityType.MEDITATE -> R.drawable.ic_activity_meditate
+}
+
+/** Minutes a kilometre says something about these. Nobody climbs stairs by the kilometre. */
+private val PACED = setOf(ActivityType.WALK, ActivityType.RUN, ActivityType.HIKE)
+
+/**
+ * The big figures: what the patient looks at while they are at it. Steps where the phone counts
+ * them, the clock where it cannot, and under them only what this activity really has.
+ */
 @Composable
-private fun LiveCard(ui: WalkUiState) {
+private fun LiveCard(activity: ActivityType, ui: WalkUiState) {
     val result = ui.result
+    val time = durationText(result?.durationMs ?: 0L)
     Panel(
         Modifier.padding(top = 8.dp),
         tone = if (ui.state == WalkState.TRACKING) PanelTone.DEEP else PanelTone.WHITE,
         padding = 0.dp,
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconBadge(activityIcon(activity))
+                Text(
+                    when (ui.state) {
+                        WalkState.IDLE -> stringResource(R.string.walk_ready)
+                        // What they said they are doing, not what the cadence guesses.
+                        WalkState.TRACKING -> stringResource(activityLabel(activity))
+                        WalkState.FINISHED -> stringResource(R.string.walk_finished)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
             Text(
-                when (ui.state) {
-                    WalkState.IDLE -> stringResource(R.string.walk_ready)
-                    WalkState.TRACKING -> stringResource(gaitLabel(result?.gait ?: Gait.WALK))
-                    WalkState.FINISHED -> stringResource(R.string.walk_finished)
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                (result?.steps ?: 0).toString(),
+                if (activity.countsSteps) (result?.steps ?: 0).toString() else time,
                 style = MaterialTheme.typography.displayLarge,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
             Text(
-                stringResource(R.string.walk_steps_label),
+                stringResource(if (activity.countsSteps) R.string.walk_steps_label else R.string.walk_time),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Figure(stringResource(R.string.walk_distance), distanceText(result?.metres ?: 0), Modifier.weight(1f))
-                Figure(stringResource(R.string.walk_time), durationText(result?.durationMs ?: 0L), Modifier.weight(1f))
+            val figures = buildList {
+                if (activity.hasDistance) {
+                    // For a ride, no distance is one nobody gave, not a ride of zero metres.
+                    val metres = result?.metres ?: 0
+                    add(R.string.walk_distance to if (metres > 0 || activity.countsSteps) distanceText(metres) else "\u2013")
+                }
+                if (activity.countsSteps) add(R.string.walk_time to time)
+                if (activity.hasDistance) {
+                    add(R.string.walk_calories to (result?.kilocalories?.toString() ?: stringResource(R.string.walk_no_weight_short)))
+                }
+                if (activity in PACED) add(R.string.walk_pace to paceText(result))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Figure(
-                    stringResource(R.string.walk_calories),
-                    result?.kilocalories?.toString() ?: stringResource(R.string.walk_no_weight_short),
-                    Modifier.weight(1f),
-                )
-                Figure(stringResource(R.string.walk_pace), paceText(result), Modifier.weight(1f))
+            figures.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (label, value) -> Figure(stringResource(label), value, Modifier.weight(1f)) }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
             if (result != null && ui.state != WalkState.IDLE) {
-                Text(
-                    stringResource(R.string.walk_cadence_value, result.cadenceSpm.toInt()),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(strideNote(result), style = MaterialTheme.typography.bodySmall)
-                if (result.kilocalories == null) {
+                if (activity.countsSteps) {
+                    Text(
+                        stringResource(R.string.walk_cadence_value, result.cadenceSpm.toInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(strideNote(result), style = MaterialTheme.typography.bodySmall)
+                }
+                if (activity.hasDistance && result.kilocalories == null) {
                     Text(
                         stringResource(R.string.walk_no_weight),
                         style = MaterialTheme.typography.bodySmall,
@@ -281,39 +300,45 @@ private fun Figure(label: String, value: String, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun Controls(ui: WalkUiState, viewModel: WalkViewModel) {
-    when (ui.state) {
+private fun Controls(state: WalkState, onStart: () -> Unit, onStop: () -> Unit, onAgain: () -> Unit) {
+    when (state) {
         WalkState.IDLE -> Button(
-            onClick = viewModel::start,
+            onClick = onStart,
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_start), style = MaterialTheme.typography.titleMedium) }
 
         WalkState.TRACKING -> Button(
-            onClick = viewModel::stop,
+            onClick = onStop,
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_stop), style = MaterialTheme.typography.titleMedium) }
 
         WalkState.FINISHED -> QuietButton(
-            onClick = viewModel::reset,
+            onClick = onAgain,
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_again), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
-/** Today's recorded activities, added up. */
+/** What was recorded of this activity today, added up. */
 @Composable
-private fun TodayCard(totals: WalkTotals) {
+private fun TodayCard(activity: ActivityType, totals: WalkTotals) {
     Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.walk_all_day_steps, totals.steps))
+            if (activity.countsSteps) Text(stringResource(R.string.walk_all_day_steps, totals.steps))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Figure(stringResource(R.string.walk_distance), distanceText(totals.metres), Modifier.weight(1f))
-                Figure(
-                    stringResource(R.string.walk_calories),
-                    totals.kilocalories?.toString() ?: "\u2013",
-                    Modifier.weight(1f),
-                )
+                if (activity.hasDistance) {
+                    Figure(
+                        stringResource(R.string.walk_distance),
+                        if (totals.metres > 0) distanceText(totals.metres) else "\u2013",
+                        Modifier.weight(1f),
+                    )
+                    Figure(
+                        stringResource(R.string.walk_calories),
+                        totals.kilocalories?.toString() ?: "\u2013",
+                        Modifier.weight(1f),
+                    )
+                }
                 Figure(stringResource(R.string.walk_time), durationText(totals.durationMs), Modifier.weight(1f))
             }
         }
@@ -329,7 +354,7 @@ private fun WalkRow(walk: WalkEntity, onDelete: () -> Unit) {
                 // What they called it, not what the cadence guessed: a row that says "Run"
                 // over a bicycle ride would be the app overruling the person.
                 Text(stringResource(activityLabel(walk.activity)), style = MaterialTheme.typography.titleSmall)
-                if (walk.activity.hasDistance) {
+                if (walk.activity.countsSteps) {
                     Text(
                         stringResource(
                             R.string.walk_row_summary,
@@ -340,13 +365,15 @@ private fun WalkRow(walk: WalkEntity, onDelete: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    // No steps and no distance for these, so the row shows what is real.
+                    // No steps for these, and a distance only if there was one.
+                    val time = durationText(walk.durationMs)
                     Text(
-                        stringResource(R.string.walk_row_time_only, durationText(walk.durationMs)),
+                        if (walk.metres > 0) "${distanceText(walk.metres)}, $time"
+                        else stringResource(R.string.walk_row_time_only, time),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                walk.kilocalories?.let {
+                walk.kilocalories?.takeIf { walk.activity.hasDistance }?.let {
                     Text(
                         stringResource(R.string.walk_row_calories, it),
                         style = MaterialTheme.typography.bodySmall,
@@ -365,11 +392,6 @@ private fun WalkRow(walk: WalkEntity, onDelete: () -> Unit) {
 }
 
 // ----- Formatting ---------------------------------------------------------------------------
-
-private fun gaitLabel(gait: Gait): Int = when (gait) {
-    Gait.WALK -> R.string.walk_gait_walk
-    Gait.RUN -> R.string.walk_gait_run
-}
 
 @Composable
 private fun distanceText(metres: Int): String =

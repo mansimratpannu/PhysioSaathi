@@ -14,6 +14,7 @@ import com.physiosaathi.domain.PlanExercise
 import com.physiosaathi.domain.PlanMedicine
 import com.physiosaathi.domain.PlanNews
 import com.physiosaathi.domain.StoredPlan
+import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import com.physiosaathi.testing.MemoryPreferences
 import com.physiosaathi.testing.inMemoryDatabase
@@ -191,18 +192,20 @@ class DoctorPlanSyncTest {
     @Test
     fun `a deleted exercise leaves the plan even with no connection, and past days keep it`() = runTest {
         val clamshell = PlanExerciseEntity(exerciseId = "clamshell_band", side = Side.LEFT, sets = 1, repsPerSet = 10, timesPerDay = 1, startDay = today - 10)
-        database.planDao().insertExercise(clamshell)
+        Exercises.DELETED.keys.forEach { database.planDao().insertExercise(clamshell.copy(exerciseId = it)) }
         database.planDao().insertExercise(clamshell.copy(exerciseId = "mini_squat"))
         server.ownPlanAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
         sync.check()
 
         assertEquals(listOf("mini_squat"), exercises().map { it.exerciseId })
-        assertEquals(today - 1, database.planDao().getExercises().single { it.exerciseId == "clamshell_band" }.endDay)
+        Exercises.DELETED.keys.forEach { id ->
+            assertEquals(id, today - 1, database.planDao().getExercises().single { it.exerciseId == id }.endDay)
+        }
     }
 
     @Test
     fun `a plan that still names a deleted exercise is used without it, and asks for no update`() = runTest {
-        val old = plan.copy(exercises = listOf(squat, squat.copy(exerciseId = "clamshell_band")))
+        val old = plan.copy(exercises = listOf(squat) + Exercises.DELETED.keys.map { squat.copy(exerciseId = it) })
         assertEquals(plan, PlanJson.read(PlanJson.write(old)))
         assertEquals("a plan with nothing else can still be read", 0, PlanJson.read(PlanJson.write(DoctorPlan("", listOf(squat.copy(exerciseId = "clamshell_band")))))?.exercises?.size)
 

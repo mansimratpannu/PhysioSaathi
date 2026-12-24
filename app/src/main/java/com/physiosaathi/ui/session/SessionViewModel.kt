@@ -142,7 +142,7 @@ class SessionViewModel(
 
     /** Chosen on the exercise screen before starting: no intermediate intro screen. */
     val startMode: CountingMode =
-        if (savedState.get<String>(Routes.ARG_MODE) == "TAP" || isCustom || !exercise.cameraCounted) {
+        if (savedState.get<String>(Routes.ARG_MODE) == "TAP" || isCustom) {
             CountingMode.TAP
         } else CountingMode.CAMERA
 

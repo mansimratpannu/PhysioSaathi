@@ -134,12 +134,6 @@ data class ExerciseDefinition(
     val effort: Effort,
     val everydayMovement: Boolean = false,
     /**
-     * False when the camera cannot honestly count this movement. The session is then
-     * tap-counted and says so, and the thresholds only drive the demo figure. True of nothing
-     * the doctor can still choose, only of [Exercises.RETIRED].
-     */
-    val cameraCounted: Boolean = true,
-    /**
      * Set when the exercise is a position to keep, not a movement to repeat. One hold is then
      * one repetition, and [HoldEngine] watches it instead of [ExerciseEngine].
      */
@@ -516,7 +510,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = true,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = true,
     )
 
     /** Wall push-ups. Camera-counted; thresholds are PLACEHOLDERS. */
@@ -540,7 +533,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Marching (high knees). Camera-counted; thresholds are PLACEHOLDERS. */
@@ -564,7 +556,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = true,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = true,
     )
 
     /**
@@ -592,7 +583,6 @@ object Exercises {
         carriesBodyWeight = false,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Tandem balance (heel to toe). A timed hold. Phone in front. */
@@ -624,29 +614,6 @@ object Exercises {
         ),
     )
 
-    /** Heel-to-toe walk. Not offered any more, see [RETIRED]. Tap-counted. */
-    val HEEL_TO_TOE_WALK = ExerciseDefinition(
-        id = "heel_to_toe_walk",
-        youtubeId = "rkf48wvb1_I",
-        nameRes = R.string.ex_heel_to_toe_walk,
-        instructionRes = R.string.ex_heel_to_toe_walk_steps,
-        whyRes = R.string.ex_heel_to_toe_walk_why,
-        side = Side.EITHER,
-        oneSided = false,
-        cameraView = CameraView.FRONT,
-        primaryAngle = Joint.TRUNK_LEAN,
-        direction = RepDirection.INCREASE,
-        restAngle = 2f,      // placeholder, physio validation needed
-        targetAngle = 8f,    // placeholder, physio validation needed
-        formChecks = emptyList(),
-        bodyPart = BodyPart.ANKLE,
-        posture = Posture.STANDING,
-        carriesBodyWeight = true,
-        needsSteadyFooting = true,
-        effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = false,
-    )
-
     /**
      * Resistance band row. Phone at the side. Rep: the elbows bend as they are pulled back, then
      * straighten. PLACEHOLDERS: the resting limit is the one measured for wall push-ups, where
@@ -672,7 +639,6 @@ object Exercises {
         carriesBodyWeight = false,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Side-lying leg raise. Camera-counted; thresholds are PLACEHOLDERS. */
@@ -695,7 +661,6 @@ object Exercises {
         carriesBodyWeight = false,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Wall arm slides. Camera-counted; thresholds are PLACEHOLDERS. */
@@ -719,7 +684,6 @@ object Exercises {
         carriesBodyWeight = false,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Standing knee lifts. Camera-counted; thresholds are PLACEHOLDERS. */
@@ -743,7 +707,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = true,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Single-leg balance. A timed hold. Phone in front. Either foot may be the one in the air. */
@@ -775,29 +738,6 @@ object Exercises {
         ),
     )
 
-    /** Side stepping. Not offered any more, see [RETIRED]. Tap-counted. */
-    val SIDE_STEPPING = ExerciseDefinition(
-        id = "side_stepping",
-        youtubeId = "LF7kgCsneYk",
-        nameRes = R.string.ex_side_stepping,
-        instructionRes = R.string.ex_side_stepping_steps,
-        whyRes = R.string.ex_side_stepping_why,
-        side = Side.EITHER,
-        oneSided = false,
-        cameraView = CameraView.FRONT,
-        primaryAngle = Joint.HIP_ABDUCTION,
-        direction = RepDirection.INCREASE,
-        restAngle = 8f,      // placeholder, physio validation needed
-        targetAngle = 30f,    // placeholder, physio validation needed
-        formChecks = emptyList(),
-        bodyPart = BodyPart.HIP,
-        posture = Posture.STANDING,
-        carriesBodyWeight = true,
-        needsSteadyFooting = true,
-        effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = false,
-    )
-
     /** Mini lunge. Camera-counted; thresholds are PLACEHOLDERS. */
     val MINI_LUNGE = ExerciseDefinition(
         id = "mini_lunge",
@@ -819,7 +759,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = true,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = true,
     )
 
     /** Chair dips (triceps). Camera-counted; thresholds are PLACEHOLDERS. */
@@ -842,7 +781,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = false,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = true,
     )
 
     /** Standing hip hinge. Camera-counted; thresholds are PLACEHOLDERS. */
@@ -865,7 +803,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = true,
     )
 
     /** Plank, on the toes or on the knees. A timed hold. Phone at the side. */
@@ -927,7 +864,6 @@ object Exercises {
         carriesBodyWeight = true,
         needsSteadyFooting = true,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = true,
     )
 
     /**
@@ -947,26 +883,18 @@ object Exercises {
     )
 
     /**
-     * Taken off the list in December 2026, because the camera cannot count them: walking and side
-     * steps leave the picture.
-     *
-     * A doctor cannot choose them any more. They are kept here, and not deleted, because they are
-     * in plans already sent and in saved sessions. A plan that has one goes on, counted by
-     * tapping, until the doctor changes it: an update must not stop what a doctor prescribed.
-     */
-    val RETIRED = listOf(HEEL_TO_TOE_WALK, SIDE_STEPPING)
-
-    /** Everything this build can show and record: what is offered, and what used to be. */
-    val KNOWN = ALL + RETIRED
-
-    /**
      * Gone from the app altogether, and taken out of any plan that still has one (see
      * PlanRepository.endDeleted and PlanJson). Only the names are left, for sessions already
-     * saved. The clamshell went because one leg hides the other from the camera.
+     * saved. They went in December 2026 because the camera cannot count them: in a clamshell one
+     * leg hides the other, and walking and side steps leave the picture.
      */
-    val DELETED: Map<String, Int> = mapOf("clamshell_band" to R.string.ex_clamshell_band)
+    val DELETED: Map<String, Int> = mapOf(
+        "clamshell_band" to R.string.ex_clamshell_band,
+        "heel_to_toe_walk" to R.string.ex_heel_to_toe_walk,
+        "side_stepping" to R.string.ex_side_stepping,
+    )
 
-    fun byId(id: String): ExerciseDefinition? = KNOWN.firstOrNull { it.id == id }
+    fun byId(id: String): ExerciseDefinition? = ALL.firstOrNull { it.id == id }
 
     /** The name of a built-in exercise, deleted ones included. Null for a doctor's own. */
     @StringRes

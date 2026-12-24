@@ -12,7 +12,7 @@ import org.junit.Test
 class DemoPosesTest {
 
     /** The exercises counted by movement. The timed holds have [HoldEngineTest]. */
-    private val counted = Exercises.ALL.filter { it.cameraCounted && it.hold == null }
+    private val counted = Exercises.ALL.filter { it.hold == null }
 
     /** The figure is built in a square 0..1 box, so a square frame keeps the angles true. */
     private fun frame(exercise: ExerciseDefinition, progress: Float): PoseFrame {
@@ -103,7 +103,7 @@ class DemoPosesTest {
     @Test fun `the demo never shows a form mistake the exercise warns about`() {
         // A figure that leaned too far or bent an elbow would be teaching the patient the very
         // error the session then complains about.
-        for (exercise in Exercises.KNOWN) {
+        for (exercise in Exercises.ALL) {
             for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
                 val f = frame(exercise, p)
                 for (check in exercise.formChecks) {
@@ -119,7 +119,7 @@ class DemoPosesTest {
     }
 
     @Test fun `the whole figure stays inside the drawing`() {
-        for (exercise in Exercises.KNOWN) {
+        for (exercise in Exercises.ALL) {
             for (p in listOf(0f, 0.5f, 1f)) {
                 val pose = DemoPoses.poseAt(exercise, p)
                 DemoPoses.landmarks(pose, front = DemoPoses.drawnFromFront(exercise))
@@ -247,8 +247,8 @@ class DemoPosesTest {
         assertEquals("the other arm moved", rest[PoseIndex.RIGHT_WRIST].y, raised[PoseIndex.RIGHT_WRIST].y, 0.0001f)
     }
 
-    @Test fun `tap-counted and timed demos still move`() {
-        for (exercise in Exercises.KNOWN.filter { !it.cameraCounted || it.hold != null }) {
+    @Test fun `timed demos still move`() {
+        for (exercise in Exercises.ALL.filter { it.hold != null }) {
             val a = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 0f), DemoPoses.drawnFromFront(exercise))
             val b = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 1f), DemoPoses.drawnFromFront(exercise))
             val moved = a.zip(b).any { (x, y) -> kotlin.math.abs(x.x - y.x) + kotlin.math.abs(x.y - y.y) > 0.01f }

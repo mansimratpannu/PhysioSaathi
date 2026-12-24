@@ -157,7 +157,7 @@ private fun HeroCard(exercise: ExerciseDefinition, side: Side) {
 internal fun StartActions(exercise: ExerciseDefinition?, onStart: (String) -> Unit) {
     val byHand = if (exercise?.hold != null) R.string.action_start_timer else R.string.action_start_tapping
     BottomActions {
-        if (exercise?.cameraCounted == true) {
+        if (exercise != null) {
             Button(
                 onClick = { onStart("CAMERA") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
@@ -263,23 +263,15 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
             val cameraHintRes = if (exercise.cameraView == com.physiosaathi.engine.CameraView.SIDE) {
                 R.string.camera_hint_side
             } else R.string.camera_hint_front
-            if (exercise.cameraCounted) {
-                exercise.hold?.let {
-                    Text(stringResource(R.string.hold_note, it.seconds), style = MaterialTheme.typography.bodyMedium)
-                }
-                Text(stringResource(cameraHintRes), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stringResource(if (exercise.hold != null) R.string.session_timer_note else R.string.session_tap_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    stringResource(R.string.session_tap_only_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            exercise.hold?.let {
+                Text(stringResource(R.string.hold_note, it.seconds), style = MaterialTheme.typography.bodyMedium)
             }
+            Text(stringResource(cameraHintRes), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(if (exercise.hold != null) R.string.session_timer_note else R.string.session_tap_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             ListenRow(exercise, cameraHintRes, voice)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(

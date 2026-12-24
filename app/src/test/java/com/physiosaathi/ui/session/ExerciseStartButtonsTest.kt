@@ -45,8 +45,8 @@ class ExerciseStartButtonsTest {
     }
 
     @Test
-    fun `an exercise that is no longer offered can still be done by tapping`() {
-        show("side_stepping")
+    fun `an exercise the doctor wrote in by name is done by tapping`() {
+        show("custom:Wall sit")
         compose.onNodeWithText("Start with camera").assertDoesNotExist()
         compose.onNodeWithText("Count by tapping instead").assertIsDisplayed().performClick()
         assertEquals(listOf("TAP"), started)

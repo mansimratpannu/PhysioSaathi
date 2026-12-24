@@ -534,11 +534,4 @@ class SessionViewModelTest {
         assertEquals(SessionPhase.SUMMARY, vm.state.value.phase)
         assertEquals(0, savedSessions().single().reps)
     }
-
-    @Test
-    fun `a retired exercise in an old plan is still counted, by tapping`() = sessionTest {
-        val vm = viewModel(exercise = Exercises.SIDE_STEPPING.id)
-        assertEquals(Exercises.SIDE_STEPPING, vm.exercise)
-        assertEquals(CountingMode.TAP, vm.startMode)
-    }
 }

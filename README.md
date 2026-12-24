@@ -158,7 +158,7 @@ against the new one.
 
 Screens: **Onboarding** (language → account → goal → details → about you → your doctor → permissions; the account step is the login page and cannot be skipped), **Login** (Patient or Doctor), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
-**Report**, **Settings**, **Walk or run**, and the **family/doctor** dashboard for a linked relative or
+**Report**, **Settings**, a page for each **activity** (Walk, Run, Hike, Stairs, Cycling, Meditation), and the **family/doctor** dashboard for a linked relative or
 doctor, with the **plan editor** for the doctor. The bar along the bottom has five places: Home, Workout,
 My plan, Progress, Settings. Settings starts with what the doctor's plan needs: the **patient ID** to give
 out, then *Your doctor's plan* (My doctor, Next visit date, Report for doctor, Reminders), *During an
@@ -167,8 +167,8 @@ exercise* (Sounds, Camera), *You and your records* (Account, Backup, Family, I'm
 Nothing in Settings changes the plan.
 The Progress screen also holds the charts, today's steps, calories and accuracy, and the
 weight card, and the instructions page of a session holds the
-moving demo figure and a **Listen to the steps** button. **Walk or run** and
-the other activities open from the lower half of **Workout**. Its upper card opens a page with only the exercises from the plan.
+moving demo figure and a **Listen to the steps** button. The activities
+open from the lower half of **Workout**, each on a page of its own with only the figures it has: no steps for cycling, only the clock for meditation. Its upper card opens a page with only the exercises from the plan.
 
 ### Colours
 
@@ -372,14 +372,10 @@ labelled "only if your physiotherapist agrees". Every exercise has a verified Yo
 tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
 between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
 
-**Taken off the list (December 2026):** heel-to-toe walk and side stepping. The camera
-cannot count them, because walking and side steps leave the picture. A doctor
-can no longer choose them. They stay in the code as `Exercises.RETIRED`, because plans already sent and saved
-sessions name them; a plan that has one goes on, counted by tapping, until the doctor changes it.
-
-**Deleted (December 2026):** clamshell with band, because one leg hides the other from the camera. It is taken out of any
-plan that still has it, on the patient's phone and the doctor's. Only its name is kept (`Exercises.DELETED`), so that saved
-sessions still say what they were.
+**Deleted (December 2026):** clamshell with band, heel-to-toe walk and side stepping, because the camera cannot count
+them: in a clamshell one leg hides the other, and walking and side steps leave the picture. They are taken out of any
+plan that still has them, on the patient's phone and the doctor's. Only the names are kept (`Exercises.DELETED`), so that
+saved sessions still say what they were.
 
 **What the camera cannot tell in a hold.** In tandem balance, feet pressed together side by side look almost
 the same from the front as heel to toe. In single-leg balance either foot may be the one in the air, whichever
@@ -538,7 +534,7 @@ After the questions, a page shows the patient's ID and says the plan comes from 
 Rehabilitation is not only the exercises. A patient doing their knee work but never leaving the chair is
 a different case from one walking two kilometres a day, and the doctor should be able to see which.
 
-**Walk or run** (on Home) is a stopwatch over the phone's pedometer. The patient taps **Start walking**,
+An activity page (Workout, **Other activities**) is a stopwatch over the phone's pedometer. The patient taps **Start**,
 walks, and taps **Stop**; the walk is saved with the figures as they stood at that moment.
 
 ### What is counted and what is estimated
@@ -613,8 +609,8 @@ still install the app and use the exercises, the reminders and the report.
 
 ### Where the walks turn up
 
-- **The walk screen** — the live figures, today's count, and today's walks (each can
-  be deleted).
+- **The page of the activity** — the live figures, today's count, and what was recorded of that activity
+  today (each can be deleted).
 - **Progress** — today's steps. **There is no daily step goal anywhere in the app:** it counts whatever
   the patient walks and judges none of it. How much to walk is for their doctor to say.
 - **History** — the steps and distance on the day you tap, and a **Steps each week** chart in Progress,
@@ -873,7 +869,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **766 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **768 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -961,16 +957,17 @@ message and the disclaimer).
      session and check that day gets a red dot under the line.
 6. **Progress, lower half:** today's steps, calories (a dash without a weight) and accuracy.
    No step goal and no box to type a step length should be shown. With the goal **Lose weight**, a weight card: type 7.25 and check it is refused.
-7. **Walk or run** (Workout, under Other activities) — **needs a real phone**: the emulator has
+7. **Walk** (Workout, under Other activities) — **needs a real phone**: the emulator has
    no step-counter sensor, and the screen should say so rather than showing zero.
    - Allow **physical activity** when asked; refuse it once first and check the explanation and the
      **Allow step counting** button come back.
-   - Tap **Start walking** and walk about fifty steps. The step count, distance, time and pace should move,
-     and the card should read **Walking**. Jog on the spot and check it switches to **Running**.
+   - Tap **Start** and walk about fifty steps. The step count, distance, time and pace should move.
+   - Open Run, Hike, Stairs, Cycling and Meditation: each page has its own name, Cycling and Meditation show no
+     steps, and Meditation shows only the time.
    - With a height entered in the profile, the line under the figures should say the distance came from
      your height; clear the height and check it says an average was used instead.
    - With no weight entered, **Calories** should read "Add weight" with a line explaining why, not a zero.
-   - Tap **Stop**: the walk is saved, appears in **Today's walks**, and Progress shows the steps.
+   - Tap **Stop**: the walk is saved, appears under **Recorded today**, and Progress shows the steps.
    - Tap Start then Stop immediately: it should say the walk was too short to keep, and save nothing.
    - Turn the phone sideways mid-walk: the walk must keep running, not restart.
    - Check the walk in **History** on that day, and after two weeks of walks, the **Steps each week** chart.

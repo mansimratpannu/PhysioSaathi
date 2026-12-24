@@ -574,15 +574,12 @@
 
     <!-- ===== Walking and running ===== -->
     <!-- TODO: native speaker check -->
-    <string name="nav_walk">ਸੈਰ ਜਾਂ ਦੌੜ</string>
     <!-- TODO: native speaker check -->
     <string name="walk_ready">ਜਦੋਂ ਤੁਸੀਂ ਤਿਆਰ ਹੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_finished">ਸੈਰ ਪੂਰੀ ਹੋਈ</string>
+    <string name="walk_finished">ਪੂਰਾ ਹੋਇਆ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="walk_gait_walk">ਸੈਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_gait_run">ਦੌੜ</string>
     <!-- TODO: native speaker check -->
     <string name="walk_steps_label">ਕਦਮ</string>
     <!-- TODO: native speaker check -->
@@ -594,7 +591,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_pace">ਰਫ਼ਤਾਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_start">ਸੈਰ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <string name="walk_start">ਸ਼ੁਰੂ ਕਰੋ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_stop">ਬੰਦ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
@@ -604,9 +601,9 @@
     <!-- TODO: native speaker check -->
     <string name="walk_too_short">ਇਹ ਸੰਭਾਲਣ ਲਈ ਬਹੁਤ ਛੋਟੀ ਸੀ।</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_today">ਅੱਜ ਦੀ ਸੈਰ</string>
+    <string name="walk_today">ਅੱਜ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="walk_today_list">ਅੱਜ ਦੀਆਂ ਸੈਰਾਂ</string>
+    <string name="walk_today_list">ਅੱਜ ਦਰਜ ਕੀਤਾ ਗਿਆ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -628,7 +625,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_stride_average">ਦੂਰੀ ਔਸਤ ਕਦਮ ਤੋਂ ਅੰਦਾਜ਼ਨ (%1$d ਸੈ.ਮੀ.)। ਹੋਰ ਸਹੀ ਅੰਕੜੇ ਲਈ ਆਪਣਾ ਕੱਦ ਦੱਸੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_no_sensor">ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਕਦਮ ਗਿਣਨ ਵਾਲਾ ਸੈਂਸਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇੱਥੇ ਸੈਰ ਨਹੀਂ ਮਾਪੀ ਜਾ ਸਕਦੀ। ਐਪ ਦਾ ਬਾਕੀ ਸਭ ਕੁਝ ਕੰਮ ਕਰਦਾ ਹੈ।</string>
+    <string name="walk_no_sensor">ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਕਦਮ ਗਿਣਨ ਵਾਲਾ ਸੈਂਸਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਇੱਥੇ ਇਸ ਨੂੰ ਮਾਪਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ। ਐਪ ਦਾ ਬਾਕੀ ਸਭ ਕੁਝ ਕੰਮ ਕਰਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_needs_permission">ਤੁਹਾਡੇ ਕਦਮ ਗਿਣਨ ਲਈ ਐਪ ਨੂੰ ਤੁਹਾਡੀ ਸਰੀਰਕ ਹਰਕਤ ਦੇਖਣ ਦੀ ਇਜਾਜ਼ਤ ਚਾਹੀਦੀ ਹੈ। ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।</string>
     <!-- TODO: native speaker check -->
@@ -734,9 +731,7 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="walk_pick_activity">ਤੁਸੀਂ ਕੀ ਕਰ ਰਹੇ ਹੋ?</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_time_only_note">ਇਹਨਾਂ ਲਈ ਫ਼ੋਨ ਸਿਰਫ਼ ਸਮਾਂ ਹੀ ਰਿਕਾਰਡ ਕਰ ਸਕਦਾ ਹੈ। ਨਾ ਕਦਮ, ਨਾ ਦੂਰੀ।</string>
     <!-- TODO: native speaker check -->
     <string name="walk_all_day_title">ਅੱਜ, ਸਾਰਾ ਦਿਨ</string>
     <!-- TODO: native speaker check -->
@@ -1420,8 +1415,6 @@
     <string name="ex_tandem_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_heel_to_toe_walk">ਅੱਡੀ ਤੋਂ ਪੰਜਾ ਤੁਰਨਾ</string>
-    <string name="ex_heel_to_toe_walk_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_heel_to_toe_walk_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_resistance_band_row">ਰੈਜ਼ਿਸਟੈਂਸ ਬੈਂਡ ਰੋਅ</string>
     <string name="ex_resistance_band_row_steps">1. ਸਾਹਮਣੇ ਬੰਨ੍ਹੇ ਬੈਂਡ ਨੂੰ ਫੜ ਕੇ ਸਿੱਧੇ ਬੈਠੋ ਜਾਂ ਖੜ੍ਹੇ ਹੋਵੋ।\n2. ਕੂਹਣੀਆਂ ਪਿੱਛੇ ਖਿੱਚੋ ਅਤੇ ਮੋਢਿਆਂ ਦੀਆਂ ਹੱਡੀਆਂ ਨੂੰ ਨੇੜੇ ਲਿਆਓ।\n3. ਹੌਲੀ-ਹੌਲੀ ਵਾਪਸ ਜਾਓ ਜਦੋਂ ਤੱਕ ਬਾਹਾਂ ਸਿੱਧੀਆਂ ਨਾ ਹੋ ਜਾਣ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
@@ -1446,8 +1439,6 @@
     <string name="ex_single_leg_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_side_stepping">ਪਾਸੇ ਵੱਲ ਕਦਮ</string>
-    <string name="ex_side_stepping_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_side_stepping_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_mini_lunge">ਛੋਟਾ ਲੰਜ</string>
     <string name="ex_mini_lunge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
@@ -1508,7 +1499,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="video_unavailable">ਵੀਡੀਓ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ। ਇੰਟਰਨੈੱਟ ਜਾਂਚੋ, ਜਾਂ ਲਿਖੇ ਕਦਮ ਅਤੇ ਚੱਲਦੀ ਤਸਵੀਰ ਵਰਤੋ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="session_tap_only_note">ਇਹ ਕਸਰਤ ਟੈਪ ਕਰਕੇ ਗਿਣੀ ਜਾਂਦੀ ਹੈ। ਕੈਮਰਾ ਇਸ ਨੂੰ ਸਹੀ ਢੰਗ ਨਾਲ ਨਹੀਂ ਗਿਣ ਸਕਦਾ, ਇਸ ਲਈ ਇਹ ਤੁਹਾਡੀ ਮੁਦਰਾ ਨਹੀਂ ਜਾਂਚਦਾ।</string>
 
     <!-- ===== Timed holds: balance and plank ===== -->
     <!-- TODO native-speaker check: machine-drafted -->
