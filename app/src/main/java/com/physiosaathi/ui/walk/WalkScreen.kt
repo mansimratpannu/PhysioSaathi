@@ -82,7 +82,7 @@ fun WalkScreen(
         onAllowSteps = permission.request,
     ) {
         // Satellites first, because they are the only thing here that measures.
-        if (activity.hasDistance) GpsRow(locationPermission, ui)
+        if (activity.hasDistance) GpsRow(activity, locationPermission, ui)
 
         // The box stays, but only as the fallback it now is: for a ride where the
         // patient will not give location, or cannot get a signal. On a walk the steps
@@ -281,7 +281,10 @@ private fun LiveCard(activity: ActivityType, ui: WalkUiState) {
                 Text(stringResource(R.string.walk_saved), style = MaterialTheme.typography.bodyMedium, color = StatusColors.good)
             }
             if (ui.state == WalkState.FINISHED && !ui.saved) {
-                Text(stringResource(R.string.walk_too_short), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(if (activity.countsSteps) R.string.walk_too_short_steps else R.string.walk_too_short_time),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }
@@ -471,10 +474,11 @@ private fun DistanceField(onChange: (String) -> Unit) {
  * when it is waiting for the sky.
  */
 @Composable
-private fun GpsRow(permission: PermissionState, ui: WalkUiState) {
+private fun GpsRow(activity: ActivityType, permission: PermissionState, ui: WalkUiState) {
     when {
         !permission.granted -> WarningCard(
-            text = stringResource(R.string.walk_gps_denied),
+            // Only a ride has a box to type it in. On foot the steps give the distance.
+            text = stringResource(if (activity.entersDistance) R.string.walk_gps_denied else R.string.walk_gps_denied_steps),
             action = stringResource(R.string.walk_allow_location),
             onAction = permission.request,
         )

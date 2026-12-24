@@ -24,8 +24,27 @@ class InviteCodeTest {
         assertFalse(InviteCode.isValid(""))
         assertFalse(InviteCode.isValid("----"))
         assertFalse(InviteCode.isValid("hello there, this is my code"))
-        assertFalse(InviteCode.isValid("ABCDEFGHJKLMNPQRSTUVWXYZ20"))
+        assertFalse(InviteCode.isValid("ABCDEFGHJKLMNPQRSTUVWXYZ29"))
         assertFalse(InviteCode.isValid("ABCDEFGHJKLMNPQRSTUVWXYZ23A"))
+    }
+
+    @Test
+    fun `the code is found in the message it was shared in`() {
+        val code = "ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23"
+        val message = "I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap 'I'm a family " +
+            "member'.\n2. Sign in, or create an account.\n3. Type this invite code: $code\nThe code expires 27 Dec 2026, 1:54 pm."
+        // A box of one line may drop the line breaks, and a chat app may change the dashes.
+        val pasted = listOf(message, message.replace("\n", ""), message.replace('-', '\u2013'), "code: $code.")
+        for (text in pasted) {
+            assertTrue(text, InviteCode.isValid(text))
+            assertEquals(InviteCode.hash(code), InviteCode.hash(text))
+        }
+        assertFalse(InviteCode.isValid(message.replace(code, "ABCD-EFGH")))
+    }
+
+    @Test
+    fun `digits a code never has are read as the letters they look like`() {
+        assertEquals("OIBDEFGHJKLMNPQRSTUVWXYZ23", InviteCode.normalize("018D-EFGH-JKLM-NPQR-STUV-WXYZ-23"))
     }
 
     @Test

@@ -8,7 +8,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each of the 27 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. An exercise the doctor writes in by name is counted by tapping. |
+| **Guide** | Shows each of the 28 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. An exercise the doctor writes in by name is counted by tapping. |
 | **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); times a hold (balance, plank) only while the patient is in position; or counts by tapping, or by a plain timer, when the camera cannot be used (no form or range-of-motion claim then). |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Plan** | The patient's plan comes from their doctor, through the app: exercises, medicines with dose and times, and a note. It starts on the patient's phone by itself and a card on Home says what changed. The patient reads it and follows it; only the doctor changes it. |
@@ -25,7 +25,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 2. [Build and run on Windows](#2-build-and-run-on-windows)
 3. [Project structure](#3-project-structure)
 4. [How the exercise engine works](#4-how-the-exercise-engine-works)
-5. [The twenty-seven exercises and their placeholder thresholds](#5-the-twenty-seven-exercises-and-their-placeholder-thresholds)
+5. [The twenty-eight exercises and their placeholder thresholds](#5-the-twenty-eight-exercises-and-their-placeholder-thresholds)
 6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
 7. [The doctor's plan, and what setup asks](#7-the-doctors-plan-and-what-setup-asks)
 8. [Walking and running](#8-walking-and-running)
@@ -126,7 +126,7 @@ app/src/main/
    │   ├─ Smoother.kt             moving average against jitter
    │   ├─ RepCounter.kt           the rep state machine
    │   ├─ Joints.kt               what can be measured (knee, trunk lean, ankle, neck, …)
-   │   ├─ ExerciseDefinitions.kt  the 27 exercises AS DATA: thresholds, and facts about each
+   │   ├─ ExerciseDefinitions.kt  the 28 exercises AS DATA: thresholds, and facts about each
    │   │                          (body part, posture, load, balance, effort)
    │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
    │   ├─ HoldEngine.kt           the same for a timed hold: frames in → seconds kept in position
@@ -276,7 +276,7 @@ the backup. In Progress, tapping a calendar day selects it and the
 "Details for this day" button opens that day in full (exercises and pain,
 medicines, walks/steps, weight, awards earned that day).
 
-## 5. The twenty-seven exercises and their placeholder thresholds
+## 5. The twenty-eight exercises and their placeholder thresholds
 
 > **⚠ Thresholds must be reviewed by a physiotherapist before real use.**
 > They live at the top of `engine/ExerciseDefinitions.kt`.
@@ -310,6 +310,7 @@ medicines, walks/steps, weight, awards earned that day).
 | 25 | Standing hip hinge | side | trunk lean | lean **above 40°**, back **below 8°** | — |
 | 26 | Plank hold (advanced) | side | hip (shoulder–hip–knee) | hold: hip **at least 160°**, trunk at least 55° from upright, upper arm 50° to 130° from the trunk | what is missing from the position |
 | 27 | Step jack (advanced) | front | both arms (hip–shoulder–elbow) and ankles apart, % of shoulder width | together: both arms **above 110°** and feet **over 140%** apart; back: arms **below 30°**, feet **under 110%** | — |
+| 28 | Jumping jack (advanced) | front | both arms (hip–shoulder–elbow) and ankles apart, % of shoulder width | together: both arms **above 110°** and feet **over 140%** apart; back: arms **below 40°**, feet **under 120%** | — |
 
 † Measured, not guessed: see below.
 
@@ -319,7 +320,8 @@ learns the resting angle while the patient stands still for a moment (`engine/Ow
 phone is moved. The 15° and 7° are placeholders. Ankle pumps still use fixed limits.
 
 A **step jack** needs every part at once. One arm, or arms without the step, is not a rep, and the screen says which part
-is missing. A **knee lift** is worked out from how much higher one knee is than the other, because from the front a
+is missing. A **jumping jack** is counted the same way with easier limits and less smoothing, because at one a second there
+are only a few camera frames at each end. The camera cannot tell the jump from a step. A **knee lift** is worked out from how much higher one knee is than the other, because from the front a
 knee coming towards the camera opens no angle in the picture.
 
 ### Checked against labelled repetitions (REHAB24-6)
@@ -367,7 +369,7 @@ Sit to stand is there because it is the movement patients lose after a hip or kn
 physiotherapist times to judge whether someone can manage at home. The calf raise watches the knees,
 because bending them lifts the heels without using the calf at all.
 
-Exercises 13–27 are moderate/high activity only. **Advanced** (high-activity) exercises are
+Exercises 13–28 are moderate/high activity only. **Advanced** (high-activity) exercises are
 labelled "only if your physiotherapist agrees". Every exercise has a verified YouTube demonstration link on its Video
 tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
 between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
@@ -663,7 +665,7 @@ them.
 
 **`firestore.rules` is the access control.** There is no server of ours. Only the owner writes their
 records; family and doctors they invited, with a verified email, may read them; invites are
-patient-only and are redeemed as one atomic batch. Invite codes are 26 characters (130 bits) and only
+patient-only and are redeemed as one atomic batch. Invite codes are 26 characters (130 bits), are found in the whole message when that is pasted, are checked before an account is made, and only
 their SHA-256 hash is stored, because rules cannot rate-limit guessing. See `FIREBASE_SETUP.md` for
 the remaining risks.
 
@@ -683,7 +685,7 @@ deletes anything on the phone. Play requires account deletion of any app that le
 people make an account, and a server holding somebody's medical history should offer it
 regardless. Deleting the account deletes the Firestore records, links, invites, requests, the doctor's plan and the account's ID first and the Firebase Auth user last.
 
-Doctors and family members have the same button under Log out on their own screen
+Doctors have the same button under Log out on their own screen, and family members on their Profile
 (`CaregiverRepository.deleteAccount`). It removes their name and ID, their links to patients, the
 requests they sent, the login, and the copies of patients' records on that phone. **A plan a doctor
 already sent stays with the patient**, with the doctor's name and account number on it: the patient is
@@ -720,7 +722,9 @@ rules the patient's own screens use, and labelled "as of their last backup" with
 that backup is more than two days old. It is never live; the page asks the cloud again when it comes back
 on screen, unless it did so in the last minute. A doctor starts from a list of
 patients; a tap opens that patient's own page, with their name in the bar, and no figures are shown until
-then. Overview, Progress and Plan are three views of that page. It adds the current
+then. Overview, Progress and Plan are three views of that page. A family member has two pages in a bar
+along the bottom: Family, where today's exercises and medicines are listed by name with whether each was done, and Profile,
+with the people they follow, linking another one, logging out and deleting the account. The doctor's page adds the current
 plan and medicines, session counts, and a range-of-motion trend per exercise (latest best angle
 against the earlier average). A doctor also writes the plan (section 7); family
 only look. The snapshot is parsed in memory and cached in a directory of its own for
@@ -869,7 +873,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **768 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **783 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -882,7 +886,7 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `domain/ProgressTest` | complete/partial/missed days, pain stops, sides, plan dates, two identical plan rows sharing their sessions, streak rules, missed days |
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
-| `engine/DemoPosesTest` | the demo figure: it starts at rest and passes the target, the engine counts one rep from it, it never breaks the exercise's own form rules, it stays inside the drawing, a squat sinks, a heel raise lifts the body, a seated figure stays on the chair, and the loop timing |
+| `engine/DemoPosesTest` | the demo figure: it starts at rest and passes the target, the engine counts one rep from it, it never breaks the exercise's own form rules, it stays inside the drawing, a squat sinks, a heel raise lifts the body, a seated figure stays on the chair, a step jack steps out with each foot in turn, and the loop timing |
 | `domain/TrendsTest` | range of motion per exercise and side, best of the day in each direction, worst pain of the day, improvement and decline, "better is higher" on the chart, weekly adherence against the plan, week boundaries and the chosen first day of the week |
 | `domain/DoctorPlanTest` | what may be sent, what a new plan adds, changes and stops, one medicine name at two doses, exercises this version does not know, two plans told as one |
 | `sync/DoctorPlanSyncTest` | the plan arriving, against the real database: history kept, today's ticks and the tablet count kept, read twice changes nothing, and offline, missing or unreadable plans changing nothing |
@@ -968,7 +972,8 @@ message and the disclaimer).
      your height; clear the height and check it says an average was used instead.
    - With no weight entered, **Calories** should read "Add weight" with a line explaining why, not a zero.
    - Tap **Stop**: the walk is saved, appears under **Recorded today**, and Progress shows the steps.
-   - Tap Start then Stop immediately: it should say the walk was too short to keep, and save nothing.
+   - Tap Start then Stop immediately: it should say it was too short to keep and how much is enough (10 steps, or a minute
+     for cycling and meditation), and save nothing.
    - Turn the phone sideways mid-walk: the walk must keep running, not restart.
    - Check the walk in **History** on that day, and after two weeks of walks, the **Steps each week** chart.
 8. **Reminders:**

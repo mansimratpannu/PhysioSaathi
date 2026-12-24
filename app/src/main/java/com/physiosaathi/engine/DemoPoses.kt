@@ -67,6 +67,12 @@ data class DemoPose(
     val anchor: DemoAnchor = DemoAnchor.FEET,
     /** Front view: both arms do the same, instead of only the patient's left. */
     val bothArms: Boolean = false,
+    /** Front view: both legs do the same, mirrored. */
+    val bothLegs: Boolean = false,
+    /** How far the feet are off the floor, as a fraction of the drawing's height. */
+    val jump: Float = 0f,
+    /** Front view: the leg that moves is the patient's right, not their left. */
+    val rightLeg: Boolean = false,
     /** Side view: only one leg moves, and the other is stood on. */
     val oneLeg: Boolean = false,
     /** Draw a chair under the figure. */
@@ -104,6 +110,9 @@ object DemoPoses {
     /** One full there-and-back repetition of the demo, in milliseconds. */
     const val CYCLE_MS = 3_400L
 
+    /** After this the figure starts again: one repetition with each leg. */
+    const val LOOP_MS = 2 * CYCLE_MS
+
     /** How far past each threshold the figure moves, as a fraction of the whole movement. */
     private const val MARGIN = 0.12f
 
@@ -125,6 +134,18 @@ object DemoPoses {
         }
         return ease(raw)
     }
+
+    /** Exercises done with one leg and then the other, where the figure has to show both. */
+    private val ALTERNATING = setOf("step_jack")
+
+    /** Whether it is the right leg's turn at [elapsedMs]: every second repetition. */
+    fun rightLegAt(exercise: ExerciseDefinition, elapsedMs: Long): Boolean =
+        exercise.id in ALTERNATING && (elapsedMs / CYCLE_MS) % 2 == 1L
+
+    /** The figure for [exercise] at [elapsedMs] into its loop, which is [LOOP_MS] long. */
+    fun poseAtTime(exercise: ExerciseDefinition, elapsedMs: Long): DemoPose =
+        poseAt(exercise, progressAt(if (exercise.quick) elapsedMs * 2 else elapsedMs))
+            .copy(rightLeg = rightLegAt(exercise, elapsedMs))
 
     /** Smooth start and stop (a cosine ease), so the figure does not jerk at the ends. */
     private fun ease(t: Float): Float = (0.5f - 0.5f * cos(Math.PI * t).toFloat()).coerceIn(0f, 1f)
@@ -190,9 +211,17 @@ object DemoPoses {
             // The shin hangs straight down from the lifted knee.
             "standing_knee_lifts", "marching_high_knees" ->
                 DemoPose(thigh = angle, knee = 180f - angle, oneLeg = true)
-            // Both arms up while one foot steps out, and back in from an ordinary stance.
+            // Both arms up while one foot steps out. It starts from the stance the other leg
+            // stands in, so that nothing jumps when the legs change over.
             "step_jack" ->
-                DemoPose(arm = angle, elbow = 176f, bothArms = true, thigh = legForFeetApart(85f + 65f * p), knee = 180f)
+                DemoPose(arm = angle, elbow = 176f, bothArms = true, thigh = legForFeetApart(100f + 50f * p), knee = 180f)
+            // The feet leave the floor on the way out and again on the way in, and land at each end.
+            "jumping_jack" ->
+                DemoPose(
+                    arm = 15f + 115f * p, elbow = 176f, bothArms = true,
+                    thigh = legsForFeetApart(100f + 65f * p), knee = 180f, bothLegs = true,
+                    jump = 0.03f * sin(Math.PI * p).toFloat(),
+                )
             "side_lying_leg_raise" ->
                 DemoPose(thigh = angle, knee = 180f, ankleFlex = 180f, arm = 5f, anchor = DemoAnchor.SIDE)
             "glute_bridge" -> bridge(angle)
@@ -297,6 +326,10 @@ object DemoPoses {
         return Math.toDegrees(asin((foot - HIP_HALF) / (THIGH_LEN + SHIN_LEN)).toDouble()).toFloat()
     }
 
+    /** How far each leg swings, front view, to put the ankles [percent] of the shoulders apart. */
+    private fun legsForFeetApart(percent: Float): Float =
+        Math.toDegrees(asin((percent / 100f * SHOULDER_HALF - HIP_HALF) / (THIGH_LEN + SHIN_LEN)).toDouble()).toFloat()
+
     /**
      * Turns a [DemoPose] into the same 33 landmarks the camera produces, in a 0..1 box, so the
      * drawing can reuse [PoseIndex.SKELETON] and the measuring can reuse [JointMeasure].
@@ -305,7 +338,7 @@ object DemoPoses {
      * the pose model does when it cannot see them, so nothing draws them.
      *
      * @param front true for the front-view exercises: the two sides are drawn apart and only
-     *   the patient's left limb (+x) performs the movement. In a side view the two sides sit on
+     *   the patient's left limb (+x) performs the movement, unless the pose says otherwise. In a side view the two sides sit on
      *   top of each other, as they do in the camera.
      */
     fun landmarks(pose: DemoPose, front: Boolean): List<Landmark> {
@@ -333,7 +366,7 @@ object DemoPoses {
         val (hx, hy) = up(pose.trunkLean + pose.neck)
         put(PoseIndex.NOSE, shoulderX + HEAD * hx, shoulderY + HEAD * hy)
 
-        // Limbs. In a front view only the patient's left (+x) side performs the movement.
+        // Limbs. In a front view only one side performs the movement, nearly always the left (+x).
         val resting = when {
             pose.anchor == DemoAnchor.SIDE -> UNDERNEATH
             pose.oneLeg -> STOOD_ON
@@ -343,7 +376,7 @@ object DemoPoses {
         val footLength = if (pose.anchor == DemoAnchor.SIDE) FOOT_LEN * 0.5f else FOOT_LEN
         for (left in listOf(true, false)) {
             val armMoves = !front || left || pose.bothArms
-            val legMoves = left || !(front || pose.oneLeg)
+            val legMoves = if (front) pose.bothLegs || left != pose.rightLeg else left || !pose.oneLeg
             val out = if (left) 1f else -1f
             // In a front view the patient's two sides mirror each other; in a side view both
             // sides are the same limb seen once, so nothing is mirrored.
@@ -398,7 +431,7 @@ object DemoPoses {
         // Hold the figure still where it touches the world, so a squat sinks instead of
         // floating and a heel raise lifts the body instead of pushing the foot into the floor.
         val shift = when (pose.anchor) {
-            DemoAnchor.FEET -> FLOOR_Y - footFloor(y, seen)
+            DemoAnchor.FEET -> FLOOR_Y - footFloor(y, seen) - pose.jump
             DemoAnchor.HIPS -> SEAT_Y - hipY
             DemoAnchor.BACK -> FLOOR_Y - hipY
             DemoAnchor.SIDE -> FLOOR_Y - y[PoseIndex.RIGHT_SHOULDER]

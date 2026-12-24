@@ -22,8 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -153,10 +151,7 @@ private fun TabBarOverlay(tab: BottomTab?, modifier: Modifier, onHeight: (Dp) ->
     ) {
         PhysioTabBar(
             tab ?: last,
-            Modifier
-                // The page fades out under the bar instead of showing in pieces around it.
-                .background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to MaterialTheme.colorScheme.background))
-                .onSizeChanged { onHeight(with(density) { it.height.toDp() }) },
+            Modifier.onSizeChanged { onHeight(with(density) { it.height.toDp() }) },
             onNavigate = onNavigate,
         )
     }

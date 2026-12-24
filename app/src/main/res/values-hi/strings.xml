@@ -599,7 +599,8 @@
     <!-- TODO: native speaker check -->
     <string name="walk_saved">सहेज लिया। यह आपके इतिहास और रिपोर्ट में दिखेगा।</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_too_short">यह सहेजने के लिए बहुत छोटी थी।</string>
+    <string name="walk_too_short_steps">यह सहेजने के लिए बहुत छोटा था। कम से कम 10 कदम चलें।</string> <!-- TODO: native speaker check -->
+    <string name="walk_too_short_time">यह सहेजने के लिए बहुत छोटा था। कम से कम एक मिनट का होना चाहिए।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_today">आज</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -1095,6 +1096,7 @@
     <string name="walk_gps_measuring">सैटेलाइट से मापा गया।</string> <!-- TODO: native speaker check -->
     <string name="walk_gps_off">दूरी मापने के लिए स्थान चालू करें।</string> <!-- TODO: native speaker check -->
     <string name="walk_gps_denied">स्थान के बिना, दूरी खुद लिखें।</string> <!-- TODO: native speaker check -->
+    <string name="walk_gps_denied_steps">स्थान के बिना, दूरी आपके कदमों से निकाली जाती है।</string> <!-- TODO: native speaker check -->
     <string name="perm_location">स्थान</string> <!-- TODO: native speaker check -->
     <string name="perm_location_why">मापता है कि आप कितनी दूर चले या सवारी की। केवल रिकॉर्ड करते समय, और केवल कुल दूरी रखी जाती है।</string> <!-- TODO: native speaker check -->
     <string name="walk_allow_location">स्थान की अनुमति दें</string> <!-- TODO: native speaker check -->
@@ -1324,7 +1326,14 @@
     <string name="caregiver_title">परिवार का सदस्य</string>
     <string name="caregiver_intro">देखें कि परिवार का सदस्य कैसा कर रहा है: उनके व्यायाम, दवाएँ और प्रगति। यह केवल देखने के लिए है — आप उनकी योजना नहीं बदल सकते।</string>
     <string name="caregiver_code_label">आमंत्रण कोड</string>
-    <string name="caregiver_code_detail">वह कोड जो उन्होंने आपके साथ साझा किया। अगर आप पहले से जुड़े हैं तो इसे खाली छोड़ दें।</string>
+    <string name="caregiver_code_detail">वह कोड जो उन्होंने आपके साथ साझा किया, या पूरा संदेश। अगर आप पहले से जुड़े हैं तो इसे खाली छोड़ दें।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_code_another_detail">आप उनका भेजा पूरा संदेश चिपका सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_up_to">%1$s तक</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_yet">अभी नहीं</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_known">अभी पता नहीं</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_taken">ले ली</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_live">यह लाइव नहीं है: जब उनका फ़ोन बैकअप करता है तब यह बदलता है।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_profile">प्रोफ़ाइल</string> <!-- TODO: native speaker check -->
     <string name="caregiver_create_action">खाता बनाएँ और जारी रखें</string>
     <string name="caregiver_new_here">मैं यहाँ नया हूँ — मेरा खाता बनाएँ</string>
     <string name="caregiver_have_account">मेरा पहले से खाता है — साइन इन करें</string>
@@ -1336,8 +1345,6 @@
     <string name="caregiver_refresh">रिफ़्रेश करें</string>
     <string name="caregiver_today_exercises">आज के व्यायाम</string>
     <string name="caregiver_today_medicines">आज की दवाएँ</string>
-    <string name="caregiver_exercises_7d">व्यायाम, पिछले 7 दिन</string>
-    <string name="caregiver_medicines_7d">दवाएँ, पिछले 7 दिन</string>
     <string name="caregiver_done_of">%2$d में से %1$d</string>
     <string name="caregiver_percent">%1$d%%</string>
     <string name="caregiver_streak">लगातार दिन</string>
@@ -1357,7 +1364,10 @@
     <string name="err_invite_invalid">वह आमंत्रण कोड काम नहीं किया। यह समाप्त हो गया होगा या पहले ही इस्तेमाल हो चुका होगा। नया कोड माँगें और जो लिखा है उसे जाँचें।</string>
     <string name="err_already_linked">आप पहले से इस व्यक्ति से जुड़े हैं।</string>
     <string name="err_account_exists_server">इस ईमेल से खाता पहले से है। उसके पासवर्ड से साइन इन करें।</string>
-    <string name="err_code_format">वह कोड पूरा नहीं लगता। उसे जाँचकर फिर कोशिश करें।</string>
+    <string name="err_code_format">वह कोड सही नहीं है। उसे जाँचकर फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="err_code_length">आमंत्रण कोड में %1$d अक्षर और अंक होते हैं। इसमें %2$d हैं। आप पूरा संदेश कॉपी करके यहाँ चिपका सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="err_code_is_id">यह मरीज़ की ID है, आमंत्रण कोड नहीं। उनसे परिवार के सदस्य को बुलाने वाला कोड बनाकर भेजने को कहें।</string> <!-- TODO: native speaker check -->
+    <string name="err_code_is_id_doctor">यह मरीज़ की ID है, आमंत्रण कोड नहीं। इसे इस पेज के सबसे ऊपर वाले बॉक्स में लिखें।</string> <!-- TODO: native speaker check -->
     <!-- ===== Doctor (linked) ===== -->
     <!-- TODO: native speaker check: machine-drafted Hindi for the doctor feature -->
     <string name="doctor_title">डॉक्टर</string>
@@ -1457,8 +1467,11 @@
     <string name="ex_plank_hold_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_step_jack">स्टेप जैक</string>
-    <string name="ex_step_jack_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_step_jack_steps">1. सीधे खड़े हों। एक पैर बगल में बाहर रखें और साथ ही दोनों हाथ ऊपर उठाएँ।\n2. पैर वापस अंदर लाएँ और हाथ नीचे करें।\n3. दूसरी तरफ़ दोहराएँ। हर बार पैर बाहर रखना एक गिनती है।</string> <!-- TODO: native speaker check -->
     <string name="ex_step_jack_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
+    <string name="ex_jumping_jack">जंपिंग जैक</string> <!-- TODO: native speaker check -->
+    <string name="ex_jumping_jack_steps">1. पैर पास-पास और हाथ बगल में रखकर सीधे खड़े हों।\n2. कूदकर दोनों पैर बाहर की ओर खोलें और साथ ही दोनों हाथ कंधों से ऊपर उठाएँ।\n3. कूदकर वापस अंदर आएँ और हाथ नीचे करें। घुटने थोड़े मोड़कर धीरे से उतरें। बाहर और अंदर मिलाकर एक गिनती है।\n4. दर्द हो, चक्कर आए या साँस फूले तो रुक जाएँ।</string> <!-- TODO: native speaker check -->
+    <string name="ex_jumping_jack_why">दिल की धड़कन बढ़ाता है और कूल्हों, पिंडलियों और कंधों का व्यायाम कराता है। इसमें सचमुच कूदना होता है, इसलिए जोड़ों पर स्टेप जैक से ज़्यादा ज़ोर पड़ता है। उन्नत व्यायाम: केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1537,6 +1550,7 @@
     <string name="hold_plank_straight">कूल्हों को शरीर की सीध में रखें</string>
     <string name="move_both_arms">दोनों हाथ ऊपर उठाएँ</string> <!-- TODO: native speaker check -->
     <string name="move_foot_out">एक पैर बगल में बाहर की ओर रखें</string> <!-- TODO: native speaker check -->
+    <string name="move_feet_apart">कूदकर दोनों पैर खोलें</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="summary_hold_checked">टाइमर तभी चला जब कैमरे ने आपको सही स्थिति में देखा।</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1708,7 +1722,7 @@
     <string name="doctor_request_withdrawn">अनुरोध वापस लिया गया।</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_accepted">%1$s ने स्वीकार किया। अब आप उनकी रिकवरी देख सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_title">या आमंत्रण कोड इस्तेमाल करें</string> <!-- TODO: native speaker check -->
-    <string name="doctor_by_code_detail">अगर मरीज़ ने आपको कोड भेजा है, तो उसे यहाँ लिखें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_by_code_detail">अगर मरीज़ ने आपको कोड भेजा है, तो उसे यहाँ लिखें, या पूरा संदेश चिपकाएँ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_no_patients">अभी आपका कोई मरीज़ नहीं है। किसी मरीज़ से उनका ईमेल या आईडी पूछें और उन्हें अनुरोध भेजें।</string> <!-- TODO: native speaker check -->
     <string name="request_title">एक डॉक्टर आपको मरीज़ के रूप में जोड़ना चाहते हैं</string> <!-- TODO: native speaker check -->
     <string name="request_sees">स्वीकार करने पर वे आपका नाम, ईमेल, व्यायाम, दवाइयाँ और प्रगति देख सकेंगे। आपके व्यायाम और दवाइयाँ भी वही तय करेंगे: उनकी भेजी योजना इस फ़ोन पर अपने आप शुरू होगी। आप उन्हें कभी भी हटा सकते हैं।</string> <!-- TODO: native speaker check -->

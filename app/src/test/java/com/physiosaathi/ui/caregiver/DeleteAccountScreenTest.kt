@@ -31,7 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Deleting the account from the foot of the doctor's list and of the family page.
+ * Deleting the account from the foot of the doctor's list and of a family member's profile.
  *
  * With Google accounts only: under Robolectric a dialog with a text field in it never comes to
  * rest. The password goes the same way from there on, see CaregiverViewModelTest.
@@ -80,6 +80,10 @@ class DeleteAccountScreenTest {
                     viewModel = viewModel,
                 )
             }
+        }
+        if (!doctor) {
+            waitFor(R.string.caregiver_profile)
+            button(R.string.caregiver_profile).performClick()
         }
         waitFor(R.string.auth_sign_out)
         rule.waitForIdle()

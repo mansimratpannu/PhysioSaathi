@@ -92,6 +92,16 @@ class ActivityPageTest {
     }
 
     @Test
+    fun `too short says how long is long enough`() {
+        activity = ActivityType.MEDITATE
+        ui = WalkUiState(state = WalkState.FINISHED, saved = false)
+        show()
+        compose.onNodeWithText("at least one minute", substring = true).assertExists()
+        activity = ActivityType.WALK
+        compose.onNodeWithText("at least 10 steps", substring = true).assertExists()
+    }
+
+    @Test
     fun `only today's entries of the same activity are listed`() {
         activity = ActivityType.MEDITATE
         ui = WalkUiState(todayWalks = listOf(entity(1, ActivityType.CYCLE, 20), entity(2, ActivityType.MEDITATE, 7)))

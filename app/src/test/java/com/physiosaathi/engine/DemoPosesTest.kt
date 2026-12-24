@@ -240,6 +240,48 @@ class DemoPosesTest {
         assertTrue(out[PoseIndex.LEFT_ANKLE].x > rest[PoseIndex.LEFT_ANKLE].x + 0.04f)
     }
 
+    @Test fun `a step jack goes out with one foot and then the other, and each step counts`() {
+        fun at(ms: Long) = DemoPoses.landmarks(DemoPoses.poseAtTime(Exercises.STEP_JACK, ms), front = true)
+        val rest = at(0)
+        val first = at((DemoPoses.CYCLE_MS * 0.42f).toLong())
+        val second = at((DemoPoses.CYCLE_MS * 1.42f).toLong())
+        assertTrue("the left foot did not step out", first[PoseIndex.LEFT_ANKLE].x > rest[PoseIndex.LEFT_ANKLE].x + 0.04f)
+        assertEquals("the right foot moved too", rest[PoseIndex.RIGHT_ANKLE].x, first[PoseIndex.RIGHT_ANKLE].x, 0.002f)
+        assertTrue("the right foot did not step out", second[PoseIndex.RIGHT_ANKLE].x < rest[PoseIndex.RIGHT_ANKLE].x - 0.04f)
+        assertEquals("the left foot moved too", rest[PoseIndex.LEFT_ANKLE].x, second[PoseIndex.LEFT_ANKLE].x, 0.002f)
+
+        // Nothing jumps when the legs change over, or when the loop starts again.
+        for (change in listOf(DemoPoses.CYCLE_MS, DemoPoses.LOOP_MS)) {
+            at(change - 1).zip(at(change)).forEach { (a, b) ->
+                assertEquals(a.x, b.x, 0.004f)
+                assertEquals(a.y, b.y, 0.004f)
+            }
+        }
+
+        val engine = ExerciseEngine(Exercises.STEP_JACK)
+        for (ms in 0L until 2 * DemoPoses.LOOP_MS step 66) engine.process(PoseFrame(at(ms), 1000, 1000, ms), ms)
+        assertEquals(4, engine.summary().reps)
+    }
+
+    @Test fun `in a jumping jack both feet go out, and leave the floor on the way`() {
+        fun at(progress: Float) = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.JUMPING_JACK, progress), front = true)
+        fun floor(marks: List<Landmark>) = marks.filter { it.visibility > 0f }.maxOf { it.y }
+        val rest = at(0f)
+        val out = at(1f)
+        assertTrue(out[PoseIndex.LEFT_ANKLE].x > rest[PoseIndex.LEFT_ANKLE].x + 0.03f)
+        assertTrue(out[PoseIndex.RIGHT_ANKLE].x < rest[PoseIndex.RIGHT_ANKLE].x - 0.03f)
+        for (wrist in listOf(PoseIndex.LEFT_WRIST, PoseIndex.RIGHT_WRIST)) assertTrue(out[wrist].y < rest[wrist].y - 0.2f)
+        assertEquals(DemoPoses.FLOOR, floor(rest), 0.001f)
+        assertEquals(DemoPoses.FLOOR, floor(out), 0.001f)
+        assertTrue("it never jumps", floor(at(0.5f)) < DemoPoses.FLOOR - 0.02f)
+    }
+
+    @Test fun `other figures keep to one side`() {
+        for (exercise in Exercises.ALL - Exercises.STEP_JACK) {
+            assertTrue(exercise.id, (0L until DemoPoses.LOOP_MS step 500).none { DemoPoses.rightLegAt(exercise, it) })
+        }
+    }
+
     @Test fun `only the limb being exercised moves in a front view`() {
         val rest = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 0f), front = true)
         val raised = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 1f), front = true)

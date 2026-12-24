@@ -134,6 +134,12 @@ data class ExerciseDefinition(
     val effort: Effort,
     val everydayMovement: Boolean = false,
     /**
+     * Done at speed, about one repetition a second, where nearly everything else is done slowly.
+     * The angles are smoothed less, or the average would never reach either end, and the figure
+     * moves faster.
+     */
+    val quick: Boolean = false,
+    /**
      * Set when the exercise is a position to keep, not a movement to repeat. One hold is then
      * one repetition, and [HoldEngine] watches it instead of [ExerciseEngine].
      */
@@ -867,6 +873,38 @@ object Exercises {
     )
 
     /**
+     * Jumping jack. Phone in front. Rep: BOTH arms up and the feet jumped apart at the same time,
+     * then all of it back. The limits are easier than the [STEP_JACK]'s, because at this speed
+     * there are only a few camera frames at each end. The camera cannot tell a jump from a step:
+     * it counts either. Camera-counted; thresholds are PLACEHOLDERS.
+     */
+    val JUMPING_JACK = ExerciseDefinition(
+        id = "jumping_jack",
+        youtubeId = "uLVt6u15L98",
+        nameRes = R.string.ex_jumping_jack,
+        instructionRes = R.string.ex_jumping_jack_steps,
+        whyRes = R.string.ex_jumping_jack_why,
+        side = Side.EITHER,
+        oneSided = false,
+        cameraView = CameraView.FRONT,
+        primaryAngle = Joint.SHOULDER_ABDUCTION,
+        direction = RepDirection.INCREASE,
+        restAngle = 40f,      // placeholder, physio validation needed
+        targetAngle = 110f,    // placeholder, physio validation needed
+        together = listOf(
+            AlsoMoves(Joint.SHOULDER_ABDUCTION, 40f, 110f, R.string.move_both_arms, otherSide = true),
+            AlsoMoves(Joint.FEET_APART, 120f, 140f, R.string.move_feet_apart),
+        ),
+        formChecks = emptyList(),
+        bodyPart = BodyPart.HIP,
+        posture = Posture.STANDING,
+        carriesBodyWeight = true,
+        needsSteadyFooting = true,
+        effort = Effort.HIGH_ACTIVITY,
+        quick = true,
+    )
+
+    /**
      * The built-in list shown in plan setup, grouped by body part so the patient can find
      * the exercise the doctor wrote down: knee, ankle, shoulder, hip, neck.
      */
@@ -878,7 +916,7 @@ object Exercises {
         RESISTANCE_BAND_ROW, CHAIR_DIPS,
         HIP_ABDUCTION, STRAIGHT_LEG_RAISE, GLUTE_BRIDGE,
         SIDE_LYING_LEG_RAISE, STANDING_KNEE_LIFTS, MARCHING_HIGH_KNEES,
-        HIP_HINGE, PLANK_HOLD, STEP_JACK,
+        HIP_HINGE, PLANK_HOLD, STEP_JACK, JUMPING_JACK,
         NECK_SIDE_BEND,
     )
 

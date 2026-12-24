@@ -102,6 +102,7 @@ internal fun AddPatientPage(state: CaregiverUiState, viewModel: CaregiverViewMod
         onChange = viewModel::setLinkCode,
         detail = stringResource(R.string.doctor_by_code_detail),
         formatError = state.codeFormatError,
+        isAnId = R.string.err_code_is_id_doctor,
     )
     QuietButton(
         onClick = viewModel::linkWithCode,

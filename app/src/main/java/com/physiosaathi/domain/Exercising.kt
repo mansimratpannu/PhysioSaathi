@@ -43,12 +43,16 @@ object Exercising {
      */
     const val SECONDS_PER_REP = 4
 
+    /** The same for an exercise done at speed. A little over the pace itself, to start and stop. */
+    const val SECONDS_PER_QUICK_REP = 2
+
     /** Seconds to come out of one hold and get into position for the next. */
     const val SECONDS_BETWEEN_HOLDS = 5
 
     /** How long one repetition of [exercise] takes. For a hold, that is the hold itself. */
     fun secondsPerRep(exercise: ExerciseDefinition?): Int =
-        exercise?.hold?.let { it.seconds + SECONDS_BETWEEN_HOLDS } ?: SECONDS_PER_REP
+        exercise?.hold?.let { it.seconds + SECONDS_BETWEEN_HOLDS }
+            ?: if (exercise?.quick == true) SECONDS_PER_QUICK_REP else SECONDS_PER_REP
 
     /** Seconds of rest between sets, as the plan intends them to be taken. */
     const val REST_SECONDS = 30

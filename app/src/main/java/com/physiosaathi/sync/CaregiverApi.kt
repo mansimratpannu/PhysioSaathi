@@ -222,8 +222,20 @@ object InviteCode {
     /** 26 characters x 5 bits = 130 bits of randomness. */
     const val LENGTH = 26
 
-    fun normalize(raw: String): String =
-        raw.trim().uppercase().filter { it.isLetterOrDigit() }
+    /** The code as the share message writes it: six groups of four and one of two, with dashes. */
+    private val GROUPED = Regex("""(?<![A-Z0-9])[A-Z0-9]{4}(?:\s*\p{Pd}\s*[A-Z0-9]{4}){5}\s*\p{Pd}\s*[A-Z0-9]{2}""")
+
+    /**
+     * The code in [raw], which may be the whole message it was sent in: copying a chat message
+     * copies all of it. Without a code in it, just the letters and digits.
+     */
+    fun normalize(raw: String): String {
+        val upper = raw.uppercase()
+        val letters = upper.filter { it.isLetterOrDigit() }
+        val typed = if (letters.length == LENGTH) letters else GROUPED.find(upper)?.value ?: return letters
+        // A code never has these digits, so they can only be the letters they look like.
+        return typed.filter { it.isLetterOrDigit() }.replace('0', 'O').replace('1', 'I').replace('8', 'B')
+    }
 
     /** Whether this could be a code at all, checked before bothering the cloud. */
     fun isValid(raw: String): Boolean {

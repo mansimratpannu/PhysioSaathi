@@ -52,7 +52,7 @@ import kotlin.math.min
 @Composable
 fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.cd_demo)
-    val progress = demoProgress()
+    val elapsed = demoElapsed()
     val front = exercise.cameraView == CameraView.FRONT
     val bodyColor = MaterialTheme.colorScheme.primary
     val floorColor = MaterialTheme.colorScheme.outlineVariant
@@ -70,7 +70,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
                     .height(220.dp)
                     .semantics { contentDescription = label },
             ) {
-                drawDemoFigure(exercise, progress(), bodyColor, floorColor, phoneColor, showPhone = true)
+                drawDemoFigure(exercise, elapsed(), bodyColor, floorColor, phoneColor, showPhone = true)
             }
         }
         Text(
@@ -93,7 +93,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
 @Composable
 fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier, size: Dp = 76.dp) {
     val label = stringResource(R.string.cd_demo)
-    val progress = demoProgress()
+    val elapsed = demoElapsed()
     val bodyColor = MaterialTheme.colorScheme.primary
     val floorColor = MaterialTheme.colorScheme.outlineVariant
 
@@ -107,19 +107,19 @@ fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier, s
                 .size(size)
                 .semantics { contentDescription = label },
         ) {
-            drawDemoFigure(exercise, progress(), bodyColor, floorColor, bodyColor, showPhone = false)
+            drawDemoFigure(exercise, elapsed(), bodyColor, floorColor, bodyColor, showPhone = false)
         }
     }
 }
 
 /**
- * Where in the loop the figure is. A still frame under the layout inspector.
+ * How far into its loop the figure is, in milliseconds. A still frame under the layout inspector.
  *
  * A function to call while drawing, not a number: a number would rebuild the whole card around
  * the figure on every frame, for every figure in a list.
  */
 @Composable
-private fun demoProgress(): () -> Float {
+private fun demoElapsed(): () -> Long {
     // A still frame under the layout inspector and in screenshots; an endless loop is
     // meaningless there and animations are not allowed to run. The same still frame is
     // used when the patient has turned animations off in the phone's settings: a screen
@@ -137,37 +137,40 @@ private fun demoProgress(): () -> Float {
     // Settings can turn the movement off too, and either "off" means a still frame.
     val animationsOn = LocalAnimationsOn.current
     return if (LocalInspectionMode.current || animationsOff || !animationsOn) {
-        { 0.6f }
+        { STILL_MS }
     } else {
         // Every figure on the screen starts from the same point in the cycle, taken
         // from the clock rather than from when its card happened to be composed, so a
         // list of thumbnails moves together instead of each at its own phase.
         val offset = remember {
-            (SystemClock.uptimeMillis() % DemoPoses.CYCLE_MS).toFloat()
+            (SystemClock.uptimeMillis() % DemoPoses.LOOP_MS).toFloat()
         }
         val transition = rememberInfiniteTransition(label = "demo")
         val millis = transition.animateFloat(
             initialValue = offset,
-            targetValue = offset + DemoPoses.CYCLE_MS.toFloat(),
+            targetValue = offset + DemoPoses.LOOP_MS.toFloat(),
             animationSpec = infiniteRepeatable(
-                animation = tween(DemoPoses.CYCLE_MS.toInt(), easing = LinearEasing),
+                animation = tween(DemoPoses.LOOP_MS.toInt(), easing = LinearEasing),
             ),
             label = "cycle",
         )
-        remember(millis) { { DemoPoses.progressAt(millis.value.toLong()) } }
+        remember(millis) { { millis.value.toLong() } }
     }
 }
 
-/** Draws the figure for [exercise] at [progress] through its cycle, centred and square. */
+/** More than halfway to the target: the moment that shows the most of the movement in a still. */
+private const val STILL_MS = 670L
+
+/** Draws the figure for [exercise] at [elapsedMs] into its loop, centred and square. */
 private fun DrawScope.drawDemoFigure(
     exercise: ExerciseDefinition,
-    progress: Float,
+    elapsedMs: Long,
     bodyColor: Color,
     floorColor: Color,
     phoneColor: Color,
     showPhone: Boolean,
 ) {
-    val pose = DemoPoses.poseAt(exercise, progress)
+    val pose = DemoPoses.poseAtTime(exercise, elapsedMs)
     val front = DemoPoses.drawnFromFront(exercise)
     val landmarks = DemoPoses.landmarks(pose, front)
 

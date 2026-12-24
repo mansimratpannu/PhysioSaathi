@@ -424,6 +424,39 @@ class ExerciseEngineTest {
         }
     }
 
+    // ---------- Jumping jack ----------
+
+    /** Jumping at [perSecond], seen 15 times a second, with the arms [armsLate] seconds behind the feet. */
+    private fun jumping(perSecond: Double, seconds: Int, armsLate: Double = 0.0): List<PoseFrame> {
+        fun out(t: Double) = (0.5 - 0.5 * Math.cos(2 * Math.PI * perSecond * t.coerceAtLeast(0.0))).toFloat()
+        return List(seconds * 15) { i ->
+            val t = i / 15.0
+            val pose = DemoPoses.poseAt(Exercises.JUMPING_JACK, out(t))
+                .copy(arm = DemoPoses.poseAt(Exercises.JUMPING_JACK, out(t - armsLate)).arm)
+            PoseFrame(DemoPoses.landmarks(pose, front = true), 1000, 1000, i * 66L)
+        }
+    }
+
+    @Test fun `jumping jacks are counted at the speed they are done`() {
+        for (perSecond in listOf(0.5, 0.8, 1.0)) {
+            for (late in listOf(0.0, 0.07)) {
+                val engine = ExerciseEngine(Exercises.JUMPING_JACK)
+                engine.run(jumping(perSecond, seconds = 20, armsLate = late) + List(5) { jumping(1.0, 1).first() })
+                assertEquals("$perSecond a second, arms $late late", (20 * perSecond).toInt(), engine.summary().reps)
+            }
+        }
+    }
+
+    @Test fun `a jumping jack needs both arms and the feet`() {
+        val arms = com.physiosaathi.R.string.move_both_arms
+        val feet = com.physiosaathi.R.string.move_feet_apart
+        for ((frames, message) in listOf(jack(140.0, 12.0, 20.0) to arms, jack(140.0, 140.0, 2.0) to feet)) {
+            val updates = ExerciseEngine(Exercises.JUMPING_JACK).run(frames)
+            assertEquals(0, updates.last().reps)
+            assertTrue(updates.any { it.missingRes == message })
+        }
+    }
+
     // ---------- Knee lifts ----------
 
     @Test fun `knee lifts count a knee lifted forwards, seen from the front`() {
@@ -484,8 +517,8 @@ class ExerciseEngineTest {
         assertEquals("body_still", s.mostCommonWarning)
     }
 
-    @Test fun `there are twenty-seven built-in exercises covering five body parts`() {
-        assertEquals(27, Exercises.ALL.size)
+    @Test fun `there are twenty-eight built-in exercises covering five body parts`() {
+        assertEquals(28, Exercises.ALL.size)
         assertEquals(BodyPart.entries.toSet(), Exercises.ALL.map { it.bodyPart }.toSet())
         val joints = Exercises.ALL.map { it.primaryAngle }.toSet()
         assertEquals(

@@ -13,6 +13,9 @@ import com.physiosaathi.data.TrendData
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.domain.CaregiverSummary
+import com.physiosaathi.domain.DoseSlot
+import com.physiosaathi.domain.ExerciseProgress
+import com.physiosaathi.domain.Progress
 import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.domain.Trends
 import com.physiosaathi.sync.CaregiverRepository
@@ -106,6 +109,7 @@ class CaregiverViewModel(
             _state.update { it.copy(passwordTooShort = true) }
             return
         }
+        if (inviteCodeIsMalformed()) return
         _state.update { it.copy(busy = true, error = null, passwordTooShort = false) }
         viewModelScope.launch {
             val result = caregiver.signInCaregiver(
@@ -120,6 +124,7 @@ class CaregiverViewModel(
     fun signInWithGoogle(context: Context) {
         val current = _state.value
         if (current.busy) return
+        if (inviteCodeIsMalformed()) return
         _state.update { it.copy(busy = true, error = null, googleProblem = null) }
         viewModelScope.launch {
             when (val result = google.signIn(context)) {
@@ -140,6 +145,14 @@ class CaregiverViewModel(
         }
     }
 
+    /** Said before signing in, while the code is still in front of them to be put right. */
+    private fun inviteCodeIsMalformed(): Boolean {
+        val code = _state.value.inviteCode
+        val malformed = code.isNotBlank() && !InviteCode.isValid(code)
+        if (malformed) _state.update { it.copy(error = SyncErrorKind.INVITE_INVALID, codeFormatError = true) }
+        return malformed
+    }
+
     private suspend fun afterSignIn(result: CaregiverResult<String>) {
         when (result) {
             is CaregiverResult.Ok -> {
@@ -150,6 +163,9 @@ class CaregiverViewModel(
                         email = result.value,
                         password = "",
                         inviteCode = "",
+                        // Kept in the box on the next page until it has worked: a new account may
+                        // have to confirm its email address first.
+                        linkCode = code,
                     )
                 }
                 if (code.isNotBlank()) redeem(code)
@@ -575,6 +591,8 @@ class CaregiverViewModel(
             fetchedAtMillis = fetchedAtMillis,
             planItems = snapshot.snapshot.planExercises.filter { it.activeOn(today) },
             medicines = snapshot.snapshot.medicines.filter { it.activeOn(today) },
+            exercisesToday = Progress.exerciseProgress(today, snapshot.snapshot.planExercises, snapshot.snapshot.sessions),
+            dosesToday = Progress.doseSlots(today, snapshot.snapshot.medicines, snapshot.snapshot.doseLogs),
             trends = TrendData(
                 rom = Trends.rom(sessions),
                 weeks = Trends.weeks(fromDay, today, snapshot.snapshot.planExercises, sessions),
@@ -642,6 +660,9 @@ data class DashboardPatient(
     /** The plan as the patient's phone had it at the time of the backup. */
     val planItems: List<PlanExerciseEntity> = emptyList(),
     val medicines: List<MedicineEntity> = emptyList(),
+    /** Today's exercises and doses, one by one, as far as the backup knows. */
+    val exercisesToday: List<ExerciseProgress> = emptyList(),
+    val dosesToday: List<DoseSlot> = emptyList(),
     /**
      * The Progress charts (range of motion, weekly adherence, steps) over the last
      * 90 days of the backup, for the dashboard to draw with the patient's own chart
@@ -701,6 +722,13 @@ data class CaregiverUiState(
     /** Being asked whether to delete the account, or having it deleted. */
     val deletion: AccountDeletion? = null,
 ) {
+    /** What to call [patient]. Somebody linked by a code is known by name only from their records. */
+    fun nameOf(patient: LinkedPatient): String =
+        patient.name ?: this.patient?.takeIf { it.patient.email == patient.email }?.name ?: patient.email
+
+    /** Whose figures a family member is looking at. */
+    val followedName: String? get() = patients.firstOrNull { it.email == selectedEmail }?.let(::nameOf)
+
     val requestsWaiting: Int get() = requests.count { it.isPending }
 
     val signInReady: Boolean

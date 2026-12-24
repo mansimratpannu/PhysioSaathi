@@ -243,18 +243,41 @@ class CaregiverViewModelTest {
         }
 
     @Test
-    fun `a malformed invite code is a format error, not a cloud call, and sign-in still stands`() =
+    fun `a malformed invite code is said before the account is made, and stays to be put right`() =
         runTest(main.dispatcher.scheduler) {
             val vm = viewModel()
             vm.fillSignIn(code = "not a code!!")
+            vm.setCreateAccount(true)
+            vm.setPassword("a-long-enough-password")
             vm.signInWithPassword()
             advanceUntilIdle()
 
             val s = vm.state.value
-            assertEquals(CaregiverPhase.DASHBOARD, s.phase)
+            assertEquals(CaregiverPhase.SIGN_IN, s.phase)
             assertTrue(s.codeFormatError)
-            assertEquals(SyncErrorKind.INVITE_INVALID, s.error)
-            assertTrue(server.calls.none { it.startsWith("redeem") })
+            assertEquals("not a code!!", s.inviteCode)
+            assertFalse(s.busy)
+            assertTrue(server.calls.isEmpty())
+
+            vm.setInviteCode("Type this invite code: ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23\nThe code expires soon.")
+            vm.signInWithPassword()
+            advanceUntilIdle()
+            assertTrue(server.calls.contains("redeem:ABCDEFGHJKLMNPQRSTUVWXYZ23"))
+            assertEquals("", vm.state.value.linkCode)
+        }
+
+    @Test
+    fun `a code that could not be used yet is still there on the next page`() =
+        runTest(main.dispatcher.scheduler) {
+            server.redeemAnswer = ApiResult.Failed(SyncErrorKind.EMAIL_NOT_VERIFIED)
+            val vm = viewModel()
+            vm.fillSignIn(code = "ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23")
+            vm.signInWithPassword()
+            advanceUntilIdle()
+
+            assertEquals(CaregiverPhase.DASHBOARD, vm.state.value.phase)
+            assertEquals(SyncErrorKind.EMAIL_NOT_VERIFIED, vm.state.value.error)
+            assertEquals("ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23", vm.state.value.linkCode)
         }
 
     @Test

@@ -180,6 +180,9 @@ deep card with the next exercise, and today's list.
 **Detail screen** (an exercise, medicines): back button and centred title; a deep card with
 the main fact; white cards below; main action full width in `BottomActions`.
 
+**A family member:** a `TabBar` with Family and Profile. Family has today by name; everything about the account and who is
+followed is on Profile. Nothing is said on both.
+
 **A doctor's patient:** their name in the bar, how old the figures are, then Overview, Progress and Plan as
 `SegmentedPills`. Changing the plan is in `BottomActions` on all three.
 

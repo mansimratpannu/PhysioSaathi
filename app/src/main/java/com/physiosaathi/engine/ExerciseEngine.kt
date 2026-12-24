@@ -63,7 +63,7 @@ data class EngineSummary(
 class ExerciseEngine(
     private val definition: ExerciseDefinition,
     requestedSide: Side = definition.side,
-    smoothingWindow: Int = 5,
+    smoothingWindow: Int = if (definition.quick) 3 else 5,
     /** A form rule must fail this many frames in a row before we warn (filters jitter). */
     private val warningConfirmFrames: Int = 3,
 ) : MovementEngine {

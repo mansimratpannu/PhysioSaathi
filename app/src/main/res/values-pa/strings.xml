@@ -599,7 +599,8 @@
     <!-- TODO: native speaker check -->
     <string name="walk_saved">ਸੰਭਾਲ ਲਿਆ। ਇਹ ਤੁਹਾਡੇ ਇਤਿਹਾਸ ਅਤੇ ਰਿਪੋਰਟ ਵਿੱਚ ਆਵੇਗਾ।</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_too_short">ਇਹ ਸੰਭਾਲਣ ਲਈ ਬਹੁਤ ਛੋਟੀ ਸੀ।</string>
+    <string name="walk_too_short_steps">ਇਹ ਸੰਭਾਲਣ ਲਈ ਬਹੁਤ ਛੋਟਾ ਸੀ। ਘੱਟੋ-ਘੱਟ 10 ਕਦਮ ਚੱਲੋ।</string> <!-- TODO: native speaker check -->
+    <string name="walk_too_short_time">ਇਹ ਸੰਭਾਲਣ ਲਈ ਬਹੁਤ ਛੋਟਾ ਸੀ। ਇਹ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਮਿੰਟ ਦਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_today">ਅੱਜ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -1095,6 +1096,7 @@
     <string name="walk_gps_measuring">ਸੈਟੇਲਾਈਟ ਨਾਲ ਮਾਪਿਆ ਗਿਆ।</string> <!-- TODO: native speaker check -->
     <string name="walk_gps_off">ਦੂਰੀ ਮਾਪਣ ਲਈ ਟਿਕਾਣਾ ਚਾਲੂ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="walk_gps_denied">ਟਿਕਾਣੇ ਤੋਂ ਬਿਨਾਂ, ਦੂਰੀ ਆਪ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
+    <string name="walk_gps_denied_steps">ਟਿਕਾਣੇ ਤੋਂ ਬਿਨਾਂ, ਦੂਰੀ ਤੁਹਾਡੇ ਕਦਮਾਂ ਤੋਂ ਕੱਢੀ ਜਾਂਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="perm_location">ਟਿਕਾਣਾ</string> <!-- TODO: native speaker check -->
     <string name="perm_location_why">ਮਾਪਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿੰਨੀ ਦੂਰ ਤੁਰੇ ਜਾਂ ਸਵਾਰੀ ਕੀਤੀ। ਸਿਰਫ਼ ਰਿਕਾਰਡ ਕਰਨ ਵੇਲੇ, ਅਤੇ ਸਿਰਫ਼ ਕੁੱਲ ਦੂਰੀ ਰੱਖੀ ਜਾਂਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="walk_allow_location">ਟਿਕਾਣਾ ਮਨਜ਼ੂਰ ਕਰੋ</string> <!-- TODO: native speaker check -->
@@ -1324,7 +1326,14 @@
     <string name="caregiver_title">ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ</string>
     <string name="caregiver_intro">ਦੇਖੋ ਕਿ ਪਰਿਵਾਰ ਦਾ ਮੈਂਬਰ ਕਿਵੇਂ ਕਰ ਰਿਹਾ ਹੈ: ਉਨ੍ਹਾਂ ਦੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ। ਇਹ ਸਿਰਫ਼ ਦੇਖਣ ਲਈ ਹੈ — ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦੀ ਯੋਜਨਾ ਨਹੀਂ ਬਦਲ ਸਕਦੇ।</string>
     <string name="caregiver_code_label">ਸੱਦਾ ਕੋਡ</string>
-    <string name="caregiver_code_detail">ਉਹ ਕੋਡ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ। ਜੇ ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਜੁੜੇ ਹੋ ਤਾਂ ਇਸ ਨੂੰ ਖਾਲੀ ਛੱਡ ਦਿਓ।</string>
+    <string name="caregiver_code_detail">ਉਹ ਕੋਡ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ, ਜਾਂ ਪੂਰਾ ਸੁਨੇਹਾ। ਜੇ ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਜੁੜੇ ਹੋ ਤਾਂ ਇਸ ਨੂੰ ਖਾਲੀ ਛੱਡ ਦਿਓ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_code_another_detail">ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦਾ ਭੇਜਿਆ ਪੂਰਾ ਸੁਨੇਹਾ ਪੇਸਟ ਕਰ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_up_to">%1$s ਤੱਕ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_yet">ਅਜੇ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_known">ਅਜੇ ਪਤਾ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_taken">ਲੈ ਲਈ</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_live">ਇਹ ਲਾਈਵ ਨਹੀਂ ਹੈ: ਜਦੋਂ ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੈਕਅੱਪ ਕਰਦਾ ਹੈ ਉਦੋਂ ਇਹ ਬਦਲਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_profile">ਪ੍ਰੋਫ਼ਾਈਲ</string> <!-- TODO: native speaker check -->
     <string name="caregiver_create_action">ਖਾਤਾ ਬਣਾਓ ਅਤੇ ਜਾਰੀ ਰੱਖੋ</string>
     <string name="caregiver_new_here">ਮੈਂ ਇੱਥੇ ਨਵਾਂ ਹਾਂ — ਮੇਰਾ ਖਾਤਾ ਬਣਾਓ</string>
     <string name="caregiver_have_account">ਮੇਰਾ ਪਹਿਲਾਂ ਹੀ ਖਾਤਾ ਹੈ — ਸਾਈਨ ਇਨ ਕਰੋ</string>
@@ -1336,8 +1345,6 @@
     <string name="caregiver_refresh">ਰਿਫ਼੍ਰੈਸ਼ ਕਰੋ</string>
     <string name="caregiver_today_exercises">ਅੱਜ ਦੀਆਂ ਕਸਰਤਾਂ</string>
     <string name="caregiver_today_medicines">ਅੱਜ ਦੀਆਂ ਦਵਾਈਆਂ</string>
-    <string name="caregiver_exercises_7d">ਕਸਰਤਾਂ, ਪਿਛਲੇ 7 ਦਿਨ</string>
-    <string name="caregiver_medicines_7d">ਦਵਾਈਆਂ, ਪਿਛਲੇ 7 ਦਿਨ</string>
     <string name="caregiver_done_of">%2$d ਵਿੱਚੋਂ %1$d</string>
     <string name="caregiver_percent">%1$d%%</string>
     <string name="caregiver_streak">ਲਗਾਤਾਰ ਦਿਨ</string>
@@ -1357,7 +1364,10 @@
     <string name="err_invite_invalid">ਉਹ ਸੱਦਾ ਕੋਡ ਕੰਮ ਨਹੀਂ ਕੀਤਾ। ਇਹ ਖਤਮ ਹੋ ਗਿਆ ਹੋਵੇਗਾ ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਚੁੱਕਾ ਹੋਵੇਗਾ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ ਅਤੇ ਜੋ ਲਿਖਿਆ ਹੈ ਉਸ ਨੂੰ ਜਾਂਚੋ।</string>
     <string name="err_already_linked">ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਇਸ ਵਿਅਕਤੀ ਨਾਲ ਜੁੜੇ ਹੋ।</string>
     <string name="err_account_exists_server">ਇਸ ਈਮੇਲ ਨਾਲ ਖਾਤਾ ਪਹਿਲਾਂ ਤੋਂ ਹੈ। ਉਸਦੇ ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
-    <string name="err_code_format">ਉਹ ਕੋਡ ਪੂਰਾ ਨਹੀਂ ਲੱਗਦਾ। ਉਸ ਨੂੰ ਜਾਂਚ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
+    <string name="err_code_format">ਉਹ ਕੋਡ ਸਹੀ ਨਹੀਂ ਹੈ। ਉਸ ਨੂੰ ਜਾਂਚ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="err_code_length">ਸੱਦਾ ਕੋਡ ਵਿੱਚ %1$d ਅੱਖਰ ਅਤੇ ਅੰਕ ਹੁੰਦੇ ਹਨ। ਇਸ ਵਿੱਚ %2$d ਹਨ। ਤੁਸੀਂ ਪੂਰਾ ਸੁਨੇਹਾ ਕਾਪੀ ਕਰਕੇ ਇੱਥੇ ਪੇਸਟ ਕਰ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
+    <string name="err_code_is_id">ਇਹ ਮਰੀਜ਼ ਦੀ ID ਹੈ, ਸੱਦਾ ਕੋਡ ਨਹੀਂ। ਉਨ੍ਹਾਂ ਨੂੰ ਪਰਿਵਾਰ ਦੇ ਮੈਂਬਰ ਲਈ ਸੱਦਾ ਕੋਡ ਬਣਾ ਕੇ ਭੇਜਣ ਲਈ ਕਹੋ।</string> <!-- TODO: native speaker check -->
+    <string name="err_code_is_id_doctor">ਇਹ ਮਰੀਜ਼ ਦੀ ID ਹੈ, ਸੱਦਾ ਕੋਡ ਨਹੀਂ। ਇਸਨੂੰ ਇਸ ਪੰਨੇ ਦੇ ਸਭ ਤੋਂ ਉੱਪਰ ਵਾਲੇ ਬਾਕਸ ਵਿੱਚ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
     <!-- ===== Doctor (linked) ===== -->
     <!-- TODO: native speaker check: machine-drafted Punjabi for the doctor feature -->
     <string name="doctor_title">ਡਾਕਟਰ</string>
@@ -1457,8 +1467,11 @@
     <string name="ex_plank_hold_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_step_jack">ਸਟੈਪ ਜੈਕ</string>
-    <string name="ex_step_jack_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_step_jack_steps">1. ਸਿੱਧੇ ਖੜ੍ਹੇ ਹੋਵੋ। ਇੱਕ ਪੈਰ ਪਾਸੇ ਵੱਲ ਬਾਹਰ ਰੱਖੋ ਅਤੇ ਨਾਲ ਹੀ ਦੋਵੇਂ ਬਾਹਾਂ ਉੱਪਰ ਚੁੱਕੋ।\n2. ਪੈਰ ਵਾਪਸ ਅੰਦਰ ਲਿਆਓ ਅਤੇ ਬਾਹਾਂ ਹੇਠਾਂ ਕਰੋ।\n3. ਦੂਜੇ ਪਾਸੇ ਦੁਹਰਾਓ। ਹਰ ਵਾਰ ਪੈਰ ਬਾਹਰ ਰੱਖਣਾ ਇੱਕ ਗਿਣਤੀ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="ex_step_jack_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
+    <string name="ex_jumping_jack">ਜੰਪਿੰਗ ਜੈਕ</string> <!-- TODO: native speaker check -->
+    <string name="ex_jumping_jack_steps">1. ਪੈਰ ਨਾਲ-ਨਾਲ ਅਤੇ ਬਾਹਾਂ ਪਾਸਿਆਂ ਤੇ ਰੱਖ ਕੇ ਸਿੱਧੇ ਖੜ੍ਹੇ ਹੋਵੋ।\n2. ਛਾਲ ਮਾਰ ਕੇ ਦੋਵੇਂ ਪੈਰ ਬਾਹਰ ਵੱਲ ਖੋਲ੍ਹੋ ਅਤੇ ਨਾਲ ਹੀ ਦੋਵੇਂ ਬਾਹਾਂ ਮੋਢਿਆਂ ਤੋਂ ਉੱਪਰ ਚੁੱਕੋ।\n3. ਛਾਲ ਮਾਰ ਕੇ ਵਾਪਸ ਅੰਦਰ ਆਓ ਅਤੇ ਬਾਹਾਂ ਹੇਠਾਂ ਕਰੋ। ਗੋਡੇ ਥੋੜ੍ਹੇ ਮੋੜ ਕੇ ਹੌਲੀ ਉਤਰੋ। ਬਾਹਰ ਅਤੇ ਅੰਦਰ ਮਿਲਾ ਕੇ ਇੱਕ ਗਿਣਤੀ ਹੈ।\n4. ਦਰਦ ਹੋਵੇ, ਚੱਕਰ ਆਵੇ ਜਾਂ ਸਾਹ ਚੜ੍ਹੇ ਤਾਂ ਰੁਕ ਜਾਓ।</string> <!-- TODO: native speaker check -->
+    <string name="ex_jumping_jack_why">ਦਿਲ ਦੀ ਧੜਕਣ ਵਧਾਉਂਦਾ ਹੈ ਅਤੇ ਕੁੱਲ੍ਹਿਆਂ, ਪਿੰਡਲੀਆਂ ਅਤੇ ਮੋਢਿਆਂ ਦੀ ਕਸਰਤ ਕਰਾਉਂਦਾ ਹੈ। ਇਸ ਵਿੱਚ ਸੱਚਮੁੱਚ ਛਾਲ ਮਾਰਨੀ ਹੁੰਦੀ ਹੈ, ਇਸ ਲਈ ਜੋੜਾਂ ਤੇ ਸਟੈਪ ਜੈਕ ਨਾਲੋਂ ਵੱਧ ਜ਼ੋਰ ਪੈਂਦਾ ਹੈ। ਉੱਨਤ ਕਸਰਤ: ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1537,6 +1550,7 @@
     <string name="hold_plank_straight">ਕੁੱਲ੍ਹੇ ਸਰੀਰ ਦੀ ਸੇਧ ਵਿੱਚ ਰੱਖੋ</string>
     <string name="move_both_arms">ਦੋਵੇਂ ਬਾਹਾਂ ਉੱਪਰ ਚੁੱਕੋ</string> <!-- TODO: native speaker check -->
     <string name="move_foot_out">ਇੱਕ ਪੈਰ ਪਾਸੇ ਵੱਲ ਬਾਹਰ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
+    <string name="move_feet_apart">ਛਾਲ ਮਾਰ ਕੇ ਦੋਵੇਂ ਪੈਰ ਖੋਲ੍ਹੋ</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="summary_hold_checked">ਟਾਈਮਰ ਉਦੋਂ ਹੀ ਚੱਲਿਆ ਜਦੋਂ ਕੈਮਰੇ ਨੇ ਤੁਹਾਨੂੰ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਵੇਖਿਆ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1708,7 +1722,7 @@
     <string name="doctor_request_withdrawn">ਬੇਨਤੀ ਵਾਪਸ ਲਈ ਗਈ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_accepted">%1$s ਨੇ ਸਵੀਕਾਰ ਕੀਤਾ। ਹੁਣ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦੀ ਰਿਕਵਰੀ ਦੇਖ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_title">ਜਾਂ ਸੱਦਾ ਕੋਡ ਵਰਤੋ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_by_code_detail">ਜੇ ਮਰੀਜ਼ ਨੇ ਤੁਹਾਨੂੰ ਕੋਡ ਭੇਜਿਆ ਹੈ, ਤਾਂ ਉਸਨੂੰ ਇੱਥੇ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_by_code_detail">ਜੇ ਮਰੀਜ਼ ਨੇ ਤੁਹਾਨੂੰ ਕੋਡ ਭੇਜਿਆ ਹੈ, ਤਾਂ ਉਸਨੂੰ ਇੱਥੇ ਲਿਖੋ, ਜਾਂ ਪੂਰਾ ਸੁਨੇਹਾ ਪੇਸਟ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_no_patients">ਅਜੇ ਤੁਹਾਡਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਕਿਸੇ ਮਰੀਜ਼ ਤੋਂ ਉਨ੍ਹਾਂ ਦੀ ਈਮੇਲ ਜਾਂ ਆਈਡੀ ਪੁੱਛੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਭੇਜੋ।</string> <!-- TODO: native speaker check -->
     <string name="request_title">ਇੱਕ ਡਾਕਟਰ ਤੁਹਾਨੂੰ ਮਰੀਜ਼ ਵਜੋਂ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="request_sees">ਸਵੀਕਾਰ ਕਰਨ ਤੇ ਉਹ ਤੁਹਾਡਾ ਨਾਮ, ਈਮੇਲ, ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕਣਗੇ। ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਵੀ ਉਹੀ ਤੈਅ ਕਰਨਗੇ: ਉਹਨਾਂ ਦੀ ਭੇਜੀ ਯੋਜਨਾ ਇਸ ਫ਼ੋਨ ਤੇ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋਵੇਗੀ। ਤੁਸੀਂ ਉਹਨਾਂ ਨੂੰ ਕਦੇ ਵੀ ਹਟਾ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->

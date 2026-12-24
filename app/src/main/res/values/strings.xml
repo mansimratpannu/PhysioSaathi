@@ -352,7 +352,8 @@
     <string name="walk_stop">Stop</string>
     <string name="walk_again">Go again</string>
     <string name="walk_saved">Saved. It will be in your history and your report.</string>
-    <string name="walk_too_short">That was too short to keep.</string>
+    <string name="walk_too_short_steps">That was too short to keep. Take at least 10 steps.</string>
+    <string name="walk_too_short_time">That was too short to keep. It has to last at least one minute.</string>
     <string name="walk_today">Today</string>
     <string name="walk_today_list">Recorded today</string>
     <string name="walk_km_value">%1$.2f km</string>
@@ -662,6 +663,7 @@
     <string name="walk_gps_measuring">Measured by satellite.</string>
     <string name="walk_gps_off">Turn on location to measure the distance.</string>
     <string name="walk_gps_denied">Without location, type the distance in yourself.</string>
+    <string name="walk_gps_denied_steps">Without location, the distance is worked out from your steps.</string>
     <string name="perm_location">Location</string>
     <string name="perm_location_why">Measures how far you walked or rode. Only while you are recording, and only the total distance is kept.</string>
     <string name="walk_allow_location">Allow location</string>
@@ -770,7 +772,14 @@
     <string name="caregiver_title">Family member</string>
     <string name="caregiver_intro">See how your family member is doing: their exercises, medicines and progress. This is read-only — you cannot change their plan.</string>
     <string name="caregiver_code_label">Invite code</string>
-    <string name="caregiver_code_detail">The code they shared with you. Leave it blank if you are already linked.</string>
+    <string name="caregiver_code_detail">The code they shared with you, or the whole message. Leave it blank if you are already linked.</string>
+    <string name="caregiver_code_another_detail">You can paste the whole message they sent you.</string>
+    <string name="caregiver_up_to">Up to %1$s</string>
+    <string name="caregiver_not_yet">Not yet</string>
+    <string name="caregiver_not_known">Not known yet</string>
+    <string name="caregiver_taken">Taken</string>
+    <string name="caregiver_not_live">What you see is not live: it updates when their phone backs up.</string>
+    <string name="caregiver_profile">Profile</string>
     <string name="caregiver_create_action">Create account and continue</string>
     <string name="caregiver_new_here">I am new here — create my account</string>
     <string name="caregiver_have_account">I already have an account — sign in</string>
@@ -782,8 +791,6 @@
     <string name="caregiver_refresh">Refresh</string>
     <string name="caregiver_today_exercises">Exercises today</string>
     <string name="caregiver_today_medicines">Medicines today</string>
-    <string name="caregiver_exercises_7d">Exercises, last 7 days</string>
-    <string name="caregiver_medicines_7d">Medicines, last 7 days</string>
     <string name="caregiver_done_of">%1$d of %2$d</string>
     <string name="caregiver_percent">%1$d%%</string>
     <string name="caregiver_streak">Day streak</string>
@@ -803,7 +810,10 @@
     <string name="err_invite_invalid">That invite code did not work. It may have expired or already been used. Ask for a new code and check what you typed.</string>
     <string name="err_already_linked">You are already linked to this person.</string>
     <string name="err_account_exists_server">An account with this email already exists. Sign in with its password instead.</string>
-    <string name="err_code_format">That code does not look complete. Check it and try again.</string>
+    <string name="err_code_format">That code is not right. Check it and try again.</string>
+    <string name="err_code_length">An invite code has %1$d letters and numbers. This has %2$d. You can copy the whole message and paste it here.</string>
+    <string name="err_code_is_id">That is a patient ID, not an invite code. Ask them to tap \'Invite family member\' and send you the code.</string>
+    <string name="err_code_is_id_doctor">That is a patient ID, not an invite code. Type it in the box at the top of this page.</string>
     <!-- ===== Doctor (linked) ===== -->
     <string name="doctor_title">Doctor</string>
     <string name="doctor_intro">Write your patients\' plans and follow their recovery: exercises done, range of motion, pain and medicines, as of their last backup.</string>
@@ -886,6 +896,9 @@
     <string name="ex_step_jack">Step jack (modified jumping jack)</string>
     <string name="ex_step_jack_steps">1. Stand tall. Step one foot out to the side while raising both arms.\n2. Step back in and lower the arms.\n3. Repeat on the other side. Each step out is one rep.</string>
     <string name="ex_step_jack_why">Raises the heart rate with a low-impact version of a jumping jack. Advanced: only if your physiotherapist agrees.</string>
+    <string name="ex_jumping_jack">Jumping jack</string>
+    <string name="ex_jumping_jack_steps">1. Stand tall with your feet together and your arms by your sides.\n2. Jump both feet out to the sides and raise both arms above your shoulders at the same time.\n3. Jump back in and lower your arms. Land softly with your knees slightly bent. Out and in is one rep.\n4. Stop if anything hurts, or if you feel dizzy or short of breath.</string>
+    <string name="ex_jumping_jack_why">Raises the heart rate and works the hips, calves and shoulders. It is real jumping, so it is harder on the joints than the step jack. Advanced: only if your physiotherapist agrees.</string>
     <string name="advisor_advanced_label">Advanced — only if your physiotherapist agrees</string>
     <string name="detail_tab_video">Video</string>
     <string name="video_title">Watch how it is done</string>
@@ -913,6 +926,7 @@
     <string name="hold_plank_straight">Keep your hips in line with your body</string>
     <string name="move_both_arms">Raise both arms</string>
     <string name="move_foot_out">Step one foot out to the side</string>
+    <string name="move_feet_apart">Jump both feet apart</string>
     <string name="summary_hold_checked">The timer ran only while the camera saw you in position.</string>
     <string name="summary_timer_only">Timed without the camera, so your position was not checked.</string>
 
@@ -1023,7 +1037,7 @@
     <string name="doctor_request_withdrawn">Request taken back.</string>
     <string name="doctor_request_accepted">%1$s accepted. You can now follow their recovery.</string>
     <string name="doctor_by_code_title">Or use an invite code</string>
-    <string name="doctor_by_code_detail">If the patient sent you a code, type it here.</string>
+    <string name="doctor_by_code_detail">If the patient sent you a code, type it here, or paste the whole message.</string>
     <string name="doctor_no_patients">You have no patients yet. Ask a patient for their email or ID and send them a request.</string>
     <string name="request_title">A doctor wants to add you as a patient</string>
     <string name="request_sees">If you accept, they can see your name, email, exercises, medicines and progress. They also decide your exercises and medicines: a plan they send starts on this phone by itself. You can remove them at any time.</string>

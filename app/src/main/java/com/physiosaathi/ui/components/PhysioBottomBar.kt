@@ -3,6 +3,7 @@ package com.physiosaathi.ui.components
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,9 +64,24 @@ enum class BottomTab(
  * screen onto the stack, which is what makes a back button start behaving strangely.
  */
 @Composable
-fun PhysioTabBar(current: BottomTab, modifier: Modifier = Modifier, onNavigate: (String) -> Unit) {
+fun PhysioTabBar(current: BottomTab, modifier: Modifier = Modifier, onNavigate: (String) -> Unit) =
+    TabBar(
+        BottomTab.entries.map { TabItem(it.icon, it.label) },
+        current.ordinal,
+        modifier,
+        onSelect = { onNavigate(BottomTab.entries[it].route) },
+    )
+
+/** One place in a bottom bar. */
+data class TabItem(@DrawableRes val icon: Int, @StringRes val label: Int)
+
+/** The same bar for pages that have places of their own, as a family member's do. */
+@Composable
+fun TabBar(items: List<TabItem>, current: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     Surface(
         modifier = modifier
+            // The page fades out under the bar instead of showing in pieces around it.
+            .background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to MaterialTheme.colorScheme.background))
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp)
@@ -75,10 +93,12 @@ fun PhysioTabBar(current: BottomTab, modifier: Modifier = Modifier, onNavigate: 
             Modifier
                 .fillMaxWidth()
                 .padding(6.dp)
-                .slidingPill(current.ordinal, BottomTab.entries.size, MaterialTheme.colorScheme.primary),
+                .slidingPill(current, items.size, MaterialTheme.colorScheme.primary),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BottomTab.entries.forEach { Tab(it, current, Modifier.weight(1f), onNavigate) }
+            items.forEachIndexed { index, item ->
+                Tab(item, here = index == current, Modifier.weight(1f), onSelect = { onSelect(index) })
+            }
         }
     }
 }
@@ -88,8 +108,7 @@ private val ItemShape = RoundedCornerShape(30.dp)
 
 /** An icon over its word. */
 @Composable
-private fun Tab(tab: BottomTab, current: BottomTab, modifier: Modifier, onSelect: (String) -> Unit) {
-    val here = tab == current
+private fun Tab(tab: TabItem, here: Boolean, modifier: Modifier, onSelect: () -> Unit) {
     val content by animateColorAsState(
         if (here) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         fadeSpec(),
@@ -98,7 +117,7 @@ private fun Tab(tab: BottomTab, current: BottomTab, modifier: Modifier, onSelect
     Column(
         modifier
             .clip(ItemShape)
-            .selectable(selected = here, role = Role.Tab, onClick = { if (!here) onSelect(tab.route) })
+            .selectable(selected = here, role = Role.Tab, onClick = { if (!here) onSelect() })
             .heightIn(min = 56.dp)
             .padding(horizontal = 6.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
