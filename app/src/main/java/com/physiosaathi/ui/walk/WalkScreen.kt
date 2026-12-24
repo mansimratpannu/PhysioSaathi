@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.walk
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -85,7 +83,7 @@ fun WalkScreen(
             if (ui.activity.countsSteps) {
                 when (ui.availability) {
                     StepSensor.Availability.NO_SENSOR -> item {
-                        Panel(Modifier.padding(top = 8.dp), tone = PanelTone.PEACH) {
+                        Panel(Modifier.padding(top = 8.dp), tone = PanelTone.SAND) {
                             Text(stringResource(R.string.walk_no_sensor))
                         }
                     }
@@ -180,7 +178,7 @@ private fun ActivityPicker(selected: ActivityType, onSelect: (ActivityType) -> U
 /** The phone's own count for today, which includes walking the app never saw. */
 @Composable
 private fun StepsTodayCard(stepsToday: Int, recorded: com.physiosaathi.domain.WalkTotals) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.walk_all_day_title), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -208,17 +206,12 @@ fun activityLabel(type: ActivityType): Int = when (type) {
 @Composable
 private fun LiveCard(ui: WalkUiState) {
     val result = ui.result
-    Card(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (ui.state == WalkState.TRACKING) {
-                PanelTone.MINT.container
-            } else {
-                PanelTone.WHITE.container
-            },
-        ),
+    Panel(
+        Modifier.padding(top = 8.dp),
+        tone = if (ui.state == WalkState.TRACKING) PanelTone.DEEP else PanelTone.WHITE,
+        padding = 0.dp,
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 when (ui.state) {
                     WalkState.IDLE -> stringResource(R.string.walk_ready)
@@ -300,7 +293,7 @@ private fun Controls(ui: WalkUiState, viewModel: WalkViewModel) {
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_stop), style = MaterialTheme.typography.titleMedium) }
 
-        WalkState.FINISHED -> FilledTonalButton(
+        WalkState.FINISHED -> QuietButton(
             onClick = viewModel::reset,
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_again), style = MaterialTheme.typography.titleMedium) }
@@ -310,7 +303,7 @@ private fun Controls(ui: WalkUiState, viewModel: WalkViewModel) {
 /** Today's recorded activities, added up. */
 @Composable
 private fun TodayCard(totals: WalkTotals) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.walk_all_day_steps, totals.steps))
@@ -330,7 +323,7 @@ private fun TodayCard(totals: WalkTotals) {
 /** One saved walk from today. */
 @Composable
 private fun WalkRow(walk: WalkEntity, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // What they called it, not what the cadence guessed: a row that says "Run"
