@@ -1170,14 +1170,6 @@
     <!-- TODO: native speaker check -->
     <string name="action_start_camera">ਕੈਮਰੇ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="session_tap_hint">ਕਸਰਤ ਕਰੋ, ਫਿਰ ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਛੂਹੋ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_count_rep">ਇੱਕ ਵਾਰੀ ਗਿਣੋ</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_undo_rep">ਪਿਛਲਾ ਛੂਹਣਾ ਵਾਪਸ ਲਓ</string>
-    <!-- TODO: native speaker check -->
-    <string name="summary_tap_counted">ਛੂਹ ਕੇ ਗਿਣਿਆ ਗਿਆ, ਇਸ ਲਈ ਤਰੀਕੇ ਅਤੇ ਹਿਲਜੁਲ ਦੀ ਹੱਦ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਈ।</string>
-    <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
@@ -1469,14 +1461,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_note">ਹਰ ਵਾਰ %1$d ਸਕਿੰਟ ਤੱਕ ਰੁਕੋ। ਜਦੋਂ ਤੁਸੀਂ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਹੋਵੋ ਤਾਂ ਕੈਮਰਾ ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਅਤੇ ਪਹਿਲਾਂ ਹਟ ਜਾਣ ਉੱਤੇ ਟਾਈਮਰ ਸਿਫ਼ਰ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="session_timer_hint">ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਆਓ, ਫਿਰ ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰੋ।</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="action_start_hold">ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰੋ</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="action_stop_hold">ਟਾਈਮਰ ਰੋਕੋ</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="action_undo_hold">ਪਿਛਲੀ ਵਾਰ ਦੀ ਗਿਣਤੀ ਹਟਾਓ</string>
-    <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_counter">ਪੂਰੇ ਹੋਏ: %2$d ਵਿੱਚੋਂ %1$d</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_timer">%1$d / %2$d ਸਕਿੰਟ</string>
@@ -1501,8 +1485,6 @@
     <string name="move_feet_apart">ਛਾਲ ਮਾਰ ਕੇ ਦੋਵੇਂ ਪੈਰ ਖੋਲ੍ਹੋ</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="summary_hold_checked">ਟਾਈਮਰ ਉਦੋਂ ਹੀ ਚੱਲਿਆ ਜਦੋਂ ਕੈਮਰੇ ਨੇ ਤੁਹਾਨੂੰ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਵੇਖਿਆ।</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="summary_timer_only">ਕੈਮਰੇ ਤੋਂ ਬਿਨਾਂ ਸਮਾਂ ਗਿਣਿਆ ਗਿਆ, ਇਸ ਲਈ ਤੁਹਾਡੀ ਸਥਿਤੀ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਈ।</string>
 
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->

@@ -114,10 +114,6 @@
     <string name="side_right">Right side</string>
     <string name="side_either">Either side</string>
     <string name="action_start_camera">Start with camera</string>
-    <string name="session_tap_hint">Do the exercise, then tap after each repetition.</string>
-    <string name="action_count_rep">Count rep</string>
-    <string name="action_undo_rep">Undo last tap</string>
-    <string name="summary_tap_counted">Counted by tapping, so form and range of motion were not checked.</string>
     <string name="action_stop_pain">STOP – PAIN</string>
     <string name="session_rep_counter" translatable="false">%1$d / %2$d</string>
     <string name="session_good_form">Good form</string>
@@ -881,10 +877,6 @@
 
     <!-- ===== Timed holds: balance and plank ===== -->
     <string name="hold_note">Each hold lasts %1$d seconds. The camera starts the timer when you are in position, and it goes back to zero if you come out early.</string>
-    <string name="session_timer_hint">Get into position, then start the timer.</string>
-    <string name="action_start_hold">Start timer</string>
-    <string name="action_stop_hold">Stop timer</string>
-    <string name="action_undo_hold">Undo last hold</string>
     <string name="hold_counter">Holds done: %1$d of %2$d</string>
     <string name="hold_timer">%1$d / %2$d s</string>
     <string name="hold_keep">Hold it there</string>
@@ -899,7 +891,6 @@
     <string name="move_foot_out">Step one foot out to the side</string>
     <string name="move_feet_apart">Jump both feet apart</string>
     <string name="summary_hold_checked">The timer ran only while the camera saw you in position.</string>
-    <string name="summary_timer_only">Timed without the camera, so your position was not checked.</string>
 
     <string name="profile_clear_visit">Clear next visit date</string>
     <string name="award_fortnight">Two weeks</string>

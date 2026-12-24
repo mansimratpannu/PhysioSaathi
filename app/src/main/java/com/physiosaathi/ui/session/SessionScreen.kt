@@ -147,12 +147,7 @@ fun SessionScreen(
                 SessionPhase.INSTRUCTIONS, SessionPhase.GET_READY -> CountdownPage(
                     title = stringResource(R.string.session_get_ready),
                     detail = stringResource(
-                        when {
-                            state.countingMode == CountingMode.TAP && state.hold != null -> R.string.session_timer_hint
-                            state.countingMode == CountingMode.TAP -> R.string.session_tap_hint
-                            viewModel.exercise.cameraView == CameraView.SIDE -> R.string.camera_hint_side
-                            else -> R.string.camera_hint_front
-                        },
+                        if (viewModel.exercise.cameraView == CameraView.SIDE) R.string.camera_hint_side else R.string.camera_hint_front,
                     ),
                     seconds = state.secondsLeft,
                 )
@@ -331,12 +326,8 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
 
-        // Camera area (takes all the space above the buttons). In tap mode the same
-        // space holds the demo figure and the big count button instead.
+        // Camera area (takes all the space above the buttons).
         Box(Modifier.weight(1f).fillMaxWidth()) {
-          if (state.countingMode == CountingMode.TAP) {
-            TapCountingArea(viewModel, state)
-          } else {
             CameraPermissionGate {
                 val front = useFront ?: return@CameraPermissionGate
                 CameraWithPose(
@@ -398,99 +389,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                     )
                 }
             }
-          }
         }
-    }
-}
-
-/**
- * Tap-to-count session area: the demo figure to follow, the count so far, and one big
- * button to tap after each repetition. The button is deliberately the largest thing on
- * the screen after STOP – PAIN: it is tapped mid-exercise, often without looking.
- */
-@Composable
-private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) {
-    val (set, repsInSet) = viewModel.setProgress(state.reps)
-    val holdPose = viewModel.exercise.hold?.takeIf { state.hold != null }
-    val holding = state.hold?.status == HoldStatus.HOLDING
-    Column(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Panel(Modifier.fillMaxWidth().weight(1f, fill = false), tone = PanelTone.DEEP) {
-            Column(
-                Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                DemoThumbnail(viewModel.exercise, Modifier.weight(1f, fill = false), size = 136.dp)
-                if (viewModel.sets > 1) {
-                    Text(
-                        stringResource(R.string.session_set_progress, set, viewModel.sets),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-                if (holdPose != null) {
-                    Text(
-                        stringResource(R.string.hold_counter, repsInSet, viewModel.repsPerSet),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    if (holdPose != null) {
-                        holdTime(holdPose, state.hold)
-                    } else {
-                        stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet)
-                    },
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.popOn(state.reps),
-                )
-            }
-        }
-        Text(
-            stringResource(
-                when {
-                    holding -> R.string.hold_keep
-                    holdPose != null -> R.string.session_timer_hint
-                    else -> R.string.session_tap_hint
-                },
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = when {
-                holding -> viewModel::stopHoldTimer
-                holdPose != null -> viewModel::startHoldTimer
-                else -> viewModel::tapRep
-            },
-            enabled = !state.paused,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
-        ) {
-            Text(
-                stringResource(
-                    when {
-                        holding -> R.string.action_stop_hold
-                        holdPose != null -> R.string.action_start_hold
-                        else -> R.string.action_count_rep
-                    },
-                ),
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-        }
-        QuietButton(
-            onClick = viewModel::undoTapRep,
-            enabled = !state.paused && !holding && state.reps > 0,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text(stringResource(if (holdPose != null) R.string.action_undo_hold else R.string.action_undo_rep)) }
     }
 }
 
@@ -512,7 +411,7 @@ private fun HoldVoice(
     sounds: SessionSounds,
     voice: SessionVoice,
 ) {
-    val watched = state.countingMode == CountingMode.CAMERA && !state.paused
+    val watched = !state.paused
     val second = if (hold.status == HoldStatus.HOLDING) (hold.heldMs / 1000L).toInt() else 0
     var lastSecond by remember { mutableIntStateOf(0) }
     LaunchedEffect(second, hold.status) {
@@ -633,12 +532,7 @@ private fun SummaryPage(
         Panel {
             Text(stringResource(R.string.summary_reps, s.reps, result.targetReps), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.summary_duration, formatDuration(result.durationMs)), style = MaterialTheme.typography.bodyLarge)
-            if (result.countingMode == CountingMode.TAP) {
-                Text(
-                    stringResource(if (isHold) R.string.summary_timer_only else R.string.summary_tap_counted),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            } else if (isHold) {
+            if (isHold) {
                 Text(stringResource(R.string.summary_hold_checked), style = MaterialTheme.typography.bodyLarge)
             } else if (s.repsWithWarning == 0) {
                 Text(stringResource(R.string.summary_no_warnings), style = MaterialTheme.typography.bodyLarge)
