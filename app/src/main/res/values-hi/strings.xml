@@ -1351,7 +1351,6 @@
     <string name="doctor_tab_overview">झलक</string> <!-- TODO: native speaker check -->
     <string name="doctor_tab_plan">योजना</string> <!-- TODO: native speaker check -->
     <string name="doctor_report">रिपोर्ट</string> <!-- TODO: native speaker check -->
-    <string name="doctor_report_detail">तारीखें चुनें, पढ़ें और PDF भेजें</string> <!-- TODO: native speaker check -->
     <string name="doctor_report_of">%1$s: रिपोर्ट</string> <!-- TODO: native speaker check -->
     <string name="doctor_report_until">उनके फ़ोन ने %1$s को जो रिकॉर्ड सहेजे, उनसे बनी। रिपोर्ट वहीं तक है।</string> <!-- TODO: native speaker check -->
     <string name="doctor_report_pages">PDF</string> <!-- TODO: native speaker check -->

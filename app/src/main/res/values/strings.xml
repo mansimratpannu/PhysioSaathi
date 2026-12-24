@@ -830,7 +830,6 @@
     <string name="doctor_tab_overview">Overview</string>
     <string name="doctor_tab_plan">Plan</string>
     <string name="doctor_report">Report</string>
-    <string name="doctor_report_detail">Choose the dates, read it and share the PDF</string>
     <string name="doctor_report_of">%1$s: report</string>
     <string name="doctor_report_until">From the records their phone saved on %1$s. The report ends there.</string>
     <string name="doctor_report_pages">The PDF</string>

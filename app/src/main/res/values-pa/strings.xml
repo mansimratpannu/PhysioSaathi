@@ -1351,7 +1351,6 @@
     <string name="doctor_tab_overview">ਝਲਕ</string> <!-- TODO: native speaker check -->
     <string name="doctor_tab_plan">ਯੋਜਨਾ</string> <!-- TODO: native speaker check -->
     <string name="doctor_report">ਰਿਪੋਰਟ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_report_detail">ਤਾਰੀਖਾਂ ਚੁਣੋ, ਪੜ੍ਹੋ ਅਤੇ PDF ਭੇਜੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_report_of">%1$s: ਰਿਪੋਰਟ</string> <!-- TODO: native speaker check -->
     <string name="doctor_report_until">ਉਨ੍ਹਾਂ ਦੇ ਫ਼ੋਨ ਨੇ %1$s ਨੂੰ ਜੋ ਰਿਕਾਰਡ ਸੰਭਾਲੇ, ਉਨ੍ਹਾਂ ਤੋਂ ਬਣੀ। ਰਿਪੋਰਟ ਉੱਥੇ ਤੱਕ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_report_pages">PDF</string> <!-- TODO: native speaker check -->

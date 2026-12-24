@@ -895,7 +895,7 @@ private fun PatientDashboard(
                 R.drawable.ic_nav_progress,
                 stringResource(R.string.doctor_report),
                 onReport,
-                subtitle = stringResource(R.string.doctor_report_detail),
+                subtitle = stringResource(R.string.settings_report_detail),
             )
         }
     }
