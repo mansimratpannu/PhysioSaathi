@@ -1,5 +1,7 @@
 package com.physiosaathi.ui.caregiver
 
+import androidx.compose.foundation.clickable
+import com.physiosaathi.ui.components.QuietButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -22,13 +24,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -293,7 +293,7 @@ internal fun Pill(text: String) {
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
@@ -378,7 +378,7 @@ private fun SignInForm(state: CaregiverUiState, viewModel: CaregiverViewModel) {
 
     if (viewModel.googleOffered) {
         HorizontalDivider()
-        OutlinedButton(
+        QuietButton(
             onClick = { viewModel.signInWithGoogle(context) },
             enabled = state.googleReady,
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -419,10 +419,9 @@ private fun PatientList(
             Text(stringResource(R.string.doctor_add_patient), style = MaterialTheme.typography.titleMedium)
         }
     } else {
-        Panel(tone = PanelTone.LAVENDER, padding = 0.dp) {
+        Panel(tone = PanelTone.DEEP, padding = 0.dp) {
             MenuRow(
                 icon = R.drawable.ic_nav_plus,
-                tone = PanelTone.WHITE,
                 label = stringResource(R.string.doctor_add_patient),
                 subtitle = if (state.requestsWaiting > 0) {
                     stringResource(R.string.doctor_requests_waiting, state.requestsWaiting)
@@ -432,7 +431,9 @@ private fun PatientList(
                 onClick = onAddPatient,
             )
         }
-        state.patients.forEach { patient -> PatientListRow(patient, onClick = { onOpen(patient.email) }) }
+        Panel(padding = 0.dp, spacing = 0.dp) {
+            state.patients.forEach { patient -> PatientListRow(patient, onClick = { onOpen(patient.email) }) }
+        }
     }
 
     SignOutSection(state, viewModel)
@@ -440,33 +441,24 @@ private fun PatientList(
 
 @Composable
 private fun PatientListRow(patient: LinkedPatient, onClick: () -> Unit) {
-    Panel(onClick = onClick) {
-        Row(
-            Modifier.heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            InitialBadge(patient.name ?: patient.email, size = 44.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    patient.name ?: patient.email,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                // Two patients may share a name, but never an ID.
-                patient.shareId?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                Text(
-                    backupLine(patient),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        InitialBadge(patient.name ?: patient.email, size = 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(patient.name ?: patient.email, style = MaterialTheme.typography.titleMedium)
+            // Two patients may share a name, but never an ID.
+            listOfNotNull(patient.shareId, backupLine(patient)).forEach {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-            )
         }
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+        )
     }
 }
 
@@ -547,7 +539,7 @@ private fun Dashboard(state: CaregiverUiState, viewModel: CaregiverViewModel) {
         detail = stringResource(R.string.caregiver_code_detail),
         formatError = state.codeFormatError,
     )
-    OutlinedButton(
+    QuietButton(
         onClick = viewModel::linkWithCode,
         enabled = !state.busy && state.linkCode.isNotBlank(),
         modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -560,7 +552,7 @@ private fun Dashboard(state: CaregiverUiState, viewModel: CaregiverViewModel) {
 
 @Composable
 private fun SignOutSection(state: CaregiverUiState, viewModel: CaregiverViewModel) {
-    OutlinedButton(
+    QuietButton(
         onClick = viewModel::signOut,
         enabled = !state.busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -578,7 +570,7 @@ private fun SignOutSection(state: CaregiverUiState, viewModel: CaregiverViewMode
             icon = R.drawable.ic_set_clear,
             label = stringResource(R.string.backup_delete_account),
             onClick = viewModel::askToDeleteAccount,
-            tone = PanelTone.BLUSH,
+            tone = PanelTone.SAND,
             danger = true,
         )
     }
@@ -682,7 +674,6 @@ private fun PatientRow(
                 Text(
                     patient.name ?: patient.email,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     backupLine(patient),
@@ -720,26 +711,25 @@ private fun PatientDashboard(patient: DashboardPatient, planStatus: (@Composable
 
     // Who this is and how old the figures are, before any figure, so that nothing below can be
     // mistaken for live. For a doctor the name is in the bar, which does not scroll away.
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (!forDoctor) {
-            Text(
-                patient.name ?: patient.patient.email,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(stringResource(R.string.caregiver_read_only), style = MaterialTheme.typography.bodyMedium)
-        } else {
-            patient.patient.shareId?.let { ShareIdText(it, MaterialTheme.typography.bodyMedium) }
-        }
-        patient.backupUpdatedAtMillis?.let { updatedAt ->
-            Text(
-                stringResource(
-                    R.string.caregiver_as_of_backup,
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(updatedAt)),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        InitialBadge(patient.name ?: patient.patient.email, size = 52.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (!forDoctor) {
+                Text(patient.name ?: patient.patient.email, style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.caregiver_read_only), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                patient.patient.shareId?.let { ShareIdText(it, MaterialTheme.typography.titleMedium) }
+            }
+            patient.backupUpdatedAtMillis?.let { updatedAt ->
+                Text(
+                    stringResource(
+                        R.string.caregiver_as_of_backup,
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(updatedAt)),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 
@@ -806,7 +796,6 @@ private fun TodayTiles(patient: DashboardPatient, summary: CaregiverSummary) {
         Text(
             stringResource(R.string.home_overview_title),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
         patient.nextVisitEpochDay?.let { day ->
@@ -836,7 +825,7 @@ private fun TodayTiles(patient: DashboardPatient, summary: CaregiverSummary) {
                         summary.exercisesTodayDone,
                         summary.exercisesTodayPlanned,
                     ),
-                tone = PanelTone.LAVENDER,
+                tone = PanelTone.WHITE,
                 modifier = m,
             )
         }
@@ -854,7 +843,7 @@ private fun TodayTiles(patient: DashboardPatient, summary: CaregiverSummary) {
                         summary.medicinesTodayTaken,
                         summary.medicinesTodayPlanned,
                     ),
-                tone = PanelTone.BLUSH,
+                tone = PanelTone.WHITE,
                 modifier = m,
             )
         }
@@ -876,7 +865,7 @@ private fun TodayTiles(patient: DashboardPatient, summary: CaregiverSummary) {
                     summary.streakDays,
                     summary.streakDays,
                 ),
-                tone = PanelTone.PEACH,
+                tone = PanelTone.WHITE,
                 modifier = m,
             )
         }
@@ -893,7 +882,7 @@ private fun TodayTiles(patient: DashboardPatient, summary: CaregiverSummary) {
                     (summary.latestPainScore?.let { score ->
                         stringResource(R.string.caregiver_pain_of_10, score)
                     } ?: stringResource(R.string.caregiver_pain_none)),
-                tone = PanelTone.MINT,
+                tone = PanelTone.WHITE,
                 modifier = m,
             )
         }
@@ -918,7 +907,7 @@ private fun fractionOf(done: Int, planned: Int): Float? =
 /** The week behind today, as bars against the plan rather than bare fractions. */
 @Composable
 private fun WeekCard(summary: CaregiverSummary, forDoctor: Boolean) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -926,7 +915,6 @@ private fun WeekCard(summary: CaregiverSummary, forDoctor: Boolean) {
             Text(
                 stringResource(R.string.caregiver_week_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
             BarRow(
                 label = stringResource(R.string.caregiver_exercises_7d),
@@ -960,7 +948,7 @@ private fun WeekCard(summary: CaregiverSummary, forDoctor: Boolean) {
 
 /**
  * Pain on its 0-10 scale: the two weekly averages as bars on the same scale, so a change is
- * visible before it is read. The bar is a thin caution-coloured mark, never a red block: red
+ * visible before it is read. The bar is gold, as pain is on the progress chart, never a red block: red
  * still means stop, and a pain score is a report, not an instruction.
  */
 @Composable
@@ -968,7 +956,7 @@ private fun PainCard(summary: CaregiverSummary) {
     // The latest score, or that there is none, is on the tile above.
     if (summary.painAverageWeek == null && summary.painAveragePreviousWeek == null) return
     val locale = LocalConfiguration.current.locales[0]
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -976,14 +964,13 @@ private fun PainCard(summary: CaregiverSummary) {
             Text(
                 stringResource(R.string.caregiver_pain_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
             summary.painAverageWeek?.let { average ->
                 BarRow(
                     label = stringResource(R.string.caregiver_pain_avg_7),
                     value = String.format(locale, "%.1f", average),
                     fraction = (average / 10.0).toFloat().coerceIn(0f, 1f),
-                    barColor = StatusColors.caution,
+                    barColor = StatusColors.partialFill,
                 )
             }
             summary.painAveragePreviousWeek?.let { average ->
@@ -991,7 +978,7 @@ private fun PainCard(summary: CaregiverSummary) {
                     label = stringResource(R.string.caregiver_pain_avg_prev),
                     value = String.format(locale, "%.1f", average),
                     fraction = (average / 10.0).toFloat().coerceIn(0f, 1f),
-                    barColor = StatusColors.caution,
+                    barColor = StatusColors.partialFill,
                 )
             }
             val week = summary.painAverageWeek
@@ -1032,9 +1019,9 @@ private fun PlanCard(patient: DashboardPatient) {
                 if (definition != null) DemoThumbnail(definition) else IconBadge(R.drawable.ic_nav_exercises)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(exerciseName(item.exerciseId), style = MaterialTheme.typography.titleMedium)
-                    if (definition?.oneSided == true) Text(stringResource(sideLabel(item.side)))
+                    val side = if (definition?.oneSided == true) stringResource(sideLabel(item.side)) + " · " else ""
                     Text(
-                        stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
+                        side + stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1052,7 +1039,7 @@ private fun MedicinesCard(patient: DashboardPatient) {
         FamilyNote(stringResource(R.string.doctor_no_medicines))
         return
     }
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1063,12 +1050,11 @@ private fun MedicinesCard(patient: DashboardPatient) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    IconBadge(R.drawable.ic_medicine, tone = PanelTone.BLUSH)
+                    IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             medicine.name,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                         )
                         val detail = listOf(
                             medicine.dose.takeIf { it.isNotBlank() },
@@ -1099,7 +1085,7 @@ private fun MedicinesCard(patient: DashboardPatient) {
 @Composable
 private fun RomCard(summary: CaregiverSummary) {
     SectionTitle(stringResource(R.string.doctor_rom_title))
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1121,7 +1107,6 @@ private fun RomCard(summary: CaregiverSummary) {
                             trend.earlierAverageAngle.toInt(),
                         ),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -1149,7 +1134,6 @@ private fun SummaryRow(label: String, value: String) {
         Text(
             value,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
         )
     }
 }
