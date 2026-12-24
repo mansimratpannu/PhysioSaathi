@@ -1,5 +1,8 @@
 package com.physiosaathi.ui.session
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import com.physiosaathi.ui.components.QuietButton
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -21,8 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -187,13 +188,13 @@ private fun SessionActions(viewModel: SessionViewModel, state: SessionUiState, o
         StopPainButton(onClick = { viewModel.finish(stoppedForPain = true) })
         if (state.phase == SessionPhase.ACTIVE) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
+                QuietButton(
                     onClick = viewModel::togglePause,
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) {
                     Text(stringResource(if (state.paused) R.string.session_resume else R.string.session_pause))
                 }
-                OutlinedButton(
+                QuietButton(
                     onClick = { viewModel.finish(stoppedForPain = false) },
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) { Text(stringResource(R.string.action_end_session)) }
@@ -212,7 +213,7 @@ private fun SessionActions(viewModel: SessionViewModel, state: SessionUiState, o
 /** How to breathe through this exercise, said once before it starts. */
 @Composable
 fun BreathingGuidance(exercise: ExerciseDefinition) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Panel(padding = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -249,11 +250,11 @@ fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVo
             .joinToString(" ")
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FilledTonalButton(
+        QuietButton(
             onClick = { voice.read(script) },
             modifier = Modifier.weight(1f).heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.action_listen)) }
-        OutlinedButton(
+        QuietButton(
             onClick = { voice.silence() },
             modifier = Modifier.heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.action_stop_listening)) }
@@ -328,7 +329,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
         LiveStats(
             state = state,
             kilocalories = Exercising.kilocalories(viewModel.exercise.effort, weightKg, state.elapsedMs),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
 
         // Camera area (takes all the space above the buttons). In tap mode the same
@@ -405,19 +406,29 @@ private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) 
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        DemoThumbnail(viewModel.exercise, Modifier.weight(1f, fill = false))
-        if (viewModel.sets > 1) {
-            Text(
-                stringResource(R.string.session_set_progress, set, viewModel.sets),
-                style = MaterialTheme.typography.titleMedium,
-            )
+        Panel(Modifier.fillMaxWidth().weight(1f, fill = false), tone = PanelTone.DEEP) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                DemoThumbnail(viewModel.exercise, Modifier.weight(1f, fill = false), size = 136.dp)
+                if (viewModel.sets > 1) {
+                    Text(
+                        stringResource(R.string.session_set_progress, set, viewModel.sets),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                Text(
+                    stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
+                    fontSize = 64.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.popOn(state.reps),
+                )
+            }
         }
-        Text(
-            stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
-            fontSize = 64.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.popOn(state.reps),
-        )
         Text(
             stringResource(R.string.session_tap_hint),
             style = MaterialTheme.typography.bodyLarge,
@@ -430,7 +441,7 @@ private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) 
         ) {
             Text(stringResource(R.string.action_count_rep), fontSize = 28.sp, fontWeight = FontWeight.Bold)
         }
-        OutlinedButton(
+        QuietButton(
             onClick = viewModel::undoTapRep,
             enabled = !state.paused && state.reps > 0,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -489,11 +500,11 @@ private fun SummaryPage(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (result.stoppedForPain) {
-            Panel(tone = PanelTone.BLUSH, padding = 0.dp) {
+            Panel(tone = PanelTone.SAGE, padding = 0.dp) {
                 Text(stringResource(R.string.summary_pain_stop), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             }
         } else if (s.reps >= result.targetReps) {
-            Panel(tone = PanelTone.MINT) {
+            Panel(tone = PanelTone.DEEP) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     IconBadge(
                         R.drawable.ic_check,
@@ -561,13 +572,21 @@ private fun CountdownPage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(
-            seconds.toString(),
-            fontSize = 140.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(vertical = 8.dp).popOn(seconds),
-        )
+        Box(
+            Modifier
+                .padding(vertical = 24.dp)
+                .size(232.dp)
+                .background(PanelTone.DEEP.container, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                seconds.toString(),
+                fontSize = 112.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier.popOn(seconds),
+            )
+        }
         Text(detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
     }
 }
@@ -689,16 +708,18 @@ private fun LiveStats(
                 )
                 Spacer(Modifier.height(6.dp))
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Stat(R.string.session_stat_time, clockText(state.elapsedMs))
+            Row(Modifier.fillMaxWidth()) {
+                Stat(R.string.session_stat_time, clockText(state.elapsedMs), Modifier.weight(1f))
                 Stat(
                     R.string.session_stat_accuracy,
                     state.accuracy?.let { stringResource(R.string.home_accuracy_value, it) }
                         ?: stringResource(R.string.session_stat_pending),
+                    Modifier.weight(1f),
                 )
                 Stat(
                     R.string.session_stat_calories,
                     if (kilocalories > 0) "$kilocalories" else stringResource(R.string.session_stat_pending),
+                    Modifier.weight(1f),
                 )
             }
         }
@@ -706,8 +727,8 @@ private fun LiveStats(
 }
 
 @Composable
-private fun Stat(labelRes: Int, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Stat(labelRes: Int, value: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             stringResource(labelRes),
             style = MaterialTheme.typography.labelSmall,
