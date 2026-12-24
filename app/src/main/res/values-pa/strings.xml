@@ -226,7 +226,7 @@
     <!-- TODO: native speaker check -->
     <string name="plan_times_per_day">ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_item_summary">ਸੈੱਟ: %1$d · ਵਾਰ: %2$d · ਦਿਨ ਵਿੱਚ: %3$d ਵਾਰ</string>
+    <string name="plan_item_summary">%2$d ਦੇ %1$d ਸੈੱਟ · ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</string>
     <!-- TODO: native speaker check -->
     <string name="plan_remove_confirm">ਕੀ \"%1$s\" ਨੂੰ ਯੋਜਨਾ ਵਿੱਚੋਂ ਹਟਾਉਣਾ ਹੈ? ਪੁਰਾਣਾ ਰਿਕਾਰਡ ਰਹੇਗਾ।</string>
     <!-- TODO: native speaker check -->

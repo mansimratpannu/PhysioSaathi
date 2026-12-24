@@ -139,7 +139,7 @@
     <string name="plan_sets">Sets</string>
     <string name="plan_reps">Reps per set</string>
     <string name="plan_times_per_day">Times per day</string>
-    <string name="plan_item_summary">Sets: %1$d · Reps: %2$d · Times a day: %3$d</string>
+    <string name="plan_item_summary">%1$d sets of %2$d · %3$d× a day</string>
     <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
     <string name="action_add">Add</string>
     <string name="action_edit">Edit</string>
