@@ -12,6 +12,7 @@ import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.Level
 import com.physiosaathi.domain.StoredPlan
+import com.physiosaathi.engine.Exercises
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.sync.storedDoctorPlan
 import com.physiosaathi.ui.history.observeAwards
@@ -61,7 +62,8 @@ data class HomeUiState(
     val hasPlan get() = exercises.isNotEmpty() || doses.isNotEmpty()
 
     /** The next exercise to do today, or null when there is nothing left (or no plan). */
-    val nextExercise get() = exercises.firstOrNull { !it.finished }
+    /** The first one left that can be started: one the camera has no way to count is only listed. */
+    val nextExercise get() = exercises.firstOrNull { !it.finished && Exercises.byId(it.item.exerciseId) != null }
 
     /** How many of today's planned things are finished, and how many there were. */
     val doneToday get() = exercises.count { it.finished } + doses.count { it.taken }

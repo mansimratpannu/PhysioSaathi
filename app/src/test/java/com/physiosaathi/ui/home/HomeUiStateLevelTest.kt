@@ -1,6 +1,9 @@
 package com.physiosaathi.ui.home
 
+import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.Level
+import com.physiosaathi.engine.Side
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -17,5 +20,15 @@ class HomeUiStateLevelTest {
         assertEquals(Level.STEADY, HomeUiState(awardsEarned = 3).level)
         assertEquals(Level.DEDICATED, HomeUiState(awardsEarned = 9).level)
         assertEquals(Level.LEGEND, HomeUiState(awardsEarned = 22).level)
+    }
+
+    @Test
+    fun `the next exercise is one that can be started, not one a doctor wrote in by name`() {
+        fun left(id: String) = ExerciseProgress(
+            PlanExerciseEntity(exerciseId = id, side = Side.EITHER, sets = 2, repsPerSet = 10, timesPerDay = 1, startDay = 0),
+            done = 0,
+        )
+        val state = HomeUiState(exercises = listOf(left("custom:Wall sit"), left("mini_squat")))
+        assertEquals("mini_squat", state.nextExercise?.item?.exerciseId)
     }
 }
