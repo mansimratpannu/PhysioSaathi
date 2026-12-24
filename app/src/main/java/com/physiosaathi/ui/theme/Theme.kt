@@ -352,6 +352,12 @@ private val Hindi = family(R.font.anek_devanagari)
 private val Punjabi = family(R.font.anek_gurmukhi)
 
 /**
+ * Anek keeps much more room below its letters than above them, so words sat visibly high in every
+ * button and circle. This puts the spare height of a line above the letters instead.
+ */
+private val LowerInLine = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None)
+
+/**
  * The sizes. Few of them, and far enough apart that a page has an obvious order to be read in.
  *
  * Large headings are drawn a touch closer together in English only: the letters of Hindi and
@@ -371,6 +377,7 @@ private fun typography(language: String): Typography {
         fontSize = size.sp,
         lineHeight = line.sp,
         letterSpacing = if (english) tighten.sp else 0.sp,
+        lineHeightStyle = if (english) null else LowerInLine,
     )
     val strong = FontWeight.SemiBold
     return Typography(
