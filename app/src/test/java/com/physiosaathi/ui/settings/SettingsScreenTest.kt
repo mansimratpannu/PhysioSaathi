@@ -125,7 +125,7 @@ class SettingsScreenTest {
                 key(page) {
                     val shown = page
                     if (section == null) SettingsScreen(
-                        onOpen = {}, onDataCleared = {},
+                        onBack = {}, onOpen = {}, onDataCleared = {},
                         onSignedOut = { signedOutFrom += shown },
                         viewModel = viewModel,
                     )

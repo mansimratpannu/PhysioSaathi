@@ -46,7 +46,7 @@ import com.physiosaathi.R
 import com.physiosaathi.ui.navigation.Routes
 import kotlin.math.roundToInt
 
-/** The five places the bar along the bottom goes, so that it can mark where you are. */
+/** The four places the bar along the bottom goes, so that it can mark where you are. */
 enum class BottomTab(
     val route: String,
     @DrawableRes val icon: Int,
@@ -56,11 +56,10 @@ enum class BottomTab(
     EXERCISES(Routes.EXERCISE_PICKER, R.drawable.ic_nav_exercises, R.string.nav_workout),
     PLAN(Routes.PLAN, R.drawable.ic_nav_plan, R.string.nav_plan_tab),
     PROGRESS(Routes.HISTORY, R.drawable.ic_nav_progress, R.string.nav_progress),
-    SETTINGS(Routes.SETTINGS, R.drawable.ic_settings, R.string.nav_settings),
 }
 
 /**
- * The bar along the bottom: home, workout, the plan, progress, settings.
+ * The bar along the bottom: home, workout, the plan, progress. Settings is at the top of Home.
  *
  * A white pill floating over the page. The tab you are on is wide, filled in ink, and says its
  * name; the others are their icons. Drawn once, by the nav host, so it stays where it is while the

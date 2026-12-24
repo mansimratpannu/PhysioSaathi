@@ -211,6 +211,7 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
+                onBack = { nav.popBackStack() },
                 onOpen = { section -> nav.navigate(Routes.settingsSection(section.name)) },
                 onOpenCaregiver = { nav.navigate(Routes.CAREGIVER) },
                 onOpenReport = { nav.navigate(Routes.REPORT) },

@@ -49,7 +49,7 @@ class PhysioTabBarTest {
     @Test
     fun `every tab can be found by its name, open or not`() {
         tab("Home").assertIsSelected()
-        listOf("Workout", "My plan", "Progress", "Settings").forEach { tab(it).assertIsNotSelected() }
+        listOf("Workout", "My plan", "Progress").forEach { tab(it).assertIsNotSelected() }
     }
 
     @Test

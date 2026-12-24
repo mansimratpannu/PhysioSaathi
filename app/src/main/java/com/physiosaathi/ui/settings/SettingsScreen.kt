@@ -66,7 +66,6 @@ import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
 import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
-import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.WarningCard
 import com.physiosaathi.ui.components.formatDate
@@ -106,6 +105,7 @@ enum class SettingsSection {
  */
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
     onSignedOut: () -> Unit,
@@ -124,8 +124,7 @@ fun SettingsScreen(
         return
     }
     Scaffold(
-        topBar = { PhysioTopBar(stringResource(R.string.nav_settings)) },
-        bottomBar = { TabBarSpace() },
+        topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
     ) { padding ->
         ScreenColumn(padding) {
             SettingsList(
