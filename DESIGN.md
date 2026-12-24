@@ -31,7 +31,7 @@ These protect patients. When a mockup conflicts with one, the rule wins.
 6. **Three languages, three text sizes.** English, Hindi and Punjabi, each at up to 1.3x. Use
    `heightIn(min = …)` rather than a fixed height for new controls, and let text wrap. Every string goes
    in all three `strings.xml` files.
-7. **Icons that navigate carry a word.** Every tab shows its label, chosen or not.
+7. **Icons that navigate have a name.** The open tab shows it; every tab is read out by it.
 8. **The doctor's plan comes first.** Home shows only what the doctor asked for today. Steps, calories,
    other activities and weight live under Workout and Progress. Nothing on a patient's screen suggests an
    exercise, or lets them add to or change the plan; when there is no plan, show their ID to give to a doctor.
@@ -151,7 +151,7 @@ Use these before writing a new one. They live in `ui/components/`; most are in `
 | How much is done | `ProgressBar` | Ink on a faint track. Always with the figure in words beside it. |
 | A scrolling page | `ScreenColumn` | Side margins, 12dp between cards, room for the keyboard and the tab bar. |
 | The page's main button | `BottomActions` in the `Scaffold`'s `bottomBar` | Stays in reach while the page scrolls. |
-| Bottom bar | `PhysioTabBar` | Floating white pill. Five tabs, each with its word. Drawn once, by `PhysioNavHost`, so it stays still while the pages change. |
+| Bottom bar | `PhysioTabBar` | Floating white pill. Four tabs: the one you are on is wide and says its name, the others are icons, still read out by name. Drawn once, by `PhysioNavHost`, so it stays still while the pages change. |
 
 ### Buttons
 
@@ -170,10 +170,10 @@ One ink button per card, and preferably per screen. Put the main action above th
 
 ## 6. Screen recipes
 
-**Tab screen** (Home, Workout, My plan, Progress, Settings): `Scaffold` with `PhysioTopBar`, then a
+**Tab screen** (Home, Workout, My plan, Progress): `Scaffold` with `PhysioTopBar`, then a
 `ScreenColumn` of cards ending in `TabBarSpace`. No back arrow: a tab is not opened from anywhere.
 
-**Home:** the bar is the patient's initial and name with a short line of encouragement over it, and the bell. Under it one
+**Home:** the bar is the patient's initial and name with a short line of encouragement over it, and the Settings button. Under it one
 line has the date, the level and the streak. Then any notice, one slim row that opens what it is about. Then the
 deep card with the next exercise, and today's list.
 
