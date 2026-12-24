@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -68,9 +69,8 @@ import com.physiosaathi.ui.theme.StatusColors
  *    here would be decoration shaped like a medical reading, in an app patients may show to a
  *    physiotherapist. The third figure is the estimated length of the work instead, which the
  *    app can actually work out.
- *  - A PHOTO OR VIDEO of the movement, and the scrubber under it. There are no exercise clips
- *    in this app and no anatomy illustrations. The hero card is the moving figure, which is
- *    built from the same angles the counting uses.
+ *  - A PHOTO of the movement. There are no anatomy illustrations in this app. The hero card is
+ *    the moving figure, which is built from the same angles the counting uses.
  *  - CALORIES without a body weight. Already true of the session screen, and handled the same
  *    way here: a dash, not a guess.
  *
@@ -304,61 +304,19 @@ private fun Steps(text: String) {
     }
 }
 
-/**
- * Demonstration video, replacing the old Timer tab in this slot (the rest
- * countdown still lives in the session itself between sets).
- *
- * A plain play-button card, no hotlinked thumbnail: nothing is fetched until
- * the patient taps, and tapping opens YouTube (Google) — said out loud in
- * the note, because that is a different app with its own tracking.
- */
+/** The demonstration video, played on this page. */
 @Composable
 private fun VideoTab(exercise: ExerciseDefinition?) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var failed by rememberSaveable { mutableStateOf(false) }
-    Panel(padding = 0.dp, spacing = 0.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                stringResource(R.string.video_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            val url = exercise?.youtubeUrl
-            if (url == null) {
-                Text(
-                    stringResource(R.string.video_unavailable),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Button(
-                    onClick = {
-                        failed = runCatching {
-                            context.startActivity(
-                                android.content.Intent(
-                                    android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse(url),
-                                ),
-                            )
-                        }.isFailure
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                ) {
-                    Text("▶  " + stringResource(R.string.video_watch), style = MaterialTheme.typography.titleMedium)
-                }
-                if (failed) {
-                    Text(
-                        stringResource(R.string.video_unavailable),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = StatusColors.warning,
-                    )
-                }
-            }
-            Text(
-                stringResource(R.string.video_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    var failed by remember { mutableStateOf(false) }
+    val videoId = exercise?.youtubeId.orEmpty()
+    if (videoId.isEmpty() || failed) {
+        Panel { Text(stringResource(R.string.video_unavailable), style = MaterialTheme.typography.bodyLarge) }
+    } else {
+        VideoPlayer(
+            videoId,
+            onFailed = { failed = true },
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium),
+        )
     }
 }
 

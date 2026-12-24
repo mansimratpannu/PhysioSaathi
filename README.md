@@ -370,9 +370,9 @@ physiotherapist times to judge whether someone can manage at home. The calf rais
 because bending them lifts the heels without using the calf at all.
 
 Exercises 13–28 are moderate/high activity only. **Advanced** (high-activity) exercises are
-labelled "only if your physiotherapist agrees". Every exercise has a verified YouTube demonstration link on its Video
-tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
-between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
+labelled "only if your physiotherapist agrees". Every exercise has a demonstration video that plays on its Video
+tab (`ui/session/VideoPlayer.kt`, YouTube's embedded player). It needs internet, and nothing is fetched from
+YouTube until the tab is opened. The owner of a video can switch embedding off, and then it stops playing here.
 
 **Deleted (December 2026):** clamshell with band, heel-to-toe walk and side stepping, because the camera cannot count
 them: in a clamshell one leg hides the other, and walking and side steps leave the picture. They are taken out of any

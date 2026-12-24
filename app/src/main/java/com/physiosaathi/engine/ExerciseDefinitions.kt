@@ -154,10 +154,7 @@ data class ExerciseDefinition(
     val ownRest: OwnRest? = null,
     /** The other parts that have to move for a repetition to count. Usually none. */
     val together: List<AlsoMoves> = emptyList(),
-) {
-    val youtubeUrl: String? get() = youtubeId.takeIf { it.isNotBlank() }
-        ?.let { "https://www.youtube.com/watch?v=$it" }
-}
+)
 
 /** The same exercise with the hold time a doctor chose. Unchanged when it is not a hold, or none was. */
 fun ExerciseDefinition.heldFor(seconds: Int?): ExerciseDefinition =

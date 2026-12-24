@@ -879,9 +879,6 @@
     <string name="ex_jumping_jack_steps">1. Stand tall with your feet together and your arms by your sides.\n2. Jump both feet out to the sides and raise both arms above your shoulders at the same time.\n3. Jump back in and lower your arms. Land softly with your knees slightly bent. Out and in is one rep.\n4. Stop if anything hurts, or if you feel dizzy or short of breath.</string>
     <string name="advisor_advanced_label">Advanced — only if your physiotherapist agrees</string>
     <string name="detail_tab_video">Video</string>
-    <string name="video_title">Watch how it is done</string>
-    <string name="video_watch">Watch on YouTube</string>
-    <string name="video_note">Opens YouTube (Google) in your browser or the YouTube app. Needs internet. The video is a general demonstration, not your prescription — follow your physiotherapist if it differs.</string>
     <string name="video_unavailable">No video could be opened. Check your internet connection, or use the written steps and moving picture.</string>
 
     <!-- ===== Timed holds: balance and plank ===== -->

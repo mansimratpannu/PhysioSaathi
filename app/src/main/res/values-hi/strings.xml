@@ -1466,12 +1466,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="detail_tab_video">वीडियो</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="video_title">देखें कैसे किया जाता है</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="video_watch">YouTube पर देखें</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="video_note">YouTube (Google) आपके ब्राउज़र या YouTube ऐप में खुलेगा। इंटरनेट चाहिए। वीडियो सामान्य प्रदर्शन है, आपका नुस्खा नहीं — अंतर हो तो फ़िज़ियोथेरेपिस्ट की बात मानें।</string>
-    <!-- TODO native-speaker check: machine-drafted -->
     <string name="video_unavailable">वीडियो नहीं खुल सका। इंटरनेट जाँचें, या लिखे कदम और चलती तस्वीर का उपयोग करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
 

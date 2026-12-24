@@ -2,7 +2,7 @@
 <!--
   App manifest.
   Every exercise, angle, step and figure is worked out on the phone. The INTERNET
-  permission below exists for one thing only — backup and restore. Once a backup
+  permission below exists for backup and restore, and for the exercise videos. Once a backup
   connection exists it runs automatically about once a day unless switched off in
   Settings; the app is completely usable without ever connecting one.
   allowBackup="false" + dataExtractionRules still keep Android's own cloud backup out of it.
@@ -53,8 +53,8 @@
     <uses-feature android:name="android.hardware.sensor.stepdetector" android:required="false" />
 
     <!--
-      Internet, for backing up and restoring an account (see sync/). Nothing else in the app
-      uses it: every exercise, measurement and figure is still worked out on the phone.
+      Internet, for backing up and restoring an account (see sync/) and for playing the exercise
+      videos (ui/session/VideoPlayer.kt). Nothing else in the app uses it: every exercise, measurement and figure is still worked out on the phone.
 
       This permission used to be REMOVED here, and the app was built around not having it.
       Granting it has a consequence worth stating: MediaPipe bundles a Google
