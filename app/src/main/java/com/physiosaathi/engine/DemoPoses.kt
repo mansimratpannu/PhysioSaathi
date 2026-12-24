@@ -5,11 +5,12 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The moving stick figure shown on the instructions page, worked out from the exercise's own
- * thresholds rather than drawn by hand.
+ * How the moving figure on the instructions page stands at each moment, worked out from the
+ * exercise's own thresholds rather than posed by hand.
  *
  * WHY: the written steps assume the patient can read them, and the camera hint assumes they
  * can picture "from the side, at hip height". A patient who has only ever been shown the
@@ -18,8 +19,10 @@ import kotlin.math.sin
  *
  * WHY FROM THE THRESHOLDS: the figure swings between [ExerciseDefinition.demoRestAngle] and
  * [ExerciseDefinition.targetAngle], so what it shows is exactly the movement that counts as a
- * repetition. A hand-drawn animation could drift away from the thresholds; this one cannot,
- * and a test measures the figure with the same [JointMeasure] the engine uses to check it.
+ * repetition. A test measures the figure with the same [JointMeasure] the engine uses.
+ *
+ * The pictures of the person are made ahead of time from these poses (tools/demo-figure), and
+ * `DemoPicturesTest` fails if a threshold changes and they are not made again.
  *
  * No Android code here, so it is unit-tested like the rest of [com.physiosaathi.engine].
  */
@@ -142,10 +145,19 @@ object DemoPoses {
     fun rightLegAt(exercise: ExerciseDefinition, elapsedMs: Long): Boolean =
         exercise.id in ALTERNATING && (elapsedMs / CYCLE_MS) % 2 == 1L
 
+    /** How many pictures each exercise has, evenly spaced from resting to the target. */
+    const val PICTURES = 25
+
+    /** Which of the [PICTURES] shows [exercise] at [elapsedMs] into its loop. */
+    fun pictureAt(exercise: ExerciseDefinition, elapsedMs: Long): Int =
+        (progressAt(exercise, elapsedMs) * (PICTURES - 1)).roundToInt()
+
     /** The figure for [exercise] at [elapsedMs] into its loop, which is [LOOP_MS] long. */
     fun poseAtTime(exercise: ExerciseDefinition, elapsedMs: Long): DemoPose =
-        poseAt(exercise, progressAt(if (exercise.quick) elapsedMs * 2 else elapsedMs))
-            .copy(rightLeg = rightLegAt(exercise, elapsedMs))
+        poseAt(exercise, progressAt(exercise, elapsedMs)).copy(rightLeg = rightLegAt(exercise, elapsedMs))
+
+    private fun progressAt(exercise: ExerciseDefinition, elapsedMs: Long): Float =
+        progressAt(if (exercise.quick) elapsedMs * 2 else elapsedMs)
 
     /** Smooth start and stop (a cosine ease), so the figure does not jerk at the ends. */
     private fun ease(t: Float): Float = (0.5f - 0.5f * cos(Math.PI * t).toFloat()).coerceIn(0f, 1f)

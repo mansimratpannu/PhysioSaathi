@@ -1,0 +1,23 @@
+<!doctype html><meta charset=utf8><script type="importmap">{"imports":{"three":"/downloads/three/package/build/three.module.js","three/addons/":"/downloads/three/package/examples/jsm/"}}</script>
+<script type="module">
+import { loadFigure, Studio, props } from './core.js'; import { EXERCISES } from './exercises.js';
+const query = new URLSearchParams(location.search);
+const post = (n, c) => new Promise(r => c.toBlob(r)).then(b => fetch('/' + n, { method: 'POST', body: b }));
+try {
+  const poses = await (await fetch('poses.json')).json(), fig = await loadFigure(), studio = new Studio(480); studio.scene.add(fig.root);
+  const ids = query.get('ids')?.split(',') ?? Object.keys(EXERCISES), steps = (query.get('steps') ?? '0,8,16,24').split(',').map(Number), w = 380;
+  window.checks = {}; let sheet, q; const rows = 4;
+  for (const [i, id] of ids.entries()) {
+    if (i % rows === 0) { sheet = document.createElement('canvas'); sheet.width = steps.length * w; sheet.height = Math.min(rows, ids.length - i) * w; q = sheet.getContext('2d'); q.fillStyle = '#EBF1EE'; q.fillRect(0, 0, sheet.width, sheet.height); }
+    const e = EXERCISES[id]; checks[id] = [];
+    for (const [k, n] of steps.entries()) {
+      studio.set(e.scene);
+      try { const m = e.pose(fig, poses[e.of ?? id].frames[n], n / 24, studio.props, props); checks[id].push(m.map(v => v == null ? '-' : +v.toFixed(1)).join('/')); } catch (x) { checks[id].push(String(x.stack).slice(0, 200)); }
+      q.drawImage(studio.shot(), k * w, (i % rows) * w, w, w);
+    }
+    q.fillStyle = '#10231F'; q.font = '16px sans-serif'; q.fillText(id, 8, (i % rows) * w + 20);
+    if (i % rows === rows - 1 || i === ids.length - 1) await post(`sheet${Math.floor(i / rows)}.png`, sheet);
+  }
+  window.done = true;
+} catch (e) { window.done = String(e.stack); }
+</script>

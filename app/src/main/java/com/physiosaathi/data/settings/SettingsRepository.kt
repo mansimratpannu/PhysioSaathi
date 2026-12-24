@@ -52,7 +52,7 @@ data class UserSettings(
     /** Reminders during an exercise not to hold the breath. */
     val breathingCues: Boolean = true,
     /**
-     * Whether the stick-figure demos move. On by default: the movement is the instruction.
+     * Whether the exercise figures move. On by default: the movement is the instruction.
      * Off shows a still frame instead -- for patients who find a screen of moving figures
      * distracting, and it saves battery on cheap phones. The phone's own animations-off
      * setting is honoured either way.

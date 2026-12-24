@@ -292,7 +292,7 @@
     <string name="action_stop_listening">Stop</string>
 
     <!-- ===== M9: exercise demo ===== -->
-    <string name="cd_demo">Moving drawing of the exercise</string>
+    <string name="cd_demo">Moving picture of the exercise</string>
     <string name="demo_phone_side">Phone at the side</string>
     <string name="demo_phone_front">Phone in front</string>
 
@@ -572,7 +572,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_hint">Light is easiest to read in daylight. Choose dark if a bright screen tires your eyes.</string>
     <string name="settings_animations_on">Moving pictures and pages</string>
-    <string name="settings_animations_detail">The stick figure moves to show each exercise, and pages slide into place. Turn this off to keep everything still.</string>
+    <string name="settings_animations_detail">The person in the pictures moves to show each exercise, and pages slide into place. Turn this off to keep everything still.</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_text_normal">Normal</string>
     <string name="settings_text_large">Large</string>

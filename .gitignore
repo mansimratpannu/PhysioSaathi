@@ -45,3 +45,7 @@ signing.properties
 
 # app/google-services.json is committed on purpose: it names the Firebase project
 # (identifiers, not a password) and CI needs it so published builds have cloud backup.
+
+# The exercise figure's downloads and working pictures (see tools/demo-figure/README.md).
+/tools/demo-figure/downloads
+/tools/demo-figure/out/

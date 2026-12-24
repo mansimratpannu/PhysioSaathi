@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf8><script type="importmap">{"imports":{"three":"/downloads/three/package/build/three.module.js","three/addons/":"/downloads/three/package/examples/jsm/"}}</script>
+<script type="module">
+import { loadFigure, Studio, props } from './core.js'; import { EXERCISES } from './exercises.js';
+const GRID = 5, TALL = 480, WIDE = 600, SIZE = 1000;
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+window.report = {};
+try {
+  const poses = await (await fetch('poses.json')).json(), fig = await loadFigure(), studio = new Studio(SIZE); studio.scene.add(fig.root);
+  const ids = new URLSearchParams(location.search).get('ids')?.split(',') ?? Object.keys(EXERCISES);
+  for (const id of ids) {
+    const e = EXERCISES[id], shots = []; let l = SIZE, r = 0, t = SIZE, b = 0, off = 0;
+    for (const [n, frame] of poses[e.of ?? id].frames.entries()) {
+      studio.set(e.scene); const [app, seen] = e.pose(fig, frame, n / 24, studio.props, props);
+      if (app != null) off = Math.max(off, Math.abs(app - seen));
+      const c = studio.shot(), d = c.getContext('2d').getImageData(0, 0, SIZE, SIZE).data; shots.push(c);
+      for (let y = 0; y < SIZE; y += 2) for (let x = 0; x < SIZE; x += 2) if (d[(y * SIZE + x) * 4 + 3] > 6) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    }
+    const touches = [l <= 1 && 'left', r >= SIZE - 3 && 'right', t <= 1 && 'top', b >= SIZE - 3 && 'bottom'].filter(Boolean);
+    l = Math.max(0, l - 6); t = Math.max(0, t - 6); r = Math.min(SIZE, r + 8); b = Math.min(SIZE, b + 8);
+    const k = Math.min(TALL / (b - t), WIDE / (r - l)), even = v => 2 * Math.round(v / 2), w = even((r - l) * k), h = even((b - t) * k);
+    const sheet = canvas(w * GRID, h * GRID), g = sheet.getContext('2d'); g.imageSmoothingQuality = 'high';
+    shots.forEach((c, n) => {
+      const one = canvas(w, h), q = one.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, l, t, r - l, b - t, 0, 0, w, h);
+      if (e.scene.fade) { const f = q.createLinearGradient(0, h * 0.8, 0, h); f.addColorStop(0, '#000'); f.addColorStop(1, 'transparent'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = f; q.fillRect(0, 0, w, h); }
+      g.drawImage(one, (n % GRID) * w, Math.floor(n / GRID) * h);
+    });
+    await fetch(`/figure_${id}.png`, { method: 'POST', body: await new Promise(z => sheet.toBlob(z)) });
+    report[id] = [w, h, +off.toFixed(2), touches.join()];
+  }
+  window.done = true;
+} catch (e) { window.done = String(e.stack); }
+</script>

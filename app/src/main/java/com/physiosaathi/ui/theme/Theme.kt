@@ -415,7 +415,7 @@ private fun Typography.scaled(scale: Float): Typography {
 }
 
 /**
- * Whether the stick-figure demos move (Settings → Theme). Provided here, beside the
+ * Whether the exercise figures move (Settings → Theme). Provided here, beside the
  * colours, so every demo reads the same answer without each card collecting settings.
  * The phone's own animations-off setting still wins over this.
  */

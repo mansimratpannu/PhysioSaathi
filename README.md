@@ -8,7 +8,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each of the 28 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. |
+| **Guide** | Shows each of the 28 built-in exercises step by step, with a moving picture of a person doing it (small ones in the plan too), in English, Punjabi (Gurmukhi) or Hindi. |
 | **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); times a hold (balance, plank) only while the patient is in position. Nothing is counted without the camera. |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Plan** | The patient's plan comes from their doctor, through the app: exercises, medicines with dose and times, and a note. It starts on the patient's phone by itself and a card on Home says what changed. The patient reads it and follows it; only the doctor changes it. |
@@ -130,7 +130,7 @@ app/src/main/
    │   │                          (body part, posture, load, balance, effort)
    │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
    │   ├─ HoldEngine.kt           the same for a timed hold: frames in → seconds kept in position
-   │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
+   │   └─ DemoPoses.kt            how the demo figure stands, built from those same thresholds
    ├─ pose/          CameraX + MediaPipe: PoseCamera (camera setup), PoseAnalyzer (frames),
    │                 PoseDetector (MediaPipe Pose Landmarker, live-stream mode)
    ├─ steps/         StepSensor: the phone's pedometer (no network)
@@ -145,7 +145,7 @@ app/src/main/
    ├─ report/        PdfReportWriter (A4 PDF), ReportFiles (preview, share via FileProvider)
    ├─ ui/            one folder per screen (Screen + ViewModel) + shared components + theme
    │                 session/SessionVoice.kt   spoken coaching (the phone's own text-to-speech)
-   │                 session/ExerciseDemo.kt   draws the demo figure
+   │                 session/ExerciseDemo.kt   plays the demo figure's pictures
    │                 history/ProgressCharts.kt the range-of-motion line and the weekly bars
    │                 caregiver/ family and doctor: dashboard, plan editor, requests
    │                 walk/     the walk stopwatch, its live figures and today's walks
@@ -387,7 +387,7 @@ The leg raise is measured against the **trunk**, not the floor. Because of that,
 
 ## 6. Plan, streak, voice, charts, reminders and report
 
-**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list) with sets, reps per set, times per day and, for a timed hold, how many seconds — animated stick-figure thumbnails beside each; medicines with
+**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list) with sets, reps per set, times per day and, for a timed hold, how many seconds — small moving pictures beside each; medicines with
 name, dose, times of day and an optional tablet count that warns when stock runs low (about a week left). The tablet count is the patient's own and survives a change of dose. Changes **keep history**: each item has a start and end day. A change ends the
 old version and starts a new one today, so past days and reports keep the plan they really had.
 
@@ -426,13 +426,17 @@ an English voice reading Punjabi text is unintelligible. A corrections is repeat
 seconds (the engine reports it on every frame), counting is held back briefly so a correction is never cut
 off mid-word, and if the phone has no voice at all the app says so once and falls back to the beeps.
 
-**The demo figure.** The instructions page shows a stick figure performing the exercise on a loop, with a
-sketch of where to stand the phone. It is **not drawn by hand**: `engine/DemoPoses.kt` builds the body from
+**The demo figure.** The instructions page shows a person performing the exercise on a loop, and says where
+to stand the phone. He is **not posed by hand**: `engine/DemoPoses.kt` works out the movement from
 the exercise's own rest and target angles, so the figure can never show a movement the engine would not
 count. It deliberately moves a little **past** both thresholds, because a figure that stopped exactly on
 the target would be teaching the patient to move just barely too little. Tests measure the drawn figure
 with the same `JointMeasure` the camera uses, run it through the engine (one repetition must be counted)
 and check it never breaks the exercise's own form rules.
+
+The person is a 3D avatar from Microsoft Rocketbox (MIT, see `licenses/`), put into those poses and saved as
+25 pictures for each exercise by [tools/demo-figure](tools/demo-figure/README.md). Nothing is downloaded or
+drawn in 3D on the phone. If a threshold changes, `DemoPicturesTest` fails until the pictures are made again.
 
 **Charts.** The history screen draws two: **how far the joint moves**, one line per exercise and side with
 a dashed line at the angle the plan asks for and a ring on any day pain was reported, and **exercises done
@@ -879,6 +883,7 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
 | `engine/DemoPosesTest` | the demo figure: it starts at rest and passes the target, the engine counts one rep from it, it never breaks the exercise's own form rules, it stays inside the drawing, a squat sinks, a heel raise lifts the body, a seated figure stays on the chair, a step jack steps out with each foot in turn, and the loop timing |
+| `engine/DemoPicturesTest` | the pictures of the person: every exercise has them, and they were made from the angles the app uses now |
 | `domain/TrendsTest` | range of motion per exercise and side, best of the day in each direction, worst pain of the day, improvement and decline, "better is higher" on the chart, weekly adherence against the plan, week boundaries and the chosen first day of the week |
 | `domain/DoctorPlanTest` | what may be sent, what a new plan adds, changes and stops, one medicine name at two doses, exercises this version does not know, two plans told as one |
 | `sync/DoctorPlanSyncTest` | the plan arriving, against the real database: history kept, today's ticks and the tablet count kept, read twice changes nothing, and offline, missing or unreadable plans changing nothing |
@@ -937,8 +942,8 @@ message and the disclaimer).
    doctor is told what stops before sending, and the patient sees "Changed" and "Stopped".
 3. **Home:** shows today's exercises and medicines with check marks, and no steps or calories; tap a medicine to mark it taken; a banner asks for notification permission.
 4. **Start exercise:** pick the planned squat → instructions → Start → allow the camera.
-   - On the instructions page, the **stick figure** should be squatting on a loop with a phone drawn at its
-     side, and **Listen to the steps** should read the steps aloud (an emulator needs a text-to-speech
+   - On the instructions page, the **person** should be squatting on a loop with "Phone at the side"
+     under him, and **Listen to the steps** should read the steps aloud (an emulator needs a text-to-speech
      voice installed; without one the page says so and only the beeps are used).
    - Stand back until the banner turns green and the skeleton covers your body.
    - Squat to see the counter, "Set 1 of 2", the red warnings when leaning forward, and a vibration per rep.
@@ -1036,6 +1041,7 @@ Physio Saathi itself is licensed under the **Apache License 2.0** — see [LICEN
 | MediaPipe Tasks Vision (Pose Landmarker) | body tracking | Apache 2.0 |
 | `pose_landmarker_lite.task` model (Google MediaPipe) | body tracking model | Apache 2.0 (see the MediaPipe model card) |
 | Material Icons (arrow, check, settings shapes) | icons | Apache 2.0 |
+| Microsoft Rocketbox avatar `Sports_Male_04` | the person in the exercise pictures | MIT |
 | JUnit 4 | unit tests | Eclipse Public License 1.0 |
 
 MediaPipe also brings in Guava (Apache 2.0), Flogger (Apache 2.0), Protocol Buffers lite (BSD-3-Clause)

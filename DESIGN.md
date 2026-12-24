@@ -222,7 +222,8 @@ in the same place in every phase. The count and the countdown are on deep green,
 
 Motion shows what changed or where something went. It never decorates and never makes anybody wait.
 
-- **Only the exercise figure loops**, because the movement is the instruction.
+- **Only the exercise figure loops**, because the movement is the instruction. It is always the same person
+  (`DemoAnimation`, `DemoThumbnail`); do not draw a figure of your own.
 - **Pages:** one opened from another slides in from the right and back out again. Tabs fade. Steps of one
   thing (setup, a session's phases, the views of a patient) slide in the order they come (`stepTransition`).
 - **Answers to a touch:** a card gives a little when pressed (`pressedScale`), the chosen pill slides, a new
