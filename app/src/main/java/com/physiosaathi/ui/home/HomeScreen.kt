@@ -3,7 +3,6 @@ package com.physiosaathi.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,11 +28,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
 import com.physiosaathi.R
 import com.physiosaathi.domain.BarBadges
 import com.physiosaathi.domain.ExerciseProgress
@@ -65,8 +66,7 @@ fun HomeScreen(
         topBar = {
             HomeHeader(
                 name = state.patientName,
-                level = state.level,
-                streakDays = state.streakDays,
+                affirmation = stringResource(state.affirmation),
                 onProfile = { onNavigate(Routes.PROFILE) },
                 onNotifications = { onNavigate(Routes.NOTIFICATIONS) },
             )
@@ -74,27 +74,7 @@ fun HomeScreen(
         bottomBar = { TabBarSpace() },
     ) { padding ->
         ScreenColumn(padding) {
-            // The affirmation with the name on the end of it, as one line. There was a
-            // "Hello, <name>" underneath; it was a second greeting saying less than the
-            // first, and two of them stacked made the top of the screen a preamble to get
-            // past. Every affirmation is written without end punctuation precisely so a
-            // name can follow it: "Welcome back, Mansimrat", "Let's get going, Mansimrat".
-            //
-            // Earned, never random: see Affirmations for why which one shows is a rule
-            // rather than a list to pick from.
-            Text(
-                if (state.patientName.isBlank()) {
-                    stringResource(state.affirmation)
-                } else {
-                    stringResource(
-                        R.string.home_affirmation_named,
-                        stringResource(state.affirmation),
-                        state.patientName,
-                    )
-                },
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-            )
+            TodayLine(state.level, state.streakDays, onLevel = { onNavigate(Routes.PROFILE) })
 
             // What the doctor has to say outranks everything below it except the greeting.
             HomeNotices(
@@ -147,29 +127,23 @@ fun HomeScreen(
 }
 
 /**
- * The top of Home: who this is, what day it is and how far they have come.
+ * The top of Home: who this is, with a word about how today is going.
  *
- * The app's name used to sit here. It is on the launch screen and under the icon, and a person
- * already inside the app is better served by today's date than by being told which app it is.
+ * The affirmation is the small line and the name the large one. As one sentence at headline size it
+ * took two lines of the screen, and the longer the name the more it looked like a mistake. Which
+ * affirmation shows is earned, never random: see Affirmations.
  */
 @Composable
-private fun HomeHeader(
-    name: String,
-    level: Level,
-    streakDays: Int,
-    onProfile: () -> Unit,
-    onNotifications: () -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
+private fun HomeHeader(name: String, affirmation: String, onProfile: () -> Unit, onNotifications: () -> Unit) {
     val profile = stringResource(R.string.nav_profile)
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         InitialBadge(
             name,
@@ -183,89 +157,78 @@ private fun HomeHeader(
                     onClick { onProfile(); true }
                 },
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f)) {
+            if (name.isNotBlank()) {
+                Text(
+                    affirmation,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
-                LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM", locale)),
-                style = MaterialTheme.typography.titleMedium,
+                name.ifBlank { affirmation },
+                style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            LevelBadge(level, onProfile)
         }
-        // A glance rather than something to read. The days behind it are on Progress.
-        StreakFlame(streakDays)
         CircleIconButton(R.drawable.ic_notifications, stringResource(R.string.nav_notifications), onNotifications)
     }
 }
 
-/**
- * The streak: a flame with the number of days inside it.
- *
- * Always there, zero included, so the patient can see where they stand at a glance. At zero
- * the flame is drawn in a quiet grey rather than the warm orange: on somebody's first morning
- * a bright "0" would read as a reproach for not having used an app they have just installed,
- * while a grey one only says "nothing yet". The colour arrives with the first day.
- *
- * The number sits inside the flame rather than beside it, so the whole thing stays one glyph
- * at a glance. Past 99 it reads "99+" -- four digits inside a flame is unreadable, and anybody
- * on a hundred-day streak is not counting any more.
- */
+/** What day it is, and how far they have come: one quiet line, not a row of badges. */
 @Composable
-private fun StreakFlame(days: Int) {
-    val number = BarBadges.streakNumber(days)
-    val shown = number?.toString() ?: stringResource(R.string.home_streak_many)
-    val lit = days > 0
-    val description = if (lit) {
-        pluralStringResource(R.plurals.home_streak, days, days)
-    } else {
-        stringResource(R.string.home_streak_none)
-    }
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(40.dp)
-            .clearAndSetSemantics { contentDescription = description },
+private fun TodayLine(level: Level, streakDays: Int, onLevel: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            painterResource(R.drawable.ic_streak_flame),
-            contentDescription = null,
-            tint = if (lit) StatusColors.streak else MaterialTheme.colorScheme.outlineVariant,
-            modifier = Modifier.size(40.dp),
-        )
-        // Nudged down: the flame's wide part is below its middle, so centred text floats.
         Text(
-            shown,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (lit) StatusColors.onStreak else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.padding(top = 10.dp),
+            LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
         )
+        LevelBadge(level, onLevel)
+        // A glance rather than something to read. The days behind it are on Progress.
+        Streak(streakDays)
     }
 }
 
 /**
- * The level, under the date: an award ribbon and "Lvl 3".
+ * The streak: a flame and the number of days beside it.
  *
- * Up here rather than only on the progress screens because it is the one figure that says how
- * far somebody has come altogether, and the patient wanted it in view every time the app opens.
- * Tapping it goes to their details, where the level card explains how far it is to the next one.
+ * Always there, zero included, so the patient can see where they stand at a glance. At zero the
+ * flame is a quiet grey: on somebody's first morning a bright "0" would read as a reproach for not
+ * having used an app they have just installed. The colour arrives with the first day.
+ */
+@Composable
+private fun Streak(days: Int) {
+    val shown = BarBadges.streakNumber(days)?.toString() ?: stringResource(R.string.home_streak_many)
+    val description = if (days > 0) pluralStringResource(R.plurals.home_streak, days, days) else stringResource(R.string.home_streak_none)
+    SmallFact(
+        R.drawable.ic_streak_flame,
+        shown,
+        tint = if (days > 0) StatusColors.streak else MaterialTheme.colorScheme.outline,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+    )
+}
+
+/**
+ * The level: an award ribbon and "Lvl 3".
  *
- * Read out whole ("Level 3, Steady") and laid out on one line, so large text makes it wider
- * instead of breaking "Lvl" and the number onto two lines.
+ * On Home rather than only on the progress screens because it is the one figure that says how far
+ * somebody has come altogether, and the patient wanted it in view every time the app opens. Tapping
+ * it goes to their details, where the level card explains how far it is to the next one.
  */
 @Composable
 private fun LevelBadge(level: Level, onClick: () -> Unit) {
-    val description = stringResource(
-        R.string.home_level_badge,
-        level.number,
-        stringResource(levelName(level)),
-    )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    val description = stringResource(R.string.home_level_badge, level.number, stringResource(levelName(level)))
+    SmallFact(
+        R.drawable.ic_award,
+        stringResource(R.string.level_short, level.number),
+        tint = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)
@@ -273,19 +236,18 @@ private fun LevelBadge(level: Level, onClick: () -> Unit) {
                 contentDescription = description
                 onClick { onClick(); true }
             },
+    )
+}
+
+/** An icon and a figure on one line, so that large text makes it wider instead of breaking it. */
+@Composable
+private fun SmallFact(@DrawableRes icon: Int, text: String, tint: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Icon(
-            painterResource(R.drawable.ic_award),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            stringResource(R.string.level_short, level.number),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-        )
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false)
     }
 }
