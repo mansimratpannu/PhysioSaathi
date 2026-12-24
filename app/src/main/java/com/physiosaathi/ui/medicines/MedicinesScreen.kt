@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.medicines
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,7 @@ import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioField
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.fadeSpec
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.theme.PanelTone
@@ -146,7 +148,9 @@ fun DoseRow(
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (slot.taken) PanelTone.MINT.container else untaken,
+            containerColor = animateColorAsState(
+                if (slot.taken) PanelTone.MINT.container else untaken, fadeSpec(), label = "dose",
+            ).value,
         ),
         shape = MaterialTheme.shapes.small,
         modifier = Modifier.fillMaxWidth(),
@@ -163,7 +167,6 @@ fun DoseRow(
                 Text("${formatTimeOfDay(slot.timeOfDay)} · ${slot.medicine.name}", style = MaterialTheme.typography.titleMedium)
                 Text(slot.medicine.dose, style = MaterialTheme.typography.bodyMedium)
             }
-            Text(stringResource(if (slot.taken) R.string.cd_dose_taken else R.string.cd_dose_not_taken), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

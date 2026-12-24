@@ -121,7 +121,7 @@ tightening breaks the joined top line of the letters.
 | Inside a card | 16dp |
 
 Flat: no shadows and no gradients. Cards stand out because they are white on grey. The floating bottom bar is
-the only thing with a shadow.
+the one exception: it has a shadow, and the page fades out behind it.
 
 ---
 
@@ -138,13 +138,16 @@ Use these before writing a new one. They live in `ui/components/`; most are in `
 | A person | `InitialBadge` | Their initial on lavender. No stock photos. |
 | Heading between cards | `SectionHeading` | Ink. Optional short text on the right. |
 | Row that opens something | `MenuRow` inside a `Panel` | Badge, words, chevron. |
-| 2–3 views of one thing | `SegmentedPills` | Selected one is ink, the rest white. |
+| 2–3 views of one thing | `SegmentedPills` | A white capsule with an ink pill that slides to the chosen one. |
 | Pick one or several | `ChoicePill` | Replaces `FilterChip`. |
 | Pick one, with long words | `RadioOptions` inside a `Panel` | |
 | Text entry | `PhysioField`, `PasswordField` | White pill, label stays visible inside. Replaces `OutlinedTextField`. |
-| Setup progress | `PagerDots` | With "Step 2 of 7" in words beside it. |
+| Setup progress | `PagerDots` | With "Step 2 of 6" in words beside it. |
 | Warning that can be fixed | `WarningCard` | Peach, with its button. |
-| Bottom bar | `PhysioTabBar` | Floating white pill. Five tabs, each with its word. My plan is in the middle and lavender. |
+| How much is done | `ProgressBar` | Ink on a faint track. Always with the figure in words beside it. |
+| A scrolling page | `ScreenColumn` | Side margins, 12dp between cards, room for the keyboard and the tab bar. |
+| The page's main button | `BottomActions` in the `Scaffold`'s `bottomBar` | Stays in reach while the page scrolls. |
+| Bottom bar | `PhysioTabBar` | Floating white pill. Five tabs, each with its word. My plan is in the middle and lavender. Drawn once, by `PhysioNavHost`, so it stays still while the pages change. |
 
 ### Buttons
 
@@ -161,12 +164,17 @@ One ink button per card, and preferably per screen. Put the main action above th
 
 ## 6. Screen recipes
 
-**Tab screen** (Home, Workout, My plan, Progress, Settings): `Scaffold` with `PhysioTopBar` and
-`PhysioTabBar`, then a scrolling column of cards. Home replaces the title with the patient's initial, today's
+**Tab screen** (Home, Workout, My plan, Progress, Settings): `Scaffold` with `PhysioTopBar`, then a
+`ScreenColumn` of cards ending in `TabBarSpace`. No back arrow: a tab is not opened from anywhere. Home replaces the title with the patient's initial, today's
 date and their level.
 
-**Detail screen** (an exercise, medicines, a day): back button and centred title; a pastel hero with
-the main fact; white cards below; main action full width.
+**Detail screen** (an exercise, medicines): back button and centred title; a pastel hero with
+the main fact; white cards below; main action full width in `BottomActions`.
+
+**A doctor's patient:** their name in the bar, how old the figures are, then Overview, Progress and Plan as
+`SegmentedPills`. Changing the plan is in `BottomActions` on all three.
+
+**Loading:** say so (`LoadingState`). Never show the empty state before the answer has come.
 
 **List** (exercises, awards, linked people): one white `Panel` per item. Badge or figure on the
 left, name and one supporting line, then a single control on the right.
@@ -177,7 +185,7 @@ doctor's group comes first. Destructive row last, in a panel of its own.
 **Form** (setup, profile, a doctor's plan): `PhysioField`s 12dp apart, label inside each, the error in
 words underneath, main button last.
 
-**Record or summary** (profile, day details): white `Panel` of "label … value" lines with thin dividers.
+**Record or summary** (profile): white `Panel` of "label … value" lines with thin dividers.
 
 **Empty state:** a `Panel` with an `IconBadge`, one sentence, and the button that fixes it.
 
@@ -198,8 +206,19 @@ in the same place in every phase. Text over the camera is white on a dark scrim 
 
 ## 8. Motion
 
-Only the exercise figure loops, because the movement is the instruction. Respect
-`LocalAnimationsOn` and the phone's own setting. Nothing else moves for decoration.
+Motion shows what changed or where something went. It never decorates and never makes anybody wait.
+
+- **Only the exercise figure loops**, because the movement is the instruction.
+- **Pages:** one opened from another slides in from the right and back out again. Tabs fade. Steps of one
+  thing (setup, a session's phases, the views of a patient) slide in the order they come (`stepTransition`).
+- **Answers to a touch:** a card gives a little when pressed (`pressedScale`), the chosen pill slides, a new
+  count pops (`popOn`).
+- **Figures:** bars and dials grow once to their value (`growTo`). The number beside them is right from the start.
+- **STOP – PAIN never moves**, and is never covered by something that does.
+- Use the specs and helpers in `ui/components/Motion.kt`, not a `tween` of your own. They already follow
+  `LocalAnimationsOn` and the phone's own setting: with either off, everything is simply there.
+- Read an animated value where it is drawn (`graphicsLayer { }`, `drawBehind { }`), not in the composable, or
+  the whole card is rebuilt on every frame.
 
 ## 9. Light and dark
 

@@ -65,7 +65,7 @@ fun observeAwards(
         )
         val earnedNow = Award.earnedBy(stats)
         val everEarned = Award.entries.filter { it in earnedNow || it.name in remembered }
-        AwardsState(earned = everEarned, stats = stats, newlyEarned = earnedNow.filter { it.name !in remembered })
+        AwardsState(earned = everEarned, fromRecords = earnedNow.toList(), stats = stats, newlyEarned = earnedNow.filter { it.name !in remembered })
     }
 }
 

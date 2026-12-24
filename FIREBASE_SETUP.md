@@ -154,6 +154,19 @@ Google's emulator on this PC. It never touches the live project. Run it after an
 firebase emulators:exec --only firestore --project demo-physiosaathi "node --test firestore-tests/rules.test.mjs"
 ```
 
+## Trying the app without the live project
+
+A debug build can talk to Google's local emulators instead, so test patients and doctors never
+reach the real project. Start them with `firebase emulators:start --only auth,firestore`, then:
+
+```powershell
+.\gradlew.bat installDebug -PfirebaseEmulatorHost=127.0.0.1
+adb reverse tcp:9099 tcp:9099
+adb reverse tcp:8080 tcp:8080
+```
+
+Without the property a debug build uses the live project as before. A release build ignores it.
+
 ## Manual rules checklist
 
 Before release, test with real accounts: owner can back up/restore; stranger cannot read a

@@ -95,6 +95,8 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
         // Whether this build carries a Firebase project (see the top of this file).
         buildConfigField("boolean", "FIREBASE_CONFIGURED", hasGoogleServices.toString())
+        // Empty means the real project. Only a debug build can say otherwise, below.
+        buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
     }
 
     signingConfigs {
@@ -118,6 +120,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // ./gradlew installDebug -PfirebaseEmulatorHost=127.0.0.1 runs the whole app, both
+            // sides of it, against Firebase on this computer. See FIREBASE_SETUP.md.
+            val emulatorHost = providers.gradleProperty("firebaseEmulatorHost").orNull.orEmpty()
+            buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$emulatorHost\"")
+        }
         release {
             // R8: removes unused code and shortens names (the dex was 35.7 MB unshrunk), and
             // then removes resources nothing points at. The rules that keep MediaPipe, Room and

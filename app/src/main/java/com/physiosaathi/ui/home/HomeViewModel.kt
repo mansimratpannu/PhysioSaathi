@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.Affirmations
+import com.physiosaathi.domain.BarBadges
 import com.physiosaathi.domain.DayKind
-import com.physiosaathi.domain.DayStatus
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
-import com.physiosaathi.domain.Affirmations
-import com.physiosaathi.domain.StoredPlan
-import com.physiosaathi.domain.BarBadges
 import com.physiosaathi.domain.Level
+import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.sync.storedDoctorPlan
 import com.physiosaathi.ui.history.observeAwards
@@ -21,15 +20,15 @@ import com.physiosaathi.util.VisitStatus
 import com.physiosaathi.util.todayEpochDay
 import com.physiosaathi.util.todayFlow
 import com.physiosaathi.util.visitStatus
+import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 data class HomeUiState(
     val loading: Boolean = true,
@@ -46,8 +45,6 @@ data class HomeUiState(
     val allDone: Boolean = false,
     /** Only for the line across the top; the figures themselves are on Progress. */
     val stepsToday: Int = 0,
-    /** The last seven days ending today, oldest first, for the streak row. */
-    val week: List<DayStatus> = emptyList(),
     /** A doctor has sent a plan, even one with nothing to do in it today. */
     val hasDoctorPlan: Boolean = false,
     /** For a doctor to add this patient by, while there is no plan. */
@@ -106,7 +103,6 @@ class HomeViewModel(
         history.observeDay(today),
         history.observeStreak(today),
         dailySteps.observe(today),
-        history.observeStatuses(today - 6, today),
         settings.storedDoctorPlan,
         settings.shareId,
     ) { values ->
@@ -116,17 +112,14 @@ class HomeViewModel(
         val day = values[1] as com.physiosaathi.data.DayDetails
         val streak = values[2] as Int
         val stepsToday = values[3] as Int
-        @Suppress("UNCHECKED_CAST")
-        val statuses = values[4] as Map<Long, DayStatus>
-        val doctorPlan = values[5] as StoredPlan?
-        val shareId = values[6] as String?
+        val doctorPlan = values[4] as StoredPlan?
+        val shareId = values[5] as String?
         HomeUiState(
             loading = false,
             patientName = s.patientName,
             visit = visitStatus(LocalDate.ofEpochDay(today), s.nextVisit),
             nextVisit = s.nextVisit,
             streakDays = streak,
-            week = ((today - 6)..today).map { statuses[it] ?: DayStatus(it, 0, 0) },
             hasDoctorPlan = doctorPlan != null,
             shareId = shareId,
             exercises = day.exercises,

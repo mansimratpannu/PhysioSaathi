@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,27 +36,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.domain.BarBadges
+import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.domain.Level
-import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.caregiver.HomeNotices
 import com.physiosaathi.ui.components.CircleIconButton
 import com.physiosaathi.ui.components.InitialBadge
-import com.physiosaathi.ui.components.Panel
-import com.physiosaathi.ui.components.PhysioTabBar
+import com.physiosaathi.ui.components.ScreenColumn
+import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.WarningCard
 import com.physiosaathi.ui.components.rememberNotificationPermission
 import com.physiosaathi.ui.history.levelName
-import com.physiosaathi.ui.medicines.DoseRow
 import com.physiosaathi.ui.navigation.Routes
+import com.physiosaathi.ui.plan.NoDoctorPlan
+import com.physiosaathi.ui.settings.SettingsSection
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import com.physiosaathi.ui.caregiver.HomeNotices
-import com.physiosaathi.ui.plan.NoDoctorPlan
-import com.physiosaathi.ui.settings.SettingsSection
-import com.physiosaathi.domain.ExerciseProgress
-import com.physiosaathi.domain.MissedDoses
-import com.physiosaathi.ui.components.formatTimeOfDay
-import java.time.LocalTime
 
 /** Home: what the doctor has asked for today, and nothing else. The streak sits up in the bar. */
 @Composable
@@ -79,16 +71,9 @@ fun HomeScreen(
                 onNotifications = { onNavigate(Routes.NOTIFICATIONS) },
             )
         },
-        bottomBar = { PhysioTabBar(BottomTab.HOME, onNavigate = onNavigate) },
+        bottomBar = { TabBarSpace() },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        ScreenColumn(padding) {
             // The affirmation with the name on the end of it, as one line. There was a
             // "Hello, <name>" underneath; it was a second greeting saying less than the
             // first, and two of them stacked made the top of the screen a preamble to get
@@ -117,12 +102,6 @@ fun HomeScreen(
                 onOpenPlan = { onNavigate(Routes.PLAN) },
             )
 
-            // Ask for notifications once there is a plan to be reminded about.
-            val notifications = rememberNotificationPermission()
-            if (state.hasPlan && !notifications.granted) {
-                WarningCard(stringResource(R.string.home_reminders_off), stringResource(R.string.action_allow_notifications), notifications.request)
-            }
-
             val open = { progress: ExerciseProgress ->
                 onNavigate(
                     Routes.exerciseDetail(
@@ -139,7 +118,7 @@ fun HomeScreen(
                 state.hasPlan -> {
                     if (state.allDone) AllDoneCard()
                     // "Resume" once some of today's plan is behind them, "Start" before that.
-                    state.nextExercise?.let { NextExerciseCard(it, started = state.doneToday > 0, onStart = { open(it) }) }
+                    state.nextExercise?.let { NextExerciseCard(it, state.doneToday, state.plannedToday, onStart = { open(it) }) }
                     // A list of one would only repeat the card above it.
                     if (state.exercises.size > 1 || (state.nextExercise == null && state.exercises.isNotEmpty())) {
                         TodayExercises(state.exercises, open)
@@ -150,50 +129,19 @@ fun HomeScreen(
                 else -> NoDoctorPlan(state.shareId)
             }
 
-            // Today's medicines with check marks, on days that have any.
-            if (state.doses.isNotEmpty()) {
-                Panel {
-                    Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
-                    // Gentle catch-up, once a dose is an hour past its time: ask
-                    // whether it was taken, never tell them to take it late.
-                    val missed = MissedDoses.missed(
-                        state.doses,
-                        LocalTime.now().let { it.hour * 60 + it.minute },
-                    )
-                    if (missed.isNotEmpty()) {
-                        Text(
-                            stringResource(R.string.med_missed_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = StatusColors.caution,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        missed.forEach { slot ->
-                            Text(
-                                stringResource(
-                                    R.string.med_missed_line,
-                                    formatTimeOfDay(slot.timeOfDay),
-                                    slot.medicine.name,
-                                ),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                        Text(stringResource(R.string.med_missed_detail), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text(
-                        stringResource(R.string.med_tap_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    state.doses.forEach { slot -> DoseRow(slot) { viewModel.toggleDose(slot) } }
-                }
+            // Ask for notifications once there is a plan to be reminded about. Under the day's
+            // exercises: it is worth asking for, but it is not what they opened the app to do.
+            val notifications = rememberNotificationPermission()
+            if (state.hasPlan && !notifications.granted) {
+                WarningCard(stringResource(R.string.home_reminders_off), stringResource(R.string.action_allow_notifications), notifications.request)
             }
 
-            // The next visit, and the report to take to it: one thought, so one card.
-            VisitCard(state.nextVisit, onReport = { onNavigate(Routes.REPORT) })
+            // Today's medicines with check marks, on days that have any.
+            if (state.doses.isNotEmpty()) {
+                TodayMedicines(state.doses, onToggle = viewModel::toggleDose)
+            }
 
-            // Last, because it is about the days behind them rather than this one. Steps,
-            // calories and the charts are on Progress: they are not what the doctor asked for.
-            if (state.hasPlan) StreakCard(state.streakDays, state.week)
+            ReportRow(state.nextVisit, onReport = { onNavigate(Routes.REPORT) })
         }
     }
 }
@@ -201,7 +149,7 @@ fun HomeScreen(
 /**
  * The top of Home: who this is, what day it is and how far they have come.
  *
- * The app's name used to sit here. It is on the splash screen and under the icon, and a person
+ * The app's name used to sit here. It is on the launch screen and under the icon, and a person
  * already inside the app is better served by today's date than by being told which app it is.
  */
 @Composable
@@ -244,8 +192,7 @@ private fun HomeHeader(
             )
             LevelBadge(level, onProfile)
         }
-        // The flame is a glance rather than something to read, which is why it sits up here even
-        // though the streak card below says the same number at length.
+        // A glance rather than something to read. The days behind it are on Progress.
         StreakFlame(streakDays)
         CircleIconButton(R.drawable.ic_notifications, stringResource(R.string.nav_notifications), onNotifications)
     }

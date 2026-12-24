@@ -24,7 +24,6 @@
     <string name="onboarding_step_of">Step %1$d of %2$d</string>
     <string name="language_title">Choose your language</string>
     <string name="language_system">Phone\'s language</string>
-    <string name="details_title">Patient details</string>
     <string name="label_patient_name">Patient\'s name</string>
     <string name="label_doctor_name">Doctor\'s name</string>
     <string name="label_next_visit">Next visit date</string>
@@ -111,15 +110,9 @@
     <string name="warn_body_still">Move only your head</string>
 
     <!-- ===== Exercise session ===== -->
-    <string name="session_how_to">How to do it</string>
-    <plurals name="session_target_reps">
-        <item quantity="one">Goal: %d rep</item>
-        <item quantity="other">Goal: %d reps</item>
-    </plurals>
     <string name="side_left">Left side</string>
     <string name="side_right">Right side</string>
     <string name="side_either">Either side</string>
-    <string name="action_start">Start</string>
     <string name="action_start_camera">Start with camera</string>
     <string name="action_start_tapping">Count by tapping instead</string>
     <string name="session_tap_note">No camera needed. Tap the big button after each repetition. Your form will not be checked.</string>
@@ -130,7 +123,6 @@
     <string name="action_stop_pain">STOP – PAIN</string>
     <string name="session_rep_counter" translatable="false">%1$d / %2$d</string>
     <string name="session_good_form">Good form</string>
-    <string name="summary_title">Session summary</string>
     <string name="summary_well_done">Well done!</string>
     <string name="summary_reps">Reps done: %1$d of %2$d</string>
     <string name="summary_reps_with_warning">Reps with a form warning: %1$d</string>
@@ -202,14 +194,11 @@
     <string name="med_tablets_hint">How many tablets are left? The app counts down as you mark doses taken, and warns you about a week before you run out.</string>
     <string name="action_stop_counting">Stop counting</string>
     <string name="med_missed_title">Earlier dose not marked yet</string>
-    <string name="med_missed_line">%1$s · %2$s</string>
     <string name="med_missed_detail">If you already took it, tap it below to mark it. This app cannot say whether to take a missed dose late — follow your prescription, or ask your doctor or pharmacist.</string>
     <string name="med_tap_hint">Tap a dose when you have taken it.</string>
     <string name="med_empty">No medicines in your doctor\'s plan.</string>
     <string name="med_history">Last 14 days</string>
     <string name="med_history_line">%1$d of %2$d doses taken</string>
-    <string name="cd_dose_taken">Taken</string>
-    <string name="cd_dose_not_taken">Not taken yet</string>
 
     <!-- ===== Plan: medicines ===== -->
     <string name="plan_medicines_title">Medicines</string>
@@ -305,13 +294,11 @@
     <string name="action_stop_listening">Stop</string>
 
     <!-- ===== M9: exercise demo ===== -->
-    <string name="demo_title">What it looks like</string>
     <string name="cd_demo">Moving drawing of the exercise</string>
     <string name="demo_phone_side">Phone at the side</string>
     <string name="demo_phone_front">Phone in front</string>
 
     <!-- ===== M9: progress charts ===== -->
-    <string name="progress_title">Progress</string>
     <string name="progress_rom_title">How far the joint moves</string>
     <string name="progress_rom_hint">The furthest the joint moved in each session. The repetition count says the exercises were done; this line says whether they are working.</string>
     <string name="progress_adherence_title">Exercises done each week</string>
@@ -457,8 +444,6 @@
     <string name="breathe_why">Holding your breath while you strain pushes your blood pressure up. It is easy to do without noticing, so the app reminds you.</string>
     <string name="settings_breathing">Breathing reminders</string>
     <string name="settings_breathing_detail">A reminder during an exercise not to hold your breath.</string>
-    <string name="why_this_exercise">Why this exercise</string>
-    <string name="why_general_note">General information, not advice about you. Your doctor or physiotherapist knows your case.</string>
 
     <!-- The account: signing in, signing up, recovering a password. -->
     <string name="auth_sign_in">Sign in</string>
@@ -609,8 +594,8 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_hint">Light is easiest to read in daylight. Choose dark if a bright screen tires your eyes.</string>
-    <string name="settings_animations_on">Moving exercise pictures</string>
-    <string name="settings_animations_detail">The stick figure showing each exercise moves to show the movement. Turn this off to see a still picture instead.</string>
+    <string name="settings_animations_on">Moving pictures and pages</string>
+    <string name="settings_animations_detail">The stick figure moves to show each exercise, and pages slide into place. Turn this off to keep everything still.</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_text_normal">Normal</string>
     <string name="settings_text_large">Large</string>
@@ -709,7 +694,6 @@
     <string name="auth_google_failed">Google sign-in did not work. Try the email and password instead.</string>
     <string name="auth_google_different_account">This phone already has a PhysioSaathi account for a different person. Sign in to that account instead, or sign it out first.</string>
     <string name="home_streak_none">No streak yet</string>
-    <string name="home_streak_hint">Days in a row you finished your plan</string>
     <string name="home_accuracy">Accuracy</string>
     <string name="home_accuracy_hint">Clean reps, last %1$d days</string>
     <string name="home_accuracy_value">%1$d%%</string>
@@ -722,7 +706,6 @@
     <string name="session_paused">Paused</string>
     <string name="action_end_session">End session</string>
     <string name="session_stat_time">Time</string>
-    <string name="session_stat_reps">Reps</string>
     <string name="session_stat_accuracy">Accuracy</string>
     <string name="session_stat_calories">Calories</string>
     <string name="session_stat_pending">—</string>
@@ -730,10 +713,6 @@
         <item quantity="one">%1$d day streak</item>
         <item quantity="other">%1$d day streak</item>
     </plurals>
-    <string name="action_search">Search</string>
-    <string name="search_exercises_hint">Search exercises</string>
-    <string name="search_workout_hint">Search workout</string>
-    <string name="search_nothing">Nothing matches that.</string>
     <string name="nav_notifications">Notifications</string>
     <string name="notif_reminder_title">Exercise reminder</string>
     <string name="notif_reminder_at">Every day at %1$02d:%2$02d</string>
@@ -814,7 +793,6 @@
     <string name="caregiver_done_of">%1$d of %2$d</string>
     <string name="caregiver_percent">%1$d%%</string>
     <string name="caregiver_streak">Day streak</string>
-    <string name="caregiver_last_session">Last exercise session</string>
     <string name="caregiver_never_session">No exercise session yet</string>
     <string name="caregiver_pain_latest">Latest pain score</string>
     <string name="caregiver_pain_of_10">%1$d of 10</string>
@@ -838,15 +816,13 @@
     <string name="family_invite_doctor">Invite doctor</string>
     <string name="family_linked_doctors_title">Doctors who can see your progress</string>
     <string name="doctor_share_text">I would like you to be my doctor in Physio Saathi.\n1. Open the app and choose Doctor at the top of the login page.\n2. Log in, or sign up.\n3. Type this invite code: %1$s\nThe code expires %2$s. You will be able to see my exercises, medicines and progress, and send my plan.</string>
+    <string name="doctor_tab_overview">Overview</string>
+    <string name="doctor_tab_plan">Plan</string>
     <string name="doctor_current_plan">Current plan</string>
-    <string name="doctor_plan_line">%1$s — %2$d sets of %3$d, %4$d times a day</string>
     <string name="doctor_current_medicines">Current medicines</string>
-    <string name="doctor_medicine_line">%1$s %2$s</string>
     <string name="doctor_no_medicines">No medicines in the plan.</string>
     <string name="doctor_rom_title">Range of motion (best angle)</string>
-    <string name="doctor_rom_row">%1$s: %2$d° latest, %3$d° earlier average</string>
     <string name="doctor_rom_none">No measured angles yet.</string>
-    <string name="doctor_sessions_7d">Sessions, last 7 days</string>
     <string name="doctor_sessions_30d">Sessions, last 30 days</string>
     <string name="doctor_note_label">Note for the patient</string>
     <string name="family_pending_family">A family invite is waiting to be used. It expires %1$s. If you have lost the code, cancel it and create a new one.</string>
@@ -974,13 +950,9 @@
     <string name="awards_new">New award earned!</string>
     <string name="level_champion">Champion</string>
     <string name="level_legend">Legend</string>
-    <string name="progress_day_details_button">Details for this day</string>
-    <string name="day_detail_title">Day details</string>
-    <string name="day_detail_empty">Nothing was recorded on this day.</string>
     <string name="day_detail_pain">Pain after: %1$d of 10</string>
     <string name="day_detail_weight">Weight: %1$s kg</string>
     <string name="day_detail_awards">Awards earned this day</string>
-    <string name="day_detail_steps">Steps: %1$d</string>
     <string name="auth_login_with_email">Log in with email</string>
     <string name="auth_login_with_google">Log in with Google</string>
     <string name="auth_login_subtitle">Log in to Physio Saathi</string>

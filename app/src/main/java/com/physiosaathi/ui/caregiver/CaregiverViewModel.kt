@@ -14,25 +14,25 @@ import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.domain.CaregiverSummary
 import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.domain.Trends
-import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverResult
-import com.physiosaathi.sync.InviteCode
 import com.physiosaathi.sync.FoundPatient
+import com.physiosaathi.sync.InviteCode
 import com.physiosaathi.sync.LinkRequest
+import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedPatient
+import com.physiosaathi.sync.PatientQuery
 import com.physiosaathi.sync.PatientSnapshot
 import com.physiosaathi.sync.ServerCredential
-import com.physiosaathi.sync.PatientQuery
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.ui.account.GoogleProblem
 import com.physiosaathi.ui.physioViewModelFactory
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /**
  * The family member's side: sign in with their own account, redeem an invite code,
@@ -406,7 +406,7 @@ class CaregiverViewModel(
             }
             CaregiverResult.NotConnected -> Unit
         }
-        _state.update { it.copy(busy = false) }
+        _state.update { it.copy(busy = false, checked = true) }
     }
 
     /**
@@ -575,6 +575,8 @@ data class DashboardPatient(
 data class CaregiverUiState(
     val phase: CaregiverPhase = CaregiverPhase.LOADING,
     val busy: Boolean = false,
+    /** Asked at least once who they are linked to. Until then an empty list means nothing. */
+    val checked: Boolean = false,
     val email: String = "",
     /** Never saved anywhere. */
     val password: String = "",

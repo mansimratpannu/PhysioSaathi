@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.history
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -7,29 +8,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,14 +44,16 @@ import com.physiosaathi.domain.Award
 import com.physiosaathi.domain.AwardTier
 import com.physiosaathi.domain.Level
 import com.physiosaathi.engine.Exercises
-import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.IconBadge
 import com.physiosaathi.ui.components.Panel
-import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.ProgressBar
+import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.components.moveSpec
 import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
@@ -67,32 +62,25 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 
-/** Calendar of completed days, the streak, and details of the selected day. */
 /**
- * The Progress tab.
+ * The Progress tab: calendar of completed days, the streak, and details of the selected day.
  *
  * This was a page you reached from home, then briefly part of home itself. It is a tab because
  * a calendar and three charts are a thing you go and look at, not something to scroll past on
  * the way to today's exercises.
  */
 @Composable
-fun ProgressScreen(onTab: (String) -> Unit, onOpenDay: (Long) -> Unit = {}) {
+fun ProgressScreen() {
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_progress)) },
-        bottomBar = { PhysioTabBar(BottomTab.PROGRESS, onNavigate = onTab) },
+        bottomBar = { TabBarSpace() },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ProgressContent(onOpenDay = onOpenDay)
-        }
+        ScreenColumn(padding) { ProgressContent() }
     }
 }
 
 @Composable
 fun ProgressContent(
-    onOpenDay: (Long) -> Unit = {},
     viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
 ) {
     val month by viewModel.month.collectAsStateWithLifecycle()
@@ -103,6 +91,8 @@ fun ProgressContent(
     val trends by viewModel.trends.collectAsStateWithLifecycle()
     val showJointRange by viewModel.showJointRange.collectAsStateWithLifecycle()
     val weeks by viewModel.weeks.collectAsStateWithLifecycle()
+    val dayAwards by viewModel.selectedAwards.collectAsStateWithLifecycle()
+    val weighings by viewModel.weighings.collectAsStateWithLifecycle()
     val activityCount by viewModel.activityCount.collectAsStateWithLifecycle()
 
     // The first day of the week depends on the chosen language, which only the screen knows.
@@ -154,19 +144,14 @@ fun ProgressContent(
             }
         }
 
-        Button(
-            onClick = { onOpenDay(selected) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Text(
-                stringResource(R.string.progress_day_details_button) +
-                    " · " + formatDate(LocalDate.ofEpochDay(selected)),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
+        details?.let {
+            DayDetailsCard(
+                date = LocalDate.ofEpochDay(selected),
+                details = it,
+                weight = weighings.firstOrNull { w -> w.day == selected }?.kilograms,
+                awards = dayAwards,
             )
         }
-
-        details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
         ProgressSection(trends, showJointRange = showJointRange)
         ActivitySection()
         WeightSection()
@@ -230,43 +215,50 @@ private fun LegendItem(color: Color, label: String) {
     }
 }
 
-/** Sessions and medicine doses of the selected day. */
+/** Everything recorded on the selected day: exercises, walks, medicines, weight and awards. */
 @Composable
-private fun DayDetailsCard(date: LocalDate, details: DayDetails) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.history_day_title, formatDate(date)), style = MaterialTheme.typography.titleMedium)
-            if (details.sessions.isEmpty()) Text(stringResource(R.string.history_no_sessions))
-            details.sessions.forEach { s ->
-                val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
-                val time = java.time.Instant.ofEpochMilli(s.startedAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
-                Column {
-                    Text("${formatTimeOfDay(time.toMinuteOfDay())} · " + stringResource(R.string.history_session_line, name, s.reps, s.targetReps))
-                    if (s.repsWithWarning > 0) Text(stringResource(R.string.history_warnings, s.repsWithWarning), style = MaterialTheme.typography.bodyMedium)
-                    if (s.stoppedForPain) Text(stringResource(R.string.history_pain_stop), color = MaterialTheme.colorScheme.error)
-                }
+private fun DayDetailsCard(date: LocalDate, details: DayDetails, weight: Float?, awards: List<Award>) {
+    Panel(Modifier.animateContentSize(moveSpec())) {
+        Text(stringResource(R.string.history_day_title, formatDate(date)), style = MaterialTheme.typography.titleMedium)
+        if (details.sessions.isEmpty()) Text(stringResource(R.string.history_no_sessions))
+        details.sessions.forEach { s ->
+            val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
+            val time = java.time.Instant.ofEpochMilli(s.startedAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+            Column {
+                Text("${formatTimeOfDay(time.toMinuteOfDay())} · " + stringResource(R.string.history_session_line, name, s.reps, s.targetReps))
+                if (s.repsWithWarning > 0) Text(stringResource(R.string.history_warnings, s.repsWithWarning), style = MaterialTheme.typography.bodyMedium)
+                s.painScore?.let { Text(stringResource(R.string.day_detail_pain, it), style = MaterialTheme.typography.bodyMedium) }
+                if (s.stoppedForPain) Text(stringResource(R.string.history_pain_stop), color = MaterialTheme.colorScheme.error)
             }
-            if (details.walks.isNotEmpty()) {
-                Text(stringResource(R.string.history_walks), style = MaterialTheme.typography.titleSmall)
-                val totals = details.walkTotals
-                Text(
-                    stringResource(
-                        R.string.history_walk_line,
-                        totals.steps,
-                        if (totals.metres >= 1000) {
-                            stringResource(R.string.walk_km_value, totals.kilometres)
-                        } else {
-                            stringResource(R.string.walk_m_value, totals.metres)
-                        },
-                    ),
-                )
+        }
+        if (details.walks.isNotEmpty()) {
+            Text(stringResource(R.string.history_walks), style = MaterialTheme.typography.titleSmall)
+            val totals = details.walkTotals
+            Text(
+                stringResource(
+                    R.string.history_walk_line,
+                    totals.steps,
+                    if (totals.metres >= 1000) {
+                        stringResource(R.string.walk_km_value, totals.kilometres)
+                    } else {
+                        stringResource(R.string.walk_m_value, totals.metres)
+                    },
+                ),
+            )
+        }
+        if (details.doses.isNotEmpty()) {
+            Text(stringResource(R.string.nav_medicines), style = MaterialTheme.typography.titleSmall)
+            // A dose of today's that has not been ticked may simply not be due yet.
+            val past = date.isBefore(LocalDate.now())
+            details.doses.forEach { d ->
+                val mark = if (d.taken) "✓" else if (past) "✗" else "○"
+                Text("$mark ${formatTimeOfDay(d.timeOfDay)} · ${d.medicine.name} (${d.medicine.dose})")
             }
-            if (details.doses.isNotEmpty()) {
-                Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleSmall)
-                details.doses.forEach { d ->
-                    Text((if (d.taken) "✓ " else "✗ ") + "${formatTimeOfDay(d.timeOfDay)} · ${d.medicine.name} (${d.medicine.dose})")
-                }
-            }
+        }
+        if (weight != null) Text(stringResource(R.string.day_detail_weight, "%.1f".format(weight)))
+        if (awards.isNotEmpty()) {
+            Text(stringResource(R.string.day_detail_awards), style = MaterialTheme.typography.titleSmall)
+            awards.forEach { Text("✓ " + stringResource(awardTitle(it))) }
         }
     }
 }
@@ -294,18 +286,7 @@ fun AwardsScreen(
 ) {
     val awards by viewModel.awards.collectAsStateWithLifecycle()
     Scaffold(topBar = { PhysioTopBar(stringResource(R.string.awards_title), onBack = onBack) }) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Spacer(Modifier.padding(top = 4.dp))
-            AwardsSection(awards)
-            Spacer(Modifier.padding(bottom = 24.dp))
-        }
+        ScreenColumn(padding) { AwardsSection(awards) }
     }
 }
 
@@ -492,11 +473,7 @@ fun LevelCard(earnedCount: Int, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
             }
-            LinearProgressIndicator(
-                progress = { fraction },
-                trackColor = PanelTone.WHITE.container,
-                modifier = Modifier.fillMaxWidth().height(12.dp).clip(CircleShape),
-            )
+            ProgressBar(fraction, track = PanelTone.WHITE.container)
             Text(
                 if (toNext == null || next == null) {
                     stringResource(R.string.level_top)
@@ -595,59 +572,4 @@ internal fun levelName(level: Level): Int = when (level) {
     Level.UNSTOPPABLE -> R.string.level_unstoppable
     Level.CHAMPION -> R.string.level_champion
     Level.LEGEND -> R.string.level_legend
-}
-
-
-/**
- * One day in full, opened by the details button in Progress (calendar days
- * select; this button opens). Exercises with pain, medicines, walks/steps,
- * weight if logged that day, and awards first earned that day.
- */
-@Composable
-fun DayDetailScreen(
-    day: Long,
-    onBack: () -> Unit,
-    viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
-) {
-    LaunchedEffect(day) { viewModel.select(day) }
-    val details by viewModel.selectedDetails.collectAsStateWithLifecycle()
-    val weighings by viewModel.weighings.collectAsStateWithLifecycle()
-    val dayAwards by remember(day) { viewModel.awardsOn(day) }.collectAsStateWithLifecycle()
-    val date = LocalDate.ofEpochDay(day)
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.day_detail_title), onBack = onBack) }) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SectionHeading(formatDate(date))
-            val d = details
-            if (d == null || (d.sessions.isEmpty() && d.doses.isEmpty() && d.walks.isEmpty())) {
-                Text(stringResource(R.string.day_detail_empty), style = MaterialTheme.typography.bodyLarge)
-            }
-            d?.let { DayDetailsCard(date, it) }
-            // The figures that have no line of their own above: pain, steps and weight.
-            val facts = buildList {
-                d?.sessions?.filter { it.painScore != null }?.forEach { s ->
-                    val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
-                    add(name + " · " + stringResource(R.string.day_detail_pain, s.painScore!!))
-                }
-                d?.let {
-                    if (it.walkTotals.steps > 0) add(stringResource(R.string.day_detail_steps, it.walkTotals.steps))
-                }
-                weighings.firstOrNull { it.day == day }?.let { w ->
-                    add(stringResource(R.string.day_detail_weight, "%.1f".format(w.kilograms)))
-                }
-            }
-            if (facts.isNotEmpty()) Panel { facts.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) } }
-            if (dayAwards.isNotEmpty()) {
-                Panel(tone = PanelTone.PEACH) {
-                    Text(stringResource(R.string.day_detail_awards), style = MaterialTheme.typography.titleMedium)
-                    dayAwards.forEach { award ->
-                        Text("✓ " + stringResource(awardTitle(award)), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        }
-    }
 }

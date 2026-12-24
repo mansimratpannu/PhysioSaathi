@@ -27,7 +27,6 @@
     <!-- TODO: native speaker check -->
     <string name="language_system">फ़ोन की भाषा</string>
     <!-- TODO: native speaker check -->
-    <string name="details_title">मरीज़ की जानकारी</string>
     <!-- TODO: native speaker check -->
     <string name="label_patient_name">मरीज़ का नाम</string>
     <!-- TODO: native speaker check -->
@@ -181,12 +180,7 @@
     <!-- ===== Exercise session ===== -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="session_how_to">इसे कैसे करें</string>
     <!-- TODO: native speaker check -->
-    <plurals name="session_target_reps">
-        <item quantity="one">लक्ष्य: %d बार</item>
-        <item quantity="other">लक्ष्य: %d बार</item>
-    </plurals>
     <!-- TODO: native speaker check -->
     <string name="side_left">बायाँ हिस्सा</string>
     <!-- TODO: native speaker check -->
@@ -194,13 +188,11 @@
     <!-- TODO: native speaker check -->
     <string name="side_either">कोई भी हिस्सा</string>
     <!-- TODO: native speaker check -->
-    <string name="action_start">शुरू करें</string>
     <!-- TODO: native speaker check -->
     <string name="action_stop_pain">रुकें – दर्द</string>
     <!-- TODO: native speaker check -->
     <string name="session_good_form">सही तरीका</string>
     <!-- TODO: native speaker check -->
-    <string name="summary_title">सत्र का सारांश</string>
     <!-- TODO: native speaker check -->
     <string name="summary_well_done">शाबाश!</string>
     <!-- TODO: native speaker check -->
@@ -315,9 +307,7 @@
     <!-- TODO: native speaker check -->
     <string name="med_history_line">%2$d में से %1$d खुराकें लीं</string>
     <!-- TODO: native speaker check -->
-    <string name="cd_dose_taken">ले ली</string>
     <!-- TODO: native speaker check -->
-    <string name="cd_dose_not_taken">अभी नहीं ली</string>
 
     <!-- ===== Plan: medicines ===== -->
     <!-- TODO: native speaker check -->
@@ -482,7 +472,6 @@
 
     <!-- ===== M9: exercise demo ===== -->
     <!-- TODO: native speaker check -->
-    <string name="demo_title">यह ऐसा दिखता है</string>
     <!-- TODO: native speaker check -->
     <string name="cd_demo">व्यायाम का चलता चित्र</string>
     <!-- TODO: native speaker check -->
@@ -492,7 +481,6 @@
 
     <!-- ===== M9: progress charts ===== -->
     <!-- TODO: native speaker check -->
-    <string name="progress_title">प्रगति</string>
     <!-- TODO: native speaker check -->
     <string name="progress_rom_title">जोड़ कितना चलता है</string>
     <!-- TODO: native speaker check -->
@@ -795,9 +783,7 @@
     <!-- TODO: native speaker check -->
     <string name="settings_breathing_detail">कसरत के दौरान सांस न रोकने की याद।</string>
     <!-- TODO: native speaker check -->
-    <string name="why_this_exercise">यह कसरत क्यों</string>
     <!-- TODO: native speaker check -->
-    <string name="why_general_note">यह सामान्य जानकारी है, आपके बारे में सलाह नहीं। आपका डॉक्टर या फ़िज़ियोथेरेपिस्ट आपका हाल जानता है।</string>
 
     <!-- The account: signing in, signing up, recovering a password. -->
     <!-- TODO: native speaker check -->
@@ -1138,7 +1124,6 @@
     <string name="auth_google_failed">गूगल से साइन इन नहीं हुआ। ईमेल और पासवर्ड आज़माएँ।</string> <!-- TODO: native speaker check -->
     <string name="auth_google_different_account">इस फ़ोन पर पहले से किसी और व्यक्ति का PhysioSaathi खाता है। उस खाते में साइन इन करें, या पहले उसे साइन आउट करें।</string> <!-- TODO: native speaker check -->
     <string name="home_streak_none">अभी कोई लड़ी नहीं</string> <!-- TODO: native speaker check -->
-    <string name="home_streak_hint">लगातार दिन जब आपने प्लान पूरा किया</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy">सटीकता</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_hint">पिछले %1$d दिनों में सही बार</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_value">%1$d%%</string> <!-- TODO: native speaker check -->
@@ -1151,7 +1136,6 @@
     <string name="session_paused">रुका हुआ</string> <!-- TODO: native speaker check -->
     <string name="action_end_session">सेशन खत्म</string> <!-- TODO: native speaker check -->
     <string name="session_stat_time">समय</string> <!-- TODO: native speaker check -->
-    <string name="session_stat_reps">गिनती</string> <!-- TODO: native speaker check -->
     <string name="session_stat_accuracy">सटीकता</string> <!-- TODO: native speaker check -->
     <string name="session_stat_calories">कैलोरी</string> <!-- TODO: native speaker check -->
     <string name="session_stat_pending">—</string> <!-- TODO: native speaker check -->
@@ -1159,10 +1143,6 @@
         <item quantity="one">%1$d दिन की लड़ी</item>
         <item quantity="other">%1$d दिन की लड़ी</item>
     </plurals>
-    <string name="action_search">खोजें</string> <!-- TODO: native speaker check -->
-    <string name="search_exercises_hint">कसरतें खोजें</string> <!-- TODO: native speaker check -->
-    <string name="search_workout_hint">कसरत खोजें</string> <!-- TODO: native speaker check -->
-    <string name="search_nothing">इससे कुछ नहीं मिला।</string> <!-- TODO: native speaker check -->
     <string name="nav_notifications">सूचनाएं</string> <!-- TODO: native speaker check -->
     <string name="notif_reminder_title">कसरत की याद</string> <!-- TODO: native speaker check -->
     <string name="notif_reminder_at">हर दिन %1$02d:%2$02d बजे</string> <!-- TODO: native speaker check -->
@@ -1259,7 +1239,6 @@
     <!-- TODO: native speaker check -->
     <string name="med_missed_title">पहले वाली खुराक अभी दर्ज नहीं हुई</string>
     <!-- TODO: native speaker check -->
-    <string name="med_missed_line">%1$s · %2$s</string>
     <!-- TODO: native speaker check -->
     <string name="med_missed_detail">अगर आपने वह पहले ही ले ली है, तो दर्ज करने के लिए नीचे उसे छुएँ। यह ऐप यह नहीं बता सकती कि छूटी हुई खुराक देर से लेनी चाहिए या नहीं — अपने पर्चे (प्रिस्क्रिप्शन) का पालन करें, या अपने डॉक्टर या फार्मासिस्ट से पूछें।</string>
     <!-- TODO: native speaker check -->
@@ -1285,9 +1264,9 @@
     <!-- TODO: native speaker check -->
     <string name="auth_recover_found_title">हमें आपके रिकॉर्ड मिल गए</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_animations_on">हिलती हुई कसरत की तस्वीरें</string>
+    <string name="settings_animations_on">हिलती तस्वीरें और पन्ने</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_animations_detail">हर कसरत दिखाने वाली छड़ी-आकृति गति दिखाने के लिए हिलती है। इसकी जगह ठहरी हुई तस्वीर देखने के लिए इसे बंद करें।</string>
+    <string name="settings_animations_detail">छड़ी-आकृति हिलकर हर कसरत दिखाती है, और पन्ने सरककर आते हैं। सब कुछ ठहरा हुआ रखने के लिए इसे बंद करें।</string>
     <!-- TODO: native speaker check -->
     <string name="settings_text_size">अक्षरों का आकार</string>
     <!-- TODO: native speaker check -->
@@ -1366,7 +1345,6 @@
     <string name="caregiver_done_of">%2$d में से %1$d</string>
     <string name="caregiver_percent">%1$d%%</string>
     <string name="caregiver_streak">लगातार दिन</string>
-    <string name="caregiver_last_session">अंतिम व्यायाम सत्र</string>
     <string name="caregiver_never_session">अभी तक कोई व्यायाम सत्र नहीं</string>
     <string name="caregiver_pain_latest">नवीनतम दर्द स्कोर</string>
     <string name="caregiver_pain_of_10">10 में से %1$d</string>
@@ -1391,15 +1369,13 @@
     <string name="family_invite_doctor">डॉक्टर को बुलाएँ</string>
     <string name="family_linked_doctors_title">डॉक्टर जो आपकी प्रगति देख सकते हैं</string>
     <string name="doctor_share_text">मैं चाहता/चाहती हूँ कि आप Physio Saathi में मेरे डॉक्टर बनें।\n1. ऐप खोलें और लॉगिन पेज पर सबसे ऊपर डॉक्टर चुनें।\n2. लॉग इन करें, या खाता बनाएँ।\n3. यह कोड लिखें: %1$s\nकोड %2$s तक चलेगा। आप मेरे व्यायाम, दवाइयाँ और प्रगति देख सकेंगे, और मेरी योजना भेज सकेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_tab_overview">झलक</string> <!-- TODO: native speaker check -->
+    <string name="doctor_tab_plan">योजना</string> <!-- TODO: native speaker check -->
     <string name="doctor_current_plan">वर्तमान योजना</string>
-    <string name="doctor_plan_line">%1$s — %3$d के %2$d सेट, दिन में %4$d बार</string>
     <string name="doctor_current_medicines">वर्तमान दवाएँ</string>
-    <string name="doctor_medicine_line">%1$s %2$s</string>
     <string name="doctor_no_medicines">योजना में कोई दवा नहीं है।</string>
     <string name="doctor_rom_title">गति की सीमा (सर्वश्रेष्ठ कोण)</string>
-    <string name="doctor_rom_row">%1$s: नवीनतम %2$d°, पहले का औसत %3$d°</string>
     <string name="doctor_rom_none">अभी तक कोई मापा गया कोण नहीं है।</string>
-    <string name="doctor_sessions_7d">सत्र, पिछले 7 दिन</string>
     <string name="doctor_sessions_30d">सत्र, पिछले 30 दिन</string>
     <string name="doctor_note_label">मरीज़ के लिए नोट</string>
     <string name="family_pending_family">परिवार का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
@@ -1632,11 +1608,8 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="level_legend">किंवदंती</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="progress_day_details_button">इस दिन का विवरण</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="day_detail_title">दिन का विवरण</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="day_detail_empty">इस दिन कुछ दर्ज नहीं हुआ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="day_detail_pain">बाद में दर्द: 10 में से %1$d</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1644,7 +1617,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="day_detail_awards">इस दिन मिले पुरस्कार</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="day_detail_steps">कदम: %1$d</string>
     <string name="auth_login_with_email">ईमेल से लॉग इन करें</string> <!-- TODO: native speaker check -->
     <string name="auth_login_with_google">Google से लॉग इन करें</string> <!-- TODO: native speaker check -->
     <string name="auth_login_subtitle">Physio Saathi में लॉग इन करें</string> <!-- TODO: native speaker check -->

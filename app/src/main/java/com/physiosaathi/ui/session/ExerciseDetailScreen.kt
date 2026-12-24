@@ -1,29 +1,25 @@
 package com.physiosaathi.ui.session
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,9 +40,12 @@ import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.components.BottomActions
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SegmentedPills
+import com.physiosaathi.ui.components.stepTransition
 import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 
@@ -60,8 +59,7 @@ import com.physiosaathi.ui.theme.StatusColors
  * then back out. This page is that missing step.
  *
  * WHAT THE DESIGN ASKED FOR AND WHAT THIS APP CAN HONESTLY SHOW. The layout follows the one
- * supplied: pill tabs, a timer card, a large media card with a play button on it, and a strip
- * of figures underneath. Three things in that design the app has no way to produce, and
+ * supplied: a large media card, a strip of figures underneath, and pill tabs. Three things in that design the app has no way to produce, and
  * inventing them would have been worse than leaving them out:
  *
  *  - A HEART RATE ("102 bpm"). There is no heart rate sensor and no wearable paired. A number
@@ -69,9 +67,8 @@ import com.physiosaathi.ui.theme.StatusColors
  *    physiotherapist. The third figure is the estimated length of the work instead, which the
  *    app can actually work out.
  *  - A PHOTO OR VIDEO of the movement, and the scrubber under it. There are no exercise clips
- *    in this app and no anatomy illustrations. The hero card is the body part it treats,
- *    named, on a mint panel; the play button on it does what the play button
- *    in the design does.
+ *    in this app and no anatomy illustrations. The hero card is the moving figure, which is
+ *    built from the same angles the counting uses.
  *  - CALORIES without a body weight. Already true of the session screen, and handled the same
  *    way here: a dash, not a guess.
  *
@@ -102,22 +99,10 @@ fun ExerciseDetailScreen(
                 onBack = onBack,
             )
         },
+        bottomBar = { StartActions(cameraCounted = exercise?.cameraCounted == true, onStart) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            SegmentedPills(DetailTab.entries, tab, label = { stringResource(it.labelRes) }, onSelect = { tab = it })
-
-            HeroCard(
-                exercise = exercise,
-                side = side,
-                onStart = onStart,
-            )
+        ScreenColumn(padding) {
+            if (exercise != null) HeroCard(exercise, side)
 
             StatStrip(
                 sets = sets,
@@ -126,10 +111,18 @@ fun ExerciseDetailScreen(
                 estimatedMs = com.physiosaathi.domain.Exercising.estimatedMs(sets, repsPerSet),
             )
 
-            when (tab) {
-                DetailTab.PRACTISE -> PractiseTab(exercise, onStart)
-                DetailTab.VIDEO -> VideoTab(exercise)
-                DetailTab.CHECK_IN -> CheckInTab(state)
+            SegmentedPills(DetailTab.entries, tab, label = { stringResource(it.labelRes) }, onSelect = { tab = it })
+
+            AnimatedContent(
+                tab,
+                transitionSpec = stepTransition { from, to -> to.ordinal > from.ordinal },
+                label = "detail tab",
+            ) { shown ->
+                when (shown) {
+                    DetailTab.PRACTISE -> PractiseTab(exercise)
+                    DetailTab.VIDEO -> VideoTab(exercise)
+                    DetailTab.CHECK_IN -> CheckInTab(state)
+                }
             }
         }
     }
@@ -142,41 +135,36 @@ enum class DetailTab(val labelRes: Int) {
     CHECK_IN(R.string.detail_tab_checkin),
 }
 
-/**
- * The large card the design puts a photo in.
- *
- * With no clip to show, what it carries is the thing the app does know and the patient may
- * not: which joint this is for, and which side. The play button is the design's, and starts
- * the session.
- */
+/** The movement itself, with the joint it is for and which side. */
 @Composable
-private fun HeroCard(exercise: ExerciseDefinition?, side: Side, onStart: (String) -> Unit) {
-    Panel(tone = PanelTone.MINT, padding = 0.dp) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 170.dp)) {
-            // The body-part pill, top left, where the design puts its "ABS" badge.
-            Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                exercise?.let { PartPill(stringResource(it.bodyPart.labelRes())) }
-                if (exercise?.oneSided == true && side != Side.EITHER) {
-                    PartPill(stringResource(side.labelRes()))
-                }
-            }
+private fun HeroCard(exercise: ExerciseDefinition, side: Side) {
+    Panel(tone = PanelTone.MINT, spacing = 12.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PartPill(stringResource(exercise.bodyPart.labelRes()))
+            if (exercise.oneSided && side != Side.EITHER) PartPill(stringResource(side.labelRes()))
+        }
+        DemoAnimation(exercise, Modifier.fillMaxWidth())
+    }
+}
 
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable { onStart(if (exercise?.cameraCounted == false) "TAP" else "CAMERA") },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_play),
-                    contentDescription = stringResource(R.string.action_start_workout),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
+/** The ways to start, at the foot of the page so that they are there without scrolling. */
+@Composable
+private fun StartActions(cameraCounted: Boolean, onStart: (String) -> Unit) {
+    BottomActions {
+        if (cameraCounted) {
+            Button(
+                onClick = { onStart("CAMERA") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+            ) { Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium) }
+            TextButton(
+                onClick = { onStart("TAP") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
+        } else {
+            Button(
+                onClick = { onStart("TAP") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+            ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
@@ -242,21 +230,16 @@ private fun StatCell(icon: Int, value: String, tint: androidx.compose.ui.graphic
 }
 
 /**
- * Everything needed to start, on this one screen: demo, steps, listen,
- * Start with camera / Count by tapping. Tapping start goes straight into
- * the session — there is no intermediate intro screen repeating this.
+ * The steps, read out if wanted, and what the exercise is for. Starting goes straight into the
+ * session: there is no intermediate intro screen repeating this.
  */
 @Composable
-private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit) {
+private fun PractiseTab(exercise: ExerciseDefinition?) {
     val voice = rememberSessionVoice(true)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (exercise == null) {
                 Text(stringResource(R.string.session_custom_detail), style = MaterialTheme.typography.bodyLarge)
-                Button(
-                    onClick = { onStart("TAP") },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
                 return@Column
             }
             if (exercise.effort == com.physiosaathi.engine.Effort.HIGH_ACTIVITY) {
@@ -266,7 +249,6 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit
                     color = StatusColors.warning,
                 )
             }
-            DemoAnimation(exercise, Modifier.fillMaxWidth())
             Text(
                 stringResource(R.string.detail_how),
                 style = MaterialTheme.typography.titleMedium,
@@ -278,6 +260,11 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit
             } else R.string.camera_hint_front
             if (exercise.cameraCounted) {
                 Text(stringResource(cameraHintRes), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.session_tap_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             } else {
                 Text(
                     stringResource(R.string.session_tap_only_note),
@@ -286,26 +273,6 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit
                 )
             }
             ListenRow(exercise, cameraHintRes, voice)
-            if (exercise.cameraCounted) {
-                Button(
-                    onClick = { onStart("CAMERA") },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                ) { Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium) }
-                OutlinedButton(
-                    onClick = { onStart("TAP") },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
-                Text(
-                    stringResource(R.string.session_tap_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Button(
-                    onClick = { onStart("TAP") },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
-            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 stringResource(R.string.detail_why),

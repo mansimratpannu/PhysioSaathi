@@ -3,14 +3,10 @@ package com.physiosaathi.ui.plan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,17 +33,18 @@ import com.physiosaathi.engine.Exercises
 import com.physiosaathi.sync.DoctorPlanSync
 import com.physiosaathi.ui.caregiver.ShareIdCard
 import com.physiosaathi.ui.caregiver.exerciseName
-import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.IconBadge
 import com.physiosaathi.ui.components.Panel
-import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.theme.PanelTone
+import com.physiosaathi.ui.theme.StatusColors
 import java.time.Instant
 import java.time.ZoneId
 
@@ -58,7 +54,6 @@ import java.time.ZoneId
  */
 @Composable
 fun PlanScreen(
-    onTab: (String) -> Unit,
     onOpenExercise: (PlanExerciseEntity) -> Unit = {},
     viewModel: PlanViewModel = viewModel(factory = PlanViewModel.Factory),
 ) {
@@ -68,13 +63,10 @@ fun PlanScreen(
 
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_plan)) },
-        bottomBar = { PhysioTabBar(BottomTab.PLAN, onNavigate = onTab) },
+        bottomBar = { TabBarSpace() },
     ) { padding ->
         if (state.loading) return@Scaffold
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ScreenColumn(padding) {
             val stored = state.fromDoctor
             if (stored != null) FromDoctorCard(stored) else NoDoctorPlan(state.shareId, state.isOwnOldPlan)
 
@@ -85,6 +77,7 @@ fun PlanScreen(
                     ExerciseCard(
                         item = item,
                         name = name,
+                        done = state.doneToday[item.id],
                         onOpen = { onOpenExercise(item) },
                         onRemove = if (state.isOwnOldPlan) ({ removing = name to { viewModel.remove(item) } }) else null,
                     )
@@ -187,6 +180,8 @@ internal fun NoDoctorPlan(shareId: String?, hasOldPlan: Boolean = false) {
 private fun ExerciseCard(
     item: PlanExerciseEntity,
     name: String,
+    /** How many times it has been done today, or null on a day it is not for. */
+    done: Int?,
     onOpen: () -> Unit,
     onRemove: (() -> Unit)?,
 ) {
@@ -203,17 +198,27 @@ private fun ExerciseCard(
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 if (definition?.oneSided == true) Text(stringResource(sideLabel(item.side)))
                 Text(
-                    stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.home_next_detail, item.sets, item.repsPerSet),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (done != null) {
+                    Text(
+                        stringResource(R.string.session_done_today, done, item.timesPerDay),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (done != null && done >= item.timesPerDay) {
+                IconBadge(R.drawable.ic_check, size = 48.dp, tone = PanelTone.MINT, tint = StatusColors.good)
+            } else {
+                IconBadge(
+                    R.drawable.ic_play,
+                    size = 48.dp,
+                    container = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                 )
             }
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
         }
         onRemove?.let { RemoveButton(it) }
     }

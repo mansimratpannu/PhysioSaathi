@@ -3,16 +3,19 @@ package com.physiosaathi.ui.caregiver
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,8 +41,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -63,15 +69,19 @@ import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.LinkedPatient
 import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.ui.components.BottomActions
 import com.physiosaathi.ui.components.ChoicePill
 import com.physiosaathi.ui.components.IconBadge
 import com.physiosaathi.ui.components.InitialBadge
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioField
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.Stepper
+import com.physiosaathi.ui.components.fadeSpec
 import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.components.moveSpec
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.settings.backupErrorText
@@ -80,9 +90,9 @@ import com.physiosaathi.ui.theme.StatusColors
 import java.text.DateFormat
 import java.util.Date
 
-/** On a patient's page: whether they have a plan, whether it has arrived, and the way to write it. */
+/** On a patient's page: whether they have a plan, and whether it has arrived. */
 @Composable
-internal fun PlanStatusCard(plan: StoredPlan?, loaded: Boolean, onWrite: () -> Unit) {
+internal fun PlanStatusCard(plan: StoredPlan?, loaded: Boolean) {
     Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -98,12 +108,6 @@ internal fun PlanStatusCard(plan: StoredPlan?, loaded: Boolean, onWrite: () -> U
                 // Without a connection it is not known whether there is one, so nothing is claimed.
                 if (loaded) Text(planStatus(plan), style = MaterialTheme.typography.bodyLarge)
             }
-        }
-        Button(onClick = onWrite, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(
-                stringResource(if (plan == null) R.string.doctor_plan_write else R.string.doctor_plan_change),
-                style = MaterialTheme.typography.titleMedium,
-            )
         }
     }
 }
@@ -147,18 +151,9 @@ internal fun PlanEditorScreen(
 
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.doctor_plan_title), onBack = back) },
+        bottomBar = { if (state.loaded) SendPlan(state, viewModel) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            PlanEditorPage(patient, state, viewModel)
-        }
+        ScreenColumn(padding) { PlanEditorPage(patient, state, viewModel) }
     }
 
     if (leaving) {
@@ -209,8 +204,6 @@ private fun appExtras(): CreationExtras {
 
 @Composable
 internal fun PlanEditorPage(patient: LinkedPatient, state: PlanEditorState, viewModel: PlanEditorViewModel) {
-    if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-
     // Whose plan this is, before anything else: a doctor with twenty patients must never wonder.
     Panel {
         Row(
@@ -229,11 +222,11 @@ internal fun PlanEditorPage(patient: LinkedPatient, state: PlanEditorState, view
         }
     }
 
-    if (state.loaded) PlanFields(state, viewModel)
+    if (state.loaded) PlanFields(state, viewModel) else if (state.busy) LoadingState()
 
-    state.problem?.let { FamilyWarning(planProblemText(it)) }
     state.error?.let { kind ->
-        FamilyWarning(stringResource(backupErrorText(kind, google = false)))
+        // Once there is a plan to send, what went wrong is said beside the button.
+        if (!state.loaded) FamilyWarning(stringResource(backupErrorText(kind, google = false)))
         // Nothing to write on yet, or somebody else's changes to look at first.
         if (!state.loaded || kind == SyncErrorKind.PLAN_CHANGED) {
             OutlinedButton(
@@ -243,7 +236,18 @@ internal fun PlanEditorPage(patient: LinkedPatient, state: PlanEditorState, view
             ) { Text(stringResource(R.string.doctor_plan_load_again)) }
         }
     }
-    if (state.loaded) {
+    if (state.confirming) {
+        ConfirmPlanDialog(patient, state, onDismiss = viewModel::dismissReview, onSend = viewModel::send)
+    }
+}
+
+/** Send, always in reach, with whatever is stopping it just above. */
+@Composable
+private fun SendPlan(state: PlanEditorState, viewModel: PlanEditorViewModel) {
+    BottomActions {
+        state.problem?.let { FamilyWarning(planProblemText(it)) }
+        state.error?.let { FamilyWarning(stringResource(backupErrorText(it, google = false))) }
+        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Button(
             onClick = viewModel::review,
             enabled = state.canSend,
@@ -252,10 +256,6 @@ internal fun PlanEditorPage(patient: LinkedPatient, state: PlanEditorState, view
             Text(stringResource(R.string.doctor_plan_send), style = MaterialTheme.typography.titleMedium)
         }
     }
-
-    if (state.confirming) {
-        ConfirmPlanDialog(patient, state, onDismiss = viewModel::dismissReview, onSend = viewModel::send)
-    }
 }
 
 @Composable
@@ -263,6 +263,8 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
     val plan = state.plan
     var addingExercise by rememberSaveable { mutableStateOf(false) }
     var medicineOpen by rememberSaveable { mutableStateOf(false) }
+    // The exercise whose numbers are open to change, or -1. One at a time keeps a long plan short.
+    var openExercise by rememberSaveable { mutableIntStateOf(-1) }
     // Which medicine is being changed, or -1 for a new one.
     var medicineIndex by rememberSaveable { mutableIntStateOf(-1) }
 
@@ -279,8 +281,10 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
     plan.exercises.forEachIndexed { index, exercise ->
         ExerciseEditorCard(
             exercise = exercise,
+            open = index == openExercise,
+            onOpen = { openExercise = if (index == openExercise) -1 else index },
             onChange = { viewModel.changeExercise(index, it) },
-            onRemove = { viewModel.removeExercise(index) },
+            onRemove = { openExercise = -1; viewModel.removeExercise(index) },
         )
     }
     OutlinedButton(
@@ -322,8 +326,8 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
     if (addingExercise) {
         AddExerciseDialog(
             already = plan.exercises,
-            onPick = { viewModel.addExercise(it); addingExercise = false },
-            onPickCustom = { viewModel.addCustomExercise(it); addingExercise = false },
+            onPick = { openExercise = plan.exercises.size; viewModel.addExercise(it); addingExercise = false },
+            onPickCustom = { openExercise = plan.exercises.size; viewModel.addCustomExercise(it); addingExercise = false },
             onDismiss = { addingExercise = false },
         )
     }
@@ -337,43 +341,71 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** One exercise in a line, opening to the numbers behind it. */
 @Composable
-private fun ExerciseEditorCard(exercise: PlanExercise, onChange: (PlanExercise) -> Unit, onRemove: () -> Unit) {
+private fun ExerciseEditorCard(
+    exercise: PlanExercise,
+    open: Boolean,
+    onOpen: () -> Unit,
+    onChange: (PlanExercise) -> Unit,
+    onRemove: () -> Unit,
+) {
     val definition = Exercises.byId(exercise.exerciseId)
-    Panel(spacing = 10.dp) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (definition != null) DemoThumbnail(definition)
-            Text(
-                exerciseName(exercise.exerciseId),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
+            if (definition != null) DemoThumbnail(definition) else IconBadge(R.drawable.ic_nav_exercises)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(exerciseName(exercise.exerciseId), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (definition?.oneSided == true) Text(stringResource(sideLabel(exercise.side)))
+                Text(
+                    stringResource(R.string.plan_item_summary, exercise.sets, exercise.reps, exercise.timesPerDay),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val turned = animateFloatAsState(if (open) -90f else 90f, moveSpec(), label = "arrow")
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = stringResource(R.string.action_edit),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer { rotationZ = turned.value },
             )
-            RemoveButton(onRemove)
         }
-        if (definition?.oneSided == true) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Side.LEFT, Side.RIGHT).forEach { side ->
-                    ChoicePill(
-                        selected = exercise.side == side,
-                        onClick = { onChange(exercise.copy(side = side)) },
-                        label = { Text(stringResource(sideLabel(side))) },
-                    )
+        AnimatedVisibility(
+            open,
+            enter = expandVertically(moveSpec()) + fadeIn(fadeSpec()),
+            exit = shrinkVertically(moveSpec()) + fadeOut(fadeSpec()),
+        ) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (definition?.oneSided == true) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Side.LEFT, Side.RIGHT).forEach { side ->
+                            ChoicePill(
+                                selected = exercise.side == side,
+                                onClick = { onChange(exercise.copy(side = side)) },
+                                label = { Text(stringResource(sideLabel(side))) },
+                            )
+                        }
+                    }
                 }
+                Stepper(stringResource(R.string.plan_sets), exercise.sets, DoctorPlan.SETS_RANGE, { onChange(exercise.copy(sets = it)) })
+                Stepper(stringResource(R.string.plan_reps), exercise.reps, DoctorPlan.REPS_RANGE, { onChange(exercise.copy(reps = it)) })
+                Stepper(
+                    stringResource(R.string.plan_times_per_day),
+                    exercise.timesPerDay,
+                    DoctorPlan.TIMES_RANGE,
+                    { onChange(exercise.copy(timesPerDay = it)) },
+                )
+                RemoveButton(onRemove)
             }
         }
-        Stepper(stringResource(R.string.plan_sets), exercise.sets, DoctorPlan.SETS_RANGE, { onChange(exercise.copy(sets = it)) })
-        Stepper(stringResource(R.string.plan_reps), exercise.reps, DoctorPlan.REPS_RANGE, { onChange(exercise.copy(reps = it)) })
-        Stepper(
-            stringResource(R.string.plan_times_per_day),
-            exercise.timesPerDay,
-            DoctorPlan.TIMES_RANGE,
-            { onChange(exercise.copy(timesPerDay = it)) },
-        )
     }
 }
 

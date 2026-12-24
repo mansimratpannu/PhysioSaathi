@@ -2,6 +2,9 @@ package com.physiosaathi
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,10 +12,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.physiosaathi.ui.components.SplashOverlay
 import com.physiosaathi.ui.navigation.PhysioNavHost
 import com.physiosaathi.ui.theme.PhysioTheme
 import com.physiosaathi.ui.theme.ThemeChoice
@@ -29,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        holdLaunchScreen()
         val settings = (application as PhysioApp).container.settingsRepository.settings
         val themeChoice = settings.map { it.theme }
         val animationsOn = settings.map { it.animationsOn }
@@ -49,15 +49,34 @@ class MainActivity : AppCompatActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             PhysioTheme(choice, animationsOn = animations, textSize = text) {
-                // The app builds underneath the name rather than behind a blank wait: the
-                // nav host is composed straight away and the splash sits over it, so the
-                // 1.1 seconds are spent loading rather than spent waiting.
-                var showSplash by rememberSaveable { mutableStateOf(true) }
-                PhysioNavHost()
-                if (showSplash) {
-                    SplashOverlay(onDone = { showSplash = false })
-                }
+                PhysioNavHost(onReady = { ready = true })
             }
         }
+    }
+
+    /** The first page is known and can be drawn. */
+    private var ready = false
+
+    /**
+     * Keeps Android's own launch screen up until there is a page to show, instead of drawing an
+     * empty one. There used to be a second launch screen of our own after it, on a timer, which
+     * made every opening of the app more than a second slower than it had to be.
+     *
+     * Not for longer than [LAUNCH_LIMIT_MS]: an app that never appears is worse than a blank page.
+     */
+    private fun holdLaunchScreen() {
+        val content = findViewById<View>(android.R.id.content)
+        val since = SystemClock.uptimeMillis()
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready && SystemClock.uptimeMillis() - since < LAUNCH_LIMIT_MS) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+    }
+
+    private companion object {
+        const val LAUNCH_LIMIT_MS = 3_000L
     }
 }

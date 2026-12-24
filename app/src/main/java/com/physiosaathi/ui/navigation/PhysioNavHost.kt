@@ -1,31 +1,60 @@
 package com.physiosaathi.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
 import com.physiosaathi.account.AccountRole
 import com.physiosaathi.domain.ActivityType
+import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.ui.account.LoginDestination
 import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.caregiver.CaregiverScreen
 import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.LocalTabBarHeight
+import com.physiosaathi.ui.components.PhysioTabBar
+import com.physiosaathi.ui.components.fadeSpec
+import com.physiosaathi.ui.components.moveSpec
+import com.physiosaathi.ui.components.pageEnter
+import com.physiosaathi.ui.components.pageExit
+import com.physiosaathi.ui.components.tabEnter
+import com.physiosaathi.ui.components.tabExit
 import com.physiosaathi.ui.history.AwardsScreen
 import com.physiosaathi.ui.history.ProgressScreen
 import com.physiosaathi.ui.home.HomeScreen
@@ -35,15 +64,14 @@ import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.plan.PlanScreen
 import com.physiosaathi.ui.profile.ProfileScreen
 import com.physiosaathi.ui.report.ReportScreen
-import com.physiosaathi.ui.session.ExerciseListScreen
+import com.physiosaathi.ui.session.ExerciseDetailScreen
 import com.physiosaathi.ui.session.ExercisePickerScreen
 import com.physiosaathi.ui.session.SessionScreen
-import com.physiosaathi.ui.session.ExerciseDetailScreen
-import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.session.SessionViewModel
 import com.physiosaathi.ui.settings.SettingsDetailScreen
 import com.physiosaathi.ui.settings.SettingsScreen
 import com.physiosaathi.ui.settings.SettingsSection
+import com.physiosaathi.ui.theme.LocalAnimationsOn
 import com.physiosaathi.ui.walk.WalkScreen
 import kotlinx.coroutines.launch
 
@@ -52,9 +80,15 @@ import kotlinx.coroutines.launch
  *
  * Nobody gets past the login page without an account. Who is signed in decides the first
  * screen: a doctor's patients, or a patient's Home (or setup, if they never finished it).
+ *
+ * The bottom bar is drawn here, once, over whichever tab is showing. Each tab used to draw its
+ * own, so the bar faded out and back in with every tap on it.
  */
 @Composable
-fun PhysioNavHost() {
+fun PhysioNavHost(
+    /** The first screen is known, so the launch screen can go. */
+    onReady: () -> Unit = {},
+) {
     val container = (LocalContext.current.applicationContext as PhysioApp).container
     val settings by container.settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
 
@@ -79,9 +113,77 @@ fun PhysioNavHost() {
     }
     // Decided once: later changes navigate explicitly.
     val startDestination = startRoute ?: return
+    LaunchedEffect(Unit) { onReady() }
     val nav = rememberNavController()
+    val here by nav.currentBackStackEntryAsState()
+    val tab = BottomTab.entries.firstOrNull { it.route == here?.destination?.route }
+    var barHeight by remember { mutableStateOf(0.dp) }
 
-    NavHost(navController = nav, startDestination = startDestination) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        CompositionLocalProvider(LocalTabBarHeight provides barHeight) {
+            Screens(nav, startDestination, onDoctorSignedOut = {
+                scope.launch {
+                    container.accountRepository.signOut()
+                    nav.navigateClearingBackStack(Routes.LOGIN)
+                }
+            })
+        }
+        TabBarOverlay(
+            tab,
+            Modifier.align(Alignment.BottomCenter),
+            onHeight = { barHeight = it },
+            onNavigate = { nav.switchTab(it) },
+        )
+    }
+}
+
+/** The bottom bar, sliding out of the way on a page that is not one of the tabs. */
+@Composable
+private fun TabBarOverlay(tab: BottomTab?, modifier: Modifier, onHeight: (Dp) -> Unit, onNavigate: (String) -> Unit) {
+    // Kept while the bar slides away, so that it leaves with the tab it had.
+    var last by remember { mutableStateOf(BottomTab.HOME) }
+    LaunchedEffect(tab) { if (tab != null) last = tab }
+    val density = LocalDensity.current
+    AnimatedVisibility(
+        visible = tab != null,
+        modifier = modifier,
+        enter = slideInVertically(moveSpec()) { it } + fadeIn(fadeSpec()),
+        exit = slideOutVertically(moveSpec()) { it } + fadeOut(fadeSpec()),
+    ) {
+        PhysioTabBar(
+            tab ?: last,
+            Modifier
+                // The page fades out under the bar instead of showing in pieces around it.
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to MaterialTheme.colorScheme.background))
+                .onSizeChanged { onHeight(with(density) { it.height.toDp() }) },
+            onNavigate = onNavigate,
+        )
+    }
+}
+
+private typealias Entries = AnimatedContentTransitionScope<NavBackStackEntry>
+
+private fun Entries.betweenTabs() =
+    initialState.destination.route in TAB_ROUTES && targetState.destination.route in TAB_ROUTES
+
+@Composable
+private fun Screens(nav: NavHostController, startDestination: String, onDoctorSignedOut: () -> Unit) {
+    val animated = LocalAnimationsOn.current
+    fun enter(forward: Boolean): Entries.() -> EnterTransition = {
+        if (!animated) EnterTransition.None else if (betweenTabs()) tabEnter else pageEnter(forward)
+    }
+    fun exit(forward: Boolean): Entries.() -> ExitTransition = {
+        if (!animated) ExitTransition.None else if (betweenTabs()) tabExit else pageExit(forward)
+    }
+
+    NavHost(
+        navController = nav,
+        startDestination = startDestination,
+        enterTransition = enter(forward = true),
+        exitTransition = exit(forward = true),
+        popEnterTransition = enter(forward = false),
+        popExitTransition = exit(forward = false),
+    ) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
                 onFinished = { nav.navigateClearingBackStack(Routes.HOME) },
@@ -113,8 +215,6 @@ fun PhysioNavHost() {
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
-                onBack = { nav.popBackStack() },
-                onTab = { route -> nav.switchTab(route) },
                 onOpen = { section -> nav.navigate(Routes.settingsSection(section.name)) },
                 onOpenCaregiver = { nav.navigate(Routes.CAREGIVER) },
                 onOpenReport = { nav.navigate(Routes.REPORT) },
@@ -147,12 +247,7 @@ fun PhysioNavHost() {
             CaregiverScreen(
                 onBack = null,
                 entryRole = LinkRole.DOCTOR,
-                onSignedOut = {
-                    scope.launch {
-                        container.accountRepository.signOut()
-                        nav.navigateClearingBackStack(Routes.LOGIN)
-                    }
-                },
+                onSignedOut = onDoctorSignedOut,
             )
         }
         composable(Routes.PROFILE) {
@@ -163,9 +258,7 @@ fun PhysioNavHost() {
         }
         composable(Routes.EXERCISE_PICKER) {
             ExercisePickerScreen(
-                onBack = { nav.popBackStack() },
-                onTab = { route -> nav.switchTab(route) },
-                onOpenExercises = { nav.navigate(Routes.EXERCISE_LIST) },
+                onOpenExercises = { nav.switchTab(Routes.PLAN) },
                 onPickActivity = { type -> nav.navigate(Routes.walkWith(type.name)) },
             )
         }
@@ -210,7 +303,6 @@ fun PhysioNavHost() {
         }
         composable(Routes.PLAN) {
             PlanScreen(
-                onTab = { route -> nav.switchTab(route) },
                 onOpenExercise = { item ->
                     nav.navigate(Routes.exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id))
                 },
@@ -222,19 +314,8 @@ fun PhysioNavHost() {
                 onOpenPlan = { nav.switchTab(Routes.PLAN) },
             )
         }
-        composable(Routes.DAY_DETAIL) { entry ->
-            val day = entry.arguments?.getString(Routes.ARG_DAY)?.toLongOrNull() ?: 0L
-            com.physiosaathi.ui.history.DayDetailScreen(day = day, onBack = { nav.popBackStack() })
-        }
         composable(Routes.AWARDS) {
             AwardsScreen(onBack = { nav.popBackStack() })
-        }
-        composable(Routes.EXERCISE_LIST) {
-            ExerciseListScreen(
-                onBack = { nav.popBackStack() },
-                onStart = { route -> nav.navigate(route) },
-                onOpenPlan = { nav.switchTab(Routes.PLAN) },
-            )
         }
         composable(
             Routes.WALK_ACTIVITY,
@@ -252,7 +333,7 @@ fun PhysioNavHost() {
             MedicinesScreen(onBack = { nav.popBackStack() }, onOpenPlan = { nav.switchTab(Routes.PLAN) })
         }
         composable(Routes.HISTORY) {
-            ProgressScreen(onTab = { route -> nav.switchTab(route) }, onOpenDay = { nav.navigate(Routes.dayDetail(it)) })
+            ProgressScreen()
         }
         composable(Routes.REPORT) {
             ReportScreen(onBack = { nav.popBackStack() })
@@ -260,7 +341,9 @@ fun PhysioNavHost() {
     }
 }
 
-/** Go to [route] and forget every earlier screen (so Back closes the app instead of returning). */
+/** The destinations the bottom bar switches between. */
+private val TAB_ROUTES = BottomTab.entries.map { it.route }.toSet()
+
 /**
  * Moves between the tabs.
  *
@@ -268,9 +351,6 @@ fun PhysioNavHost() {
  * trail of tabs. Without it, somebody tapping Home, Plan, Home, Plan would have to press Back
  * four times to leave, which is how an app earns a reputation for being stuck.
  */
-/** The destinations the bottom bar switches between. */
-private val TAB_ROUTES = BottomTab.entries.map { it.route }.toSet()
-
 private fun NavHostController.switchTab(route: String) {
     navigate(route) {
         popUpTo(Routes.HOME) { inclusive = false; saveState = true }
@@ -279,6 +359,7 @@ private fun NavHostController.switchTab(route: String) {
     }
 }
 
+/** Go to [route] and forget every earlier screen (so Back closes the app instead of returning). */
 private fun NavHostController.navigateClearingBackStack(route: String) {
     navigate(route) {
         popUpTo(graph.id) { inclusive = true }

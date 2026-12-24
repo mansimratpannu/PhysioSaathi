@@ -378,6 +378,18 @@ class CaregiverViewModelTest {
     }
 
     @Test
+    fun `an empty list is not believed until the cloud has been asked`() = runTest(main.dispatcher.scheduler) {
+        signInSession()
+        val vm = CaregiverViewModel(repo, FakeGoogleAccounts(context), LinkRole.DOCTOR, clock = { now }).also { made += it }
+        assertFalse("nothing has been asked yet", vm.state.value.checked)
+
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.checked)
+        assertTrue(vm.state.value.patients.isEmpty())
+    }
+
+    @Test
     fun `offline with nothing saved says so instead of showing an empty family`() =
         runTest(main.dispatcher.scheduler) {
             signInSession()

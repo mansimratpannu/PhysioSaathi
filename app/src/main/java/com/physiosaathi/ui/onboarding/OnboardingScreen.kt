@@ -2,27 +2,23 @@ package com.physiosaathi.ui.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,24 +26,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.account.AccountRole
 import com.physiosaathi.domain.Goal
-import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.ui.account.LoginDestination
 import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.caregiver.ShareIdCard
 import com.physiosaathi.ui.components.BodyMeasurementFields
+import com.physiosaathi.ui.components.BottomActions
 import com.physiosaathi.ui.components.InjuryFields
 import com.physiosaathi.ui.components.LanguagePicker
-import com.physiosaathi.ui.components.PatientDetailsForm
+import com.physiosaathi.ui.components.PagerDots
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PermissionState
+import com.physiosaathi.ui.components.PhysioField
+import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.StandingFields
+import com.physiosaathi.ui.components.moveSpec
 import com.physiosaathi.ui.components.rememberCameraPermission
 import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.components.stepTransition
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.ui.walk.rememberStepPermission
 
@@ -68,44 +75,42 @@ fun OnboardingScreen(
     // The phone's Back button goes to the previous onboarding page.
     BackHandler(enabled = state.step != OnboardingStep.LANGUAGE) { viewModel.back() }
 
-    Scaffold { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            // 20dp between every child put a step's worth of air between things that
-            // belong together, so a handful of fields filled a screen. Panels now carry
-            // their own inner rhythm, and this gap only separates the page's sections.
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            // The account page carries its own centred name and logo.
-            if (state.step != OnboardingStep.ACCOUNT) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = StatusColors.brand)
-                Text(
-                    stringResource(
-                        R.string.onboarding_step_of,
-                        state.step.ordinal + 1,
-                        OnboardingStep.entries.size,
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Scaffold(
+        topBar = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                PhysioTopBar(
+                    stringResource(R.string.onboarding_step_of, state.step.ordinal + 1, OnboardingStep.entries.size),
+                    onBack = if (state.step == OnboardingStep.LANGUAGE) null else viewModel::back,
                 )
+                PagerDots(OnboardingStep.entries.size, state.step.ordinal, Modifier.padding(bottom = 8.dp))
             }
+        },
+        // The login page has buttons of its own, and no way past it without using them.
+        bottomBar = {
+            if (state.step != OnboardingStep.ACCOUNT) {
+                NextButton(state) {
+                    when (state.step) {
+                        OnboardingStep.ABOUT_YOU -> viewModel.nextFromAboutYou()
+                        OnboardingStep.PERMISSIONS -> viewModel.finish(onFinished)
+                        else -> viewModel.next()
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        AnimatedContent(
+            state.step,
+            transitionSpec = stepTransition { from, to -> to > from },
+            label = "setup step",
+        ) { step ->
+            ScreenColumn(padding) {
+                when (step) {
+                    OnboardingStep.LANGUAGE -> {
+                        PageTitle(R.string.language_title)
+                        LanguagePicker()
+                    }
 
-            when (state.step) {
-                OnboardingStep.LANGUAGE -> LanguagePage(onBack = viewModel::back, onNext = viewModel::next)
-                OnboardingStep.GOAL -> GoalPage(
-                    selected = state.goal,
-                    onSelect = viewModel::setGoal,
-                    onBack = viewModel::back,
-                    onNext = viewModel::next,
-                )
-
-                OnboardingStep.ACCOUNT -> {
-                    LoginScreen(
+                    OnboardingStep.ACCOUNT -> LoginScreen(
                         onSignedIn = { destination ->
                             when (destination) {
                                 LoginDestination.HOME -> onFinished()
@@ -116,50 +121,52 @@ fun OnboardingScreen(
                         onFamilyMember = onFamilyMember,
                         embedded = true,
                     )
-                    TextButton(onClick = viewModel::back) { Text(stringResource(R.string.action_back)) }
+
+                    OnboardingStep.GOAL -> GoalPage(state.goal, viewModel::setGoal)
+                    OnboardingStep.ABOUT_YOU -> AboutYouPage(state, viewModel)
+                    OnboardingStep.DOCTOR -> {
+                        LaunchedEffect(Unit) { viewModel.loadShareId() }
+                        PageTitle(R.string.setup_doctor_title, R.string.setup_doctor_detail)
+                        ShareIdCard(state.shareId, AccountRole.PATIENT)
+                    }
+
+                    OnboardingStep.PERMISSIONS -> PermissionsPage(state.goal)
                 }
-
-                OnboardingStep.DETAILS -> {
-                    Text(stringResource(R.string.details_title), style = MaterialTheme.typography.headlineSmall)
-                    PatientDetailsForm(
-                        showName = false,
-                        patientName = state.patientName,
-                        onPatientNameChange = viewModel::setPatientName,
-                        doctorName = state.doctorName,
-                        onDoctorNameChange = viewModel::setDoctorName,
-                        nextVisit = state.nextVisit,
-                        onNextVisitChange = viewModel::setNextVisit,
-                        showNameError = state.showNameError,
-                    )
-                    NavButtons(
-                        onBack = viewModel::back,
-                        nextLabel = stringResource(R.string.action_next),
-                        onNext = viewModel::nextFromDetails,
-                    )
-                }
-
-                OnboardingStep.ABOUT_YOU -> AboutYouPage(
-                    profile = state.profile,
-                    onChange = viewModel::setProfile,
-                    onBack = viewModel::back,
-                    onNext = viewModel::next,
-                )
-
-                OnboardingStep.DOCTOR -> {
-                    LaunchedEffect(Unit) { viewModel.loadShareId() }
-                    DoctorPage(state.shareId, onBack = viewModel::back, onNext = viewModel::next)
-                }
-
-                OnboardingStep.PERMISSIONS -> PermissionsPage(
-                    goal = state.goal,
-                    onBack = viewModel::back,
-                    onDone = { viewModel.finish(onFinished) },
-                )
             }
         }
     }
 }
 
+/** What the page is asking, and why. */
+@Composable
+private fun PageTitle(@StringRes title: Int, @StringRes detail: Int? = null) {
+    Text(stringResource(title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+    if (detail != null) {
+        Text(
+            stringResource(detail),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NextButton(state: OnboardingUiState, onNext: () -> Unit) {
+    BottomActions {
+        Button(
+            onClick = onNext,
+            // No default goal: one picked for someone is a goal nobody chose, and everything
+            // branches on it.
+            enabled = state.step != OnboardingStep.GOAL || state.goal != null,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) {
+            Text(
+                stringResource(if (state.step == OnboardingStep.PERMISSIONS) R.string.action_get_started else R.string.action_next),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+}
 
 /**
  * The first real question: why are you here?
@@ -168,39 +175,30 @@ fun OnboardingScreen(
  * answer here is what lets the rest of the app stop assuming it.
  */
 @Composable
-private fun GoalPage(selected: Goal?, onSelect: (Goal) -> Unit, onBack: () -> Unit, onNext: () -> Unit) {
-    Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.headlineSmall)
-    Text(stringResource(R.string.goal_subtitle), style = MaterialTheme.typography.bodyLarge)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun GoalPage(selected: Goal?, onSelect: (Goal) -> Unit) {
+    PageTitle(R.string.goal_title, R.string.goal_subtitle)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Goal.entries.forEach { goal ->
             val chosen = goal == selected
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (chosen) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                ),
-                modifier = Modifier.fillMaxWidth().clickable { onSelect(goal) },
+            Panel(
+                Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(goal) }),
+                tone = if (chosen) PanelTone.LAVENDER else PanelTone.WHITE,
+                outlined = chosen,
             ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = chosen, onClick = { onSelect(goal) })
-                    Column(Modifier.padding(start = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    RadioButton(selected = chosen, onClick = null)
+                    Column(Modifier.weight(1f)) {
                         Text(stringResource(goalLabel(goal)), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(goalDetail(goal)), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(goalDetail(goal)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
         }
     }
-    // No default: a goal picked for someone is a goal nobody chose, and everything branches on it.
-    NavButtons(
-        onBack = onBack,
-        nextLabel = stringResource(R.string.action_next),
-        onNext = onNext,
-        nextEnabled = selected != null,
-    )
 }
 
 /**
@@ -210,27 +208,28 @@ private fun GoalPage(selected: Goal?, onSelect: (Goal) -> Unit, onBack: () -> Un
  * guessing, and nobody should be stopped at a form on their first day.
  */
 @Composable
-private fun AboutYouPage(
-    profile: PatientProfile,
-    onChange: (PatientProfile) -> Unit,
-    onBack: () -> Unit,
-    onNext: () -> Unit,
-) {
-    Text(stringResource(R.string.about_you_title), style = MaterialTheme.typography.headlineSmall)
-    Text(stringResource(aboutYouWhy(profile.goal)), style = MaterialTheme.typography.bodyLarge)
-    BodyMeasurementFields(profile, onChange)
-    if (profile.goal?.asksAboutInjury == true) InjuryFields(profile, onChange)
-    if (profile.goal?.asksAboutStanding == true) StandingFields(profile, onChange)
-    NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_next), onNext = onNext)
-}
-
-/** Where the plan comes from, and the ID the doctor needs to send it. */
-@Composable
-private fun DoctorPage(shareId: String?, onBack: () -> Unit, onNext: () -> Unit) {
-    Text(stringResource(R.string.setup_doctor_title), style = MaterialTheme.typography.headlineSmall)
-    Text(stringResource(R.string.setup_doctor_detail), style = MaterialTheme.typography.bodyLarge)
-    ShareIdCard(shareId, AccountRole.PATIENT)
-    NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_next), onNext = onNext)
+private fun AboutYouPage(state: OnboardingUiState, viewModel: OnboardingViewModel) {
+    val profile = state.profile
+    PageTitle(R.string.about_you_title, aboutYouWhy(profile.goal))
+    if (state.askName) {
+        PhysioField(
+            value = state.patientName,
+            onValueChange = viewModel::setPatientName,
+            label = { Text(stringResource(R.string.label_patient_name)) },
+            isError = state.showNameError,
+            supportingText = if (state.showNameError) {
+                { Text(stringResource(R.string.error_name_required)) }
+            } else {
+                null
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    BodyMeasurementFields(profile, viewModel::setProfile)
+    if (profile.goal?.asksAboutInjury == true) InjuryFields(profile, viewModel::setProfile)
+    if (profile.goal?.asksAboutStanding == true) StandingFields(profile, viewModel::setProfile)
 }
 
 /**
@@ -242,13 +241,12 @@ private fun DoctorPage(shareId: String?, onBack: () -> Unit, onNext: () -> Unit)
  * every button can be ignored and the app still works, with less.
  */
 @Composable
-private fun PermissionsPage(goal: Goal?, onBack: () -> Unit, onDone: () -> Unit) {
+private fun PermissionsPage(goal: Goal?) {
     val camera = rememberCameraPermission()
     val activity = rememberStepPermission()
     val notifications = rememberNotificationPermission()
 
-    Text(stringResource(R.string.permissions_title), style = MaterialTheme.typography.headlineSmall)
-    Text(stringResource(R.string.permissions_subtitle), style = MaterialTheme.typography.bodyLarge)
+    PageTitle(R.string.permissions_title, R.string.permissions_subtitle)
 
     if (goal?.needsCamera == true) {
         PermissionRow(R.string.permission_camera, R.string.permission_camera_why, camera)
@@ -261,19 +259,22 @@ private fun PermissionsPage(goal: Goal?, onBack: () -> Unit, onDone: () -> Unit)
     }
 
     Text(stringResource(R.string.permissions_optional), style = MaterialTheme.typography.bodyMedium)
-    NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_get_started), onNext = onDone)
 }
 
 @Composable
 private fun PermissionRow(@StringRes title: Int, @StringRes why: Int, state: PermissionState) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(why), style = MaterialTheme.typography.bodyMedium)
-            if (state.granted) {
-                Text(stringResource(R.string.permission_allowed), color = StatusColors.good)
-            } else {
-                FilledTonalButton(onClick = state.request) { Text(stringResource(R.string.permission_allow)) }
+    Panel(Modifier.animateContentSize(moveSpec())) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(why),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state.granted) {
+            Text("✓ " + stringResource(R.string.permission_allowed), style = MaterialTheme.typography.titleSmall, color = StatusColors.good)
+        } else {
+            FilledTonalButton(onClick = state.request, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.permission_allow))
             }
         }
     }
@@ -299,23 +300,4 @@ private fun aboutYouWhy(goal: Goal?): Int = when (goal) {
     Goal.LOSE_WEIGHT -> R.string.about_you_why_weight
     Goal.RECOVER -> R.string.about_you_why_recover
     else -> R.string.about_you_why_general
-}
-
-@Composable
-private fun LanguagePage(onBack: () -> Unit, onNext: () -> Unit) {
-    Text(stringResource(R.string.language_title), style = MaterialTheme.typography.headlineSmall)
-    LanguagePicker()
-    NavButtons(onBack = onBack, nextLabel = stringResource(R.string.action_next), onNext = onNext)
-}
-
-@Composable
-private fun NavButtons(onBack: () -> Unit, nextLabel: String, onNext: () -> Unit, nextEnabled: Boolean = true) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).height(56.dp)) {
-            Text(stringResource(R.string.action_back))
-        }
-        Button(onClick = onNext, enabled = nextEnabled, modifier = Modifier.weight(1f).height(56.dp)) {
-            Text(nextLabel)
-        }
-    }
 }

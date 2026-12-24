@@ -1,6 +1,8 @@
 package com.physiosaathi.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,12 +16,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -32,14 +36,20 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -76,11 +86,16 @@ fun Panel(
     spacing: Dp = 8.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val source = remember { MutableInteractionSource() }
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.pressedScale(source) else Modifier)
             .clip(MaterialTheme.shapes.medium)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) Modifier.clickable(source, ripple(), role = Role.Button, onClick = onClick)
+                else Modifier,
+            ),
         colors = CardDefaults.cardColors(
             containerColor = tone.container,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -246,7 +261,11 @@ fun ChoicePill(
         selected = selected,
         onClick = onClick,
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+        color = animateColorAsState(
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+            fadeSpec(),
+            label = "choice",
+        ).value,
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.semantics { role = Role.Checkbox },
@@ -260,7 +279,7 @@ fun ChoicePill(
     }
 }
 
-/** Two or three views of the same thing, side by side: the chosen one ink, the rest white. */
+/** Two or three views of the same thing in one white pill, with the ink sliding to the chosen one. */
 @Composable
 fun <T> SegmentedPills(
     options: List<T>,
@@ -269,15 +288,26 @@ fun <T> SegmentedPills(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(4.dp)
+            .slidingPill(options.indexOf(selected), options.size, MaterialTheme.colorScheme.primary),
+    ) {
         options.forEach { option ->
             val on = option == selected
             Surface(
                 selected = on,
                 onClick = { onSelect(option) },
                 shape = CircleShape,
-                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                color = Color.Transparent,
+                contentColor = animateColorAsState(
+                    if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    fadeSpec(),
+                    label = "segment",
+                ).value,
                 modifier = Modifier.weight(1f).semantics { role = Role.Tab },
             ) {
                 Box(
@@ -291,6 +321,25 @@ fun <T> SegmentedPills(
     }
 }
 
+/** How much of something is done. Grows to its value; says nothing aloud, so put the figure beside it. */
+@Composable
+fun ProgressBar(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    track: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+) {
+    val filled = growTo(fraction.coerceIn(0f, 1f))
+    Box(
+        modifier.fillMaxWidth().height(10.dp).drawBehind {
+            val round = CornerRadius(size.height / 2f)
+            drawRoundRect(track, cornerRadius = round)
+            val width = size.width * filled.value
+            if (width > 0f) drawRoundRect(color, size = Size(width.coerceAtLeast(size.height), size.height), cornerRadius = round)
+        },
+    )
+}
+
 /** Where somebody is in a few steps. Silent: the words beside it say "Step 2 of 7". */
 @Composable
 fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
@@ -300,9 +349,10 @@ fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) { i ->
+            val width by animateDpAsState(if (i == current) 24.dp else 8.dp, moveSpec(), label = "dot")
             Box(
                 Modifier
-                    .size(width = if (i == current) 24.dp else 8.dp, height = 8.dp)
+                    .size(width = width, height = 8.dp)
                     .clip(CircleShape)
                     .background(
                         if (i == current) MaterialTheme.colorScheme.primary
@@ -338,6 +388,7 @@ fun PhysioField(
     textStyle: TextStyle = LocalTextStyle.current,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -354,6 +405,20 @@ fun PhysioField(
         unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val checkThis = stringResource(R.string.field_error_spoken)
+    // Next goes to the box below. Left alone it stops at a button inside this one, such as Show.
+    val focus = LocalFocusManager.current
+    val actions = if (trailingIcon == null || keyboardActions.onNext != null) {
+        keyboardActions
+    } else {
+        KeyboardActions(
+            onDone = keyboardActions.onDone,
+            onGo = keyboardActions.onGo,
+            onNext = { focus.moveFocus(FocusDirection.Down) },
+            onPrevious = keyboardActions.onPrevious,
+            onSearch = keyboardActions.onSearch,
+            onSend = keyboardActions.onSend,
+        )
+    }
 
     BasicTextField(
         value = value,
@@ -367,6 +432,7 @@ fun PhysioField(
         cursorBrush = SolidColor(if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary),
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
+        keyboardActions = actions,
         interactionSource = source,
     ) { inner ->
         TextFieldDefaults.DecorationBox(

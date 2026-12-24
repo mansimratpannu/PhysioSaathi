@@ -17,7 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -37,6 +37,7 @@ import com.physiosaathi.engine.DemoPoses
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.PoseIndex
 import com.physiosaathi.ui.theme.LocalAnimationsOn
+import com.physiosaathi.ui.theme.PanelTone
 import kotlin.math.min
 
 /**
@@ -54,11 +55,10 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
     val floorColor = MaterialTheme.colorScheme.outlineVariant
     val phoneColor = MaterialTheme.colorScheme.tertiary
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.demo_title), style = MaterialTheme.typography.titleMedium)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
             shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = PanelTone.WHITE.container,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Canvas(
@@ -67,7 +67,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
                     .height(220.dp)
                     .semantics { contentDescription = label },
             ) {
-                drawDemoFigure(exercise, progress, bodyColor, floorColor, phoneColor, showPhone = true)
+                drawDemoFigure(exercise, progress(), bodyColor, floorColor, phoneColor, showPhone = true)
             }
         }
         Text(
@@ -104,20 +104,25 @@ fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
                 .size(76.dp)
                 .semantics { contentDescription = label },
         ) {
-            drawDemoFigure(exercise, progress, bodyColor, floorColor, bodyColor, showPhone = false)
+            drawDemoFigure(exercise, progress(), bodyColor, floorColor, bodyColor, showPhone = false)
         }
     }
 }
 
-/** Where in the loop the figure is. A still frame under the layout inspector. */
+/**
+ * Where in the loop the figure is. A still frame under the layout inspector.
+ *
+ * A function to call while drawing, not a number: a number would rebuild the whole card around
+ * the figure on every frame, for every figure in a list.
+ */
 @Composable
-private fun demoProgress(): Float {
+private fun demoProgress(): () -> Float {
     // A still frame under the layout inspector and in screenshots; an endless loop is
     // meaningless there and animations are not allowed to run. The same still frame is
     // used when the patient has turned animations off in the phone's settings: a screen
     // full of moving figures is exactly what that setting asks not to be shown.
     val context = LocalContext.current
-    val animationsOff = androidx.compose.runtime.remember(context) {
+    val animationsOff = remember(context) {
         runCatching {
             Settings.Global.getFloat(
                 context.contentResolver,
@@ -129,16 +134,16 @@ private fun demoProgress(): Float {
     // Settings can turn the movement off too, and either "off" means a still frame.
     val animationsOn = LocalAnimationsOn.current
     return if (LocalInspectionMode.current || animationsOff || !animationsOn) {
-        0.6f
+        { 0.6f }
     } else {
         // Every figure on the screen starts from the same point in the cycle, taken
         // from the clock rather than from when its card happened to be composed, so a
         // list of thumbnails moves together instead of each at its own phase.
-        val offset = androidx.compose.runtime.remember {
+        val offset = remember {
             (SystemClock.uptimeMillis() % DemoPoses.CYCLE_MS).toFloat()
         }
         val transition = rememberInfiniteTransition(label = "demo")
-        val millis by transition.animateFloat(
+        val millis = transition.animateFloat(
             initialValue = offset,
             targetValue = offset + DemoPoses.CYCLE_MS.toFloat(),
             animationSpec = infiniteRepeatable(
@@ -146,7 +151,7 @@ private fun demoProgress(): Float {
             ),
             label = "cycle",
         )
-        DemoPoses.progressAt(millis.toLong())
+        remember(millis) { { DemoPoses.progressAt(millis.value.toLong()) } }
     }
 }
 

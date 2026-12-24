@@ -1,10 +1,5 @@
 package com.physiosaathi.ui.home
 
-import androidx.compose.ui.semantics.Role
-import com.physiosaathi.ui.components.formatDate
-import com.physiosaathi.ui.caregiver.exerciseName
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,12 +15,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,11 +30,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,17 +40,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import com.physiosaathi.domain.Accuracy
-import com.physiosaathi.domain.DayKind
-import com.physiosaathi.domain.DayStatus
+import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
+import com.physiosaathi.domain.MissedDoses
 import com.physiosaathi.engine.Exercises
+import com.physiosaathi.ui.caregiver.exerciseName
 import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.MenuRow
 import com.physiosaathi.ui.components.Panel
+import com.physiosaathi.ui.components.ProgressBar
+import com.physiosaathi.ui.components.formatDate
+import com.physiosaathi.ui.components.growTo
+import com.physiosaathi.ui.medicines.DoseRow
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
-import java.time.format.TextStyle
+import java.time.LocalTime
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -105,6 +104,7 @@ fun StepsCard(stepsToday: Int, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun StepDial(fraction: Float, modifier: Modifier = Modifier) {
+    val grown = growTo(fraction)
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val filled = MaterialTheme.colorScheme.primary
     val ticks = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -120,9 +120,9 @@ private fun StepDial(fraction: Float, modifier: Modifier = Modifier) {
         )
         // A round cap on a zero-length arc still paints a dot, which would show a step count
         // of nothing as a little mark of progress. Nobody has walked a dot.
-        if (fraction > 0f) {
+        if (grown.value > 0f) {
             drawArc(
-                color = filled, startAngle = START_ANGLE, sweepAngle = SWEEP * fraction,
+                color = filled, startAngle = START_ANGLE, sweepAngle = SWEEP * grown.value,
                 useCenter = false, topLeft = corner, size = arcSize,
                 style = Stroke(stroke, cap = StrokeCap.Round),
             )
@@ -151,86 +151,6 @@ private const val TICKS = 34
 
 /** 1319 rather than 1319, for a figure somebody reads at arm's length. */
 private fun thousands(n: Int): String = "%,d".format(n)
-
-/**
- * The streak, with the last seven days under it.
- *
- * Deliberately NOT in the mockup's words. That design puts "Top 8% of Community" under the
- * streak; this app has no community, no other patients' figures and no way to find out, so
- * the line would be invented. The seven days are shown instead, which is something the app
- * actually knows and which says the same thing more usefully: where the gaps are.
- */
-@Composable
-fun StreakCard(days: Int, week: List<DayStatus>, modifier: Modifier = Modifier) {
-    Panel(modifier, tone = PanelTone.PEACH, spacing = 14.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(R.drawable.ic_streak_flame, tone = PanelTone.WHITE, tint = StatusColors.streak)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    if (days > 0) {
-                        pluralStringResource(R.plurals.home_streak_days, days, days)
-                    } else {
-                        stringResource(R.string.home_streak_none)
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    stringResource(R.string.home_streak_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            week.forEach { status -> DayCapsule(status, Modifier.weight(1f)) }
-        }
-    }
-}
-
-/**
- * One day of the streak row: the weekday over the date, in ink with a tick when the plan was
- * finished. The tick is what says "done" to anybody who cannot tell the fills apart.
- */
-@Composable
-private fun DayCapsule(status: DayStatus, modifier: Modifier) {
-    val date = LocalDate.ofEpochDay(status.day)
-    val done = status.kind == DayKind.COMPLETE
-    val part = status.kind == DayKind.PARTIAL
-    val (fill, ink) = when {
-        done -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
-        part -> StatusColors.partialFill to StatusColors.onPartialFill
-        else -> PanelTone.WHITE.container to MaterialTheme.colorScheme.onSurface
-    }
-    // Read through LocalConfiguration rather than Locale.getDefault(): the in-app
-    // language picker changes the locale while the app is running, and a day row that
-    // kept yesterday's language until the next restart would be a small lie every time.
-    val locale = LocalConfiguration.current.locales[0]
-    val said = listOfNotNull(
-        date.dayOfWeek.getDisplayName(TextStyle.FULL, locale) + " " + date.dayOfMonth,
-        when {
-            done -> stringResource(R.string.history_legend_complete)
-            part -> stringResource(R.string.history_legend_partial)
-            else -> null
-        },
-    ).joinToString(", ")
-    Column(
-        modifier
-            .clip(CircleShape)
-            .background(fill)
-            .padding(vertical = 10.dp)
-            .clearAndSetSemantics { contentDescription = said },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), style = MaterialTheme.typography.labelMedium, color = ink)
-        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ink)
-        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-            if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = ink)
-        }
-    }
-}
 
 /**
  * How cleanly the reps were done, over the last few weeks.
@@ -370,10 +290,16 @@ internal fun DialTile(
     }
 }
 
-/** The next exercise of the day, with one button to get into it. */
+/** How far through the day they are, the next exercise, and one button to get into it. */
 @Composable
-fun NextExerciseCard(next: ExerciseProgress, started: Boolean, onStart: () -> Unit, modifier: Modifier = Modifier) {
+fun NextExerciseCard(next: ExerciseProgress, done: Int, planned: Int, onStart: () -> Unit, modifier: Modifier = Modifier) {
     Panel(modifier, tone = PanelTone.LAVENDER, spacing = 12.dp) {
+        Text(
+            stringResource(R.string.session_done_today, done, planned),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        ProgressBar(done.toFloat() / planned.coerceAtLeast(1))
         // The one thing to do next, big enough to be the screen's headline: the moving
         // picture, the name, and one large button.
         Row(
@@ -407,7 +333,7 @@ fun NextExerciseCard(next: ExerciseProgress, started: Boolean, onStart: () -> Un
             }
         }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
-            Text(stringResource(if (started) R.string.action_resume_workout else R.string.action_start_workout))
+            Text(stringResource(if (done > 0) R.string.action_resume_workout else R.string.action_start_workout))
         }
     }
 }
@@ -477,22 +403,44 @@ fun PlanWithNothingToday(onOpenPlan: () -> Unit) {
     }
 }
 
-/** The date of the next visit, when there is one, and the report to take along. */
+/** Today's medicines, each ticked off with a tap. */
 @Composable
-fun VisitCard(nextVisit: LocalDate?, onReport: () -> Unit) {
-    Panel(spacing = 12.dp) {
-        if (nextVisit != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(R.drawable.ic_calendar, tone = PanelTone.PEACH)
-                Column {
-                    Text(stringResource(R.string.caregiver_next_visit), style = MaterialTheme.typography.titleMedium)
-                    Text(formatDate(nextVisit), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
+fun TodayMedicines(doses: List<DoseSlot>, onToggle: (DoseSlot) -> Unit) {
+    val now = LocalTime.now().let { it.hour * 60 + it.minute }
+    Panel {
+        Text(stringResource(R.string.home_today_medicines), style = MaterialTheme.typography.titleMedium)
+        // Gentle catch-up, once a dose is an hour past its time: ask whether it was taken, never
+        // tell them to take it late. Which dose it is can be seen in the rows underneath.
+        if (MissedDoses.missed(doses, now).isNotEmpty()) {
+            Text(
+                stringResource(R.string.med_missed_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = StatusColors.caution,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(stringResource(R.string.med_missed_detail), style = MaterialTheme.typography.bodyMedium)
+        } else if (doses.any { !it.taken }) {
+            Text(
+                stringResource(R.string.med_tap_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        FilledTonalButton(onClick = onReport, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.nav_report), style = MaterialTheme.typography.titleMedium)
-        }
+        doses.forEach { slot -> DoseRow(slot) { onToggle(slot) } }
+    }
+}
+
+/** The report to take to the next visit, and when that is. */
+@Composable
+fun ReportRow(nextVisit: LocalDate?, onReport: () -> Unit) {
+    Panel(padding = 0.dp) {
+        MenuRow(
+            R.drawable.ic_calendar,
+            stringResource(R.string.nav_report),
+            onReport,
+            subtitle = nextVisit?.let { stringResource(R.string.caregiver_next_visit) + " · " + formatDate(it) },
+            tone = PanelTone.PEACH,
+        )
     }
 }
 

@@ -62,16 +62,16 @@ import com.physiosaathi.ui.account.ProblemText
 import com.physiosaathi.ui.caregiver.FamilySection
 import com.physiosaathi.ui.caregiver.LoadingState
 import com.physiosaathi.ui.caregiver.ShareIdCard
-import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.DateField
 import com.physiosaathi.ui.components.LanguagePicker
 import com.physiosaathi.ui.components.MenuRow
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PermissionState
-import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.RadioOptions
+import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.TimeChips
 import com.physiosaathi.ui.components.WarningCard
 import com.physiosaathi.ui.components.formatDate
@@ -111,8 +111,6 @@ enum class SettingsSection {
  */
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit,
-    onTab: (String) -> Unit,
     onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
     onSignedOut: () -> Unit,
@@ -131,17 +129,10 @@ fun SettingsScreen(
         return
     }
     Scaffold(
-        topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
-        bottomBar = { PhysioTabBar(BottomTab.SETTINGS, onNavigate = onTab) },
+        topBar = { PhysioTopBar(stringResource(R.string.nav_settings)) },
+        bottomBar = { TabBarSpace() },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        ScreenColumn(padding) {
             SettingsList(
                 shareId = shareId,
                 planDoctor = planDoctor,
@@ -360,7 +351,7 @@ fun SettingsDetailScreen(
             when (section) {
                 SettingsSection.ACCOUNT -> AccountSettings(viewModel)
                 SettingsSection.GOAL -> GoalSettings(s, viewModel)
-                SettingsSection.LANGUAGE -> LanguagePicker()
+                SettingsSection.LANGUAGE -> Panel { LanguagePicker() }
 
                 SettingsSection.PERMISSIONS -> PermissionsSettings(s, viewModel)
 
@@ -380,19 +371,14 @@ fun SettingsDetailScreen(
                 }
 
                 SettingsSection.SOUNDS -> {
-                    SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn)
-                    SwitchRow(stringResource(R.string.settings_voice_on), s.voiceOn, viewModel::setVoiceOn)
-                    SwitchRow(
-                        stringResource(R.string.settings_breathing),
-                        s.breathingCues,
-                        viewModel::setBreathingCues,
-                    )
-                    Text(
-                        stringResource(R.string.settings_breathing_detail),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (s.voiceOn) {
-                        Text(stringResource(R.string.settings_voice_hint), style = MaterialTheme.typography.bodyMedium)
+                    Panel { SwitchRow(stringResource(R.string.settings_sound_on), s.soundOn, viewModel::setSoundOn) }
+                    Panel {
+                        SwitchRow(stringResource(R.string.settings_voice_on), s.voiceOn, viewModel::setVoiceOn)
+                        if (s.voiceOn) Hint(R.string.settings_voice_hint)
+                    }
+                    Panel {
+                        SwitchRow(stringResource(R.string.settings_breathing), s.breathingCues, viewModel::setBreathingCues)
+                        Hint(R.string.settings_breathing_detail)
                     }
                 }
             }
@@ -480,22 +466,28 @@ private fun PermissionRow(
 /** Light, dark, or whatever the phone is doing. */
 @Composable
 private fun ThemeSettings(s: UserSettings, viewModel: SettingsViewModel) {
-    RadioOptions(
-        options = ThemeChoice.entries,
-        selected = s.theme,
-        label = { stringResource(themeLabel(it)) },
-        onSelect = viewModel::setTheme,
-    )
-    Text(stringResource(R.string.settings_theme_hint), style = MaterialTheme.typography.bodyMedium)
-    SwitchRow(stringResource(R.string.settings_animations_on), s.animationsOn, viewModel::setAnimationsOn)
-    Text(stringResource(R.string.settings_animations_detail), style = MaterialTheme.typography.bodySmall)
-    Text(stringResource(R.string.settings_text_size), style = MaterialTheme.typography.titleMedium)
-    RadioOptions(
-        options = com.physiosaathi.ui.theme.TextSize.entries,
-        selected = s.textSize,
-        label = { stringResource(textSizeLabel(it)) },
-        onSelect = viewModel::setTextSize,
-    )
+    Panel {
+        RadioOptions(
+            options = ThemeChoice.entries,
+            selected = s.theme,
+            label = { stringResource(themeLabel(it)) },
+            onSelect = viewModel::setTheme,
+        )
+        Hint(R.string.settings_theme_hint)
+    }
+    SectionHeading(stringResource(R.string.settings_text_size))
+    Panel {
+        RadioOptions(
+            options = com.physiosaathi.ui.theme.TextSize.entries,
+            selected = s.textSize,
+            label = { stringResource(textSizeLabel(it)) },
+            onSelect = viewModel::setTextSize,
+        )
+    }
+    Panel {
+        SwitchRow(stringResource(R.string.settings_animations_on), s.animationsOn, viewModel::setAnimationsOn)
+        Hint(R.string.settings_animations_detail)
+    }
 }
 
 @StringRes
@@ -524,13 +516,17 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
         WarningCard(stringResource(R.string.settings_notifications_off), stringResource(R.string.action_allow_notifications), notifications.request)
     }
 
-    SwitchRow(stringResource(R.string.settings_exercise_reminders), s.exerciseRemindersOn, viewModel::setExerciseRemindersOn)
-    if (s.exerciseRemindersOn) {
-        Text(stringResource(R.string.settings_exercise_reminders_hint), style = MaterialTheme.typography.bodyMedium)
-        TimeChips(times = s.exerciseReminderTimes, onChange = viewModel::setExerciseReminderTimes)
+    Panel {
+        SwitchRow(stringResource(R.string.settings_exercise_reminders), s.exerciseRemindersOn, viewModel::setExerciseRemindersOn)
+        if (s.exerciseRemindersOn) {
+            Hint(R.string.settings_exercise_reminders_hint)
+            TimeChips(times = s.exerciseReminderTimes, onChange = viewModel::setExerciseReminderTimes)
+        }
     }
-    SwitchRow(stringResource(R.string.settings_medicine_reminders), s.medicineRemindersOn, viewModel::setMedicineRemindersOn)
-    Text(stringResource(R.string.settings_medicine_reminders_hint), style = MaterialTheme.typography.bodyMedium)
+    Panel {
+        SwitchRow(stringResource(R.string.settings_medicine_reminders), s.medicineRemindersOn, viewModel::setMedicineRemindersOn)
+        Hint(R.string.settings_medicine_reminders_hint)
+    }
 
     // Battery savers on some phones quietly stop reminder alarms. There is no way to
     // detect that from inside the app, so say it plainly when the phone is optimising
@@ -557,13 +553,21 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
         onClick = { com.physiosaathi.reminders.SnoozeReceiver.scheduleTest(context) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(R.string.settings_test_reminder)) }
-    Text(stringResource(R.string.settings_test_reminder_detail), style = MaterialTheme.typography.bodySmall)
+    Hint(R.string.settings_test_reminder_detail)
 }
+
+/** What a choice means, in smaller words under it. */
+@Composable
+private fun Hint(@StringRes text: Int) = Text(
+    stringResource(text),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -818,15 +822,6 @@ private fun BackupBad(@StringRes res: Int) {
 
 private enum class DeleteWhat { BACKUP, ACCOUNT }
 
-@Composable
-internal fun Section(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = StatusColors.brand)
-        content()
-        HorizontalDivider(Modifier.padding(top = 8.dp))
-    }
-}
-
 /** The account: who is signed in, and changing the password. */
 @Composable
 private fun AccountSettings(viewModel: SettingsViewModel) {
@@ -838,7 +833,7 @@ private fun AccountSettings(viewModel: SettingsViewModel) {
     var fresh by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
 
-    Section(stringResource(R.string.auth_account)) {
+    Panel {
         Text(
             stringResource(R.string.auth_signed_in_as, signedInAs.email),
             style = MaterialTheme.typography.bodyLarge,
@@ -901,12 +896,14 @@ private fun AccountSettings(viewModel: SettingsViewModel) {
  */
 @Composable
 private fun CameraSettings(s: UserSettings, viewModel: SettingsViewModel) {
-    RadioOptions(
-        options = listOf(true, false),
-        selected = s.useFrontCamera,
-        label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
-        onSelect = viewModel::setUseFrontCamera,
-    )
+    Panel {
+        RadioOptions(
+            options = listOf(true, false),
+            selected = s.useFrontCamera,
+            label = { front -> stringResource(if (front) R.string.settings_camera_front else R.string.settings_camera_back) },
+            onSelect = viewModel::setUseFrontCamera,
+        )
+    }
 }
 
 /**
