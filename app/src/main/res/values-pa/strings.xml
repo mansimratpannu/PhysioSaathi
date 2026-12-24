@@ -1170,10 +1170,6 @@
     <!-- TODO: native speaker check -->
     <string name="action_start_camera">ਕੈਮਰੇ ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="action_start_tapping">ਇਸ ਦੀ ਥਾਂ ਛੂਹ ਕੇ ਗਿਣੋ</string>
-    <!-- TODO: native speaker check -->
-    <string name="session_tap_note">ਕੈਮਰੇ ਦੀ ਲੋੜ ਨਹੀਂ। ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਵੱਡੇ ਬਟਨ ਨੂੰ ਛੂਹੋ। ਤੁਹਾਡੇ ਤਰੀਕੇ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਵੇਗੀ।</string>
-    <!-- TODO: native speaker check -->
     <string name="session_tap_hint">ਕਸਰਤ ਕਰੋ, ਫਿਰ ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਛੂਹੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="action_count_rep">ਇੱਕ ਵਾਰੀ ਗਿਣੋ</string>
@@ -1185,7 +1181,7 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="session_custom_detail">ਇਹ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਆਪਣੀ ਕਸਰਤ ਹੈ, ਇਸ ਲਈ ਐਪ ਵਿੱਚ ਇਸ ਦੀ ਤਸਵੀਰ ਨਹੀਂ ਹੈ ਅਤੇ ਕੈਮਰਾ ਤੁਹਾਡੇ ਤਰੀਕੇ ਦੀ ਜਾਂਚ ਨਹੀਂ ਕਰ ਸਕਦਾ। ਇਸ ਨੂੰ ਉਵੇਂ ਹੀ ਕਰੋ ਜਿਵੇਂ ਤੁਹਾਨੂੰ ਵਿਖਾਇਆ ਗਿਆ ਸੀ, ਅਤੇ ਗਿਣਨ ਲਈ ਹਰ ਦੁਹਰਾਅ ਤੋਂ ਬਾਅਦ ਬਟਨ ਛੂਹੋ।</string>
+    <string name="session_custom_detail">ਇਹ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਆਪਣੀ ਕਸਰਤ ਹੈ, ਇਸ ਲਈ ਐਪ ਵਿੱਚ ਇਸ ਦੀ ਤਸਵੀਰ ਨਹੀਂ ਹੈ ਅਤੇ ਕੈਮਰਾ ਇਸ ਨੂੰ ਗਿਣ ਨਹੀਂ ਸਕਦਾ। ਇਸ ਨੂੰ ਉਵੇਂ ਹੀ ਕਰੋ ਜਿਵੇਂ ਤੁਹਾਨੂੰ ਵਿਖਾਇਆ ਗਿਆ ਸੀ।</string>
     <!-- TODO: native speaker check -->
     <string name="notif_snooze">15 ਮਿੰਟਾਂ ਵਿੱਚ ਫਿਰ ਯਾਦ ਕਰਾਓ</string>
     <!-- TODO: native speaker check -->
@@ -1472,10 +1468,6 @@
     <!-- ===== Timed holds: balance and plank ===== -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_note">ਹਰ ਵਾਰ %1$d ਸਕਿੰਟ ਤੱਕ ਰੁਕੋ। ਜਦੋਂ ਤੁਸੀਂ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਹੋਵੋ ਤਾਂ ਕੈਮਰਾ ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਅਤੇ ਪਹਿਲਾਂ ਹਟ ਜਾਣ ਉੱਤੇ ਟਾਈਮਰ ਸਿਫ਼ਰ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ।</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="action_start_timer">ਕੈਮਰੇ ਤੋਂ ਬਿਨਾਂ ਟਾਈਮਰ ਵਰਤੋ</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="session_timer_note">ਕੈਮਰੇ ਦੀ ਲੋੜ ਨਹੀਂ। ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਆਓ ਅਤੇ ਹਰ ਵਾਰ ਟਾਈਮਰ ਆਪ ਸ਼ੁਰੂ ਕਰੋ। ਤੁਹਾਡੀ ਸਥਿਤੀ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਵੇਗੀ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="session_timer_hint">ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਆਓ, ਫਿਰ ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted -->

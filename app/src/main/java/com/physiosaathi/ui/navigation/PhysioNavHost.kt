@@ -267,7 +267,6 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
                 navArgument(Routes.ARG_SETS) { type = NavType.IntType; defaultValue = 1 },
                 navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
                 navArgument(Routes.ARG_HOLD) { type = NavType.IntType; defaultValue = 0 },
-                navArgument(Routes.ARG_MODE) { type = NavType.StringType; defaultValue = "CAMERA" },
             ),
         ) {
             SessionScreen(onClose = { nav.popBackStack() })
@@ -297,8 +296,8 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
                 repsPerSet = reps,
                 sets = sets,
                 holdSeconds = holdSeconds,
-                onStart = { mode ->
-                    nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId, mode, holdSeconds))
+                onStart = {
+                    nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId, holdSeconds))
                 },
                 onBack = { nav.popBackStack() },
             )

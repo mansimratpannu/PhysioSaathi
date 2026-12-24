@@ -386,7 +386,6 @@ class SessionViewModelTest {
     fun `the camera times each hold, rests between sets and saves the holds as reps`() = sessionTest {
         val plank = Exercises.PLANK_HOLD
         val vm = viewModel(exercise = plank.id, reps = 2, sets = 2, planItem = 7)
-        assertEquals(CountingMode.CAMERA, vm.startMode)
         startAndGetReady(vm)
         assertEquals(HoldStatus.WAITING, vm.state.value.hold!!.status)
 

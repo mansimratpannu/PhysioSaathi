@@ -1,13 +1,11 @@
 package com.physiosaathi.domain
 
 /**
- * An exercise the doctor prescribed that is not one of the built-in twelve.
+ * An exercise a doctor wrote in by name, carried in the id ("custom:Wall slides").
  *
- * It lives in the plan like any other, with its name carried in the id
- * ("custom:Wall slides"), so no new table is needed and backups, history and the
- * report carry it without knowing it is special. The camera cannot watch it --
- * there are no thresholds for a movement the app has never seen -- so its sessions
- * are counted by tapping, and the app says so.
+ * Doctors can no longer add these: the camera cannot count a movement the app has never seen,
+ * and nothing else counts one. Plans and history written before that still have them, so their
+ * names are still read. In a plan, one can be read but not started.
  */
 object CustomExercise {
     private const val PREFIX = "custom:"

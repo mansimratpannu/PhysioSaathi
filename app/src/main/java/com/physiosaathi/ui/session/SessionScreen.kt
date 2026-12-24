@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
- * Exercise session: starts straight away (mode chosen on the exercise screen) → summary.
+ * Exercise session: starts straight away → summary.
  * There is deliberately no intermediate intro/why screen: that content lives
  * on the exercise detail screen the patient just came from.
  */
@@ -84,19 +84,19 @@ fun SessionScreen(
     viewModel: SessionViewModel = viewModel(factory = SessionViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val title = viewModel.customName ?: stringResource(viewModel.exercise.nameRes)
+    val title = stringResource(viewModel.exercise.nameRes)
 
     // The voice lives for as long as this screen does, so it can read the instructions out
     // before the session and then coach through it.
     val voiceOn by viewModel.voiceOn.collectAsStateWithLifecycle()
     val voice = rememberSessionVoice(voiceOn)
 
-    // Start immediately in the mode chosen on the exercise screen.
+    // Start immediately: the exercise screen was the introduction.
     var autoStarted by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!autoStarted && state.phase == SessionPhase.INSTRUCTIONS) {
             autoStarted = true
-            if (viewModel.startMode == CountingMode.TAP) viewModel.startTapCounting() else viewModel.start()
+            viewModel.start()
         }
     }
 

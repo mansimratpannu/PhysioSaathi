@@ -114,8 +114,6 @@
     <string name="side_right">Right side</string>
     <string name="side_either">Either side</string>
     <string name="action_start_camera">Start with camera</string>
-    <string name="action_start_tapping">Count by tapping instead</string>
-    <string name="session_tap_note">No camera needed. Tap the big button after each repetition. Your form will not be checked.</string>
     <string name="session_tap_hint">Do the exercise, then tap after each repetition.</string>
     <string name="action_count_rep">Count rep</string>
     <string name="action_undo_rep">Undo last tap</string>
@@ -133,7 +131,7 @@
 
     <!-- ===== Plan setup ===== -->
     <string name="plan_exercises_title">Exercises</string>
-    <string name="session_custom_detail">This is your doctor\'s own exercise, so the app has no picture for it and the camera cannot check your form. Do it the way you were shown, and tap the button after each repetition to count.</string>
+    <string name="session_custom_detail">This is your doctor\'s own exercise, so the app has no picture for it and the camera cannot count it. Do it the way you were shown.</string>
     <string name="plan_add_exercise">Add exercise</string>
     <string name="plan_exercise">Exercise</string>
     <string name="plan_sets">Sets</string>
@@ -883,8 +881,6 @@
 
     <!-- ===== Timed holds: balance and plank ===== -->
     <string name="hold_note">Each hold lasts %1$d seconds. The camera starts the timer when you are in position, and it goes back to zero if you come out early.</string>
-    <string name="action_start_timer">Use the timer without the camera</string>
-    <string name="session_timer_note">No camera needed. Get into position and start the timer yourself for each hold. Your position will not be checked.</string>
     <string name="session_timer_hint">Get into position, then start the timer.</string>
     <string name="action_start_hold">Start timer</string>
     <string name="action_stop_hold">Stop timer</string>

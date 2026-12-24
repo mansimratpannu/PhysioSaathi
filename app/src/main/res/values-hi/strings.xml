@@ -1170,10 +1170,6 @@
     <!-- TODO: native speaker check -->
     <string name="action_start_camera">कैमरे से शुरू करें</string>
     <!-- TODO: native speaker check -->
-    <string name="action_start_tapping">इसके बजाय छूकर गिनें</string>
-    <!-- TODO: native speaker check -->
-    <string name="session_tap_note">कैमरे की ज़रूरत नहीं। हर दोहराव के बाद बड़े बटन को छुएँ। आपके तरीके की जाँच नहीं होगी।</string>
-    <!-- TODO: native speaker check -->
     <string name="session_tap_hint">कसरत करें, फिर हर दोहराव के बाद छुएँ।</string>
     <!-- TODO: native speaker check -->
     <string name="action_count_rep">एक बार गिनें</string>
@@ -1185,7 +1181,7 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="session_custom_detail">यह आपके डॉक्टर की अपनी कसरत है, इसलिए ऐप में इसकी तस्वीर नहीं है और कैमरा आपके तरीके की जाँच नहीं कर सकता। इसे वैसे ही करें जैसा आपको दिखाया गया था, और गिनने के लिए हर दोहराव के बाद बटन छुएँ।</string>
+    <string name="session_custom_detail">यह आपके डॉक्टर की अपनी कसरत है, इसलिए ऐप में इसकी तस्वीर नहीं है और कैमरा इसे गिन नहीं सकता। इसे वैसे ही करें जैसा आपको दिखाया गया था।</string>
     <!-- TODO: native speaker check -->
     <string name="notif_snooze">15 मिनट में फिर याद दिलाएँ</string>
     <!-- TODO: native speaker check -->
@@ -1472,10 +1468,6 @@
     <!-- ===== Timed holds: balance and plank ===== -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_note">हर बार %1$d सेकंड तक रुकें। जब आप सही स्थिति में हों तो कैमरा टाइमर शुरू करता है, और पहले हट जाने पर टाइमर शून्य से शुरू होता है।</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="action_start_timer">कैमरे के बिना टाइमर इस्तेमाल करें</string>
-    <!-- TODO native-speaker check: machine-drafted -->
-    <string name="session_timer_note">कैमरे की ज़रूरत नहीं। सही स्थिति में आएँ और हर बार टाइमर खुद शुरू करें। आपकी स्थिति की जाँच नहीं होगी।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="session_timer_hint">सही स्थिति में आएँ, फिर टाइमर शुरू करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->

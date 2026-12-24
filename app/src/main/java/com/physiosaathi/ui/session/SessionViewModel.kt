@@ -126,10 +126,6 @@ class SessionViewModel(
     // ----- Arguments from the navigation route -----
     private val exerciseId: String = savedState.get<String>(Routes.ARG_EXERCISE).orEmpty()
 
-    /** A doctor's own exercise: no camera thresholds exist for it, so it is tap-counted. */
-    val customName: String? = com.physiosaathi.domain.CustomExercise.nameOf(exerciseId)
-    val isCustom: Boolean get() = customName != null
-
     /** With the doctor's hold time in it, so that the timer, the ring and the voice all follow it. */
     val exercise: ExerciseDefinition =
         (Exercises.byId(exerciseId) ?: Exercises.MINI_SQUAT)
@@ -139,12 +135,6 @@ class SessionViewModel(
     val sets: Int = savedState.get<Int>(Routes.ARG_SETS)?.takeIf { it > 0 } ?: 1
     val targetReps: Int = repsPerSet * sets
     val planItemId: Long = savedState.get<Long>(Routes.ARG_PLAN_ITEM) ?: 0L
-
-    /** Chosen on the exercise screen before starting: no intermediate intro screen. */
-    val startMode: CountingMode =
-        if (savedState.get<String>(Routes.ARG_MODE) == "TAP" || isCustom) {
-            CountingMode.TAP
-        } else CountingMode.CAMERA
 
     val useFrontCamera: StateFlow<Boolean?> = settings.settings
         .map { it.useFrontCamera }

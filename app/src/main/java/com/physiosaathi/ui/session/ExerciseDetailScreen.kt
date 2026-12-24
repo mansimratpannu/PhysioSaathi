@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +83,7 @@ fun ExerciseDetailScreen(
     sets: Int,
     /** What the doctor chose, or null for the app's own time. Only for a timed exercise. */
     holdSeconds: Int?,
-    onStart: (String) -> Unit,
+    onStart: () -> Unit,
     onBack: () -> Unit,
     viewModel: ExerciseDetailViewModel = viewModel(
         factory = ExerciseDetailViewModel.factory(exerciseId),
@@ -103,7 +102,7 @@ fun ExerciseDetailScreen(
                 onBack = onBack,
             )
         },
-        bottomBar = { StartActions(exercise, onStart) },
+        bottomBar = { if (exercise != null) StartAction(onStart) },
     ) { padding ->
         ScreenColumn(padding) {
             if (exercise != null) HeroCard(exercise, side)
@@ -151,26 +150,14 @@ private fun HeroCard(exercise: ExerciseDefinition, side: Side) {
     }
 }
 
-/** The ways to start, at the foot of the page so that they are there without scrolling. */
+/** Start, at the foot of the page so that it is there without scrolling. */
 @Composable
-internal fun StartActions(exercise: ExerciseDefinition?, onStart: (String) -> Unit) {
-    val byHand = if (exercise?.hold != null) R.string.action_start_timer else R.string.action_start_tapping
+internal fun StartAction(onStart: () -> Unit) {
     BottomActions {
-        if (exercise != null) {
-            Button(
-                onClick = { onStart("CAMERA") },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-            ) { Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium) }
-            TextButton(
-                onClick = { onStart("TAP") },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(byHand), style = MaterialTheme.typography.titleMedium) }
-        } else {
-            Button(
-                onClick = { onStart("TAP") },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-            ) { Text(stringResource(byHand), style = MaterialTheme.typography.titleMedium) }
-        }
+        Button(
+            onClick = onStart,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+        ) { Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -266,11 +253,6 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
                 Text(stringResource(R.string.hold_note, it.seconds), style = MaterialTheme.typography.bodyMedium)
             }
             Text(stringResource(cameraHintRes), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(if (exercise.hold != null) R.string.session_timer_note else R.string.session_tap_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             ListenRow(exercise, cameraHintRes, voice)
         }
     }
