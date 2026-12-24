@@ -180,18 +180,38 @@ class SyncRepositoryTest {
         assertEquals(listOf("mini_squat"), plan())
     }
 
+    private val credential = ServerCredential.Password("me@example.com", "chardikala7")
+
     @Test
-    fun `deleting the account needs proof that it is the same person`() = runTest {
-        val credential = ServerCredential.Password("me@example.com", "chardikala7")
-        server.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED), repo.deleteAccount(credential))
-
-        server.passwordAnswer = ApiResult.Ok("uid-2")
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT), repo.deleteAccount(credential))
+    fun `deleting the account needs proof that it is the same person, and a wrong answer changes nothing`() = runTest {
+        for (kind in listOf(SyncErrorKind.SIGN_IN_REFUSED, SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT)) {
+            server.identityAnswer = ApiResult.Failed(kind)
+            assertEquals(SyncOutcome.Failed(kind), repo.deleteAccount(credential))
+        }
         assertFalse(server.calls.contains("deleteAccount"))
+        assertEquals("still logged in", "uid-1", server.session)
+        assertTrue("nobody was signed in to find out", server.signIns.isEmpty())
 
-        server.session = "uid-1"
-        server.passwordAnswer = ApiResult.Ok("uid-1")
+        server.identityAnswer = ApiResult.Ok(true)
         assertEquals(SyncOutcome.AccountDeleted, repo.deleteAccount(credential))
+        assertNull(server.session)
+    }
+
+    @Test
+    fun `a deletion that stops half way keeps the login, and asking again finishes it`() = runTest {
+        server.deleteAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.DELETE_UNFINISHED), repo.deleteAccount(credential))
+        assertEquals("uid-1", server.session)
+
+        server.deleteAnswer = ApiResult.Ok(Unit)
+        assertEquals(SyncOutcome.AccountDeleted, repo.deleteAccount(credential))
+    }
+
+    @Test
+    fun `an account that is already gone is only forgotten here`() = runTest {
+        server.identityAnswer = ApiResult.Ok(false)
+        assertEquals(SyncOutcome.AccountDeleted, repo.deleteAccount(credential))
+        assertFalse(server.calls.contains("deleteAccount"))
+        assertNull(server.session)
     }
 }

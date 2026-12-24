@@ -1,5 +1,7 @@
 package com.physiosaathi.testing
 
+import com.physiosaathi.sync.ServerCredential
+import kotlinx.coroutines.CompletableDeferred
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -131,6 +133,12 @@ class FakeBackupServer(var session: String? = null) : BackupServer {
     var passwordAnswer: ApiResult<String> = ApiResult.Ok("server-token")
     var registerAnswer: ApiResult<String> = ApiResult.Ok("server-token")
     var changePasswordAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    /** What asking again who they are finds: them, somebody else, or (false) no account at all. */
+    var identityAnswer: ApiResult<Boolean> = ApiResult.Ok(true)
+    var deleteAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    /** Set to hold a deletion until it is completed. */
+    var deleteGate: CompletableDeferred<Unit>? = null
     val entries = mutableMapOf<String, AccountEntry>()
     var entryAnswer: ApiResult<AccountEntry?>? = null
     var saveEntryAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
@@ -223,9 +231,17 @@ class FakeBackupServer(var session: String? = null) : BackupServer {
 
     override suspend fun deleteAccount(token: String): ApiResult<Unit> {
         calls += "deleteAccount"
-        entries -= token
-        session = null
-        return ApiResult.Ok(Unit)
+        deleteGate?.await()
+        if (deleteAnswer is ApiResult.Ok) {
+            entries -= token
+            session = null
+        }
+        return deleteAnswer
+    }
+
+    override suspend fun confirmIdentity(token: String, credential: ServerCredential): ApiResult<Boolean> {
+        calls += "confirm:$credential"
+        return identityAnswer
     }
 
     /** Only the calls that carry a credential: what a patient's password or token was sent to. */

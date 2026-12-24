@@ -531,7 +531,7 @@ class FirebaseServer(
     private suspend fun unlistEmail(user: FirebaseUser) {
         val db = firestore() ?: return
         try {
-            patientEmailRef(db, user.email.orEmpty())?.delete()?.await()
+            patientEmailRef(db, user.email.orEmpty())?.let { db.batch().delete(it).commitOrGiveUp() }
         } catch (e: FirebaseFirestoreException) {
             if (!e.isRefusal()) throw e
         }

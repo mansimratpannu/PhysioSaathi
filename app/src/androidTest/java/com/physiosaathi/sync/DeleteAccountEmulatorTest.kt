@@ -3,11 +3,13 @@ package com.physiosaathi.sync
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.FirebaseOptions
 import com.physiosaathi.BuildConfig
 import com.physiosaathi.account.AccountRole
+import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.DoctorPlan
 import kotlinx.coroutines.runBlocking
@@ -28,7 +30,7 @@ import java.net.URL
 import java.util.UUID
 
 /**
- * A doctor and a family member deleting their accounts, through the real Firebase libraries and
+ * Patients, doctors and family members deleting their accounts, through the real Firebase libraries and
  * the real rules: what the libraries answer to a wrong password or another Google account is
  * not something a fake can vouch for.
  *
@@ -55,6 +57,9 @@ class DeleteAccountEmulatorTest {
         decryptToken = { it },
     )
 
+    private val database = Room.inMemoryDatabaseBuilder(context, PhysioDatabase::class.java).build()
+    private val records = SyncRepository(database.backupDao(), settings, apiFactory = { patient })
+
     private val patientEmail = "patient-$run@example.com"
     private val doctorEmail = "doctor-$run@example.com"
 
@@ -66,6 +71,7 @@ class DeleteAccountEmulatorTest {
         if (BuildConfig.FIREBASE_EMULATOR_HOST.isEmpty()) return
         runBlocking { listOf(patient, follower).forEach { server -> server.liveSession()?.let { server.logout(it) } } }
         folder.deleteRecursively()
+        database.close()
     }
 
     private fun <T> ApiResult<T>.ok(): T = if (this is ApiResult.Ok) value else throw AssertionError("$this")
@@ -191,6 +197,53 @@ class DeleteAccountEmulatorTest {
         patient.logout(sonUid)
         patient.signIn(patientEmail, PASSWORD).ok()
         assertTrue(repo.links().good().links.isEmpty())
+    }
+
+    @Test
+    fun a_patient_with_a_password_and_a_doctor_goes() = runBlocking {
+        val doctorUid = linkedDoctor()
+        val uid = patient.liveSession()!!
+        assertTrue(records.forceUpload() is SyncOutcome.UploadedAt)
+        patient.listEmail(uid).ok()
+
+        assertEquals(
+            SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED),
+            records.deleteAccount(password(patientEmail, "not-the-password")),
+        )
+        assertEquals("a wrong password does not log them out", uid, patient.liveSession())
+        assertNotNull(patient.backupUpdatedAt(uid).ok())
+
+        assertEquals(SyncOutcome.AccountDeleted, records.deleteAccount(password(patientEmail)))
+        assertNull(patient.liveSession())
+        assertEquals(ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED), patient.signIn(patientEmail, PASSWORD))
+        assertEquals("the doctor is untouched", doctorUid, follower.liveSession())
+        assertTrue("and no longer has them", repo.patients().good().isEmpty())
+    }
+
+    @Test
+    fun a_patient_with_google_has_to_choose_the_same_account() = runBlocking {
+        val uid = patient.signInWithGoogle(google("mansi").idToken).ok()
+        patient.saveAccountEntry(uid, AccountRole.PATIENT, "Mansi").ok()
+        settings.setOwnerUid(uid)
+
+        val other = SyncOutcome.Failed(SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT)
+        assertEquals("one nobody has used here", other, records.deleteAccount(google("stranger")))
+        val sonUid = follower.signInWithGoogle(google("son").idToken).ok()
+        assertEquals("one with an account of its own", other, records.deleteAccount(google("son")))
+        assertEquals("and they are still who they were", uid, patient.liveSession())
+        assertNotNull(patient.accountEntry(uid).ok())
+
+        assertEquals(SyncOutcome.AccountDeleted, records.deleteAccount(google("mansi")))
+        assertNull(patient.liveSession())
+        assertEquals("the other account is untouched", sonUid, follower.refreshToken(sonUid).ok())
+    }
+
+    @Test
+    fun a_patients_account_deleted_on_another_phone_is_forgotten_on_this_one() = runBlocking {
+        val uid = signUpPatient()
+        auth("accounts:delete", JSONObject().put("localId", uid))
+        assertEquals(SyncOutcome.AccountDeleted, records.deleteAccount(password(patientEmail)))
+        assertNull(patient.liveSession())
     }
 
     @Test

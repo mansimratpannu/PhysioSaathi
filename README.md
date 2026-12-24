@@ -657,8 +657,11 @@ requests they sent, the login, and the copies of patients' records on that phone
 already sent stays with the patient**, with the doctor's name and account number on it: the patient is
 still doing those exercises, only the patient can delete it, and the dialog says so before anything
 happens. A login that is also a patient's cannot be deleted from here, because that would take the patient's
-own records with it; the screen sends them to Settings → Backup. If the connection drops half way, the
-login is still there and pressing Delete again finishes the job.
+own records with it; the screen sends them to Settings → Backup.
+
+For everybody, a wrong password or another Google account changes nothing and leaves them logged in. Once
+it has started, leaving the page does not stop it. If the connection drops half way, the login is still
+there and pressing Delete again finishes the job.
 
 **Firestore stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.

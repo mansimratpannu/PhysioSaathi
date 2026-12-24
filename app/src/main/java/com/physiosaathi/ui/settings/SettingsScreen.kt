@@ -125,7 +125,7 @@ fun SettingsScreen(
     val logOut by viewModel.logOut.collectAsStateWithLifecycle()
     LaunchedEffect(logOut) { if (logOut == LogOutState.DONE) onSignedOut() }
     if (logOut != LogOutState.IDLE) {
-        LoggingOutPage()
+        LeavingPage(R.string.nav_settings, R.string.auth_signing_out)
         return
     }
     Scaffold(
@@ -284,15 +284,16 @@ private fun LogOutSection(onLogOut: () -> Unit) {
 }
 
 /**
- * The few seconds the last save can take. Nothing here leads away and Back waits, because leaving
- * Settings would call the logout off while the patient believes it is done.
+ * The few seconds logging out or deleting the account can take. Nothing here leads away and Back
+ * waits: leaving would call the logout off while the patient believes it is done, and would hide
+ * whether the account was deleted.
  */
 @Composable
-private fun LoggingOutPage() {
+private fun LeavingPage(@StringRes title: Int, @StringRes doing: Int) {
     BackHandler {}
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = null) }) { padding ->
+    Scaffold(topBar = { PhysioTopBar(stringResource(title), onBack = null) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            LoadingState(stringResource(R.string.auth_signing_out))
+            LoadingState(stringResource(doing))
         }
     }
 }
@@ -335,6 +336,16 @@ fun SettingsDetailScreen(
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
+    // Kept out here, so that a deletion that fails comes back to where they were, with the reason.
+    val scroll = rememberScrollState()
+    if (backup.deletingAccount) {
+        LeavingPage(sectionTitle(section), R.string.caregiver_deleting_account)
+        LaunchedEffect(backup.outcome) {
+            if (backup.outcome == SyncOutcome.AccountDeleted) onSignedOut()
+        }
+        return
+    }
     Scaffold(
         topBar = { PhysioTopBar(stringResource(sectionTitle(section)), onBack = onBack) },
     ) { padding ->
@@ -344,7 +355,7 @@ fun SettingsDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -365,7 +376,7 @@ fun SettingsDetailScreen(
                 SettingsSection.VISIT -> VisitSettings(s, viewModel)
 
                 SettingsSection.BACKUP -> {
-                    BackupSection(s, viewModel, onAccountDeleted = onSignedOut)
+                    BackupSection(s, viewModel)
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     ExportSection(viewModel)
                 }
@@ -586,7 +597,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
  * password here, because they are already logged in -- except to delete the account.
  */
 @Composable
-private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccountDeleted: () -> Unit) {
+private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val backup by viewModel.backup.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -603,7 +614,7 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccou
         SyncOutcome.Restored -> BackupGood(R.string.backup_restored)
         SyncOutcome.AlreadyUpToDate -> BackupGood(R.string.backup_up_to_date)
         SyncOutcome.BackupDeleted -> BackupGood(R.string.backup_deleted)
-        // They are on the login page by now.
+        // They are on their way to the login page.
         SyncOutcome.AccountDeleted -> Unit
         SyncOutcome.NotAllowed -> BackupBad(R.string.backup_allowed_off)
         is SyncOutcome.Failed -> BackupBad(backupErrorText(outcome.kind, account?.googleSubject != null))
@@ -634,8 +645,8 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccou
         google = account?.googleSubject != null,
         onDeleteBackup = viewModel::deleteBackup,
         onDeleteAccount = { password ->
-            if (account?.googleSubject != null) viewModel.deleteGoogleAccount(context, onAccountDeleted)
-            else viewModel.deleteAccount(password, onAccountDeleted)
+            if (account?.googleSubject != null) viewModel.deleteGoogleAccount(context)
+            else viewModel.deleteAccount(password)
         },
     )
 }
