@@ -67,7 +67,7 @@ object Routes {
     ) = "session/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId&$ARG_MODE=$mode&$ARG_HOLD=${holdSeconds ?: 0}"
 
     /**
-     * The page one exercise opens on: what it is, why, how long, and a Start button.
+     * The page one exercise opens on: what it is, how long, and a Start button.
      *
      * Carries exactly the arguments [session] does, so starting from here is a handover
      * rather than a second lookup, and backing out of the camera lands here rather than all

@@ -729,7 +729,6 @@
     <string name="detail_tab_practise">Practise</string>
     <string name="detail_tab_checkin">Check in</string>
     <string name="detail_how">How to do it</string>
-    <string name="detail_why">Why this one</string>
     <string name="detail_stat_sets">%1$d × %2$d</string>
     <string name="detail_stat_kcal">%1$d kcal</string>
     <string name="detail_stat_minutes">~%1$d min</string>

@@ -1161,7 +1161,6 @@
     <string name="detail_tab_practise">अभ्यास</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_checkin">रिकॉर्ड</string> <!-- TODO: native speaker check -->
     <string name="detail_how">कैसे करें</string> <!-- TODO: native speaker check -->
-    <string name="detail_why">यह क्यों</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_sets">%1$d × %2$d</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_kcal">%1$d कैलोरी</string> <!-- TODO: native speaker check -->
     <string name="detail_stat_minutes">~%1$d मिनट</string> <!-- TODO: native speaker check -->

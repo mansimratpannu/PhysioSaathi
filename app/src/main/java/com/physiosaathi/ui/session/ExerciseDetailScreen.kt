@@ -57,8 +57,8 @@ import com.physiosaathi.ui.theme.StatusColors
  * interaction.
  *
  * Tapping an exercise used to go straight into the camera. That is a lot to walk into: the
- * patient had not been told what the movement is, why it was given to them, how many they
- * were about to do, or how long it would take, and the only way to find out was to start and
+ * patient had not been told what the movement is, how many they were about to do, or how
+ * long it would take, and the only way to find out was to start and
  * then back out. This page is that missing step.
  *
  * WHAT THE DESIGN ASKED FOR AND WHAT THIS APP CAN HONESTLY SHOW. The layout follows the one
@@ -236,7 +236,7 @@ private fun StatCell(icon: Int, value: String, tint: androidx.compose.ui.graphic
 }
 
 /**
- * The steps, read out if wanted, and what the exercise is for. Starting goes straight into the
+ * The steps, read out if wanted, and how to breathe. Starting goes straight into the
  * session: there is no intermediate intro screen repeating this.
  */
 @Composable
@@ -274,15 +274,6 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
             )
             ListenRow(exercise, cameraHintRes, voice)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(
-                stringResource(R.string.detail_why),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                stringResource(exercise.whyRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             BreathingGuidance(exercise)
         }
     }
