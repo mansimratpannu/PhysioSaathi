@@ -68,7 +68,7 @@ fun ExercisePickerScreen(
                     }
                 },
                 onClick = onOpenExercises,
-                tone = PanelTone.LAVENDER,
+                tone = PanelTone.DEEP,
                 badge = PanelTone.WHITE,
             )
 
@@ -77,7 +77,7 @@ fun ExercisePickerScreen(
             SectionHeading(stringResource(R.string.workout_other_activities))
             Panel(padding = 0.dp, spacing = 0.dp) {
                 ActivityType.entries.forEach { type ->
-                    MenuRow(activityIcon(type), stringResource(activityLabel(type)), { onPickActivity(type) }, tone = PanelTone.MINT)
+                    MenuRow(activityIcon(type), stringResource(activityLabel(type)), { onPickActivity(type) }, tone = PanelTone.SAGE)
                 }
             }
         }
