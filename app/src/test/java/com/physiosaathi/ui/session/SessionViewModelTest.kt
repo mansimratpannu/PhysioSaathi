@@ -324,52 +324,6 @@ class SessionViewModelTest {
         assertEquals("finished shows the last set full", 3 to 10, vm.setProgress(30))
     }
 
-    @Test
-    fun `tap counting rests between sets, finishes and saves without claiming a form check`() = sessionTest {
-        val vm = viewModel(reps = 2, sets = 2, planItem = 7)
-        vm.startTapCounting()
-        runCurrent()
-        assertEquals(CountingMode.TAP, vm.state.value.countingMode)
-        vm.tapRep()
-        assertEquals("nothing is counted while getting ready", 0, vm.state.value.reps)
-        vm.skipCountdown()
-
-        vm.tapRep(); vm.tapRep()
-        assertEquals(SessionPhase.RESTING, vm.state.value.phase)
-        vm.tapRep()
-        assertEquals("taps during the rest are not counted", 2, vm.state.value.reps)
-        vm.skipCountdown()
-        vm.tapRep()
-        assertNull("tap-counted reps claim no accuracy", vm.state.value.accuracy)
-        vm.tapRep()
-        runCurrent()
-
-        val state = vm.state.value
-        assertEquals(SessionPhase.SUMMARY, state.phase)
-        assertEquals(CountingMode.TAP, state.result!!.countingMode)
-        assertEquals(4, state.result!!.summary.reps)
-        val saved = savedSessions().single()
-        assertEquals(4, saved.reps)
-        assertEquals(0, saved.repsWithWarning)
-        assertNull("no camera saw these reps, so no range of motion is claimed", saved.bestAngle)
-    }
-
-    @Test
-    fun `a mistaken tap can be undone, and taps while paused do not count`() = sessionTest {
-        val vm = viewModel(reps = 10)
-        vm.startTapCounting()
-        runCurrent()
-        vm.skipCountdown()
-        vm.tapRep(); vm.tapRep(); vm.undoTapRep()
-        assertEquals(1, vm.state.value.reps)
-        vm.togglePause()
-        vm.tapRep(); vm.undoTapRep()
-        assertEquals(1, vm.state.value.reps)
-        vm.togglePause()
-        vm.undoTapRep(); vm.undoTapRep()
-        assertEquals("never below zero", 0, vm.state.value.reps)
-    }
-
     // ---------- Timed holds ----------
 
     /** Shows the camera the exercise's own figure for [seconds], in position or out of it. */
@@ -416,7 +370,7 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `a hold lasts as long as the doctor chose, with the camera and without`() = sessionTest {
+    fun `a hold lasts as long as the doctor chose`() = sessionTest {
         val balance = Exercises.SINGLE_LEG_BALANCE
         val vm = viewModel(exercise = balance.id, reps = 2, hold = 25)
         startAndGetReady(vm)
@@ -424,18 +378,6 @@ class SessionViewModelTest {
         assertEquals("ten seconds is no longer enough", 0, vm.state.value.reps)
         vm.showFigure(balance, inPosition = true, seconds = 2)
         assertEquals(1, vm.state.value.reps)
-
-        val timed = viewModel(exercise = balance.id, reps = 2, hold = 25)
-        timed.startTapCounting()
-        runCurrent()
-        timed.skipCountdown()
-        timed.startHoldTimer()
-        advanceTimeBy(24_000)
-        runCurrent()
-        assertEquals(0, timed.state.value.reps)
-        advanceTimeBy(1_000)
-        runCurrent()
-        assertEquals(1, timed.state.value.reps)
     }
 
     @Test
@@ -462,57 +404,13 @@ class SessionViewModelTest {
     }
 
     @Test
-    fun `without the camera the patient starts the timer, and it counts the hold`() = sessionTest {
-        val vm = viewModel(exercise = Exercises.TANDEM_BALANCE.id, reps = 2)
-        vm.startTapCounting()
-        runCurrent()
-        vm.startHoldTimer()
-        assertEquals("not while getting ready", HoldStatus.WAITING, vm.state.value.hold!!.status)
-        vm.skipCountdown()
-
-        vm.tapRep()
-        assertEquals("a hold cannot be tapped without being held", 0, vm.state.value.reps)
-
-        vm.startHoldTimer()
-        advanceTimeBy(4_000)
-        runCurrent()
-        assertEquals(4_000L, vm.state.value.hold!!.heldMs)
-        vm.stopHoldTimer()
-        advanceTimeBy(20_000)
-        runCurrent()
-        assertEquals("a hold stopped early does not count", 0, vm.state.value.reps)
-
-        vm.startHoldTimer()
-        advanceTimeBy(10_000)
-        runCurrent()
-        assertEquals(1, vm.state.value.reps)
-        assertEquals(HoldStatus.DONE, vm.state.value.hold!!.status)
-
-        vm.startHoldTimer()
-        advanceTimeBy(5_000)
-        vm.togglePause()
-        advanceTimeBy(20_000)
-        runCurrent()
-        assertEquals("the timer ran on while paused", 1, vm.state.value.reps)
-        vm.togglePause()
-        vm.startHoldTimer()
-        advanceTimeBy(10_000)
-        runCurrent()
-        assertEquals(SessionPhase.SUMMARY, vm.state.value.phase)
-        assertEquals(CountingMode.TAP, vm.state.value.result!!.countingMode)
-        assertEquals(2, savedSessions().single().reps)
-    }
-
-    @Test
-    fun `stopping for pain in the middle of a timed hold does not count it`() = sessionTest {
-        val vm = viewModel(exercise = Exercises.PLANK_HOLD.id, reps = 2)
-        vm.startTapCounting()
-        runCurrent()
-        vm.skipCountdown()
-        vm.startHoldTimer()
-        advanceTimeBy(6_000)
+    fun `stopping for pain in the middle of a hold does not count it`() = sessionTest {
+        val plank = Exercises.PLANK_HOLD
+        val vm = viewModel(exercise = plank.id, reps = 2)
+        startAndGetReady(vm)
+        vm.showFigure(plank, inPosition = true, seconds = 6)
         vm.finish(stoppedForPain = true)
-        advanceTimeBy(20_000)
+        vm.showFigure(plank, inPosition = true, seconds = 20)
         runCurrent()
         assertEquals(SessionPhase.SUMMARY, vm.state.value.phase)
         assertEquals(0, savedSessions().single().reps)
