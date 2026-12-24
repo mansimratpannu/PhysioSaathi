@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.caregiver
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -104,7 +103,7 @@ internal fun AddPatientPage(state: CaregiverUiState, viewModel: CaregiverViewMod
         detail = stringResource(R.string.doctor_by_code_detail),
         formatError = state.codeFormatError,
     )
-    OutlinedButton(
+    QuietButton(
         onClick = viewModel::linkWithCode,
         enabled = !state.busy && state.linkCode.isNotBlank(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -116,7 +115,7 @@ internal fun AddPatientPage(state: CaregiverUiState, viewModel: CaregiverViewMod
 /** Whom the search found, to be compared with the patient across the desk before asking them. */
 @Composable
 private fun FoundPatientCard(patient: FoundPatient, enabled: Boolean, onSend: () -> Unit) {
-    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+    Panel(tone = PanelTone.SAGE, spacing = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -125,7 +124,6 @@ private fun FoundPatientCard(patient: FoundPatient, enabled: Boolean, onSend: ()
             Text(
                 stringResource(R.string.doctor_found_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -163,7 +161,7 @@ private fun SentRequestRow(request: LinkRequest, enabled: Boolean, onWithdraw: (
         ) {
             IconBadge(
                 if (declinedAt == null) R.drawable.ic_clock else R.drawable.ic_close,
-                tone = if (declinedAt == null) PanelTone.PEACH else PanelTone.LAVENDER,
+                tone = if (declinedAt == null) PanelTone.SAND else PanelTone.SAGE,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 ShareIdText(request.patientShareId, MaterialTheme.typography.titleMedium)
