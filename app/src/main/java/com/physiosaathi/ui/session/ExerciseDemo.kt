@@ -1,6 +1,5 @@
 package com.physiosaathi.ui.session
 
-import androidx.compose.ui.unit.Dp
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
@@ -91,7 +90,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
  * [DemoAnimation] on the instructions page still carries them.
  */
 @Composable
-fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier, size: Dp = 76.dp) {
+fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.cd_demo)
     val elapsed = demoElapsed()
     val bodyColor = MaterialTheme.colorScheme.primary
@@ -104,7 +103,7 @@ fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier, s
     ) {
         Canvas(
             Modifier
-                .size(size)
+                .size(76.dp)
                 .semantics { contentDescription = label },
         ) {
             drawDemoFigure(exercise, elapsed(), bodyColor, floorColor, bodyColor, showPhone = false)
