@@ -1,12 +1,15 @@
 package com.physiosaathi.sync
 
 import android.content.Context
+import android.util.Log
+import android.os.SystemClock
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -14,16 +17,20 @@ import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.physiosaathi.BuildConfig
-import com.physiosaathi.domain.DoctorProposal
-import com.physiosaathi.domain.StoredProposal
+import com.physiosaathi.account.AccountEntry
+import com.physiosaathi.account.AccountRole
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.StoredPlan
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
 import java.security.SecureRandom
@@ -31,7 +38,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Cloud backup and family/doctor sharing on Firebase Auth + Firestore.
+ * Accounts, the patient's records and family/doctor sharing, on Firebase Auth + Firestore.
  *
  * This replaces the backup server the project used to run itself. There is no
  * server of ours now: authorisation is `firestore.rules` in the repository root,
@@ -42,22 +49,31 @@ import kotlin.coroutines.resumeWithException
  * Two Firebase apps, one per [CloudRole]: Firebase Auth holds one signed-in user
  * per app, and the patient and a family member must be able to be signed in on
  * the same phone as different people without either session becoming the other.
- * The patient uses the default app; the family member a second app named
+ * The patient uses the default app; the family member or doctor a second app named
  * "caregiver", with its own Auth and Firestore instances over the same project.
  *
  * The "token" in every signature is the Firebase user id, a session marker. Each
  * call checks it still names this role's signed-in user; the rules do the rest.
  *
  * Data model (see firestore.rules for who may do what):
- *   users/{uid}                              {email, updatedAt}
- *   users/{uid}/backup/current               {updatedAt, formatVersion, encoding,
- *                                             chunkCount, plainBytes}
- *   users/{uid}/backup/current/chunks/{n}    {data: Blob}   gzipped snapshot
+ *   users/{uid}                              {email, name, role, shareId, createdAt, updatedAt}
+ *   shareIds/{PT-… or DR-…}                  {uid, role, createdAt}   see ShareId
+ *   users/{uid}/records/{profile|plan|day_…} the patient's records, see CloudRecords
+ *   users/{uid}/backup/current               {updatedAt, formatVersion, encoding, hashes}
+ *                                             what [records] holds and when it last changed
+ *   users/{uid}/backup/current/chunks/{n}    {data: Blob}   gzipped snapshot, the layout
+ *                                             before records: still read, never written
  *   users/{uid}/members/{memberUid}          {role, inviteHash, memberEmail, createdAt}
  *   users/{uid}/patients/{patientUid}        {role, inviteHash, patientEmail, createdAt}
- *   users/{uid}/proposals/{id}               {doctorUid, doctorEmail, patientUid,
- *                                             patientEmail, proposalJson, status,
- *                                             createdAt, decidedAt}
+ *                                             both with a name and shareId instead of the
+ *                                             inviteHash when a request was accepted
+ *   users/{uid}/requests/{doctorUid}         {doctorUid, doctorShareId, doctorName,
+ *                                             doctorEmail, patientUid, patientShareId,
+ *                                             status, createdAt, decidedAt}
+ *   users/{uid}/plan/current                 {rev, planJson, doctorUid, doctorName,
+ *                                             updatedAt, receivedRev, receivedAt}
+ *                                             the doctor's plan, see PlanJson
+ *   users/{uid}/proposals/{id}               from older versions of the app: only deleted
  *   users/{uid}/throttle/{kind}              {at}
  *   invites/{sha256(code)}                   {patientUid, patientEmail, role,
  *                                             createdAt, expiresAt, usedBy, usedAt}
@@ -116,7 +132,7 @@ class FirebaseServer(
 
     // ----- accounts -------------------------------------------------------------------
 
-    override fun hasLiveSession(): Boolean = auth()?.currentUser != null
+    override fun liveSession(): String? = auth()?.currentUser?.uid
 
     override suspend fun register(email: String, password: String): ApiResult<String> {
         val auth = auth() ?: return notSetUp()
@@ -124,9 +140,9 @@ class FirebaseServer(
             val user = auth.createUserWithEmailAndPassword(email.trim(), password).await().user
                 ?: return failed(SyncErrorKind.SERVER_PROBLEM)
             // Sharing needs a verified address (see firestore.rules); ask now so the
-            // email is waiting when they first invite somebody. Best-effort.
-            runCatching { user.sendEmailVerification().await() }
-            ensureMeta(user)
+            // email is waiting when they first invite somebody.
+            // Best-effort: emailProblem tries again, and says so, when it is needed.
+            sendVerification(user)
             ApiResult.Ok(user.uid)
         } catch (e: Exception) {
             failed(
@@ -143,83 +159,121 @@ class FirebaseServer(
         return try {
             val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user
                 ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
-            ensureMeta(user)
             ApiResult.Ok(user.uid)
         } catch (e: Exception) {
             failed(e.toKind(SyncErrorKind.SIGN_IN_REFUSED))
         }
     }
 
-    override suspend fun signInWithGoogle(
-        idToken: String,
-        accountPassword: String?,
-        replaceExisting: Boolean,
-    ): ApiResult<String> {
+    override suspend fun signInWithGoogle(idToken: String): ApiResult<String> {
         val auth = auth() ?: return notSetUp()
-        val googleCredential = GoogleAuthProvider.getCredential(idToken, null)
         return try {
-            val user = auth.signInWithCredential(googleCredential).await().user
+            val user = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await().user
                 ?: return failed(SyncErrorKind.GOOGLE_REFUSED)
-            ensureMeta(user)
             ApiResult.Ok(user.uid)
         } catch (e: FirebaseAuthUserCollisionException) {
-            // An account made with a password already holds this email. Joining it
-            // needs that password; starting fresh deletes it. Neither happens
-            // without the patient choosing, which is what the two parameters are.
-            val email = e.email ?: return failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-            when {
-                accountPassword != null && replaceExisting ->
-                    replacePasswordAccount(auth, email, accountPassword, googleCredential)
-                accountPassword != null ->
-                    joinPasswordAccount(auth, email, accountPassword, googleCredential)
-                else -> failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-            }
+            // Firebase would not join Google to the password account holding this email.
+            failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
         } catch (e: Exception) {
             failed(e.toKind(SyncErrorKind.GOOGLE_REFUSED))
         }
     }
 
-    /** Signs in with the password, then links Google to that same account. Backup kept. */
-    private suspend fun joinPasswordAccount(
-        auth: FirebaseAuth,
-        email: String,
-        password: String,
-        googleCredential: com.google.firebase.auth.AuthCredential,
-    ): ApiResult<String> = try {
-        val user = auth.signInWithEmailAndPassword(email, password).await().user
-            ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        try {
-            user.linkWithCredential(googleCredential).await()
-        } catch (e: FirebaseAuthUserCollisionException) {
-            // Already linked to THIS account is the joined state the patient asked
-            // for. Linked to a different account is not, and must not pass as success.
-            if (user.providerData.none { it.providerId == GoogleAuthProvider.PROVIDER_ID }) {
-                return failed(SyncErrorKind.GOOGLE_REFUSED)
-            }
+    override suspend fun accountEntry(token: String): ApiResult<AccountEntry?> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            val entry = db.collection(USERS).document(token).get(Source.SERVER).await()
+            ApiResult.Ok(
+                if (!entry.exists()) null
+                else AccountEntry(AccountRole.fromWire(entry.getString("role")), entry.getString("name").orEmpty()),
+            )
+        } catch (e: Exception) {
+            failed(e.toEntryKind())
         }
-        ensureMeta(user)
-        ApiResult.Ok(user.uid)
-    } catch (e: Exception) {
-        failed(e.toKind(SyncErrorKind.SIGN_IN_REFUSED))
     }
 
-    /** Deletes the password account and its backup, then signs in with Google. */
-    private suspend fun replacePasswordAccount(
-        auth: FirebaseAuth,
-        email: String,
-        password: String,
-        googleCredential: com.google.firebase.auth.AuthCredential,
-    ): ApiResult<String> = try {
-        val old = auth.signInWithEmailAndPassword(email, password).await().user
-            ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        deleteAllData(old.uid)
-        old.delete().await()
-        val user = auth.signInWithCredential(googleCredential).await().user
-            ?: return failed(SyncErrorKind.GOOGLE_REFUSED)
-        ensureMeta(user)
-        ApiResult.Ok(user.uid)
-    } catch (e: Exception) {
-        failed(e.toKind(SyncErrorKind.SIGN_IN_REFUSED))
+    override suspend fun saveAccountEntry(token: String, role: AccountRole, name: String): ApiResult<Unit> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            val ref = db.collection(USERS).document(token)
+            val existing = ref.get(Source.SERVER).await()
+            val entry = mutableMapOf<String, Any>(
+                "email" to user.email.orEmpty(),
+                "name" to name.trim().take(MAX_NAME),
+                "role" to role.name,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+            if (existing.getTimestamp("createdAt") == null) entry["createdAt"] = FieldValue.serverTimestamp()
+            ref.set(entry, SetOptions.merge()).await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toEntryKind())
+        }
+    }
+
+    override suspend fun shareId(token: String): ApiResult<String?> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        val entryRef = db.collection(USERS).document(token)
+        var problem = SyncErrorKind.SERVER_PROBLEM
+        repeat(SHARE_ID_TRIES) {
+            try {
+                val entry = entryRef.get(Source.SERVER).await()
+                entry.getString("shareId")?.let { return ApiResult.Ok(it) }
+                val role = AccountRole.fromWire(entry.getString("role")) ?: return ApiResult.Ok(null)
+                val id = ShareId.generate(role, secureRandom::nextInt) ?: return ApiResult.Ok(null)
+                val batch = db.batch()
+                batch.set(
+                    db.collection(SHARE_IDS).document(id),
+                    mapOf("uid" to token, "role" to role.name, "createdAt" to FieldValue.serverTimestamp()),
+                )
+                batch.update(
+                    entryRef,
+                    mapOf(
+                        "shareId" to id,
+                        "email" to user.email.orEmpty(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                )
+                batch.commit().await()
+                return ApiResult.Ok(id)
+            } catch (e: Exception) {
+                problem = e.toEntryKind()
+                // Refused means that ID is somebody's, or another phone has just made this
+                // account's. Looking again settles which.
+                val refused = (e as? FirebaseFirestoreException)?.code ==
+                    FirebaseFirestoreException.Code.PERMISSION_DENIED
+                if (!refused) return failed(problem)
+            }
+        }
+        return failed(problem)
+    }
+
+    override suspend fun sendPasswordReset(email: String): ApiResult<Unit> {
+        val auth = auth() ?: return notSetUp()
+        return try {
+            auth.sendPasswordResetEmail(email.trim()).await()
+            ApiResult.Ok(Unit)
+        } catch (e: FirebaseAuthInvalidUserException) {
+            // Not said: it would tell a stranger which emails have accounts here.
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
+    }
+
+    override suspend fun changePassword(token: String, current: String, new: String): ApiResult<Unit> {
+        if (auth() == null) return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            user.reauthenticate(EmailAuthProvider.getCredential(user.email.orEmpty(), current)).await()
+            user.updatePassword(new).await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
     }
 
     override suspend fun refreshToken(token: String): ApiResult<String> {
@@ -240,21 +294,6 @@ class FirebaseServer(
         return ApiResult.Ok(Unit)
     }
 
-    /** The user's own meta document, so links and invites can name them. */
-    private suspend fun ensureMeta(user: FirebaseUser) {
-        val db = firestore() ?: return
-        val email = user.email?.takeIf { it.isNotBlank() } ?: return
-        runCatching {
-            db.collection(USERS).document(user.uid).set(
-                mapOf(
-                    "email" to email,
-                    "updatedAt" to FieldValue.serverTimestamp(),
-                ),
-                com.google.firebase.firestore.SetOptions.merge(),
-            ).await()
-        }
-    }
-
     // ----- the patient's own backup -----------------------------------------------------
 
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> {
@@ -273,34 +312,40 @@ class FirebaseServer(
         val db = firestore() ?: return notSetUp()
         if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
         return try {
-            val json = snapshot.toString()
-            val chunks = SnapshotCodec.encode(json)
+            val documents = CloudRecords.split(snapshot)
+            val hashes = CloudRecords.hashes(documents)
             val metaRef = backupMeta(db, token)
-            val existing = metaRef.collection(CHUNKS).get(Source.SERVER).await()
-            val batch = db.batch()
-            batch.set(
-                metaRef,
-                mapOf(
-                    "updatedAt" to FieldValue.serverTimestamp(),
-                    "formatVersion" to snapshot.optInt(Backup.Keys.FORMAT_VERSION, Backup.FORMAT),
-                    "encoding" to SnapshotCodec.ENCODING,
-                    "chunkCount" to chunks.size,
-                    "plainBytes" to json.toByteArray(Charsets.UTF_8).size,
-                ),
-            )
-            chunks.forEachIndexed { index, bytes ->
-                batch.set(
-                    metaRef.collection(CHUNKS).document(chunkId(index)),
-                    mapOf("data" to Blob.fromBytes(bytes)),
-                )
+            val meta = metaRef.get(Source.SERVER).await()
+            val stored = storedHashes(meta)
+            val records = db.collection(USERS).document(token).collection(RECORDS)
+
+            val changed = documents.filterKeys { stored[it] != hashes[it] }.entries.toList()
+            // The last batch carries the meta document, so the new list of records only
+            // appears once every record on it has been written. Earlier batches exist only
+            // for a phone's first upload of a long history.
+            val batches = changed.chunked(BATCH).ifEmpty { listOf(emptyList()) }
+            batches.forEachIndexed { index, part ->
+                val batch = db.batch()
+                part.forEach { (id, json) -> batch.set(records.document(id), CloudRecords.toFirestore(json)) }
+                if (index == batches.lastIndex) {
+                    batch.set(throttle(db, token, "backup"), mapOf("at" to FieldValue.serverTimestamp()))
+                    (stored.keys - documents.keys).forEach { batch.delete(records.document(it)) }
+                    batch.set(
+                        metaRef,
+                        mapOf(
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                            "formatVersion" to snapshot.optInt(Backup.Keys.FORMAT_VERSION, Backup.FORMAT),
+                            "encoding" to CloudRecords.ENCODING,
+                            "hashes" to hashes,
+                        ),
+                    )
+                }
+                batch.commit().await()
             }
-            // Chunks from a larger earlier backup must not linger and be read back
-            // as part of this one.
-            existing.documents
-                .filter { doc -> doc.id !in chunks.indices.map { chunkId(it) }.toSet() }
-                .forEach { batch.delete(it.reference) }
-            batch.set(throttle(db, token, "backup"), mapOf("at" to FieldValue.serverTimestamp()))
-            batch.commit().await()
+            // The one-lump layout this replaces. Best-effort: nothing reads it any more.
+            if (meta.getString("encoding") == SnapshotCodec.ENCODING) runCatching {
+                metaRef.collection(CHUNKS).get(Source.SERVER).await().documents.forEach { it.reference.delete().await() }
+            }
             // The server stamps the time, not the phone: read it back so the
             // comparison in Sync.decide is against Firestore's clock. Falling
             // back to the phone clock only if that read fails.
@@ -309,8 +354,35 @@ class FirebaseServer(
             }.getOrNull()
             ApiResult.Ok(stamped ?: System.currentTimeMillis())
         } catch (e: Exception) {
-            failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
+            failed(
+                // The rules allow one upload every 20 seconds, and refuse a second the same
+                // way they refuse a stranger. The session was checked above, so it is this.
+                when ((e as? FirebaseFirestoreException)?.code) {
+                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> SyncErrorKind.TOO_SOON
+                    else -> e.toKind(SyncErrorKind.SERVER_PROBLEM)
+                },
+            )
         }
+    }
+
+    /** What the last upload left in the cloud, by record. Empty for the older layout. */
+    private fun storedHashes(meta: DocumentSnapshot): Map<String, String> =
+        (meta.get("hashes") as? Map<*, *>).orEmpty()
+            .entries.associate { (id, hash) -> id.toString() to hash.toString() }
+
+    /** The records [meta] lists, put back together, or null if some are missing. */
+    private suspend fun downloadRecords(db: FirebaseFirestore, patientUid: String, meta: DocumentSnapshot): JSONObject? {
+        val listed = storedHashes(meta).keys
+        val documents = db.collection(USERS).document(patientUid).collection(RECORDS)
+            .get(Source.SERVER).await().documents
+            .filter { it.id in listed }
+            .associate { it.id to CloudRecords.fromFirestore(it.data.orEmpty()) }
+        if (documents.keys != listed) return null
+        return CloudRecords.join(
+            documents,
+            formatVersion = meta.getLong("formatVersion")?.toInt() ?: Backup.FORMAT,
+            updatedAtMillis = meta.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
+        )
     }
 
     override suspend fun download(token: String): ApiResult<JSONObject> {
@@ -325,6 +397,13 @@ class FirebaseServer(
             val metaRef = backupMeta(db, patientUid)
             val meta = metaRef.get(Source.SERVER).await()
             if (!meta.exists()) return failed(SyncErrorKind.NO_BACKUP_THERE)
+            if (meta.getString("encoding") == CloudRecords.ENCODING) {
+                val records = downloadRecords(db, patientUid, meta)
+                    // Another phone was writing at that moment: look once more.
+                    ?: downloadRecords(db, patientUid, metaRef.get(Source.SERVER).await())
+                    ?: return failed(SyncErrorKind.SERVER_PROBLEM)
+                return ApiResult.Ok(records)
+            }
             if (meta.getString("encoding") != SnapshotCodec.ENCODING) {
                 return failed(SyncErrorKind.BACKUP_TOO_NEW)
             }
@@ -383,9 +462,11 @@ class FirebaseServer(
 
     private suspend fun deleteBackupData(db: FirebaseFirestore, uid: String) {
         val metaRef = backupMeta(db, uid)
-        val refs = metaRef.collection(CHUNKS).get(Source.SERVER).await()
-            .documents.map { it.reference } + metaRef
-        refs.chunked(400).forEach { part ->
+        val refs = metaRef.collection(CHUNKS).get(Source.SERVER).await().documents.map { it.reference } +
+            db.collection(USERS).document(uid).collection(RECORDS).get(Source.SERVER).await()
+                .documents.map { it.reference } +
+            metaRef
+        refs.chunked(BATCH).forEach { part ->
             val batch = db.batch()
             part.forEach { batch.delete(it) }
             batch.commit().await()
@@ -398,6 +479,8 @@ class FirebaseServer(
         val refs = mutableListOf<DocumentReference>()
         val metaRef = backupMeta(db, uid)
         metaRef.collection(CHUNKS).get(Source.SERVER).await()
+            .documents.forEach { refs += it.reference }
+        db.collection(USERS).document(uid).collection(RECORDS).get(Source.SERVER).await()
             .documents.forEach { refs += it.reference }
         refs += metaRef
         // People linked to me: their mirror goes too, or their dashboard would
@@ -415,11 +498,15 @@ class FirebaseServer(
                 refs += db.collection(USERS).document(patient.id)
                     .collection(MEMBERS).document(uid)
             }
+        refs += planRef(db, uid)
         db.collection(INVITES).whereEqualTo("patientUid", uid).get(Source.SERVER).await()
             .documents.forEach { refs += it.reference }
+        // Left by older versions of the app, which sent suggestions instead of a plan.
         db.collection(USERS).document(uid).collection(PROPOSALS).get(Source.SERVER).await()
             .documents.forEach { refs += it.reference }
         db.collectionGroup(PROPOSALS).whereEqualTo("doctorUid", uid).get(Source.SERVER).await()
+            .documents.forEach { refs += it.reference }
+        db.collection(USERS).document(uid).collection(REQUESTS).get(Source.SERVER).await()
             .documents.forEach { refs += it.reference }
         // The throttle documents and the user document go together, in one last
         // batch of their own. The rules only allow a throttle document to be
@@ -430,9 +517,16 @@ class FirebaseServer(
         val last = mutableListOf<DocumentReference>()
         db.collection(USERS).document(uid).collection(THROTTLE).get(Source.SERVER).await()
             .documents.forEach { last += it.reference }
+        // The same goes for the ID, and for a request a patient has just declined.
+        db.collectionGroup(REQUESTS).whereEqualTo("doctorUid", uid).get(Source.SERVER).await()
+            .documents.forEach { sent ->
+                if (sent.getString("status") == PENDING) refs += sent.reference else last += sent.reference
+            }
+        db.collection(USERS).document(uid).get(Source.SERVER).await().getString("shareId")
+            ?.let { last += db.collection(SHARE_IDS).document(it) }
         last += db.collection(USERS).document(uid)
         val earlier = refs.distinctBy { it.path }.filterNot { ref -> last.any { it.path == ref.path } }
-        (earlier.chunked(400) + listOf(last.distinctBy { it.path })).forEach { part ->
+        (earlier.chunked(BATCH) + listOf(last.distinctBy { it.path })).forEach { part ->
             if (part.isEmpty()) return@forEach
             val batch = db.batch()
             part.forEach { batch.delete(it) }
@@ -441,15 +535,52 @@ class FirebaseServer(
     }
 
     /**
-     * Sharing needs a verified email. Reload first (they may have just tapped the
-     * link), and if still unverified send a fresh verification email so the error
-     * message's "open the email we sent" is true again.
+     * Sharing needs a verified email: null when it is, otherwise what to tell them.
+     *
+     * Reloads first, since they may have just tapped the link. If the address is still
+     * unverified a fresh email goes out, and only an email that really went out is called sent:
+     * telling somebody to open one that never left would have them looking for it for ever.
      */
-    private suspend fun verified(user: FirebaseUser): Boolean {
-        runCatching { user.reload().await() }
-        if (user.isEmailVerified) return true
-        runCatching { user.sendEmailVerification().await() }
-        return false
+    private suspend fun emailProblem(user: FirebaseUser): SyncErrorKind? {
+        val reloadFailed = try {
+            user.reload().await()
+            null
+        } catch (e: Exception) {
+            e
+        }
+        if (user.isEmailVerified) {
+            // The rules read "verified" from the id token, and the one in hand may be from
+            // before they tapped the link. Without a fresh one a valid invite code is refused.
+            runCatching { user.getIdToken(true).await() }
+            return null
+        }
+        // Without a connection nobody knows whether they have tapped it.
+        if (reloadFailed is FirebaseNetworkException) return SyncErrorKind.OFFLINE
+        return when (val problem = sendVerification(user)) {
+            null -> SyncErrorKind.EMAIL_NOT_VERIFIED
+            is FirebaseNetworkException -> SyncErrorKind.OFFLINE
+            else -> {
+                // The reason only, never the address.
+                Log.w(TAG, "Verification email not sent: ${problem.javaClass.simpleName}")
+                SyncErrorKind.VERIFY_EMAIL_NOT_SENT
+            }
+        }
+    }
+
+    /**
+     * Sends the verification email, or returns why it could not. One a minute at most: Firebase
+     * stops sending to an account that asks too often, and then no email comes at all.
+     */
+    private suspend fun sendVerification(user: FirebaseUser): Exception? {
+        val now = SystemClock.elapsedRealtime()
+        verificationSentAt[user.uid]?.let { if (now - it < VERIFICATION_GAP_MILLIS) return null }
+        return try {
+            user.sendEmailVerification().await()
+            verificationSentAt[user.uid] = now
+            null
+        } catch (e: Exception) {
+            e
+        }
     }
 
     // ----- invites and links --------------------------------------------------------------
@@ -457,7 +588,7 @@ class FirebaseServer(
     override suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite> {
         val db = firestore() ?: return notSetUp()
         val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        if (!verified(user)) return failed(SyncErrorKind.EMAIL_NOT_VERIFIED)
+        emailProblem(user)?.let { return failed(it) }
         return try {
             // One waiting invite per role: earlier unused codes stop working.
             // Deleted in the same batch as the new invite is created, so a
@@ -522,7 +653,7 @@ class FirebaseServer(
     override suspend fun redeemInvite(token: String, code: String): ApiResult<RedeemResult> {
         val db = firestore() ?: return notSetUp()
         val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        if (!verified(user)) return failed(SyncErrorKind.EMAIL_NOT_VERIFIED)
+        emailProblem(user)?.let { return failed(it) }
         val hash = InviteCode.hash(code)
         return try {
             val inviteRef = db.collection(INVITES).document(hash)
@@ -575,6 +706,8 @@ class FirebaseServer(
                 ),
             )
             batch.commit().await()
+            // A request they had also sent has nothing left to ask for.
+            runCatching { requestRef(db, patientUid, token).delete().await() }
             ApiResult.Ok(
                 RedeemResult(
                     patientEmail = patientEmail,
@@ -611,6 +744,8 @@ class FirebaseServer(
                         linkedAtMillis = mirror.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
                         backupUpdatedAtMillis = backupAt,
                         role = LinkRole.fromWire(mirror.getString("role")),
+                        name = mirror.getString("patientName")?.ifBlank { null },
+                        shareId = mirror.getString("patientShareId"),
                     )
                 },
             )
@@ -663,6 +798,8 @@ class FirebaseServer(
                             email = member.getString("memberEmail") ?: "",
                             linkedAtMillis = member.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
                             role = LinkRole.fromWire(member.getString("role")),
+                            name = member.getString("memberName")?.ifBlank { null },
+                            shareId = member.getString("memberShareId"),
                         )
                     },
                     pendingInvites = pending,
@@ -696,125 +833,276 @@ class FirebaseServer(
         }
     }
 
-    // ----- doctor proposals -----------------------------------------------------------------
+    // ----- doctors asking to be linked --------------------------------------------------------
 
-    override suspend fun sendProposal(
-        token: String,
-        patientEmail: String,
-        proposal: DoctorProposal,
-    ): ApiResult<String> {
+    override suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit> {
         val db = firestore() ?: return notSetUp()
         val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        if (!verified(user)) return failed(SyncErrorKind.EMAIL_NOT_VERIFIED)
-        val patientUid = patientUidFor(db, token, patientEmail)
-            ?: return failed(SyncErrorKind.LINK_GONE)
+        emailProblem(user)?.let { return failed(it) }
+        val doctorShareId = when (val mine = shareId(token)) {
+            is ApiResult.Ok -> mine.value ?: return failed(SyncErrorKind.SERVER_PROBLEM)
+            is ApiResult.Failed -> return mine
+        }
         return try {
-            val ref = db.collection(USERS).document(patientUid).collection(PROPOSALS).document()
+            val patientUid = db.collection(SHARE_IDS).document(patientShareId).get(Source.SERVER).await()
+                .getString("uid") ?: return failed(SyncErrorKind.SHARE_ID_NOT_FOUND)
+            val member = db.collection(USERS).document(patientUid).collection(MEMBERS).document(token)
+            if (member.get(Source.SERVER).await().exists()) return failed(SyncErrorKind.ALREADY_LINKED)
+            val ref = requestRef(db, patientUid, token)
+            val earlier = ref.get(Source.SERVER).await()
+            if (earlier.getString("status") == PENDING) return failed(SyncErrorKind.REQUEST_WAITING)
+            val declinedAt = earlier.getTimestamp("decidedAt")?.toDate()?.time
+            if (declinedAt != null && System.currentTimeMillis() - declinedAt < ASK_AGAIN_MILLIS) {
+                return failed(SyncErrorKind.REQUEST_DECLINED)
+            }
+            val name = db.collection(USERS).document(token).get(Source.SERVER).await().getString("name").orEmpty()
             val batch = db.batch()
             batch.set(
                 ref,
                 mapOf(
                     "doctorUid" to token,
-                    "doctorEmail" to (user.email ?: ""),
+                    "doctorShareId" to doctorShareId,
+                    "doctorName" to name.ifBlank { user.email.orEmpty() }.take(MAX_NAME),
+                    "doctorEmail" to user.email.orEmpty(),
                     "patientUid" to patientUid,
-                    "patientEmail" to patientEmail,
-                    "proposalJson" to ProposalJson.write(proposal).toString(),
-                    "status" to StoredProposal.STATUS_PENDING,
+                    "patientShareId" to patientShareId,
+                    "status" to PENDING,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "decidedAt" to null,
                 ),
             )
-            batch.set(throttle(db, token, "proposal"), mapOf("at" to FieldValue.serverTimestamp()))
-            batch.commit().await()
-            ApiResult.Ok(ref.id)
-        } catch (e: Exception) {
-            failed(
-                when ((e as? FirebaseFirestoreException)?.code) {
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED -> SyncErrorKind.LINK_GONE
-                    else -> e.toKind(SyncErrorKind.SERVER_PROBLEM)
-                },
-            )
-        }
-    }
-
-    override suspend fun sentProposals(
-        token: String,
-        patientEmail: String,
-    ): ApiResult<List<StoredProposal>> {
-        val db = firestore() ?: return notSetUp()
-        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        return try {
-            val docs = db.collectionGroup(PROPOSALS)
-                .whereEqualTo("doctorUid", token)
-                .get(Source.SERVER).await().documents
-                .filter { it.getString("patientEmail") == patientEmail }
-            ApiResult.Ok(docs.mapNotNull { it.toStoredProposal() }
-                .sortedByDescending { it.createdAtMillis })
-        } catch (e: Exception) {
-            failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
-        }
-    }
-
-    override suspend fun pendingProposals(token: String): ApiResult<List<StoredProposal>> {
-        val db = firestore() ?: return notSetUp()
-        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        return try {
-            val docs = db.collection(USERS).document(token).collection(PROPOSALS)
-                .whereEqualTo("status", StoredProposal.STATUS_PENDING)
-                .get(Source.SERVER).await().documents
-            ApiResult.Ok(docs.mapNotNull { it.toStoredProposal() }
-                .sortedByDescending { it.createdAtMillis })
-        } catch (e: Exception) {
-            failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
-        }
-    }
-
-    override suspend fun acceptProposal(token: String, proposalId: String): ApiResult<Unit> =
-        decideProposal(token, proposalId, StoredProposal.STATUS_ACCEPTED)
-
-    override suspend fun declineProposal(token: String, proposalId: String): ApiResult<Unit> =
-        decideProposal(token, proposalId, StoredProposal.STATUS_DECLINED)
-
-    private suspend fun decideProposal(
-        token: String,
-        proposalId: String,
-        status: String,
-    ): ApiResult<Unit> {
-        val db = firestore() ?: return notSetUp()
-        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
-        return try {
-            // The rules refuse this if the doctor's link has been removed, so a
-            // proposal from a removed doctor can never be accepted into the plan.
-            db.collection(USERS).document(token).collection(PROPOSALS).document(proposalId)
-                .update(
-                    mapOf(
-                        "status" to status,
-                        "decidedAt" to FieldValue.serverTimestamp(),
-                    ),
-                ).await()
+            batch.set(throttle(db, token, "request"), mapOf("at" to FieldValue.serverTimestamp()))
+            try {
+                batch.commit().await()
+            } catch (e: FirebaseFirestoreException) {
+                // Everything else the rules check was looked at above, which leaves the wait
+                // between one request and the next.
+                if (e.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) throw e
+                return failed(SyncErrorKind.REQUEST_TOO_SOON)
+            }
             ApiResult.Ok(Unit)
         } catch (e: Exception) {
-            failed(
-                when ((e as? FirebaseFirestoreException)?.code) {
-                    FirebaseFirestoreException.Code.PERMISSION_DENIED,
-                    FirebaseFirestoreException.Code.NOT_FOUND,
-                    -> SyncErrorKind.LINK_GONE
-                    else -> e.toKind(SyncErrorKind.SERVER_PROBLEM)
-                },
-            )
+            failed(e.toEntryKind())
         }
     }
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.toStoredProposal(): StoredProposal? {
-        val json = getString("proposalJson") ?: return null
-        val proposal = runCatching { ProposalJson.read(JSONObject(json)) }.getOrNull()
-            ?: return null
-        return StoredProposal(
-            id = id,
-            doctorEmail = getString("doctorEmail"),
-            createdAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: 0L,
-            proposal = proposal,
-            status = getString("status") ?: StoredProposal.STATUS_PENDING,
+    override suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return requests(db.collectionGroup(REQUESTS).whereEqualTo("doctorUid", token))
+    }
+
+    override suspend fun waitingRequests(token: String): ApiResult<List<LinkRequest>> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return requests(
+            db.collection(USERS).document(token).collection(REQUESTS).whereEqualTo("status", PENDING),
+        )
+    }
+
+    private suspend fun requests(query: Query): ApiResult<List<LinkRequest>> = try {
+        ApiResult.Ok(
+            query.get(Source.SERVER).await().documents
+                .mapNotNull { it.toLinkRequest() }
+                .sortedByDescending { it.sentAtMillis },
+        )
+    } catch (e: Exception) {
+        failed(e.toEntryKind())
+    }
+
+    override suspend fun withdrawRequest(token: String, patientUid: String): ApiResult<Unit> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            requestRef(db, patientUid, token).delete().await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toRequestKind())
+        }
+    }
+
+    override suspend fun acceptRequest(token: String, doctorUid: String): ApiResult<Unit> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        emailProblem(user)?.let { return failed(it) }
+        return try {
+            val ref = requestRef(db, token, doctorUid)
+            val request = ref.get(Source.SERVER).await()
+            if (request.getString("status") != PENDING) return failed(SyncErrorKind.REQUEST_GONE)
+            val me = db.collection(USERS).document(token)
+            val member = me.collection(MEMBERS).document(doctorUid)
+            if (member.get(Source.SERVER).await().exists()) {
+                // They used an invite code in the meantime, so there is nothing left to grant.
+                ref.delete().await()
+                return ApiResult.Ok(Unit)
+            }
+            // One batch, as for an invite: the rules let neither link be made without the
+            // other, nor without a request from this doctor that is used up by it.
+            val batch = db.batch()
+            batch.delete(ref)
+            batch.set(
+                member,
+                mapOf(
+                    "role" to LinkRole.DOCTOR.name,
+                    "memberEmail" to request.getString("doctorEmail"),
+                    "memberName" to request.getString("doctorName"),
+                    "memberShareId" to request.getString("doctorShareId"),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ),
+            )
+            batch.set(
+                db.collection(USERS).document(doctorUid).collection(PATIENTS).document(token),
+                mapOf(
+                    "role" to LinkRole.DOCTOR.name,
+                    "patientEmail" to user.email.orEmpty(),
+                    "patientName" to me.get(Source.SERVER).await().getString("name").orEmpty(),
+                    "patientShareId" to request.getString("patientShareId"),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ),
+            )
+            batch.commit().await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toRequestKind())
+        }
+    }
+
+    override suspend fun declineRequest(token: String, doctorUid: String): ApiResult<Unit> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            requestRef(db, token, doctorUid)
+                .update(mapOf("status" to DECLINED, "decidedAt" to FieldValue.serverTimestamp())).await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toRequestKind())
+        }
+    }
+
+    private fun requestRef(db: FirebaseFirestore, patientUid: String, doctorUid: String): DocumentReference =
+        db.collection(USERS).document(patientUid).collection(REQUESTS).document(doctorUid)
+
+    private fun DocumentSnapshot.toLinkRequest(): LinkRequest? {
+        return LinkRequest(
+            doctorUid = getString("doctorUid") ?: return null,
+            doctorShareId = getString("doctorShareId").orEmpty(),
+            doctorName = getString("doctorName").orEmpty(),
+            doctorEmail = getString("doctorEmail").orEmpty(),
+            patientUid = getString("patientUid") ?: return null,
+            patientShareId = getString("patientShareId").orEmpty(),
+            sentAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+            declinedAtMillis = getTimestamp("decidedAt")?.toDate()?.time,
+        )
+    }
+
+    /** Refused or missing: the other person answered it, or took it back, first. */
+    private fun Exception.toRequestKind(): SyncErrorKind =
+        when ((this as? FirebaseFirestoreException)?.code) {
+            FirebaseFirestoreException.Code.PERMISSION_DENIED,
+            FirebaseFirestoreException.Code.NOT_FOUND,
+            -> SyncErrorKind.REQUEST_GONE
+            else -> toKind(SyncErrorKind.SERVER_PROBLEM)
+        }
+
+    // ----- the doctor's plan ------------------------------------------------------------------
+
+    override suspend fun patientPlan(token: String, patientEmail: String): ApiResult<StoredPlan?> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        emailProblem(user)?.let { return failed(it) }
+        return try {
+            val patientUid = linkedPatientUid(db, token, patientEmail) ?: return failed(SyncErrorKind.LINK_GONE)
+            ApiResult.Ok(planRef(db, patientUid).get(Source.SERVER).await().toStoredPlan())
+        } catch (e: Exception) {
+            failed(if (e.isRefusal()) SyncErrorKind.LINK_GONE else e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
+    }
+
+    override suspend fun sendPlan(
+        token: String,
+        patientEmail: String,
+        plan: DoctorPlan,
+        afterRev: Int,
+    ): ApiResult<StoredPlan> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        emailProblem(user)?.let { return failed(it) }
+        return try {
+            val patientUid = linkedPatientUid(db, token, patientEmail) ?: return failed(SyncErrorKind.LINK_GONE)
+            val ref = planRef(db, patientUid)
+            // The rules hold the name to the one on the account, so that is where it comes from.
+            val name = db.collection(USERS).document(token).get(Source.SERVER).await().getString("name").orEmpty()
+            val fields = mapOf(
+                "rev" to afterRev + 1,
+                "planJson" to PlanJson.write(plan),
+                "doctorUid" to token,
+                "doctorName" to name,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+            val batch = db.batch()
+            if (afterRev == 0) {
+                batch.set(ref, fields + mapOf("receivedRev" to 0, "receivedAt" to null))
+            } else {
+                batch.update(ref, fields)
+            }
+            batch.set(throttle(db, token, "plan"), mapOf("at" to FieldValue.serverTimestamp()))
+            try {
+                batch.commit().await()
+            } catch (e: FirebaseFirestoreException) {
+                val gone = e.code == FirebaseFirestoreException.Code.NOT_FOUND
+                if (!gone && !e.isRefusal()) throw e
+                // The rules do not say which of them refused, so look at how things stand.
+                val latest = ref.get(Source.SERVER).await().toStoredPlan()?.rev ?: 0
+                return failed(
+                    if (latest != afterRev) SyncErrorKind.PLAN_CHANGED else SyncErrorKind.PLAN_TOO_SOON,
+                )
+            }
+            ApiResult.Ok(StoredPlan(afterRev + 1, plan, name, System.currentTimeMillis()))
+        } catch (e: Exception) {
+            failed(if (e.isRefusal()) SyncErrorKind.LINK_GONE else e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
+    }
+
+    override suspend fun ownPlan(token: String): ApiResult<StoredPlan?> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            ApiResult.Ok(planRef(db, token).get(Source.SERVER).await().toStoredPlan())
+        } catch (e: Exception) {
+            failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
+    }
+
+    override suspend fun confirmPlan(token: String, rev: Int): ApiResult<Unit> {
+        val db = firestore() ?: return notSetUp()
+        if (userFor(token) == null) return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            planRef(db, token)
+                .update(mapOf("receivedRev" to rev, "receivedAt" to FieldValue.serverTimestamp())).await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            // Refused when the doctor has just sent another: that one is fetched next time.
+            failed(if (e.isRefusal()) SyncErrorKind.PLAN_CHANGED else e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
+    }
+
+    /** Like [patientUidFor], but a lost connection is an error rather than a missing link. */
+    private suspend fun linkedPatientUid(db: FirebaseFirestore, doctorUid: String, patientEmail: String): String? =
+        db.collection(USERS).document(doctorUid).collection(PATIENTS)
+            .whereEqualTo("patientEmail", patientEmail)
+            .get(Source.SERVER).await().documents.firstOrNull()?.id
+
+    private fun Exception.isRefusal(): Boolean =
+        (this as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+
+    private fun DocumentSnapshot.toStoredPlan(): StoredPlan? {
+        val rev = getLong("rev") ?: return null
+        return StoredPlan(
+            rev = rev.toInt(),
+            plan = getString("planJson")?.let(PlanJson::read),
+            doctorName = getString("doctorName").orEmpty(),
+            updatedAtMillis = getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
+            receivedRev = getLong("receivedRev")?.toInt() ?: 0,
         )
     }
 
@@ -822,6 +1110,9 @@ class FirebaseServer(
 
     private fun backupMeta(db: FirebaseFirestore, uid: String): DocumentReference =
         db.collection(USERS).document(uid).collection(BACKUP).document(CURRENT)
+
+    private fun planRef(db: FirebaseFirestore, patientUid: String): DocumentReference =
+        db.collection(USERS).document(patientUid).collection(PLAN).document(CURRENT)
 
     private fun throttle(db: FirebaseFirestore, uid: String, kind: String): DocumentReference =
         db.collection(USERS).document(uid).collection(THROTTLE).document(kind)
@@ -831,6 +1122,12 @@ class FirebaseServer(
     private fun <T> notSetUp(): ApiResult<T> = ApiResult.Failed(SyncErrorKind.CLOUD_NOT_SET_UP)
 
     private fun <T> failed(kind: SyncErrorKind): ApiResult<T> = ApiResult.Failed(kind)
+
+    /** Refused here means the rules, not the password: that was accepted a moment ago. */
+    private fun Exception.toEntryKind(): SyncErrorKind =
+        toKind(SyncErrorKind.SERVER_PROBLEM).let {
+            if (it == SyncErrorKind.SIGN_IN_REFUSED) SyncErrorKind.SERVER_PROBLEM else it
+        }
 
     private fun Exception.toKind(fallback: SyncErrorKind): SyncErrorKind = when (this) {
         is FirebaseNetworkException -> SyncErrorKind.OFFLINE
@@ -851,6 +1148,12 @@ class FirebaseServer(
 
     private companion object {
         val configuredApps = mutableSetOf<String>()
+
+        const val TAG = "FirebaseServer"
+
+        /** When each account was last sent a verification email, since the app started. */
+        val verificationSentAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+        const val VERIFICATION_GAP_MILLIS = 60_000L
         const val CAREGIVER_APP = "caregiver"
         const val USERS = "users"
         const val BACKUP = "backup"
@@ -859,8 +1162,24 @@ class FirebaseServer(
         const val MEMBERS = "members"
         const val PATIENTS = "patients"
         const val PROPOSALS = "proposals"
+        const val PLAN = "plan"
         const val THROTTLE = "throttle"
         const val INVITES = "invites"
+        const val SHARE_IDS = "shareIds"
+        const val REQUESTS = "requests"
+        const val PENDING = "PENDING"
+        const val DECLINED = "DECLINED"
+
+        /** Of 27 billion IDs, meeting a taken one even once is not expected. */
+        const val SHARE_ID_TRIES = 3
+
+        /** How long a patient's "no" stands. The rules hold the same day. */
+        const val ASK_AGAIN_MILLIS = 24L * 60 * 60 * 1000
+        const val RECORDS = "records"
+        const val MAX_NAME = 100
+
+        /** Writes per batch, under Firestore's own limits. */
+        const val BATCH = 400
         const val INVITE_LIFETIME_MILLIS = 7L * 24 * 60 * 60 * 1000
     }
 }

@@ -1,26 +1,29 @@
 package com.physiosaathi.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import java.time.LocalDate
@@ -41,18 +44,34 @@ fun PhysioTopBar(
      */
     navigationIcon: @Composable () -> Unit = {},
 ) {
-    TopAppBar(
-        title = { Text(title) },
+    val page = MaterialTheme.colorScheme.background
+    CenterAlignedTopAppBar(
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.cd_navigate_back))
+            Box(Modifier.padding(start = 12.dp)) {
+                if (onBack != null) {
+                    CircleIconButton(R.drawable.ic_arrow_back, stringResource(R.string.cd_navigate_back), onBack)
+                } else {
+                    navigationIcon()
                 }
-            } else {
-                navigationIcon()
             }
         },
-        actions = { actions() },
+        actions = {
+            Row(
+                Modifier.padding(end = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { actions() }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
     )
 }
 
@@ -70,8 +89,10 @@ fun <T> RadioOptions(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
                     .selectable(selected = option == selected, onClick = { onSelect(option) }, role = Role.RadioButton)
-                    .padding(vertical = 10.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = option == selected, onClick = null)

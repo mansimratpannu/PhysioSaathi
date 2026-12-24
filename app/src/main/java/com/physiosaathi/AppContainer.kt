@@ -2,6 +2,7 @@ package com.physiosaathi
 
 import android.content.Context
 import com.physiosaathi.account.AccountRepository
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.data.HistoryRepository
 import com.physiosaathi.data.PlanRepository
@@ -11,12 +12,13 @@ import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.data.settings.settingsDataStore
 import com.physiosaathi.location.RideTracker
+import com.physiosaathi.reminders.Notifications
 import com.physiosaathi.reminders.ReminderScheduler
 import com.physiosaathi.steps.DailyStepRecorder
 import com.physiosaathi.steps.StepSensor
 import com.physiosaathi.sync.CaregiverRepository
+import com.physiosaathi.sync.DoctorPlanSync
 import com.physiosaathi.sync.CloudRole
-import com.physiosaathi.sync.AiAdvisorRepository
 import com.physiosaathi.sync.FirebaseServer
 import com.physiosaathi.sync.FileCaregiverCache
 import com.physiosaathi.sync.SyncRepository
@@ -57,23 +59,22 @@ class AppContainer(context: Context) {
 
     val googleAccounts: GoogleAccounts by lazy { GoogleAccounts(appContext) }
 
-    /** Optional AI exercise suggestions; on-device advisor remains the safety gate. */
-    val aiAdvisorRepository: AiAdvisorRepository by lazy {
-        AiAdvisorRepository.create(appContext) { java.time.LocalDate.now().toEpochDay() }
-    }
-
     val weightRepository: WeightRepository by lazy {
         WeightRepository(database, settingsRepository)
     }
 
     val accountRepository: AccountRepository by lazy {
-        AccountRepository(database.accountDao(), settingsRepository)
+        AccountRepository(
+            database.accountDao(),
+            settingsRepository,
+            cloud = { role -> if (role == AccountRole.PATIENT) patientCloud else caregiverCloud },
+        )
     }
 
     /**
-     * Cloud backup and sharing run on Firebase (Auth + Firestore). One
-     * [FirebaseServer] per role, so the patient's sign-in and a family member's
-     * can coexist on this phone without becoming each other.
+     * Logging in, saved records and sharing run on Firebase (Auth + Firestore). One
+     * [FirebaseServer] per role, so a patient's sign-in and a family member's or a
+     * doctor's can coexist on this phone without becoming each other.
      */
     private val patientCloud: FirebaseServer by lazy {
         FirebaseServer(appContext, CloudRole.PATIENT)
@@ -103,6 +104,20 @@ class AppContainer(context: Context) {
             },
         )
     }
+
+    /** The plan from the doctor: fetched, put to use here, and the patient told about it. */
+    val doctorPlanSync: DoctorPlanSync by lazy {
+        DoctorPlanSync(caregiverRepository, planRepository, settingsRepository) { stored ->
+            // At once: medicine times may have moved, and this process may be about to end.
+            reminderScheduler.reschedule()
+            // With the app open, Home says so instead.
+            if (!onScreen) Notifications.showPlanUpdated(appContext, stored.doctorName)
+        }
+    }
+
+    /** Whether any of the app is on the screen now. Kept by [PhysioApp]. */
+    @Volatile
+    var onScreen: Boolean = false
 
     val dailySteps: DailyStepRecorder by lazy {
         DailyStepRecorder(stepSensor, database.dayStepsDao(), settingsRepository)

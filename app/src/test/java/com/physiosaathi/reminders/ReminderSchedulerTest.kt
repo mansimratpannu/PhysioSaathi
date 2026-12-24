@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.physiosaathi.R
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.db.PlanExerciseEntity
@@ -116,7 +117,19 @@ class ReminderSchedulerTest {
         Notifications.createChannels(context)
         Notifications.createChannels(context)
         val channels = context.getSystemService(NotificationManager::class.java).notificationChannels
-        assertEquals(2, channels.size)
+        assertEquals("exercises, medicines and the doctor's plan", 3, channels.map { it.id }.toSet().size)
+        assertEquals(3, channels.size)
+    }
+
+    @Test
+    fun `a new plan is announced with the doctor's name and nothing from the plan`() {
+        Notifications.showPlanUpdated(context, "Dr Rao")
+        Notifications.showPlanUpdated(context, "Dr Rao")
+
+        assertEquals("a second change replaces the first", 1, notificationShadow.allNotifications.size)
+        val posted = notificationShadow.getNotification(ReminderDecisions.ID_PLAN)
+        assertTrue(posted.extras.getCharSequence("android.title").toString().contains("Dr Rao"))
+        assertEquals(context.getString(R.string.notif_plan_text), posted.extras.getCharSequence("android.text").toString())
     }
 
     @Test

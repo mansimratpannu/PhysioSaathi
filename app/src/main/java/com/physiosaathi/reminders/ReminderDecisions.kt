@@ -41,6 +41,7 @@ object ReminderDecisions {
 
     const val ID_EXERCISE = 1000
     const val ID_TEST = 1001
+    const val ID_PLAN = 1002
 
     /** Medicine notifications are this plus the minute of day, one per time slot. */
     const val ID_MEDICINE_BASE = 2000

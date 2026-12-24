@@ -1,7 +1,12 @@
 package com.physiosaathi.sync
 
+import com.physiosaathi.account.AccountEntry
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.testing.MemoryPreferences
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -50,56 +55,39 @@ class CaregiverRepositoryTest {
     }
 
     @Test
-    fun `links reuse the stored backup token without asking for a password`() = runTest {
+    fun `links use the live sign-in without asking for a password`() = runTest {
         connectBackup()
-        settings.setStoredBackupToken("enc:stored-token")
+        server.session = "stored-token"
         val result = repo.links()
         assertTrue(result is CaregiverResult.Ok)
         assertEquals(listOf("links:stored-token"), server.calls)
     }
 
     @Test
-    fun `a refused stored token is refreshed once and the new one kept`() = runTest {
-        connectBackup()
-        settings.setStoredBackupToken("enc:old-token")
+    fun `a refused sign-in is refreshed once and tried again`() = runTest {
+        server.session = "stored-token"
         server.linksAnswers += ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        server.refreshAnswer = ApiResult.Ok("fresh-token")
 
-        val result = repo.links()
-
-        assertTrue(result is CaregiverResult.Ok)
-        assertEquals(listOf("links:old-token", "refresh:old-token", "links:fresh-token"), server.calls)
-        assertEquals("enc:fresh-token", settings.storedBackupToken())
+        assertTrue(repo.links() is CaregiverResult.Ok)
+        assertEquals(listOf("links:stored-token", "refresh:stored-token", "links:stored-token"), server.calls)
     }
 
     @Test
-    fun `a token that cannot be refreshed asks for a sign-in and is forgotten`() = runTest {
-        connectBackup()
-        settings.setStoredBackupToken("enc:dead-token")
+    fun `a sign-in that cannot be refreshed asks for a new one`() = runTest {
+        server.session = "dead-token"
         server.linksAnswers += ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         server.refreshAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
 
         assertEquals(CaregiverResult.NeedsSignIn, repo.links())
-        assertNull(settings.storedBackupToken())
     }
 
     @Test
-    fun `a refused stale token does not clear the rotated stored one`() = runTest {
-        // Refreshing rotates: automatic backup may already have replaced the stored
-        // token while this repository still holds the old one in memory. Refusing the
-        // old one must not clear the live stored copy.
-        connectBackup()
-        settings.setStoredBackupToken("enc:old-token")
-        assertTrue(repo.links() is CaregiverResult.Ok)
-        settings.setStoredBackupToken("enc:rotated-token")
-        server.linksAnswers += ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        server.refreshAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+    fun `nobody can be invited to records that are not the signed-in person's`() = runTest {
+        server.session = "somebody-else"
+        settings.setOwnerUid("the-patient")
 
-        assertEquals(CaregiverResult.NeedsSignIn, repo.links())
-        assertEquals("enc:rotated-token", settings.storedBackupToken())
-        // And the next call picks the stored token up and works.
-        assertTrue(repo.links() is CaregiverResult.Ok)
-        assertEquals("links:rotated-token", server.calls.last())
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.SIGNED_OUT), repo.createInvite())
+        assertTrue(server.calls.isEmpty())
     }
 
     @Test
@@ -110,21 +98,85 @@ class CaregiverRepositoryTest {
     }
 
     @Test
-    fun `a patient password sign-in registers the first time, like backup does`() = runTest {
+    fun `a patient password sign-in never registers`() = runTest {
         connectBackup()
         server.signInAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         val result = repo.createInvite(credential = ServerCredential.Password("me@example.com", "a-password"))
-        assertTrue(result is CaregiverResult.Ok)
-        assertEquals(
-            listOf("signin:me@example.com", "register:me@example.com", "invite:server-token:CAREGIVER"),
-            server.calls,
-        )
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.SIGN_IN_REFUSED), result)
+        assertEquals(listOf("signin:me@example.com"), server.calls)
+    }
+
+    // ----- IDs and requests ---------------------------------------------------------------
+
+    @Test
+    fun `an ID is fetched once and then read from the phone`() = runTest {
+        connectBackup()
+        server.session = "stored-token"
+        server.shareIdAnswer = ApiResult.Ok(ShareId.EXAMPLE)
+
+        assertEquals(CaregiverResult.Ok(ShareId.EXAMPLE), repo.patientShareId())
+        assertEquals(CaregiverResult.Ok(ShareId.EXAMPLE), repo.patientShareId())
+        assertEquals(listOf("shareId:stored-token"), server.calls)
+    }
+
+    @Test
+    fun `the next person on this phone does not get the last one's ID`() = runTest {
+        settings.setOwnerUid("mother")
+        settings.setShareId(ShareId.EXAMPLE)
+        settings.setOwnerUid("mother")
+        assertEquals("the same person keeps it", ShareId.EXAMPLE, settings.shareId.first())
+
+        settings.setOwnerUid("father")
+        assertNull(settings.shareId.first())
+
+        settings.setCaregiverSession("rao@example.com", "enc:a")
+        settings.setCaregiverShareId("DR-2222-2222")
+        settings.setCaregiverSession("other@example.com", "enc:b")
+        assertNull(settings.caregiverShareId())
+    }
+
+    @Test
+    fun `accepting a doctor needs the backup, declining one does not`() = runTest {
+        connectBackup()
+        server.session = "stored-token"
+        settings.setBackupAllowed(false)
+
+        assertEquals(CaregiverResult.NotConnected, repo.acceptRequest(request()))
+        assertTrue(server.calls.isEmpty())
+        assertEquals(CaregiverResult.Ok(Unit), repo.declineRequest(request()))
+        assertEquals(listOf("declineRequest:doctor-uid"), server.calls)
+
+        settings.setBackupAllowed(true)
+        assertEquals(CaregiverResult.Ok(Unit), repo.acceptRequest(request()))
+        assertEquals("acceptRequest:doctor-uid", server.calls.last())
+    }
+
+    @Test
+    fun `declining a request that was taken back is as good as declined`() = runTest {
+        connectBackup()
+        server.session = "stored-token"
+        server.declineRequestAnswer = ApiResult.Failed(SyncErrorKind.REQUEST_GONE)
+        assertEquals(CaregiverResult.Ok(Unit), repo.declineRequest(request()))
+
+        server.acceptRequestAnswer = ApiResult.Failed(SyncErrorKind.REQUEST_GONE)
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.REQUEST_GONE), repo.acceptRequest(request()))
+    }
+
+    @Test
+    fun `a request is sent with the ID as it is stored, and a mistyped one is not sent`() = runTest {
+        settings.setCaregiverSession("rao@example.com", "enc:server-token")
+
+        assertEquals(CaregiverResult.Ok(ShareId.EXAMPLE), repo.sendRequest("pt 7k4m 2qxx"))
+        assertEquals(listOf("sendRequest:${ShareId.EXAMPLE}"), server.calls)
+
+        assertEquals(CaregiverResult.Failed(SyncErrorKind.SHARE_ID_NOT_FOUND), repo.sendRequest("PT-7K4M-2QXY"))
+        assertEquals(1, server.calls.size)
     }
 
     @Test
     fun `a doctor invite is created for the doctor role`() = runTest {
         connectBackup()
-        settings.setStoredBackupToken("enc:stored-token")
+        server.session = "stored-token"
         val result = repo.createInvite(LinkRole.DOCTOR)
         assertTrue(result is CaregiverResult.Ok)
         assertEquals(LinkRole.DOCTOR, (result as CaregiverResult.Ok).value.role)
@@ -132,21 +184,23 @@ class CaregiverRepositoryTest {
     }
 
     @Test
-    fun `accepting a proposal the server refuses is passed on, not applied`() = runTest {
+    fun `the doctor's plan is fetched and confirmed with the live sign-in, never a password`() = runTest {
         connectBackup()
-        settings.setStoredBackupToken("enc:stored-token")
-        // A removed doctor's proposal: the server says it is gone.
-        server.acceptAnswer = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
-        assertEquals(
-            CaregiverResult.Failed(SyncErrorKind.NO_BACKUP_THERE),
-            repo.acceptProposal("proposal-1"),
-        )
+        assertEquals(CaregiverResult.NeedsSignIn, repo.doctorPlan())
+        assertTrue(server.calls.isEmpty())
+
+        server.session = "stored-token"
+        val sent = StoredPlan(rev = 3, plan = DoctorPlan(note = "Rest today"), doctorName = "Dr Rao")
+        server.planAnswer = ApiResult.Ok(sent)
+        assertEquals(CaregiverResult.Ok(sent), repo.doctorPlan())
+        assertEquals(CaregiverResult.Ok(Unit), repo.confirmPlan(3))
+        assertEquals(listOf("ownPlan:stored-token", "confirmPlan:3"), server.calls)
     }
 
     @Test
     fun `removing somebody already gone is a success`() = runTest {
         connectBackup()
-        settings.setStoredBackupToken("enc:stored-token")
+        server.session = "stored-token"
         server.revokeAnswer = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
         assertEquals(CaregiverResult.Ok(Unit), repo.revoke("family@example.com"))
     }
@@ -154,9 +208,9 @@ class CaregiverRepositoryTest {
     // ----- the family member side -----------------------------------------------------------
 
     @Test
-    fun `caregiver sign-in keeps its own session and never touches the backup token`() = runTest {
-        connectBackup()
-        settings.setStoredBackupToken("enc:patient-token")
+    fun `caregiver sign-in keeps its own session and never touches the patient's`() = runTest {
+        settings.setOwnerUid("the-patient")
+        settings.setSession(AccountRole.PATIENT)
 
         val result = repo.signInCaregiver(
             email = "daughter@example.com",
@@ -166,9 +220,31 @@ class CaregiverRepositoryTest {
         assertEquals(CaregiverResult.Ok("daughter@example.com"), result)
         assertEquals("enc:server-token", settings.caregiverToken())
         assertEquals("daughter@example.com", settings.caregiverEmail())
-        // The patient's backup sign-in is exactly where it was.
-        assertEquals("enc:patient-token", settings.storedBackupToken())
-        assertTrue(settings.cloudConnected())
+        // Whose records these are, and who the app is open as, are exactly as they were.
+        assertEquals("the-patient", settings.ownerUid())
+        assertEquals(AccountRole.PATIENT, settings.accountRole())
+    }
+
+    @Test
+    fun `a new family member gets an entry, and a doctor keeps theirs`() = runTest {
+        val her = ServerCredential.Password("daughter@example.com", "her-password")
+        repo.signInCaregiver("daughter@example.com", her)
+        assertEquals(AccountRole.FAMILY, server.entry?.role)
+
+        server.entry = AccountEntry(AccountRole.DOCTOR, "Dr Singh")
+        repo.signInCaregiver("daughter@example.com", her)
+        assertEquals(AccountEntry(AccountRole.DOCTOR, "Dr Singh"), server.entry)
+    }
+
+    @Test
+    fun `a doctor taking over from a family member does not see the saved copies`() = runTest {
+        repo.adoptSession("daughter@example.com", "t1")
+        cache.savePatients(listOf(LinkedPatient("mother@example.com", 1_000, null)))
+        repo.adoptSession("daughter@example.com", "t1")
+        assertEquals("the same person keeps them", 1, repo.cachedPatients().size)
+
+        repo.adoptSession("doctor@example.com", "t2")
+        assertTrue(repo.cachedPatients().isEmpty())
     }
 
     @Test
@@ -184,15 +260,26 @@ class CaregiverRepositoryTest {
     }
 
     @Test
-    fun `creating a caregiver account says so when the email is taken`() = runTest {
+    fun `creating a caregiver account says so when the email is taken by somebody else`() = runTest {
         server.registerAnswer = ApiResult.Failed(SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER)
+        server.signInAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         val result = repo.signInCaregiver(
             email = "daughter@example.com",
             credential = ServerCredential.Password("daughter@example.com", "her-password"),
             createAccount = true,
         )
         assertEquals(CaregiverResult.Failed(SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER), result)
-        assertEquals(listOf("register:daughter@example.com"), server.calls)
+        assertEquals(listOf("register:daughter@example.com", "signin:daughter@example.com"), server.calls)
+
+        // With the right password they are simply signed in to it.
+        server.signInAnswer = ApiResult.Ok("server-token")
+        assertTrue(
+            repo.signInCaregiver(
+                email = "daughter@example.com",
+                credential = ServerCredential.Password("daughter@example.com", "her-password"),
+                createAccount = true,
+            ) is CaregiverResult.Ok,
+        )
     }
 
     @Test
@@ -272,8 +359,25 @@ class CaregiverRepositoryTest {
 }
 
 /** The cloud, answering from a script. Answers not scripted default to "it worked". */
+private fun request(declinedAt: Long? = null) = LinkRequest(
+    doctorUid = "doctor-uid",
+    doctorShareId = "DR-2222-2222",
+    doctorName = "Dr Rao",
+    doctorEmail = "rao@example.com",
+    patientUid = "patient-uid",
+    patientShareId = ShareId.EXAMPLE,
+    sentAtMillis = 1_000,
+    declinedAtMillis = declinedAt,
+)
+
 private class FakeCaregiverServer : CaregiverServer {
     val calls = mutableListOf<String>()
+
+    /** The Firebase sign-in being held, which is what the patient side goes by. */
+    var session: String? = null
+    override fun liveSession(): String? = session
+
+    var entry: AccountEntry? = null
     var signInAnswer: ApiResult<String> = ApiResult.Ok("server-token")
     var registerAnswer: ApiResult<String> = ApiResult.Ok("server-token")
     var refreshAnswer: ApiResult<String> = ApiResult.Ok("refreshed-token")
@@ -289,14 +393,18 @@ private class FakeCaregiverServer : CaregiverServer {
 
     override suspend fun signIn(email: String, password: String): ApiResult<String> {
         calls += "signin:$email"
-        return signInAnswer
+        return signInAnswer.also { if (it is ApiResult.Ok) session = it.value }
     }
 
-    override suspend fun signInWithGoogle(
-        idToken: String,
-        accountPassword: String?,
-        replaceExisting: Boolean,
-    ): ApiResult<String> {
+    override suspend fun accountEntry(token: String): ApiResult<AccountEntry?> = ApiResult.Ok(entry)
+    override suspend fun saveAccountEntry(token: String, role: AccountRole, name: String): ApiResult<Unit> {
+        entry = AccountEntry(role, name)
+        return ApiResult.Ok(Unit)
+    }
+    override suspend fun sendPasswordReset(email: String): ApiResult<Unit> = ApiResult.Ok(Unit)
+    override suspend fun changePassword(token: String, current: String, new: String): ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    override suspend fun signInWithGoogle(idToken: String): ApiResult<String> {
         calls += "google"
         return ApiResult.Ok("server-token")
     }
@@ -353,41 +461,64 @@ private class FakeCaregiverServer : CaregiverServer {
         return revokeAnswer
     }
 
-    var proposalAnswer: ApiResult<String> = ApiResult.Ok("proposal-1")
-    var acceptAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var planAnswer: ApiResult<StoredPlan?> = ApiResult.Ok(null)
 
-    override suspend fun sendProposal(
-        token: String,
-        patientEmail: String,
-        proposal: com.physiosaathi.domain.DoctorProposal,
-    ): ApiResult<String> {
-        calls += "sendProposal:$patientEmail:${proposal.exercises.size}"
-        return proposalAnswer
+    override suspend fun patientPlan(token: String, patientEmail: String): ApiResult<StoredPlan?> {
+        calls += "patientPlan:$patientEmail"
+        return planAnswer
     }
 
-    override suspend fun sentProposals(
-        token: String,
-        patientEmail: String,
-    ): ApiResult<List<com.physiosaathi.domain.StoredProposal>> {
-        calls += "sentProposals:$patientEmail"
-        return ApiResult.Ok(emptyList())
+    override suspend fun sendPlan(
+        token: String, patientEmail: String, plan: DoctorPlan, afterRev: Int,
+    ): ApiResult<StoredPlan> {
+        calls += "sendPlan:$patientEmail:$afterRev"
+        return ApiResult.Ok(StoredPlan(afterRev + 1, plan))
     }
 
-    override suspend fun pendingProposals(
-        token: String,
-    ): ApiResult<List<com.physiosaathi.domain.StoredProposal>> {
-        calls += "pendingProposals:$token"
-        return ApiResult.Ok(emptyList())
+    override suspend fun ownPlan(token: String): ApiResult<StoredPlan?> {
+        calls += "ownPlan:$token"
+        return planAnswer
     }
 
-    override suspend fun acceptProposal(token: String, proposalId: String): ApiResult<Unit> {
-        calls += "accept:$proposalId"
-        return acceptAnswer
-    }
-
-    override suspend fun declineProposal(token: String, proposalId: String): ApiResult<Unit> {
-        calls += "decline:$proposalId"
+    override suspend fun confirmPlan(token: String, rev: Int): ApiResult<Unit> {
+        calls += "confirmPlan:$rev"
         return ApiResult.Ok(Unit)
+    }
+
+    var shareIdAnswer: ApiResult<String?> = ApiResult.Ok(null)
+    var sendAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var sentRequestsAnswer: ApiResult<List<LinkRequest>> = ApiResult.Ok(emptyList())
+    var withdrawAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var waitingAnswer: ApiResult<List<LinkRequest>> = ApiResult.Ok(emptyList())
+    var acceptRequestAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var declineRequestAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    override suspend fun shareId(token: String): ApiResult<String?> {
+        calls += "shareId:$token"; return shareIdAnswer
+    }
+
+    override suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit> {
+        calls += "sendRequest:$patientShareId"; return sendAnswer
+    }
+
+    override suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>> {
+        calls += "sentRequests:$token"; return sentRequestsAnswer
+    }
+
+    override suspend fun withdrawRequest(token: String, patientUid: String): ApiResult<Unit> {
+        calls += "withdraw:$patientUid"; return withdrawAnswer
+    }
+
+    override suspend fun waitingRequests(token: String): ApiResult<List<LinkRequest>> {
+        calls += "waitingRequests:$token"; return waitingAnswer
+    }
+
+    override suspend fun acceptRequest(token: String, doctorUid: String): ApiResult<Unit> {
+        calls += "acceptRequest:$doctorUid"; return acceptRequestAnswer
+    }
+
+    override suspend fun declineRequest(token: String, doctorUid: String): ApiResult<Unit> {
+        calls += "declineRequest:$doctorUid"; return declineRequestAnswer
     }
 }
 

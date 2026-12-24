@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,11 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,10 +44,15 @@ import com.physiosaathi.domain.StrideSource
 import com.physiosaathi.domain.WalkResult
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.steps.StepSensor
+import com.physiosaathi.ui.components.ChoicePill
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PermissionState
+import com.physiosaathi.ui.components.PhysioField
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.WarningCard
 import com.physiosaathi.ui.components.formatTimeOfDay
-import com.physiosaathi.ui.settings.WarningCard
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 
 /**
@@ -83,8 +85,8 @@ fun WalkScreen(
             if (ui.activity.countsSteps) {
                 when (ui.availability) {
                     StepSensor.Availability.NO_SENSOR -> item {
-                        Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                            Text(stringResource(R.string.walk_no_sensor), Modifier.padding(16.dp))
+                        Panel(Modifier.padding(top = 8.dp), tone = PanelTone.PEACH) {
+                            Text(stringResource(R.string.walk_no_sensor))
                         }
                     }
 
@@ -108,7 +110,7 @@ fun WalkScreen(
                 // "what are you doing?" straight after somebody taps Walk is the app not
                 // listening, and offers them a chance to contradict themselves by accident.
                 if (startWith == null) {
-                    item { Text(stringResource(R.string.walk_pick_activity), style = MaterialTheme.typography.titleMedium) }
+                    item { SectionHeading(stringResource(R.string.walk_pick_activity)) }
                     item { ActivityPicker(ui.activity, viewModel::setActivity) }
                 }
 
@@ -128,12 +130,11 @@ fun WalkScreen(
             item { LiveCard(ui) }
             item { Controls(ui, viewModel) }
 
-            item { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
-            item { StepsTodayCard(ui.stepsToday, ui.stepGoal, ui.today) }
-            item { TodayCard(ui.today, ui.stepGoal) }
+            item { StepsTodayCard(ui.stepsToday, ui.today) }
+            item { TodayCard(ui.today) }
 
             if (ui.todayWalks.isNotEmpty()) {
-                item { Text(stringResource(R.string.walk_today_list), style = MaterialTheme.typography.titleMedium) }
+                item { SectionHeading(stringResource(R.string.walk_today_list)) }
                 items(ui.todayWalks, key = { it.id }) { walk ->
                     WalkRow(walk) { viewModel.deleteWalk(walk.id) }
                 }
@@ -154,9 +155,9 @@ fun WalkScreen(
 @Composable
 private fun ActivityPicker(selected: ActivityType, onSelect: (ActivityType) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ActivityType.STEP_BASED.forEach { type ->
-                FilterChip(
+                ChoicePill(
                     selected = type == selected,
                     onClick = { onSelect(type) },
                     label = { Text(stringResource(activityLabel(type))) },
@@ -164,9 +165,9 @@ private fun ActivityPicker(selected: ActivityType, onSelect: (ActivityType) -> U
             }
         }
         Text(stringResource(R.string.walk_time_only_note), style = MaterialTheme.typography.bodySmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ActivityType.TIME_ONLY.forEach { type ->
-                FilterChip(
+                ChoicePill(
                     selected = type == selected,
                     onClick = { onSelect(type) },
                     label = { Text(stringResource(activityLabel(type))) },
@@ -178,19 +179,13 @@ private fun ActivityPicker(selected: ActivityType, onSelect: (ActivityType) -> U
 
 /** The phone's own count for today, which includes walking the app never saw. */
 @Composable
-private fun StepsTodayCard(stepsToday: Int, goal: Int, recorded: com.physiosaathi.domain.WalkTotals) {
+private fun StepsTodayCard(stepsToday: Int, recorded: com.physiosaathi.domain.WalkTotals) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.walk_all_day_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(R.string.walk_all_day_steps, stepsToday, goal),
+                stringResource(R.string.walk_all_day_steps, stepsToday),
                 style = MaterialTheme.typography.headlineSmall,
-                color = if (stepsToday >= goal) StatusColors.good else MaterialTheme.colorScheme.onSurface,
-            )
-            LinearProgressIndicator(
-                progress = { if (goal <= 0) 0f else (stepsToday.toFloat() / goal).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
-                color = if (stepsToday >= goal) StatusColors.good else MaterialTheme.colorScheme.primary,
             )
             if (!recorded.isEmpty) {
                 Text(stringResource(R.string.walk_all_day_includes), style = MaterialTheme.typography.bodySmall)
@@ -217,9 +212,9 @@ private fun LiveCard(ui: WalkUiState) {
         Modifier.fillMaxWidth().padding(top = 8.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (ui.state == WalkState.TRACKING) {
-                MaterialTheme.colorScheme.primaryContainer
+                PanelTone.MINT.container
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                PanelTone.WHITE.container
             },
         ),
     ) {
@@ -234,7 +229,7 @@ private fun LiveCard(ui: WalkUiState) {
             )
             Text(
                 (result?.steps ?: 0).toString(),
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displayLarge,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
@@ -284,7 +279,11 @@ private fun LiveCard(ui: WalkUiState) {
 private fun Figure(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(value, style = MaterialTheme.typography.headlineSmall)
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -293,36 +292,28 @@ private fun Controls(ui: WalkUiState, viewModel: WalkViewModel) {
     when (ui.state) {
         WalkState.IDLE -> Button(
             onClick = viewModel::start,
-            modifier = Modifier.fillMaxWidth().height(64.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_start), style = MaterialTheme.typography.titleMedium) }
 
         WalkState.TRACKING -> Button(
             onClick = viewModel::stop,
-            modifier = Modifier.fillMaxWidth().height(64.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_stop), style = MaterialTheme.typography.titleMedium) }
 
         WalkState.FINISHED -> FilledTonalButton(
             onClick = viewModel::reset,
-            modifier = Modifier.fillMaxWidth().height(64.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(stringResource(R.string.walk_again), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
-/** Today's total against the goal. */
+/** Today's recorded activities, added up. */
 @Composable
-private fun TodayCard(totals: WalkTotals, goal: Int) {
+private fun TodayCard(totals: WalkTotals) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.walk_today), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.walk_goal_progress, totals.steps, goal))
-            LinearProgressIndicator(
-                progress = { totals.goalFraction(goal) },
-                modifier = Modifier.fillMaxWidth().height(10.dp),
-                color = if (totals.goalMet(goal)) StatusColors.good else MaterialTheme.colorScheme.primary,
-            )
-            if (totals.goalMet(goal)) {
-                Text(stringResource(R.string.walk_goal_met), color = StatusColors.good)
-            }
+            Text(stringResource(R.string.walk_all_day_steps, totals.steps))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure(stringResource(R.string.walk_distance), distanceText(totals.metres), Modifier.weight(1f))
                 Figure(
@@ -414,11 +405,8 @@ private fun paceText(result: WalkResult?): String {
 
 @Composable
 private fun strideNote(result: WalkResult): String = stringResource(
-    when (result.stride.source) {
-        StrideSource.MEASURED -> R.string.walk_stride_measured
-        StrideSource.HEIGHT -> R.string.walk_stride_height
-        StrideSource.AVERAGE -> R.string.walk_stride_average
-    },
+    if (result.stride.source == StrideSource.HEIGHT) R.string.walk_stride_height
+    else R.string.walk_stride_average,
     result.stride.centimetres.toInt(),
 )
 
@@ -440,7 +428,7 @@ private fun minutesOfDay(millis: Long): Int {
 private fun DistanceField(onChange: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
+        PhysioField(
             value = text,
             onValueChange = { typed ->
                 // One decimal point, digits only: a keyboard on a phone offers more than that.

@@ -90,16 +90,10 @@ data class WeekBar(val startDay: Long, val done: Int, val planned: Int) {
 }
 
 /**
- * One week of walking: the steps taken, and the goal for that many days.
- *
- * The goal is multiplied by the days actually in the window, so the first and last weeks of a
- * part-week range are not shown as failures.
+ * One week of walking: the steps taken and the distance. Counted, never judged: there is no
+ * target for a week to fall short of.
  */
-data class StepWeek(val startDay: Long, val steps: Int, val goalForWeek: Int, val metres: Int) {
-    val fraction: Float get() = if (goalForWeek <= 0) 0f else (steps.toFloat() / goalForWeek).coerceIn(0f, 1f)
-
-    val complete: Boolean get() = goalForWeek > 0 && steps >= goalForWeek
-
+data class StepWeek(val startDay: Long, val steps: Int, val metres: Int) {
     val kilometres: Float get() = metres / 1000f
 }
 
@@ -179,16 +173,12 @@ object Trends {
     /**
      * Steps walked in each week of the range, lined up with the weeks [weeks] returns so the
      * two charts can sit above one another and be read together.
-     *
-     * [dailyGoal] is optional: with none, the bars still show the steps but claim nothing about
-     * whether the week was a success.
      */
     fun stepWeeks(
         fromDay: Long,
         toDay: Long,
         walks: List<WalkStats>,
         weekStartsOn: DayOfWeek = DayOfWeek.MONDAY,
-        dailyGoal: Int = 0,
     ): List<StepWeek> {
         if (toDay < fromDay) return emptyList()
         val byDay = walks.groupBy { it.day }
@@ -197,15 +187,13 @@ object Trends {
         while (weekStart <= toDay) {
             var steps = 0
             var metres = 0
-            var days = 0
             for (day in maxOf(weekStart, fromDay)..minOf(weekStart + 6, toDay)) {
-                days++
                 byDay[day]?.forEach { walk ->
                     steps += walk.steps
                     metres += walk.metres
                 }
             }
-            out += StepWeek(weekStart, steps, dailyGoal * days, metres)
+            out += StepWeek(weekStart, steps, metres)
             weekStart += 7
         }
         return out

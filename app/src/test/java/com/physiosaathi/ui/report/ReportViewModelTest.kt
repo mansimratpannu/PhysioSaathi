@@ -23,7 +23,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -104,7 +103,7 @@ class ReportViewModelTest {
             settings.restorePatientDetails(
                 patientName = "Mansi", doctorName = "Dr Kaur",
                 nextVisitEpochDay = today + 14, lastVisitEpochDay = today - 30,
-                profile = PatientProfile(), stepGoal = 3_000, strideCm = null,
+                profile = PatientProfile(),
             )
             val vm = viewModel()
             assertEquals(today - 30, vm.state.value.fromDay)

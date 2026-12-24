@@ -131,8 +131,8 @@ object DaySteps {
     }
 
     /** Distance for a day's steps, with the same stride rules a recorded walk uses. */
-    fun metres(steps: Int, heightCm: Int?, measuredStrideCm: Float? = null): Int {
-        val stride = Walking.stride(heightCm, Gait.WALK, measuredStrideCm)
+    fun metres(steps: Int, heightCm: Int?): Int {
+        val stride = Walking.stride(heightCm, Gait.WALK)
         return (steps * stride.centimetres / 100f).toInt()
     }
 }

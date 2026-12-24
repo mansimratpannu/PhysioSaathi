@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,12 +22,8 @@ import com.physiosaathi.domain.PatientProfile
  * Age, height and weight.
  *
  * These three live in one place because two different parts of the app need them and a patient
- * should only ever type them once: the advisor uses them to order the exercises, and the walk
- * screen uses the height for the step length and the weight for the calorie estimate.
- *
- * They used to be asked only inside the advisor, which sits behind a button at the foot of My
- * plan. A patient who never opened that screen was never asked, and the walk screen then
- * quietly fell back to an average step and refused to estimate calories at all.
+ * should only ever type them once: the height gives the step length and the weight the calorie
+ * estimate, and the age helps set the first step goal.
  */
 @Composable
 fun BodyMeasurementFields(
@@ -81,7 +76,7 @@ fun NumberField(
     var text by rememberSaveable { mutableStateOf(value) }
     val parsed = text.trim().replace(',', '.').toFloatOrNull()
     val bad = text.isNotBlank() && (parsed == null || parsed !in range)
-    OutlinedTextField(
+    PhysioField(
         value = text,
         onValueChange = { typed ->
             text = typed

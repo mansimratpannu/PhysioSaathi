@@ -53,6 +53,7 @@ class HistoryRepository(private val db: PhysioDatabase) {
     private val sessionDao = db.sessionDao()
     private val doseDao = db.doseDao()
     private val walkDao = db.walkDao()
+    private val stepsDao = db.dayStepsDao()
 
     suspend fun saveSession(session: SessionEntity): Long = sessionDao.insert(session)
 
@@ -168,9 +169,10 @@ class HistoryRepository(private val db: PhysioDatabase) {
         val sessions = sessionDao.getBetween(loadFrom, today)
         val doses = doseDao.getBetween(loadFrom, today)
         val walks = walkDao.getBetween(fromDay, toDay)
+        val steps = stepsDao.getBetween(fromDay, toDay).associate { it.day to it.steps }
         val statuses = Progress.dayStatuses(streakFrom, today, exercises, sessions, medicines, doses)
         val streak = Progress.streak(today) { statuses[it] }
-        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak, walks)
+        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak, walks, steps)
     }
 
     /** Start days of all plan items (for the default report period). */

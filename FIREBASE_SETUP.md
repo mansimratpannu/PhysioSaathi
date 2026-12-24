@@ -1,8 +1,8 @@
-# Firebase setup for PhysioSaathi backup, family and doctor accounts
+# Firebase setup for PhysioSaathi
 
-The app now uses **Firebase Authentication + Cloud Firestore** for cloud backup and
-linked family/doctor accounts. It does **not** use Firebase Analytics or Crashlytics.
-The old FastAPI code in `server/` is legacy and is not used by the app.
+**Firebase Authentication** is the login for every patient, doctor and family member, and **Cloud
+Firestore** is the database their records are saved in. The app does **not** use Firebase Analytics
+or Crashlytics. The old FastAPI code in `server/` is legacy and is not used by the app.
 
 ## What you must do in the Firebase console
 
@@ -20,9 +20,9 @@ The old FastAPI code in `server/` is legacy and is not used by the app.
    app/google-services.json
    ```
 
-   It is intentionally git-ignored in this change. Without it the app still builds and
-   local/offline use works, but cloud backup/family/doctor show "not set up". That also
-   means a CI APK built without the file is cloud-disabled. Before release, either commit
+   It is intentionally git-ignored in this change. Without it the app still builds,
+   but **nobody can log in**, and the login page says this build is not connected. That
+   includes a CI APK built without the file. Before release, either commit
    the file (Google treats it as app identifiers, not a password) or inject it in CI from
    a secret and fail the release job if it is absent.
 4. In **Authentication → Sign-in method**, enable:
@@ -33,7 +33,8 @@ The old FastAPI code in `server/` is legacy and is not used by the app.
    `app/google-services.json`, so the generated `default_web_client_id` is present.
 5. In **Firestore Database**, create the database in **production mode** and choose
    **`asia-south1` (Mumbai)**. The location is permanent for that database.
-6. Deploy the rules and indexes from this repo. With Firebase CLI installed and logged in:
+6. Deploy the rules and indexes from this repo, **before** giving anybody a build that needs
+   them: with older rules every login is refused, because the app cannot write the account's entry. With Firebase CLI installed and logged in:
 
    ```powershell
    firebase login
@@ -41,9 +42,10 @@ The old FastAPI code in `server/` is legacy and is not used by the app.
    firebase deploy --only firestore:rules,firestore:indexes
    ```
 
-   If you do not want the CLI yet, paste `firestore.rules` into
-   **Firestore Database → Rules** and publish it, then create the indexes listed in
-   `firestore.indexes.json` in **Firestore Database → Indexes** if the console asks.
+   Use the CLI rather than pasting the rules into the console, so the index settings go too: the collection-group index on
+   `requests.doctorUid` is what lets a doctor see the requests they sent, the one on
+   `proposals.doctorUid` clears up what older versions of the app sent, and the
+   exemption on `backup.hashes` keeps a long history under Firestore's index limits.
 7. Optional but recommended before public release: enable **App Check** with Play
    Integrity for the Android app, then enforce it for Firestore/Auth after testing.
    App Check proves requests come from the real app; it does not replace the rules.
@@ -53,84 +55,102 @@ The old FastAPI code in `server/` is legacy and is not used by the app.
 Debug key on Windows, from the repo folder:
 
 ```powershell
-keytool -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+keytool -list -v -keystore .github/ci/debug.keystore -alias androiddebugkey -storepass android -keypass android
 ```
 
 Copy the `SHA1:` line into the Android app settings in Firebase. Do the same for the
 release/upload keystore, and add the Play App Signing SHA-1 from Play Console once the
 app exists there. Re-download `google-services.json` after changing fingerprints.
 
-## Optional: AI exercise suggestions (Firebase AI Logic)
+## How accounts work
 
-The advisor works fully on-device. The optional "Ask AI" button uses
-Firebase AI Logic with the Gemini Developer API on the Spark (free) plan —
-no API key in the app, no billing needed for the free tier
-(Flash-Lite model, about 500 requests/day shared across all patients;
-the app caches one answer per patient per day and falls back to on-device
-suggestions when quota runs out).
-
-To enable it, in the Firebase console for project `physiosaathi-735e6`:
-
-1. Left menu: **Build → AI Logic** (or "Firebase AI Logic").
-2. **Get started** → choose the **Gemini Developer API** provider
-   (NOT Vertex AI / Agent Platform, which needs Blaze billing).
-3. Enable the APIs it asks for (Gemini Developer API + Firebase AI Logic API).
-4. Do NOT link a billing account if you want to stay on the free tier —
-   linking billing moves Gemini usage to pay-as-you-go.
-5. Recommended before release: enable **App Check** (Play Integrity) and
-   enforce it for AI Logic, so only the real app can spend the quota.
-
-Until this is enabled, tapping "Ask AI" simply falls back to the on-device
-suggestions with an honest label. Only age/height/weight/goal/area/pain/
-progress numbers are sent, after a consent dialog; no name/email/phone.
-Google may use free-tier content to improve its products — the consent
-dialog says so.
-
-## How accounts work now
-
-- The phone account is still local/offline: signing in on the phone needs no network.
-- Cloud backup/sharing uses a Firebase account. Existing local users connect backup with
-  the same email and password (created in Firebase on first backup) or with Google.
-- Family/doctor use their own Firebase account on their own phone and redeem a one-time
-  invite code. Codes are 26 characters, single-use, expire after 7 days, and only their
-  SHA-256 hash is stored as the invite document id.
-- Sharing (invites, redeeming, doctor proposals) requires a verified email. The app sends
-  a verification email on registration and re-sends it when sharing is blocked.
-- The patient backup snapshot is gzip-compressed and split into Firestore Blob chunks,
-  so it is not limited to one 1 MiB document. Firestore offline persistence is disabled in
-  the app so snapshots do not linger in Firestore's own cache.
+- Everybody signs up or logs in with email and password, or with Google. `users/{uid}` is made the
+  first time: `{email, name, role, shareId, createdAt, updatedAt}`, with role `PATIENT`, `DOCTOR` or `FAMILY`.
+  A patient's or doctor's role cannot be changed afterwards.
+- The role opens the right half of the app and grants nothing. Reading a patient's records needs a
+  link made by that patient, with an invite code or by accepting a doctor's request.
+- Every patient and doctor has an ID, `PT-XXXX-XXXX` or `DR-XXXX-XXXX`. `shareIds/{ID}` says whose it
+  is and `users/{uid}.shareId` points back; the two are written together, once, and cannot be changed.
+  The document's name is the ID, so two accounts cannot have the same one. Accounts made before this
+  get theirs the next time the app opens.
+- A doctor's request is `users/{patient}/requests/{doctor}`, `PENDING` until the patient answers.
+  Accepting deletes it and makes the `members` and `patients` documents, in one batch. Declining marks
+  it `DECLINED`, which holds for a day.
+- A patient's records are `users/{uid}/records/{profile | plan | day_yyyy-MM-dd}`, and
+  `users/{uid}/backup/current` lists which there are. Older versions wrote one compressed snapshot in
+  `backup/current/chunks`; it is still read, and replaced at the next save.
+- The doctor's plan is `users/{patient}/plan/current`: `rev` goes up by one each time it is sent, and
+  `receivedRev` is the version the patient's phone says it follows. Only an account that is linked as
+  their doctor at that moment can write the plan; only the patient can confirm it.
+- Family and doctors redeem a one-time invite code. Codes are 26 characters, single-use, expire after
+  7 days, and only their SHA-256 hash is stored as the invite document id.
+- Sharing (invites, redeeming, sending or accepting requests, sending a plan) requires a verified email. The app sends a
+  verification email on registration and re-sends it when sharing is blocked, at most once a minute, and
+  says so if Firebase would not send it. It comes from `noreply@<project id>.firebaseapp.com`, which Gmail
+  often puts in Spam; a custom domain under **Authentication → Templates** helps. Logging in and saving
+  one's own records do not need it. An account made with Google is verified from the start.
+- Password reset is the email Firebase sends. Its wording is under **Authentication → Templates**.
+- Firestore's own offline cache is off: the phone's database is the offline copy.
 
 ## Test accounts to try, in order
 
 Use three different email addresses: patient, family, doctor.
 
-1. Patient: sign up locally, add a little data, Settings → Backup → Back up now.
-2. Patient: open the verification email link, then Settings → Family & doctor → invite family.
+1. Patient: sign up as **Patient**, add a little data, and look in the console for `users/{uid}` and
+   its `records`. Sign out, log in again, and on another phone log in and find the same plan.
+   Try logging in to the same account as **Doctor**: it must be refused with an explanation.
+2. Patient: open the verification email link, then Settings → Family → invite family.
 3. Family phone/profile: "I'm a family member", sign in, verify email if asked, redeem code.
    Confirm the dashboard is read-only and says "as of their last backup".
-4. Repeat with a doctor invite; doctor sends a proposal; patient accepts and declines one.
+4. Repeat with a doctor who signs up as **Doctor**; the doctor makes a plan and sends it.
+   Reopen Home on the patient's phone: the plan is there without being asked for, and the doctor's screen
+   then says it has arrived. Send a changed one and check the card on Home names what changed.
+   Remove that doctor, then link again by ID: the doctor taps **Add a patient** and types the ID from
+   the patient's profile. Decline it once (the doctor must see "Declined" and be held for a day), then
+   use a second doctor account and accept.
 5. Patient removes the family/doctor link; confirm their next refresh cannot read the backup.
-6. Patient deletes the backup, then deletes the cloud account; confirm restore finds nothing.
+6. Patient deletes the backup, then deletes the account; confirm logging in is refused.
 
 ## Security model and residual risks
 
-Firestore rules are the server. They allow: owner-only backup write/delete; verified linked
-family/doctor read-only backup; patient-only invite creation/revocation; invite redemption
+Firestore rules are the server. They allow: owner-only writing and deleting of records; read-only
+access for verified linked family/doctors; an account entry whose role is chosen once; patient-only invite creation/revocation; invite redemption
 only as one atomic batch that marks the invite used and creates matching member/mirror link
-documents; doctor-only proposals; patient-only accept/decline while the doctor link still
-exists. Invite codes have 130 bits of randomness because rules cannot rate-limit reads.
+documents; a doctor's request to the patient whose ID they typed, and a link from it only when that
+patient accepts; a plan written only by the patient's linked doctor, one version after the last, and
+confirmed only by the patient. Invite codes have 130 bits of randomness because rules cannot rate-limit reads.
 
 Rules-only limits, honestly: there is no server lockout or per-IP rate limit, no audit log,
-no automatic cleanup of expired invites, and no push notification when a proposal arrives.
+no automatic cleanup of expired invites, and no push notification when a request or plan arrives.
 Abuse can burn the free Spark quota (50k reads/day, 20k writes/day, 20k deletes/day at the
 time of writing), which would pause cloud features until reset. Anyone who is given an invite
 code can redeem it, so share codes like passwords. Revoking a link stops future reads; it
 cannot claw back a copy already cached on that person's phone. Cloud Functions would fix
 rate limiting/cleanup/notifications, but they require the Blaze plan.
 
+An ID is not a secret. A verified account that has one can look up whether it is a patient's or a
+doctor's, and its account number, but not a name or email. A doctor can send a request to any ID they
+have, at most one every 10 seconds, and nothing shows that they really are a doctor; that is why the
+patient's screen shows the doctor's own ID to compare. The doctor's name on a request is the one they
+typed at sign-up.
+
+Logging in and signing up are rate-limited by Firebase itself. In **Authentication → Settings**,
+leave **email enumeration protection** on, so the login page cannot be used to find out who has an
+account.
+
+## Rules tests
+
+`firestore-tests/rules.test.mjs` checks the IDs, requests, links and plans against the real rules in
+Google's emulator on this PC. It never touches the live project. Run it after any change to
+`firestore.rules` (needs Node and Java):
+
+```powershell
+firebase emulators:exec --only firestore --project demo-physiosaathi "node --test firestore-tests/rules.test.mjs"
+```
+
 ## Manual rules checklist
 
 Before release, test with real accounts: owner can back up/restore; stranger cannot read a
-backup; family can read but cannot write/propose; doctor can propose only while linked;
-expired/reused/self invite fails; unverified email cannot invite/redeem/propose but can back
+backup; family can read but cannot write or send a plan; a doctor can send one only while linked;
+expired/reused/self invite fails; a request shows the doctor nothing until it is accepted; unverified email cannot invite, redeem or send a plan but can back
 up its own records; revoked member cannot refresh; delete backup/account removes cloud data.

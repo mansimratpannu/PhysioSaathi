@@ -1,9 +1,11 @@
 package com.physiosaathi.ui.caregiver
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.R
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.Credentials
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.account.GoogleSignInResult
@@ -11,21 +13,17 @@ import com.physiosaathi.data.TrendData
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.domain.CaregiverSummary
-import com.physiosaathi.domain.DoctorProposal
-import com.physiosaathi.domain.ProposalAction
-import com.physiosaathi.domain.ProposalExercise
-import com.physiosaathi.domain.ProposalProblem
-import com.physiosaathi.domain.StoredProposal
+import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.domain.Trends
-import com.physiosaathi.engine.Exercises
-import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverResult
 import com.physiosaathi.sync.InviteCode
+import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkedPatient
 import com.physiosaathi.sync.PatientSnapshot
 import com.physiosaathi.sync.ServerCredential
+import com.physiosaathi.sync.ShareId
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.ui.account.GoogleProblem
 import com.physiosaathi.ui.physioViewModelFactory
@@ -54,7 +52,14 @@ class CaregiverViewModel(
      * family and patients as their doctor.
      */
     val entryRole: LinkRole = LinkRole.CAREGIVER,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) : ViewModel() {
+
+    /** When everything on the page last came from the cloud. Null after a load that failed. */
+    private var loadedAt: Long? = null
+
+    /** The error the last load left behind, so that a later one can take it away again. */
+    private var loadError: SyncErrorKind? = null
 
     private val _state = MutableStateFlow(CaregiverUiState())
     val state: StateFlow<CaregiverUiState> = _state.asStateFlow()
@@ -155,6 +160,77 @@ class CaregiverViewModel(
         }
     }
 
+    fun setPatientId(value: String) =
+        _state.update { it.copy(patientId = value, patientIdInvalid = false, error = null, notice = null) }
+
+    /** Doctor: asks the patient with the typed ID to be linked. They decide, on their own phone. */
+    fun sendRequest() {
+        val typed = _state.value.patientId
+        if (_state.value.busy || typed.isBlank()) return
+        if (ShareId.parse(typed, AccountRole.PATIENT) == null) {
+            _state.update { it.copy(patientIdInvalid = true, error = null, notice = null) }
+            return
+        }
+        _state.update { it.copy(busy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            val result = caregiver.sendRequest(typed)
+            if (result is CaregiverResult.Ok) {
+                _state.update {
+                    it.copy(patientId = "", notice = R.string.doctor_request_sent, noticeEmail = result.value)
+                }
+            }
+            afterRequest(result)
+        }
+    }
+
+    /** Doctor: takes back a request the patient has not answered. */
+    fun withdrawRequest(request: LinkRequest) {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            val result = caregiver.withdrawRequest(request)
+            if (result == CaregiverResult.Failed(SyncErrorKind.REQUEST_GONE)) {
+                // The patient answered first. Loading again shows which way.
+                loadDashboard()
+                return@launch
+            }
+            if (result is CaregiverResult.Ok) {
+                _state.update { it.copy(notice = R.string.doctor_request_withdrawn) }
+            }
+            afterRequest(result)
+        }
+    }
+
+    private suspend fun afterRequest(result: CaregiverResult<*>) {
+        when (result) {
+            is CaregiverResult.Ok -> loadRequests()
+            is CaregiverResult.Failed -> _state.update { it.copy(error = result.kind) }
+            CaregiverResult.NeedsSignIn -> _state.update { it.copy(phase = CaregiverPhase.SIGN_IN) }
+            CaregiverResult.NotConnected -> Unit
+        }
+        _state.update { it.copy(busy = false) }
+    }
+
+    /**
+     * The doctor's own ID and what they have asked. Quiet when it fails: the patients above
+     * have already said whether the cloud can be reached, and the page for adding one says
+     * when it has no ID to show.
+     */
+    private suspend fun loadRequests() {
+        if (entryRole != LinkRole.DOCTOR) return
+        val id = caregiver.doctorShareId()
+        if (id is CaregiverResult.Ok) _state.update { it.copy(shareId = id.value) }
+        val sent = caregiver.sentRequests()
+        if (sent is CaregiverResult.Ok) {
+            val now = System.currentTimeMillis()
+            _state.update { state ->
+                state.copy(
+                    requests = sent.value.filter { it.isPending || now - it.declinedAtMillis!! < DECLINED_SHOWN_MILLIS },
+                )
+            }
+        }
+    }
+
     /** Links another patient from the dashboard, with a fresh code from them. */
     fun linkWithCode() {
         val code = _state.value.linkCode
@@ -188,16 +264,16 @@ class CaregiverViewModel(
 
     fun selectPatient(email: String) {
         if (_state.value.busy) return
-        // A draft written for one patient must never be sendable to another.
         _state.update {
             it.copy(
                 selectedEmail = email,
                 busy = true,
                 error = null,
                 notice = null,
-                proposalNote = "",
-                draftExercises = emptyList(),
-                sentProposals = emptyList(),
+                // Nobody's figures may stand under somebody else's name while theirs load.
+                patient = it.patient?.takeIf { shown -> shown.patient.email == email },
+                plan = null,
+                planLoaded = false,
             )
         }
         viewModelScope.launch {
@@ -206,10 +282,26 @@ class CaregiverViewModel(
         }
     }
 
+    /** Back to the doctor's list. What is still on its way for this patient is then not shown. */
+    fun closePatient() = _state.update {
+        it.copy(selectedEmail = null, patient = null, plan = null, planLoaded = false, error = null, notice = null)
+    }
+
     fun refresh() {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, error = null, notice = null) }
         viewModelScope.launch { loadDashboard() }
+    }
+
+    /**
+     * The page is on screen again. The app may have been opened while the phone was locked, with
+     * no connection to be had, and what that left behind must not stand once there is one. The
+     * patient's phone may also have sent something since.
+     */
+    fun backOnScreen() {
+        if (_state.value.phase != CaregiverPhase.DASHBOARD || _state.value.busy) return
+        val fresh = loadedAt?.let { clock() - it < FRESH_MILLIS } == true && !_state.value.offline
+        if (!fresh) viewModelScope.launch { loadDashboard() }
     }
 
     fun signOut() {
@@ -232,31 +324,54 @@ class CaregiverViewModel(
      */
     private suspend fun loadDashboard() {
         _state.update { it.copy(busy = true) }
+        loadedAt = null
+        val before = loadError
+        loadError = null
         when (val result = caregiver.patients()) {
             is CaregiverResult.Ok -> {
                 val patients = result.value
-                val selected = _state.value.selectedEmail
-                    ?.takeIf { email -> patients.any { it.email == email } }
-                    ?: patients.firstOrNull()?.email
+                // Somebody who was being waited for and is now here has said yes.
+                val asked = _state.value.requests.filter { it.isPending }.map { it.patientShareId }
+                val accepted = patients.firstOrNull { it.shareId != null && it.shareId in asked }
+                val selected = choose(patients, accepted?.email)
                 _state.update {
                     it.copy(patients = patients, selectedEmail = selected, offline = false)
                 }
+                if (accepted != null) {
+                    _state.update {
+                        it.copy(
+                            notice = R.string.doctor_request_accepted,
+                            noticeEmail = accepted.name ?: accepted.email,
+                        )
+                    }
+                }
+                loadRequests()
                 if (selected != null) showPatient(selected)
                 else _state.update { it.copy(patient = null) }
+                if (loadError == null) {
+                    if (!_state.value.offline) loadedAt = clock()
+                    // Only its own: an error about something they did stays to be read.
+                    if (before != null) _state.update { if (it.error == before) it.copy(error = null) else it }
+                }
             }
             is CaregiverResult.Failed -> {
                 val cached = caregiver.cachedPatients()
                 if (cached.isEmpty()) {
+                    loadError = result.kind
                     _state.update { it.copy(error = result.kind, patients = emptyList(), patient = null) }
                 } else {
-                    val selected = _state.value.selectedEmail
-                        ?.takeIf { email -> cached.any { it.email == email } }
-                        ?: cached.first().email
+                    val selected = choose(cached)
                     _state.update {
                         it.copy(patients = cached, selectedEmail = selected, offline = true)
                     }
-                    showCachedPatient(selected)
+                    // Without figures to carry the label, the page has to say it in words.
+                    if (selected == null || !showCachedPatient(selected)) {
+                        loadError = result.kind
+                        _state.update { it.copy(error = result.kind, patient = null) }
+                    }
                 }
+                // Their own ID is on the phone, and can be read out without a connection.
+                loadRequests()
             }
             CaregiverResult.NeedsSignIn -> _state.update {
                 it.copy(phase = CaregiverPhase.SIGN_IN, password = "")
@@ -266,21 +381,32 @@ class CaregiverViewModel(
         _state.update { it.copy(busy = false) }
     }
 
+    /**
+     * Whose figures to load. A doctor opens a patient from the list, so nobody is chosen for them;
+     * a family member, who mostly has one, sees that one straight away.
+     */
+    private fun choose(patients: List<LinkedPatient>, accepted: String? = null): String? {
+        val current = _state.value.selectedEmail?.takeIf { email -> patients.any { it.email == email } }
+        return if (entryRole == LinkRole.DOCTOR) current else accepted ?: current ?: patients.firstOrNull()?.email
+    }
+
+    /** Changes the page only while it is still about [email]: they may have gone back meanwhile. */
+    private fun updateFor(email: String, change: (CaregiverUiState) -> CaregiverUiState) =
+        _state.update { if (it.selectedEmail == email) change(it) else it }
+
     /** Fetches one patient's progress, falling back to the saved copy if that fails. */
     private suspend fun showPatient(email: String) {
         val patient = _state.value.patients.firstOrNull { it.email == email } ?: return
+        updateFor(email) { it.copy(plan = null, planLoaded = false) }
+        if (patient.role == LinkRole.DOCTOR) loadPlan(patient)
         when (val result = caregiver.patientSnapshot(patient)) {
             is CaregiverResult.Ok -> {
-                _state.update {
+                updateFor(email) {
                     it.copy(
                         patient = dashboardPatient(patient, result.value, fetchedAtMillis = null),
                         offline = false,
-                        draftExercises = emptyList(),
-                        proposalNote = "",
-                        sentProposals = emptyList(),
                     )
                 }
-                if (patient.role == LinkRole.DOCTOR) loadSentProposals(patient.email)
             }
             is CaregiverResult.Failed -> {
                 if (result.kind == SyncErrorKind.NO_BACKUP_THERE) {
@@ -290,13 +416,14 @@ class CaregiverViewModel(
                     // the server has just confirmed... but NO_BACKUP_THERE cannot tell
                     // "never backed up" from "revoked", so the saved copy is dropped
                     // from the screen rather than shown as current.
-                    _state.update {
+                    updateFor(email) {
                         it.copy(
-                            patient = DashboardPatient(patient = patient, noBackupYet = true),
+                            patient = DashboardPatient(patient = patient, name = patient.name, noBackupYet = true),
                         )
                     }
                 } else if (!showCachedPatient(email)) {
-                    _state.update { it.copy(error = result.kind, patient = null) }
+                    loadError = result.kind
+                    updateFor(email) { it.copy(error = result.kind, patient = null) }
                 }
             }
             CaregiverResult.NeedsSignIn -> _state.update { it.copy(phase = CaregiverPhase.SIGN_IN) }
@@ -308,7 +435,7 @@ class CaregiverViewModel(
     private suspend fun showCachedPatient(email: String): Boolean {
         val patient = _state.value.patients.firstOrNull { it.email == email } ?: return false
         val cached = caregiver.cachedSnapshot(patient) ?: return false
-        _state.update {
+        updateFor(email) {
             it.copy(
                 patient = dashboardPatient(patient, cached.first, fetchedAtMillis = cached.second),
                 offline = true,
@@ -334,7 +461,7 @@ class CaregiverViewModel(
         val walks = snapshot.snapshot.walks.filter { it.day in fromDay..today }
         return DashboardPatient(
             patient = patient,
-            name = snapshot.profile?.patientName?.takeIf { it.isNotBlank() },
+            name = snapshot.profile?.patientName?.takeIf { it.isNotBlank() } ?: patient.name,
             summary = CaregiverSummary.from(snapshot.snapshot, LocalDate.now()),
             backupUpdatedAtMillis = snapshot.backupUpdatedAtMillis ?: patient.backupUpdatedAtMillis,
             nextVisitEpochDay = snapshot.profile?.nextVisitEpochDay,
@@ -349,103 +476,38 @@ class CaregiverViewModel(
         )
     }
 
-    // ----- doctor proposals -----------------------------------------------------------------
+    // ----- the doctor's plan ----------------------------------------------------------------
 
-    fun setProposalNote(value: String) =
-        _state.update { it.copy(proposalNote = value, proposalProblem = null, error = null) }
-
-    /**
-     * Adds an exercise to the draft proposal, pre-filled from the patient's current
-     * plan when it is already there (so "change" starts from the truth), or with
-     * gentle defaults when it is new.
-     */
-    fun addDraftExercise(exerciseId: String) {
-        val current = _state.value
-        if (current.draftExercises.any { it.exerciseId == exerciseId }) return
-        val inPlan = current.patient?.planItems?.firstOrNull { it.exerciseId == exerciseId }
-        val item = if (inPlan != null) {
-            ProposalExercise(
-                exerciseId = exerciseId,
-                action = ProposalAction.CHANGE,
-                sets = inPlan.sets,
-                reps = inPlan.repsPerSet,
-                timesPerDay = inPlan.timesPerDay,
-                side = inPlan.side,
-            )
-        } else {
-            ProposalExercise(exerciseId = exerciseId, action = ProposalAction.ADD)
-        }
-        _state.update {
-            it.copy(draftExercises = it.draftExercises + item, proposalProblem = null)
-        }
-    }
-
-    fun updateDraftExercise(index: Int, item: ProposalExercise) {
-        _state.update { state ->
-            state.copy(
-                draftExercises = state.draftExercises.mapIndexed { i, old ->
-                    if (i == index) item else old
-                },
-                proposalProblem = null,
-            )
-        }
-    }
-
-    fun removeDraftExercise(index: Int) {
-        _state.update { state ->
-            state.copy(draftExercises = state.draftExercises.filterIndexed { i, _ -> i != index })
-        }
-    }
-
-    /** Validates and sends the draft proposal to the selected patient. */
-    fun sendProposal() {
-        val current = _state.value
-        val patient = current.patient?.patient ?: return
-        if (current.busy) return
-        val proposal = DoctorProposal(
-            note = current.proposalNote.trim(),
-            exercises = current.draftExercises,
+    /** The plan page has just sent [plan] to [to]. */
+    fun planSent(plan: StoredPlan, to: LinkedPatient) = _state.update {
+        // Somebody else may have been selected meanwhile; their card must not show this plan.
+        val shown = it.patient?.patient?.email == to.email
+        it.copy(
+            plan = if (shown) plan else it.plan,
+            planLoaded = shown || it.planLoaded,
+            error = null,
+            notice = R.string.doctor_plan_sent,
+            noticeEmail = to.name ?: to.email,
         )
-        val problem = proposal.problem(Exercises.ALL.map { it.id }.toSet())
-        if (problem != null) {
-            _state.update { it.copy(proposalProblem = problem) }
-            return
-        }
-        _state.update { it.copy(busy = true, error = null, notice = null, proposalProblem = null) }
-        viewModelScope.launch {
-            when (val result = caregiver.sendProposal(patient.email, proposal)) {
-                is CaregiverResult.Ok -> {
-                    _state.update {
-                        it.copy(
-                            busy = false,
-                            proposalNote = "",
-                            draftExercises = emptyList(),
-                            notice = R.string.doctor_proposal_sent,
-                        )
-                    }
-                    loadSentProposals(patient.email)
-                }
-                is CaregiverResult.Failed -> _state.update {
-                    it.copy(busy = false, error = result.kind)
-                }
-                CaregiverResult.NeedsSignIn -> _state.update {
-                    it.copy(busy = false, phase = CaregiverPhase.SIGN_IN)
-                }
-                CaregiverResult.NotConnected -> _state.update { it.copy(busy = false) }
-            }
-        }
     }
 
-    private suspend fun loadSentProposals(patientEmail: String) {
-        val result = caregiver.sentProposals(patientEmail)
-        if (result is CaregiverResult.Ok) {
-            _state.update { it.copy(sentProposals = result.value) }
+    /** Quiet when it fails: the card then says nothing about a plan, and writing one asks again. */
+    private suspend fun loadPlan(patient: LinkedPatient) {
+        val result = caregiver.patientPlan(patient.email)
+        if (result is CaregiverResult.Ok && _state.value.selectedEmail == patient.email) {
+            _state.update { it.copy(plan = result.value, planLoaded = true) }
         }
     }
 
     companion object {
         /** Chart window, matching the patient Progress screen (HistoryViewModel.CHART_DAYS). */
         const val CHART_DAYS = 90L
+
+        /** Coming back sooner than this shows what is there, without asking the cloud again. */
+        const val FRESH_MILLIS = 60_000L
+
+        /** After a week a "no" is old news, and the list is for what is going on now. */
+        private const val DECLINED_SHOWN_MILLIS = 7L * 24 * 60 * 60 * 1000
 
         val Factory = physioViewModelFactory {
             CaregiverViewModel(it.caregiverRepository, it.googleAccounts)
@@ -470,7 +532,7 @@ data class DashboardPatient(
     val fetchedAtMillis: Long? = null,
     /** Linked, but the server holds no backup for them yet. */
     val noBackupYet: Boolean = false,
-    /** The plan as of the backup, for the doctor's clinical view and proposal prefill. */
+    /** The plan as the patient's phone had it at the time of the backup. */
     val planItems: List<PlanExerciseEntity> = emptyList(),
     val medicines: List<MedicineEntity> = emptyList(),
     /**
@@ -496,6 +558,13 @@ data class CaregiverUiState(
     /** The invite code typed on the dashboard, to link somebody else. */
     val linkCode: String = "",
     val codeFormatError: Boolean = false,
+    /** The doctor's own ID, which the patient sees on the request. Null until it is known. */
+    val shareId: String? = null,
+    /** The patient ID the doctor is typing. */
+    val patientId: String = "",
+    val patientIdInvalid: Boolean = false,
+    /** Requests that have not been accepted: waiting, or declined in the last week. */
+    val requests: List<LinkRequest> = emptyList(),
     val patients: List<LinkedPatient> = emptyList(),
     val selectedEmail: String? = null,
     val patient: DashboardPatient? = null,
@@ -505,13 +574,12 @@ data class CaregiverUiState(
     val googleProblem: GoogleProblem? = null,
     val notice: Int? = null,
     val noticeEmail: String? = null,
-    /** The doctor's draft proposal for the selected patient. */
-    val proposalNote: String = "",
-    val draftExercises: List<ProposalExercise> = emptyList(),
-    val proposalProblem: ProposalProblem? = null,
-    /** Proposals already sent to the selected patient, with their status. */
-    val sentProposals: List<StoredProposal> = emptyList(),
+    /** The plan the selected patient has from a doctor, and whether that is known yet. */
+    val plan: StoredPlan? = null,
+    val planLoaded: Boolean = false,
 ) {
+    val requestsWaiting: Int get() = requests.count { it.isPending }
+
     val signInReady: Boolean
         get() = !busy && email.isNotBlank() && password.isNotBlank()
 

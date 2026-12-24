@@ -2,10 +2,6 @@
 <!-- English strings (default). Every user-facing text lives here. -->
 <resources>
     <string name="auth_name">Name</string>
-    <string name="auth_continue">Continue</string>
-    <string name="auth_setup_recovery">Set up password recovery (optional)</string>
-    <string name="auth_skip_recovery">Remove recovery question</string>
-    <string name="auth_cannot_recover">Your account cannot be recovered with a password question because none was set up.</string>
     <string name="auth_forgot">Forgot password?</string>
 
     <!-- ===== App ===== -->
@@ -26,8 +22,6 @@
     <!-- ===== Onboarding ===== -->
     <string name="disclaimer_text">Physio Saathi helps you follow your doctor\'s plan. It does not replace your doctor or physiotherapist.</string>
     <string name="onboarding_step_of">Step %1$d of %2$d</string>
-    <string name="action_look_around_first">Look around first — set up later</string>
-    <string name="onboarding_skip_detail">You can add your name, plan and medicines any time from inside the app.</string>
     <string name="language_title">Choose your language</string>
     <string name="language_system">Phone\'s language</string>
     <string name="details_title">Patient details</string>
@@ -44,11 +38,11 @@
         <item quantity="other">%d-day streak</item>
     </plurals>
     <string name="home_today_medicines">Today\'s medicines</string>
-    <string name="home_no_plan">No plan yet. Add the exercises and medicines from your doctor\'s sheet.</string>
-    <string name="action_set_up_plan">Set up plan</string>
 
     <!-- ===== Screen titles ===== -->
     <string name="nav_plan">My plan</string>
+    <!-- The same on the bottom bar, where "my" does not fit at the largest text size. -->
+    <string name="nav_plan_tab">My plan</string>
     <string name="nav_medicines">Medicines</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_report">Report for doctor</string>
@@ -62,7 +56,7 @@
     <string name="settings_reminders">Reminders</string>
     <string name="settings_clear_data">Clear all data</string>
     <string name="settings_clear_confirm_title">Clear all data?</string>
-    <string name="settings_clear_confirm_text">This deletes the plan, history and settings from this phone. It cannot be undone.</string>
+    <string name="settings_clear_confirm_text">This signs you out and deletes the plan, history and settings from this phone. What is saved online stays in your account; anything not saved online is lost.</string>
     <string name="action_clear">Clear</string>
 
     <!-- ===== Exercise session: camera ===== -->
@@ -147,22 +141,14 @@
 
     <!-- ===== Plan setup ===== -->
     <string name="plan_exercises_title">Exercises</string>
-    <string name="plan_add_custom">Add your doctor\'s own exercise</string>
-    <string name="plan_custom_detail">For an exercise on your doctor\'s sheet that is not in the list. The camera cannot watch it, so you will count the repetitions by tapping.</string>
-    <string name="plan_custom_name">Exercise name, as your doctor wrote it</string>
     <string name="session_custom_detail">This is your doctor\'s own exercise, so the app has no picture for it and the camera cannot check your form. Do it the way you were shown, and tap the button after each repetition to count.</string>
     <string name="plan_add_exercise">Add exercise</string>
-    <string name="plan_edit_exercise">Edit exercise</string>
-    <string name="plan_empty_exercises">No exercises yet. Add the exercises written on your doctor\'s sheet.</string>
-    <string name="plan_doctor_note">Only enter what your doctor or physiotherapist prescribed.</string>
     <string name="plan_exercise">Exercise</string>
-    <string name="plan_side">Side</string>
     <string name="plan_sets">Sets</string>
     <string name="plan_reps">Reps per set</string>
     <string name="plan_times_per_day">Times per day</string>
     <string name="plan_item_summary">Sets: %1$d · Reps: %2$d · Times a day: %3$d</string>
     <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
-    <string name="plan_already_added">This exercise is already in your plan for that side.</string>
     <string name="action_add">Add</string>
     <string name="action_edit">Edit</string>
     <string name="action_remove">Remove</string>
@@ -186,7 +172,7 @@
     <string name="history_day_title">Details for %1$s</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
-    <string name="history_empty">Your progress will show here once you set up your plan and start exercising.</string>
+    <string name="history_empty">Your progress shows here once you start on the plan from your doctor.</string>
 
     <!-- ===== Notifications ===== -->
     <string name="channel_exercise">Exercise reminders</string>
@@ -219,8 +205,7 @@
     <string name="med_missed_line">%1$s · %2$s</string>
     <string name="med_missed_detail">If you already took it, tap it below to mark it. This app cannot say whether to take a missed dose late — follow your prescription, or ask your doctor or pharmacist.</string>
     <string name="med_tap_hint">Tap a dose when you have taken it.</string>
-    <string name="med_empty">No medicines in your plan. Add them from your doctor\'s sheet.</string>
-    <string name="action_manage_medicines">Add or change medicines</string>
+    <string name="med_empty">No medicines in your doctor\'s plan.</string>
     <string name="med_history">Last 14 days</string>
     <string name="med_history_line">%1$d of %2$d doses taken</string>
     <string name="cd_dose_taken">Taken</string>
@@ -230,23 +215,21 @@
     <string name="plan_medicines_title">Medicines</string>
     <string name="plan_add_medicine">Add medicine</string>
     <string name="plan_edit_medicine">Edit medicine</string>
-    <string name="plan_empty_medicines">No medicines yet.</string>
     <string name="plan_medicine_name">Medicine name</string>
     <string name="plan_medicine_dose">Dose (for example: 1 tablet)</string>
     <string name="plan_medicine_times">Times of day</string>
     <string name="plan_add_time">Add time</string>
     <string name="plan_medicine_needs_name">Enter the medicine name.</string>
     <string name="plan_medicine_needs_time">Add at least one time.</string>
-    <string name="plan_medicine_name_hint">Pick from the list or type your own. Take the dose your doctor wrote.</string>
+    <string name="plan_medicine_name_hint">Pick from the list or type your own.</string>
     <string name="plan_medicine_suggestions">Common names</string>
     <string name="cd_remove_time">Remove %1$s</string>
     <string name="pick_time_title">Choose a time</string>
 
     <!-- ===== Settings: reminders ===== -->
     <string name="settings_exercise_reminders">Exercise reminders</string>
-    <string name="settings_exercise_times">Exercise reminder times</string>
     <string name="settings_medicine_reminders">Medicine reminders</string>
-    <string name="settings_medicine_reminders_hint">Medicine times are set for each medicine in My plan.</string>
+    <string name="settings_medicine_reminders_hint">Medicine times come from your doctor\'s plan.</string>
     <string name="settings_notifications_off">Notifications are turned off, so reminders cannot be shown.</string>
     <string name="action_allow_notifications">Allow notifications</string>
     <string name="home_reminders_off">Turn on notifications to get exercise and medicine reminders.</string>
@@ -346,9 +329,6 @@
     <string name="cd_week_chart">Chart of exercises done each week</string>
 
     <!-- ===== Exercise advisor: which exercises suit this patient ===== -->
-    <string name="nav_advisor">Which exercises suit me?</string>
-    <string name="advisor_title">Exercise advisor</string>
-    <string name="advisor_about_you">About you</string>
     <string name="label_age">Age (years)</string>
     <string name="label_height">Height (cm)</string>
     <string name="label_weight">Weight (kg)</string>
@@ -358,13 +338,7 @@
     <string name="advisor_stage">How long since the injury or the operation?</string>
     <string name="advisor_mobility">What can you do safely today?</string>
     <string name="advisor_unsteady">I feel dizzy or unsteady on my feet</string>
-    <string name="advisor_empty">Tick the part of the body being treated, just above, and the suggestions appear here. Your age, height and weight make them more exact.</string>
     <string name="advisor_bad_number">Please check this number.</string>
-    <string name="advisor_dose">Suggested start: %1$d sets of %2$d, %3$d times a day</string>
-    <string name="advisor_add">Add to my plan</string>
-    <string name="advisor_in_plan">Already in your plan (%1$d)</string>
-    <string name="advisor_why">Why this one</string>
-    <string name="advisor_care">Take care</string>
     <string name="stage_unknown">An old problem, or I am not sure</string>
     <string name="stage_fresh">Less than 2 weeks</string>
     <string name="stage_healing">2 to 6 weeks</string>
@@ -377,30 +351,6 @@
     <string name="rec_part_hip">hip</string>
     <string name="rec_part_shoulder">shoulder</string>
     <string name="rec_part_neck">neck</string>
-    <string name="rec_bmi_underweight">under a healthy weight</string>
-    <string name="rec_bmi_healthy">a healthy weight</string>
-    <string name="rec_bmi_overweight">above a healthy weight</string>
-    <string name="rec_bmi_high">well above a healthy weight</string>
-    <string name="rec_reason_area">Works the %1$s, the part you said is being treated.</string>
-    <string name="rec_reason_gentle_now">Gentle movement, which is what these early weeks ask for.</string>
-    <string name="rec_reason_build_now">You are past the early weeks, so this one can build strength.</string>
-    <string name="rec_reason_no_weight">Your body weight does not press on the joint in this one.</string>
-    <string name="rec_reason_everyday">This is getting out of a chair: the movement that keeps you living on your own.</string>
-    <string name="rec_reason_can_sit">You can do it without standing up.</string>
-    <string name="rec_reason_general">Gentle movement that is safe to start with while you wait for the doctor\'s sheet.</string>
-    <string name="rec_caution_weight">Your weight presses on the joint here. Hold a support, and stop if the pain rises.</string>
-    <string name="rec_caution_balance">You balance on one leg in this one. Keep a chair beside you.</string>
-    <string name="rec_caution_pain">Your pain has not settled, so go slowly and stop if it gets worse.</string>
-    <string name="rec_block_standing">The steps ask you to stand, and you said you cannot stand yet.</string>
-    <string name="rec_block_balance">This one needs you to balance on one leg.</string>
-    <string name="rec_block_weight_pain">While the pain is bad, leave out the exercises that carry your weight.</string>
-    <string name="rec_block_weight_fresh">It is too soon after the injury to put your weight through the joint.</string>
-    <string name="rec_note_disclaimer">These are suggestions to show your physiotherapist. The plan your doctor writes always comes first.</string>
-    <string name="rec_note_bmi">Body mass index %1$s: %2$s. A rough guide only.</string>
-    <string name="rec_note_underweight">Keep the repetitions low, and eat something before you exercise.</string>
-    <string name="rec_note_no_area">Tell us which part is being treated and this list will be in the right order for you.</string>
-    <string name="rec_note_nothing">Nothing in this app\'s list matches what you can do today. Ask your physiotherapist for exercises you can do sitting or lying down.</string>
-    <string name="rec_note_review">The angles and counts in this app are still placeholders waiting for a physiotherapist\'s review.</string>
 
     <!-- ===== Walking and running ===== -->
     <string name="nav_walk">Walk or run</string>
@@ -420,39 +370,32 @@
     <string name="walk_too_short">That was too short to keep.</string>
     <string name="walk_today">Walked today</string>
     <string name="walk_today_list">Today\'s walks</string>
-    <string name="walk_goal_progress">%1$d of %2$d steps</string>
-    <string name="walk_goal_met">Today\'s step goal is done.</string>
     <string name="walk_km_value">%1$.2f km</string>
     <string name="walk_m_value">%1$d m</string>
     <string name="walk_pace_value">%1$s /km</string>
     <string name="walk_cadence_value">%1$d steps a minute</string>
     <string name="walk_row_summary">%1$d steps, %2$s, %3$s</string>
     <string name="walk_no_weight_short">Add weight</string>
-    <string name="walk_no_weight">Tell us your weight in the exercise advisor and we can estimate the calories.</string>
-    <string name="walk_stride_measured">Distance from your measured step length (%1$d cm).</string>
+    <string name="walk_no_weight">Add your weight in My details and we can estimate the calories.</string>
     <string name="walk_stride_height">Distance estimated from your height (about %1$d cm a step).</string>
     <string name="walk_stride_average">Distance estimated from an average step (%1$d cm). Tell us your height for a closer figure.</string>
     <string name="walk_no_sensor">This phone has no step counter, so walks cannot be measured here. Everything else in the app still works.</string>
     <string name="walk_needs_permission">To count your steps, the app needs permission to see your physical activity. Nothing is sent anywhere.</string>
     <string name="walk_allow_steps">Allow step counting</string>
-    <string name="settings_walking">Walking and running</string>
-    <string name="settings_step_goal">Daily step goal</string>
-    <string name="settings_step_goal_value">%1$d steps</string>
-    <string name="settings_step_goal_hint">Ask your physiotherapist what to aim for. The starting figure is deliberately low.</string>
-    <string name="settings_stride">My step length (cm)</string>
-    <string name="settings_stride_hint">Optional. Walk ten steps along something you can measure, divide by ten, and distances get more accurate. Leave empty to use your height.</string>
     <string name="history_walks">Walking</string>
     <string name="history_walk_line">%1$d steps, %2$s</string>
-    <string name="report_walk_line">Walking: %1$d walks, %2$d steps, %3$s, about %4$d kcal</string>
-    <string name="report_walk_line_no_calories">Walking: %1$d walks, %2$d steps, %3$s</string>
-    <string name="report_walk_none">Walking: none recorded</string>
+    <string name="report_walk_line">Recorded walks: %1$d, %2$d steps, %3$s, about %4$d kcal</string>
+    <string name="report_walk_line_no_calories">Recorded walks: %1$d, %2$d steps, %3$s</string>
+    <string name="report_walk_none">Recorded walks: none</string>
+    <string name="report_steps_none">Steps counted by the phone: none</string>
+    <string name="report_steps_line">Steps counted by the phone: %1$,d in total, about %2$,d a day (days counted: %3$d). Most in one day: %4$,d (%5$s)</string>
     <string name="progress_steps_title">Steps each week</string>
     <string name="cd_steps_chart">Chart of steps walked each week</string>
     <string name="progress_week_steps">%1$d steps</string>
 
     <!-- Onboarding: the goal, the questions it leads to, and the permissions it needs. -->
     <string name="goal_title">What brings you here?</string>
-    <string name="goal_subtitle">This decides what we ask next and which exercises we suggest. You can change it later in Settings.</string>
+    <string name="goal_subtitle">This decides what we ask next. You can change it later in Settings.</string>
     <string name="goal_recover">Recover from an injury or operation</string>
     <string name="goal_recover_detail">A knee, shoulder, back or hip that is healing.</string>
     <string name="goal_lose_weight">Lose weight</string>
@@ -464,9 +407,9 @@
     <string name="goal_manage_condition">Manage a long-term condition</string>
     <string name="goal_manage_condition_detail">Diabetes, blood pressure, arthritis and the like.</string>
     <string name="about_you_title">About you</string>
-    <string name="about_you_why_general">All of this is optional. It makes the suggestions fit you better, and nothing is sent anywhere.</string>
-    <string name="about_you_why_weight">Your weight is needed to estimate calories, and your height sets how long your step is. Optional, and nothing is sent anywhere.</string>
-    <string name="about_you_why_recover">This helps us suggest exercises that suit what is being treated. All optional, and nothing is sent anywhere.</string>
+    <string name="about_you_why_general">All of this is optional. It is used to work out distances and calories, and is saved with your records.</string>
+    <string name="about_you_why_weight">Your weight is needed to estimate calories, and your height sets how long your step is. Optional, and saved with your records.</string>
+    <string name="about_you_why_recover">All of this is optional. It is used to work out distances and calories, and is saved with your records.</string>
     <string name="permissions_title">A few permissions</string>
     <string name="permissions_subtitle">Only the ones your goal needs. Each one is explained, and you can say no.</string>
     <string name="permissions_optional">You can skip any of these and carry on. The app will ask again when it needs them.</string>
@@ -479,32 +422,6 @@
     <string name="permission_allow">Allow</string>
     <string name="permission_allowed">Allowed</string>
 
-    <!-- Advisor: why an exercise matches the goal the person chose. -->
-    <string name="rec_reason_goal_weight">A bigger movement, so it uses more energy — which is what you came for.</string>
-    <string name="rec_reason_goal_stronger">Works the muscle, which is what you came for.</string>
-    <string name="rec_reason_goal_healthy">An everyday movement, the kind that keeps you going.</string>
-    <string name="rec_reason_goal_condition">Steady, everyday movement, the kind that helps most over months.</string>
-    <string name="rec_note_walking">Walking does more for this than any exercise on this list. Try Walk or run.</string>
-
-    <!-- The starter plan offered at the end of onboarding. -->
-    <string name="plan_note_starting_point">A starting point, not a prescription. Change any of it, and your doctor\'s own plan always wins.</string>
-    <string name="plan_note_nothing">We could not suggest anything safe from your answers. Please ask your physiotherapist.</string>
-    <string name="plan_note_small_start">Kept small because of the pain and how recent this is. You can add more later.</string>
-    <string name="plan_note_cautions">Some of these come with a note to take care. Open the exercise to read it.</string>
-    <string name="plan_note_some_left_out">A few exercises were left out for now. You can see why under Which exercises suit me?</string>
-    <string name="plan_note_busy">This is a lot for one day. Consider dropping one if you cannot finish it.</string>
-    <string name="starter_title">A plan to start with</string>
-    <string name="starter_subtitle">Built from what you just told us. Change anything, remove what you do not want, or make your own instead.</string>
-    <string name="starter_use">Use this plan</string>
-    <string name="starter_own">I will make my own</string>
-    <string name="starter_own_explain">Your plan starts empty and you add exercises yourself, from My plan or the advisor.</string>
-    <string name="starter_remove">Remove</string>
-    <string name="starter_empty">Nothing left. Use the button below to start with an empty plan.</string>
-    <string name="starter_sets">Sets</string>
-    <string name="starter_reps">Repetitions in a set</string>
-    <string name="starter_times">Times a day</string>
-    <string name="action_undo">Put it back</string>
-
     <!-- Activities you can record, and the all-day step total. -->
     <string name="activity_walk">Walk</string>
     <string name="activity_run">Run</string>
@@ -514,7 +431,7 @@
     <string name="walk_pick_activity">What are you doing?</string>
     <string name="walk_time_only_note">For these the phone can only record how long you went for. No steps, no distance.</string>
     <string name="walk_all_day_title">Today, all day</string>
-    <string name="walk_all_day_steps">%1$d steps of %2$d</string>
+    <string name="walk_all_day_steps">%1$d steps</string>
     <string name="walk_all_day_includes">Your recorded activities below are part of this total, not extra to it.</string>
     <string name="walk_row_time_only">Went for %1$s</string>
     <string name="walk_row_calories">About %1$d kcal</string>
@@ -544,24 +461,15 @@
     <string name="why_general_note">General information, not advice about you. Your doctor or physiotherapist knows your case.</string>
 
     <!-- The account: signing in, signing up, recovering a password. -->
-    <string name="auth_q_birth_village">Which village or town were you born in?</string>
-    <string name="auth_q_first_school">What was the name of your first school?</string>
-    <string name="auth_q_eldest_sibling">What is your eldest brother or sister called?</string>
-    <string name="auth_q_childhood_friend">Who was your closest friend as a child?</string>
     <string name="auth_sign_in">Sign in</string>
-    <string name="auth_sign_in_title">Welcome back</string>
     <string name="auth_create_title">Make your account</string>
     <string name="auth_email">Email address</string>
     <string name="auth_password">Password</string>
     <string name="auth_password_repeat">Password again</string>
     <string name="auth_password_new">New password</string>
     <string name="auth_password_current">Current password</string>
-    <string name="auth_security_question_pick">Choose a question only you can answer.</string>
-    <string name="auth_security_answer">Your answer</string>
-    <string name="auth_forgot_title">Forgotten password</string>
-    <string name="auth_reset">Set a new password</string>
     <string name="auth_sign_out">Sign out</string>
-    <string name="auth_sign_out_detail">Your plan, history and measurements stay on this phone.</string>
+    <string name="auth_sign_out_detail">Your plan, history and measurements stay on this phone and in your account. You need the internet to log in again.</string>
     <string name="auth_signed_in_as">Signed in as %1$s</string>
     <string name="auth_change_password">Change password</string>
     <string name="auth_account">Account</string>
@@ -574,8 +482,6 @@
     <string name="err_passwords_differ">The two passwords are not the same.</string>
     <string name="err_name_empty">Please enter your name.</string>
     <string name="err_wrong_credentials">That email or password is not right.</string>
-    <string name="err_wrong_answer">That answer is not right.</string>
-    <string name="err_locked_out">Too many tries. Please wait %1$d seconds.</string>
     <string name="action_show">Show</string>
     <string name="action_hide">Hide</string>
 
@@ -587,30 +493,23 @@
     <string name="backup_err_too_many_tries">Too many wrong passwords for this email. Wait 15 minutes and try again.</string>
     <string name="backup_err_problem">Something went wrong in the cloud. Nothing was changed.</string>
     <string name="backup_err_cloud_not_set_up">Cloud backup is not set up in this build of the app. Everything on this phone still works.</string>
-    <string name="backup_err_email_not_verified">Your email address is not verified yet. Open the verification email we sent, tap its link, then try again.</string>
+    <string name="backup_err_email_not_verified">Your email address is not confirmed yet. We sent you an email with a link: look in Spam too. Tap the link, then try again here. If nothing has come after a minute, trying again sends a new one.</string>
+    <string name="err_verify_email_not_sent">Your email address is not confirmed yet, and a new email could not be sent just now. Look for an earlier one, in Spam too, or try again in an hour.</string>
+    <string name="verify_email_address">Your address here is %1$s. If that is wrong, sign out and make an account with the right one.</string>
     <string name="err_link_gone">That family or doctor link no longer exists.</string>
     <string name="backup_err_too_new">That backup was made by a newer version of the app. Update first.</string>
 
-    <!-- Deleting what is in the cloud (Play requires account deletion) -->
-
     <!-- Recovering an account on a new phone -->
-    <string name="auth_recover_note">If you backed up on another phone, put the same email and password here and your plan and history will be brought back. You will not have to answer the questions again.</string>
-    <string name="auth_recover_action">Bring my records back</string>
-    <string name="backup_err_no_backup">That email and password worked, but nothing has been backed up under them yet.</string>
+    <string name="backup_err_no_backup">Nothing has been saved to your account yet.</string>
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
-    <string name="backup_explain">Keep a copy of your plan and history in the cloud (Google Firebase), so a lost or broken phone does not take your records with it. Everything in the app works without this.</string>
-    <string name="backup_password_prompt">Your password, to prove the backup is yours. It is not saved.</string>
+    <string name="backup_explain">Your plan and history are saved to your account in the cloud (Google Firebase), so a lost or broken phone does not take them with it. Exercises and reminders keep working without a connection.</string>
     <string name="backup_now">Back up now</string>
-    <string name="backup_auto">Back up automatically every day</string>
-    <string name="backup_auto_on">Your records are backed up about once a day, so a lost or broken phone does not take them with it. You can still press Back up now any time.</string>
-    <string name="backup_auto_waiting">This starts once backup is connected: press Back up now once and sign in. After that it happens by itself every day.</string>
+    <string name="backup_auto">Save changes automatically</string>
+    <string name="backup_auto_on">Changes are saved to your account a few seconds after you make them, or when the phone is next online.</string>
     <string name="backup_auto_off">Automatic backup is off. Your records are only backed up when you press Back up now.</string>
     <string name="backup_auto_last_ok">Automatic backup last worked %1$s.</string>
-    <string name="backup_auto_last_failed">Automatic backup last tried %1$s and did not work. Press Back up now to sign in again.</string>
+    <string name="backup_auto_last_failed">Automatic backup last tried %1$s and did not work. It will try again by itself, or press Back up now.</string>
     <string name="auth_recover_found_title">We found your records</string>
-    <string name="auth_recover_found_body">Your records were backed up on %1$s. Bring them back onto this phone? Anything already on this phone will be replaced.</string>
-    <string name="auth_recover_bring_back">Bring them back</string>
-    <string name="auth_recover_not_now">Not now</string>
     <string name="backup_never">Not backed up yet.</string>
     <string name="backup_last">Last backed up %1$s</string>
     <string name="backup_uploaded">Backed up.</string>
@@ -623,53 +522,22 @@
     <string name="backup_delete_backup">Delete the backup</string>
     <string name="backup_delete_account">Delete the account</string>
     <string name="backup_delete_detail">This removes the copy in the cloud. Everything on this phone stays exactly as it is.</string>
-    <string name="backup_deleted">The cloud backup has been deleted.</string>
-    <string name="backup_account_deleted">The account and its backup have been deleted from the cloud.</string>
+    <string name="backup_deleted">The cloud backup has been deleted, and automatic saving is now off.</string>
     <string name="backup_confirm_backup_title">Delete the backup?</string>
     <string name="backup_confirm_backup_body">The copy in the cloud will be deleted and cannot be brought back. Your plan and history on this phone are not touched, and you can back up again whenever you like.</string>
     <string name="backup_confirm_account_title">Delete the account?</string>
-    <string name="backup_confirm_account_body">The account and its backup will be deleted from the cloud and cannot be brought back. Your plan and history on this phone are not touched, and you can still sign in on this phone.</string>
+    <string name="backup_confirm_account_body">The account and its backup will be deleted from the cloud and cannot be brought back, and you will be signed out. The plan and history on this phone are not deleted, but you need to sign up again with the same email to see them.</string>
     <string name="action_delete">Delete</string>
     <!-- Backing up and restoring with Google (Dec 2026). -->
-    <string name="backup_google_prompt">You signed in with Google, so there is no password to type. Each button below opens Google to prove the backup is yours.</string>
     <string name="backup_google_sheet_failed">Google sign-in did not work. Check the internet connection and try again.</string>
-    <string name="backup_err_password_account_exists">This email already has a backup made with a password. Type that password to join it to your Google account and keep that backup, or start fresh.</string>
+    <string name="backup_err_password_account_exists">This email already has an account with a password. Use the email and password instead.</string>
     <string name="backup_err_google_refused">That Google sign-in was not accepted. Try again.</string>
     <string name="backup_err_different_google">That is a different Google account from the one you signed in to this app with. Pick that one.</string>
-    <string name="backup_err_no_backup_google">Google sign-in worked, but nothing has been backed up under this account yet.</string>
-    <string name="backup_join_title">An older account has this email</string>
-    <string name="backup_join_action">Join with this password</string>
-    <string name="backup_start_fresh">Start fresh</string>
-    <string name="backup_start_fresh_confirm_title">Start fresh?</string>
-    <string name="backup_start_fresh_confirm_body">The older account and its backup will be deleted from the cloud and cannot be brought back. Your plan and history on this phone are not touched, and they are backed up under your Google account instead.</string>
-    <string name="auth_recover_google">Restore with Google</string>
-    <string name="auth_recover_google_note">Backed up with Google before? Pick your Google account. No password or security question is needed.</string>
-    <string name="auth_recover_google_password_account">This email has a backup made with a password. Type that password in the password box below, then press Restore with Google again.</string>
-
-    <!-- The plan page: your own plan, a step goal, or decide later -->
-    <string name="starter_later">Decide later</string>
-    <string name="starter_later_explain">Your plan stays empty for now. You can add exercises any time from My plan, or ask the advisor what suits you.</string>
-    <string name="starter_steps_title">Walking through the day</string>
-    <string name="starter_steps_value">%1$d steps a day</string>
-    <string name="starter_steps_none">No step target for now, because you told us you are not standing yet. The app will still count any steps you do take.</string>
-    <string name="starter_steps_note">General guidance, not a prescription. Change it here or later in Settings, and raise it whenever it starts feeling easy.</string>
-    <string name="step_reason_sitting">Set aside while you are not standing.</string>
-    <string name="step_reason_support">Lower, because you stand with support.</string>
-    <string name="step_reason_unsteady">Lower, because you said you feel unsteady.</string>
-    <string name="step_reason_pain">Lower, because of the pain you reported at rest.</string>
-    <string name="step_reason_fresh">Lower, because the injury is recent.</string>
-    <string name="step_reason_age">Adjusted for your age.</string>
-    <string name="step_reason_clear">Nothing you told us suggests holding back, so this is a steady everyday target.</string>
+    <string name="backup_err_no_backup_google">Nothing has been saved to your account yet.</string>
 
     <!-- The advisor: about me, body weight, and how the weight is going -->
-    <string name="advisor_exercises_title">Exercises</string>
-    <string name="advisor_in_plan_none">Nothing yet. Add anything below that you want to work on.</string>
-    <string name="advisor_add_more">Add more</string>
-    <string name="advisor_add_more_none">Everything suitable is already in your plan.</string>
-    <string name="advisor_already_in_plan">In your plan.</string>
-    <string name="advisor_wait_on">Your answers suggest leaving this one for later. Ask your physiotherapist before adding it.</string>
     <string name="advisor_weight_title">Your weight</string>
-    <string name="advisor_weight_unknown">Add your height and weight below and this will tell you where you stand.</string>
+    <string name="advisor_weight_unknown">Add your height and weight in My details to see where you stand.</string>
     <string name="advisor_weight_under">Below a healthy weight for your height</string>
     <string name="advisor_weight_healthy">A healthy weight for your height</string>
     <string name="advisor_weight_over">Above a healthy weight for your height</string>
@@ -689,13 +557,8 @@
     <string name="progress_fast">Your weight is coming down quite fast.</string>
     <string name="progress_lost">Down %1$s kg since you started weighing.</string>
     <string name="progress_gained">Up %1$s kg since you started weighing.</string>
-    <string name="progress_keep_as_is">Your plan is working, so we are not changing anything.</string>
-    <string name="progress_offer">If you want, we can ask a little more of you.</string>
-    <string name="progress_offer_detail">One extra repetition on each set, and a step goal of %1$d a day.</string>
-    <string name="progress_offer_accept">Yes, ask more of me</string>
-    <string name="progress_offer_optional">Only if you want to. Your plan stays exactly as it is otherwise, and your physiotherapist\'s instructions come first.</string>
-    <string name="progress_not_safe">We would normally suggest doing a little more, but your answers about pain and movement say otherwise. Speak to your physiotherapist before adding anything.</string>
-    <string name="progress_see_somebody">That is faster than is usually comfortable. Worth mentioning to your doctor, and we are not adding anything to your plan.</string>
+    <string name="progress_keep_as_is">It is working. Keep going with your plan.</string>
+    <string name="progress_see_somebody">That is faster than is usually comfortable. Tell your doctor about it.</string>
 
     <!-- Shown inside the streak flame past 99 days; four digits will not fit. -->
     <string name="home_streak_many">99+</string>
@@ -725,37 +588,26 @@
 
     <!-- The bottom navigation bar, the plus sheet, and the profile page -->
     <string name="nav_home">Home</string>
-    <string name="nav_add">Add to my plan</string>
     <string name="nav_profile">My details</string>
-    <string name="add_sheet_title">Add to my plan</string>
-    <string name="add_sheet_subtitle">What would you like to add?</string>
-    <string name="add_sheet_exercise">An exercise</string>
-    <string name="add_sheet_medicine">A medicine</string>
 
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">Great job today</string>
     <string name="affirm_all_done_streak">You are on a roll</string>
     <string name="affirm_part_done">Good start — keep going</string>
-    <string name="affirm_steps_done">You hit your steps today</string>
     <string name="affirm_walking">Nice walking today</string>
     <string name="affirm_streak_waiting">Welcome back</string>
     <string name="affirm_welcome">Good to see you</string>
     <string name="affirm_lets_go">Let\'s get going</string>
-    <string name="affirm_nearly">Almost there</string>
 
     <!-- The home dashboard cards -->
     <string name="home_steps_card">Steps today</string>
-    <string name="home_steps_of_goal">of %1$d</string>
-    <string name="auth_tab_create">New account</string>
-    <string name="auth_tab_login">Log in</string>
-    <string name="auth_recover_title">Welcome back</string>
     <string name="settings_permissions">Permissions</string>
     <string name="settings_permissions_all_set">The app has everything it needs from the phone.</string>
-    <string name="settings_theme">Theme</string>
+    <string name="settings_theme">Look and text size</string>
     <string name="settings_theme_system">Follow the phone</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
-    <string name="settings_theme_hint">Dark is how the app was designed. Choose light if the screen is hard to read in bright sunlight.</string>
+    <string name="settings_theme_hint">Light is easiest to read in daylight. Choose dark if a bright screen tires your eyes.</string>
     <string name="settings_animations_on">Moving exercise pictures</string>
     <string name="settings_animations_detail">The stick figure showing each exercise moves to show the movement. Turn this off to see a still picture instead.</string>
     <string name="settings_text_size">Text size</string>
@@ -792,8 +644,8 @@
     <string name="import_done">Restored from the file.</string>
     <string name="import_failed">That file could not be opened. The password may be wrong, or the file may not be a Physio Saathi copy.</string>
     <string name="backup_allowed">Back up my records</string>
-    <string name="backup_allowed_on">A copy of your exercises, medicines and progress can be saved to the cloud (Google Firebase), automatically every day once backup is connected, or whenever you press Back up now.</string>
-    <string name="backup_allowed_off">Nothing leaves this phone. Your records stay here only, so if you lose the phone they are gone with it.</string>
+    <string name="backup_allowed_on">Your exercises, medicines and progress are saved to your account in the cloud (Google Firebase).</string>
+    <string name="backup_allowed_off">New records stay on this phone only, so if you lose the phone they are gone with it. What was saved before stays online until you delete it below.</string>
     <string name="nav_workout">Workout</string>
     <string name="workout_exercises">Exercises</string>
     <string name="awards_title">Awards</string>
@@ -813,13 +665,7 @@
     <string name="award_fifty_detail">Fifty exercises finished altogether.</string>
     <string name="award_first_activity">Out and about</string>
     <string name="award_first_activity_detail">You recorded your first walk, run or ride.</string>
-    <string name="award_first_steps">Step goal</string>
-    <string name="award_first_steps_detail">You reached your own step goal for a day.</string>
-    <string name="award_seven_steps">Seven step days</string>
-    <string name="award_seven_steps_detail">You reached your step goal on seven days.</string>
-    <string name="award_thirty_steps">Thirty step days</string>
-    <string name="award_thirty_steps_detail">You reached your step goal on thirty days.</string>
-    <string name="workout_no_plan">No plan yet. Tap to make one.</string>
+    <string name="workout_no_plan">No exercises from your doctor yet.</string>
     <string name="workout_all_done">All done for today.</string>
     <plurals name="workout_left_today">
         <item quantity="one">%1$d left today</item>
@@ -840,7 +686,6 @@
     <string name="walk_allow_location">Allow location</string>
     <string name="home_steps_unit">Steps</string>
     <string name="home_steps_spoken">%1$d steps today</string>
-    <string name="home_steps_of_goal_spoken">%1$d steps today, of a goal of %2$d</string>
     <string name="level_heading">Your level</string>
     <string name="level_short">Lvl %1$d</string>
     <!-- Read out for the level badge in the Home bar: number, then the level\'s name. -->
@@ -885,7 +730,6 @@
         <item quantity="other">%1$d day streak</item>
     </plurals>
     <string name="action_search">Search</string>
-    <string name="action_edit_plan">Edit plan</string>
     <string name="search_exercises_hint">Search exercises</string>
     <string name="search_workout_hint">Search workout</string>
     <string name="search_nothing">Nothing matches that.</string>
@@ -919,38 +763,21 @@
     <string name="home_calories_hint">Burnt today</string>
     <string name="home_calories_no_weight">Add your weight to see this</string>
     <string name="home_calories_spoken">%1$d kilocalories burnt today</string>
-    <string name="home_meds_title">Medicines</string>
     <string name="home_meds_of">of %1$d</string>
-    <string name="home_meds_hint">Tap to log a dose</string>
-    <string name="home_meds_spoken">%1$d of %2$d doses taken today</string>
     <string name="detail_when_today">Today</string>
     <string name="detail_when_yesterday">Yesterday</string>
     <string name="detail_when_days">%1$d days ago</string>
-    <string name="home_meds_none">Tap to add a medicine</string>
-    <string name="err_wrong_email">That email does not match the account on this phone. The account email is filled in for you — check it has not been changed.</string>
-    <string name="err_wrong_password">That password is not right for this account. Tap Show to check what you typed.</string>
-    <string name="auth_no_recovery_next">You can still get in another way:</string>
-    <string name="auth_no_recovery_backup">If you backed up your records to the cloud, you can bring them back from the Log in tab when setting up. A locked copy file can be restored after starting fresh.</string>
-    <string name="auth_start_fresh">Start fresh on this phone</string>
-    <string name="auth_start_fresh_title">Start fresh?</string>
-    <string name="auth_start_fresh_text">This deletes the account, plan, medicines and history on this phone so you can set up again. It cannot be undone. Only do this if you cannot sign in any other way.</string>
-    <string name="auth_skip_recovery_title">Skip password recovery?</string>
-    <string name="auth_skip_recovery_text">Without a recovery question, a forgotten password cannot be reset. You could be locked out of this account on this phone for good. Setting one up takes a few seconds.</string>
-    <string name="auth_skip_recovery_confirm">Skip anyway</string>
-    <string name="auth_setup_recovery_instead">Set up recovery</string>
-    <string name="auth_recovery_recommended">Recommended: if you forget your password, this question is how you get back in.</string>
-    <string name="auth_account_exists">This phone already has an account. Sign in to it below instead of creating a new one.</string>
     <!-- ===== Family (linked caregiver) ===== -->
-    <string name="family_title">Family &amp; doctor</string>
-    <string name="family_intro">Invite a family member or your doctor to see how you are doing. They can see your exercises, medicines and progress. They cannot change anything themselves — a doctor can only suggest changes for you to accept or decline — and you can remove them at any time.</string>
-    <string name="family_connect_first">Family sharing works through your cloud backup, and backup is not connected yet. Open Backup in Settings and back up once. Then come back here to invite family.</string>
+    <string name="family_title">Family</string>
+    <string name="family_intro">Family can see how you are doing: your exercises, medicines and progress. They can only look. You can remove anybody at any time.</string>
+    <string name="family_connect_first">Sharing works through your online backup, and backup is not connected yet. Open Backup in Settings and back up once, then come back here.</string>
     <string name="family_backup_turned_off">Backing up is turned off, so nothing can be shared. Turn on \'Back up my records\' in Backup settings first.</string>
     <string name="family_open_backup">Open Backup settings</string>
     <string name="family_no_account">Family sharing needs your account and a backup. This phone has no account yet, so there is nobody to share as.</string>
-    <string name="family_never_backed_up">You have not backed up yet, so family would see nothing. Back up once from Backup settings, then invite them.</string>
+    <string name="family_never_backed_up">You have not backed up yet, so there is nothing for them to see. Back up once from Backup in Settings.</string>
     <string name="family_sign_in_prompt">Type your password to see who can view your progress. It is not saved.</string>
     <string name="family_google_prompt">You signed in with Google, so there is no password to type. Google will ask you to confirm it is you.</string>
-    <string name="family_show_links">Show family links</string>
+    <string name="family_show_links">Show who is linked</string>
     <string name="family_invite">Invite family member</string>
     <string name="family_invite_code_title">Share this code</string>
     <string name="family_invite_code_detail">Your family member opens Physio Saathi, taps \'I\'m a family member\', signs in and types this code. The code works once and expires %1$s.</string>
@@ -963,7 +790,7 @@
     <string name="family_linked_since">Linked %1$s</string>
     <string name="family_revoke">Remove</string>
     <string name="family_revoke_title">Remove %1$s?</string>
-    <string name="family_revoke_body">They will no longer be able to see your exercises, medicines or progress. Nothing on your phone changes.</string>
+    <string name="family_revoke_body">They will no longer be able to see your exercises, medicines or progress, or send you a plan. The plan on this phone stays as it is.</string>
     <string name="family_revoked">Removed. They can no longer see your progress.</string>
     <string name="caregiver_entry">I\'m a family member</string>
     <string name="caregiver_title">Family member</string>
@@ -1005,12 +832,11 @@
     <string name="err_account_exists_server">An account with this email already exists. Sign in with its password instead.</string>
     <string name="err_code_format">That code does not look complete. Check it and try again.</string>
     <!-- ===== Doctor (linked) ===== -->
-    <string name="doctor_entry">I\'m a doctor</string>
     <string name="doctor_title">Doctor</string>
-    <string name="doctor_intro">Follow your patient\'s recovery: adherence, sessions, range of motion, pain and medicines, as of their last backup. You can propose plan changes; nothing changes unless the patient accepts.</string>
+    <string name="doctor_intro">Write your patients\' plans and follow their recovery: exercises done, range of motion, pain and medicines, as of their last backup.</string>
     <string name="family_invite_doctor">Invite doctor</string>
     <string name="family_linked_doctors_title">Doctors who can see your progress</string>
-    <string name="doctor_share_text">I would like you to follow my recovery in Physio Saathi.\n1. Open the app and tap \'I\'m a doctor\'.\n2. Sign in, or create an account.\n3. Type this invite code: %1$s\nThe code expires %2$s. You will be able to see my exercises, medicines and progress, and suggest plan changes for me to accept or decline.</string>
+    <string name="doctor_share_text">I would like you to be my doctor in Physio Saathi.\n1. Open the app and choose Doctor at the top of the login page.\n2. Log in, or sign up.\n3. Type this invite code: %1$s\nThe code expires %2$s. You will be able to see my exercises, medicines and progress, and send my plan.</string>
     <string name="doctor_current_plan">Current plan</string>
     <string name="doctor_plan_line">%1$s — %2$d sets of %3$d, %4$d times a day</string>
     <string name="doctor_current_medicines">Current medicines</string>
@@ -1021,36 +847,7 @@
     <string name="doctor_rom_none">No measured angles yet.</string>
     <string name="doctor_sessions_7d">Sessions, last 7 days</string>
     <string name="doctor_sessions_30d">Sessions, last 30 days</string>
-    <string name="doctor_propose_title">Propose a plan change</string>
-    <string name="doctor_propose_detail">The patient sees this in plain language and accepts or declines. Medicine changes go in the note only — they are never applied automatically.</string>
     <string name="doctor_note_label">Note for the patient</string>
-    <string name="doctor_add_exercise">Add an exercise to the proposal</string>
-    <string name="doctor_action_add">Add</string>
-    <string name="doctor_action_change">Change</string>
-    <string name="doctor_action_remove">Remove</string>
-    <string name="doctor_send_proposal">Send proposal</string>
-    <string name="doctor_proposal_sent">Proposal sent. The patient will see it next time they open the app.</string>
-    <string name="doctor_sent_title">Proposals you sent</string>
-    <string name="doctor_status_pending">Waiting for the patient</string>
-    <string name="doctor_status_accepted">Accepted</string>
-    <string name="doctor_status_declined">Declined</string>
-    <string name="doctor_proposal_empty">Write a note or add an exercise change first.</string>
-    <string name="doctor_proposal_invalid">That proposal cannot be sent as it is. Check the note length and the numbers.</string>
-    <string name="proposal_pending_title">Suggestions from your doctor</string>
-    <string name="proposal_from">From %1$s</string>
-    <string name="proposal_add_line">Add %1$s: %2$d sets of %3$d, %4$d times a day</string>
-    <string name="proposal_change_line">Change %1$s to %2$d sets of %3$d, %4$d times a day</string>
-    <string name="proposal_remove_line">Remove %1$s from your plan</string>
-    <string name="proposal_side_left">(left side)</string>
-    <string name="proposal_side_right">(right side)</string>
-    <string name="proposal_medicines_note">Medicine changes are in the note only — nothing about your medicines changes unless you change it.</string>
-    <string name="proposal_accept">Accept and update my plan</string>
-    <string name="proposal_decline">Decline</string>
-    <string name="proposal_applied">Your plan has been updated.</string>
-    <string name="proposal_applied_some_skipped">Your plan has been updated. %1$d of the changes could not be applied.</string>
-    <string name="proposal_declined">Declined. Your plan is unchanged.</string>
-    <string name="proposal_no_longer_available">That suggestion is no longer available. The doctor may have been removed.</string>
-    <string name="home_proposal_banner">Your doctor suggested a change to your plan. Tap to look.</string>
     <string name="family_pending_family">A family invite is waiting to be used. It expires %1$s. If you have lost the code, cancel it and create a new one.</string>
     <string name="family_pending_doctor">A doctor invite is waiting to be used. It expires %1$s. If you have lost the code, cancel it and create a new one.</string>
     <string name="doctor_no_plan">No exercises in the plan.</string>
@@ -1068,19 +865,7 @@
     <string name="caregiver_backup_on">Last backup %1$s</string>
     <string name="caregiver_no_backup_short">No backup yet</string>
     <string name="caregiver_of_10">of 10</string>
-    <string name="doctor_in_plan">In the current plan</string>
-    <string name="doctor_not_in_plan">Not in the current plan</string>
-    <string name="doctor_diff_title">What the patient will see</string>
-    <string name="doctor_diff_now">Now: %1$s</string>
-    <string name="doctor_diff_proposed">Proposed: %1$s</string>
-    <string name="doctor_diff_removed">Removed from the plan</string>
-    <string name="doctor_diff_no_change">This is the same as the current plan, so it changes nothing.</string>
     <string name="doctor_note_too_long">The note is too long. Shorten it to %1$d characters or fewer.</string>
-    <string name="doctor_proposal_too_many">Too many exercise changes in one proposal. Send some of them separately.</string>
-    <string name="doctor_proposal_duplicate">The same exercise appears twice. Keep one change for each exercise and side.</string>
-    <string name="doctor_proposal_unknown">One of these exercises is not in the app, so it cannot be added.</string>
-    <string name="doctor_proposal_numbers">Check the sets, reps and times a day — one of them is outside the allowed range.</string>
-    <string name="doctor_proposal_note_count">%1$d of %2$d characters</string>
     <string name="doctor_rom_values">%1$d° latest, %2$d° earlier average</string>
     <string name="ex_step_up">Step-ups</string>
     <string name="ex_step_up_steps">1. Stand facing a low, firm step, holding a rail or wall.\n2. Put the whole foot of one leg on the step.\n3. Push through that leg to stand up on the step.\n4. Step down slowly. That is one rep.</string>
@@ -1136,47 +921,16 @@
     <string name="ex_step_jack">Step jack (modified jumping jack)</string>
     <string name="ex_step_jack_steps">1. Stand tall. Step one foot out to the side while raising both arms.\n2. Step back in and lower the arms.\n3. Repeat on the other side. Each step out is one rep.</string>
     <string name="ex_step_jack_why">Raises the heart rate with a low-impact version of a jumping jack. Advanced: only if your physiotherapist agrees.</string>
-    <string name="rec_block_recent_pain">Your recent sessions reported high pain, so harder work waits. Gentle movement is still listed.</string>
-    <string name="rec_block_advanced_early">Advanced exercise: wait until recovery is settled (more than six weeks), and your physiotherapist agrees.</string>
-    <string name="rec_block_advanced_pain">Advanced exercise: wait until pain at rest and recent session pain have settled.</string>
-    <string name="rec_block_advanced_record">Advanced exercise: first build a record of doing your current plan regularly with low pain.</string>
-    <string name="rec_block_advanced_steady">Advanced exercise: needs standing freely and steadily.</string>
-    <string name="rec_caution_advanced">Advanced — only if your physiotherapist agrees. Stop if pain rises.</string>
-    <string name="rec_caution_older_advanced">At your age, use support nearby and progress slowly.</string>
-    <string name="rec_caution_pain_rising">Your reported pain has risen recently. Keep it gentle and tell your physiotherapist.</string>
-    <string name="rec_caution_weight_falling">Your weight has fallen quickly. Advanced work needs enough food and rest.</string>
-    <string name="rec_reason_record">You have been doing your plan regularly with settled pain.</string>
-    <string name="rec_reason_steps_low">Your daily steps are low, so everyday movement matters most.</string>
-    <string name="rec_reason_steps_high">Your daily steps show you are active enough to consider harder work.</string>
-    <string name="rec_reason_range_good">Your measured movement in this exercise has been reaching near its target.</string>
-    <string name="rec_note_advanced">Advanced exercises are shown only because your record supports them. Only do them if your physiotherapist agrees.</string>
-    <string name="rec_note_pain_high">Recent pain has been high. If pain is new, severe, or getting worse, contact your doctor or physiotherapist.</string>
     <string name="advisor_advanced_label">Advanced — only if your physiotherapist agrees</string>
-    <string name="advisor_ai_title">AI suggestions (optional)</string>
-    <string name="advisor_ai_button">Ask AI to rank these for me</string>
-    <string name="advisor_ai_busy">Asking AI…</string>
-    <string name="advisor_ai_consent_title">Send details to Google AI?</string>
-    <string name="advisor_ai_consent_body">Only these are sent: age, height, weight, goal, affected area, pain and recent progress numbers. No name, email or phone number. This uses Google\'s free AI tier; Google may use free-tier content to improve its products. Suggestions are checked by the app\'s own safety rules first, and nothing is added to your plan unless you tap Add.</string>
-    <string name="advisor_ai_consent_yes">Yes, ask AI</string>
-    <string name="advisor_ai_consent_no">No, keep on-device</string>
-    <string name="advisor_source_on_device">Suggestions from this phone\'s own rules. Nothing was sent anywhere.</string>
-    <string name="advisor_source_ai">AI suggestion — show your physiotherapist. Checked against this phone\'s safety rules.</string>
-    <string name="advisor_source_ai_cached">AI suggestion from earlier today — show your physiotherapist. Checked against this phone\'s safety rules.</string>
-    <string name="advisor_source_fallback">AI was not available, so these are this phone\'s own suggestions.</string>
-    <string name="advisor_ai_reason">AI reason</string>
     <string name="detail_tab_video">Video</string>
     <string name="video_title">Watch how it is done</string>
     <string name="video_watch">Watch on YouTube</string>
     <string name="video_note">Opens YouTube (Google) in your browser or the YouTube app. Needs internet. The video is a general demonstration, not your prescription — follow your physiotherapist if it differs.</string>
     <string name="video_unavailable">No video could be opened. Check your internet connection, or use the written steps and moving picture.</string>
     <string name="session_tap_only_note">This exercise is counted by tapping. The camera cannot honestly count it, so it does not check your form.</string>
-    <string name="profile_goal_note">Changing your goal changes which exercises are suggested. Your plan itself is not changed.</string>
+    <string name="profile_goal_note">This does not change the plan from your doctor. It only decides what you see on Progress.</string>
     <string name="profile_clear_visit">Clear next visit date</string>
-    <string name="add_sheet_steps_title">Walk / run step goal</string>
-    <string name="add_sheet_steps_label">Steps per day</string>
-    <string name="add_sheet_steps_range">Between %1$d and %2$d steps</string>
-    <string name="add_sheet_steps_save">Save step goal</string>
-    <string name="settings_change_goal">Change goal</string>
+    <string name="settings_change_goal">Why I use the app</string>
     <string name="award_fortnight">Two weeks</string>
     <string name="award_fortnight_detail">Fourteen days in a row of finishing your plan.</string>
     <string name="award_sixty_days">Sixty days</string>
@@ -1197,8 +951,6 @@
     <string name="award_medicine_week_detail">Seven days in a row of taking every scheduled dose.</string>
     <string name="award_medicine_month">Medicine month</string>
     <string name="award_medicine_month_detail">Thirty days in a row of taking every scheduled dose.</string>
-    <string name="award_sixty_steps">Sixty step days</string>
-    <string name="award_sixty_steps_detail">You reached your step goal on sixty days.</string>
     <string name="award_rom_best">New movement best</string>
     <string name="award_rom_best_detail">Your measured movement improved by ten degrees or more.</string>
     <string name="award_rom_master">Movement master</string>
@@ -1228,11 +980,148 @@
     <string name="day_detail_weight">Weight: %1$s kg</string>
     <string name="day_detail_awards">Awards earned this day</string>
     <string name="day_detail_steps">Steps: %1$d</string>
-    <string name="err_security_answer_empty">Please type the answer to your recovery question, or turn recovery off. Without an answer the question cannot be saved.</string>
-    <string name="err_no_account">There is no account on this phone yet. Set the app up again to make one.</string>
-    <string name="auth_google_only">You made this account with Google, so it has no password. Use the button below to sign in.</string>
-    <string name="auth_google_unavailable">You made this account with Google, but this version of the app cannot sign in with Google.</string>
-    <string name="auth_or">or</string>
-    <string name="auth_other_roles">Not the patient?</string>
-    <string name="auth_other_roles_title">Who is signing in?</string>
+    <string name="auth_login_with_email">Log in with email</string>
+    <string name="auth_login_with_google">Log in with Google</string>
+    <string name="auth_login_subtitle">Log in to Physio Saathi</string>
+    <string name="auth_no_account_prompt">Don\'t have an account?</string>
+    <string name="auth_have_account_prompt">Already have an account?</string>
+    <string name="auth_sign_up">Sign up</string>
+    <string name="auth_log_in">Log in</string>
+    <string name="auth_login_refused">That email and password were not accepted. If you are new here, or made your account in an older version of the app, sign up first.</string>
+    <string name="field_error_spoken">Please check this box</string>
+
+    <!-- The login page: patient or doctor, and what can go wrong. -->
+    <string name="auth_role_patient">Patient</string>
+    <string name="auth_role_doctor">Doctor</string>
+    <string name="auth_login_subtitle_doctor">Log in to follow your patients</string>
+    <string name="auth_send_reset">Email me a link</string>
+    <string name="auth_reset_sent">If %1$s has an account, an email with a link to set a new password is on its way. Check the spam folder too.</string>
+    <string name="auth_is_doctor_account">This is a doctor\'s account. Choose Doctor at the top, then log in again.</string>
+    <string name="auth_is_patient_account">This is a patient\'s account. Choose Patient at the top, then log in again. A doctor needs an account with a different email.</string>
+    <string name="auth_google_password_account">This email already has an account with a password. Log in with the email and password instead.</string>
+    <string name="auth_err_offline">Logging in needs the internet. Check the connection and try again.</string>
+    <string name="auth_err_not_set_up">This build of the app is not connected to its login service, so nobody can log in with it.</string>
+    <string name="auth_err_problem">Something went wrong while logging in. Please try again in a minute.</string>
+    <string name="auth_online_note">Your exercises, medicines and progress are saved to your account online (Google Firebase). You can turn this off in Settings.</string>
+    <string name="auth_online_note_doctor">You will see a patient only after they give you an invite code. Your name and email are saved online (Google Firebase).</string>
+    <string name="auth_other_owner_title">This phone has someone else\'s records</string>
+    <string name="auth_other_owner_text">The plan and history on this phone belong to %1$s. If you go on, they are removed from this phone. Anything that was not saved online is lost.\n\nTo keep them, cancel and log in as %1$s.</string>
+    <string name="auth_other_owner_replace">Remove them and go on</string>
+    <string name="auth_google_account_note">You log in with Google, so your password is changed in your Google account.</string>
+    <string name="backup_delete_google_prompt">Google will ask you to choose your account, to prove it is you.</string>
+    <string name="backup_err_signed_out">You are no longer logged in online. Sign out in Settings, then log in again. Your records stay on this phone.</string>
+    <string name="backup_err_too_soon">That was just saved. Wait half a minute and try again.</string>
+
+    <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
+    <string name="share_id_title_patient">Your patient ID</string>
+    <string name="share_id_title_doctor">Your doctor ID</string>
+    <string name="share_id_detail_patient">Give this ID to your doctor so they can ask to add you. The ID alone shows them nothing. They see your records only after you accept.</string>
+    <string name="share_id_detail_doctor">Tell your patient this ID. It is shown on your request, so they can check that it really came from you.</string>
+    <string name="share_id_share">Share my ID</string>
+    <string name="share_id_text_patient">My Physio Saathi patient ID is %1$s. In the app, tap \'Add a patient\' and type it.</string>
+    <string name="share_id_text_doctor">My Physio Saathi doctor ID is %1$s. Check that my request shows this ID before you accept it.</string>
+    <string name="share_id_unavailable">Your ID could not be loaded. Check your internet, then open this page again.</string>
+    <string name="doctor_your_id">Your ID: %1$s</string>
+    <string name="doctor_add_patient">Add a patient</string>
+    <string name="doctor_add_detail">Ask your patient for their ID. It is in their app, at the top of Settings and on their profile. You can see their progress once they accept.</string>
+    <string name="doctor_patient_id_label">Patient ID</string>
+    <string name="doctor_patient_id_hint">It looks like %1$s.</string>
+    <string name="doctor_patient_id_invalid">That is not a patient ID. Check each letter and number. It looks like %1$s.</string>
+    <string name="doctor_request_send">Send request</string>
+    <string name="doctor_request_sent">Request sent to %1$s. They will see it when they open the app.</string>
+    <string name="doctor_requests_title">Requests you sent</string>
+    <string name="doctor_requests_waiting">Requests waiting for an answer: %1$d</string>
+    <string name="doctor_request_waiting">Waiting for the patient. Sent %1$s.</string>
+    <string name="doctor_request_declined">Declined %1$s. You can ask again after a day.</string>
+    <string name="doctor_request_withdraw">Take back</string>
+    <string name="doctor_request_withdrawn">Request taken back.</string>
+    <string name="doctor_request_accepted">%1$s accepted. You can now follow their recovery.</string>
+    <string name="doctor_by_code_title">Or use an invite code</string>
+    <string name="doctor_by_code_detail">If the patient sent you a code, type it here.</string>
+    <string name="doctor_no_patients">You have no patients yet. Ask a patient for their ID and send them a request.</string>
+    <string name="request_title">A doctor wants to add you as a patient</string>
+    <string name="request_sees">If you accept, they can see your name, email, exercises, medicines and progress. They also decide your exercises and medicines: a plan they send starts on this phone by itself. You can remove them at any time.</string>
+    <string name="request_check">Anybody can sign up as a doctor. Accept only if you know them and the ID above is the one they told you.</string>
+    <string name="request_accept">Accept</string>
+    <string name="request_accepted">Accepted. Your doctor can now see your progress and send your plan.</string>
+    <string name="request_declined">Declined. They cannot see anything.</string>
+    <string name="home_request_title">A doctor wants to add you</string>
+    <string name="home_request_banner">Tap to see who it is, and accept or decline.</string>
+    <string name="err_share_id_not_found">No patient has that ID. Check it with them and try again.</string>
+    <string name="err_request_waiting">You have already asked this patient. They have not answered yet.</string>
+    <string name="err_request_declined">This patient declined your request. You can ask again a day after they did.</string>
+    <string name="err_request_too_soon">You just sent a request. Wait a few seconds, then try again.</string>
+    <string name="err_request_gone">That request is no longer there. The doctor may have taken it back.</string>
+
+    <!-- The plan from the doctor. -->
+    <string name="channel_plan">Plan from your doctor</string>
+    <string name="plan_news_title">Your doctor updated your plan</string>
+    <string name="plan_news_title_named">%1$s updated your plan</string>
+    <string name="notif_plan_text">Open the app to see what changed.</string>
+    <string name="plan_news_added">New: %1$s</string>
+    <string name="plan_news_changed">Changed: %1$s</string>
+    <string name="plan_news_stopped">Stopped: %1$s</string>
+    <string name="plan_news_note">There is a new note from your doctor.</string>
+    <string name="action_see_plan">See my plan</string>
+    <string name="err_plan_changed">This plan was changed somewhere else since you opened it. Load the latest plan, then make your changes again.</string>
+    <string name="err_plan_too_soon">A plan was sent a moment ago. Wait a few seconds, then send again.</string>
+    <string name="plan_medicine_needs_dose">Enter the dose.</string>
+    <string name="doctor_plan_title">Plan for this patient</string>
+    <string name="doctor_plan_write">Make a plan</string>
+    <string name="doctor_plan_change">Change the plan</string>
+    <string name="doctor_plan_none">No plan has been sent yet.</string>
+    <string name="doctor_plan_received">Sent %1$s. It is on the patient\'s phone.</string>
+    <string name="doctor_plan_on_its_way">Sent %1$s. The patient\'s phone has not picked it up yet.</string>
+    <string name="doctor_plan_load_again">Load the latest plan</string>
+    <string name="doctor_plan_send">Send the plan</string>
+    <string name="doctor_plan_explain">This is the patient\'s whole plan. It takes the place of what they have now, and starts on their phone by itself.</string>
+    <string name="doctor_find_exercise">Exercise name</string>
+    <string name="doctor_add_custom">Add \"%1$s\"</string>
+    <string name="doctor_custom_detail">This is not in the app\'s list. The patient gets no moving picture or camera for it, and counts by tapping.</string>
+    <string name="doctor_note_count">%1$d of %2$d characters</string>
+    <string name="doctor_plan_confirm_title">Send this plan to %1$s?</string>
+    <string name="doctor_plan_confirm_detail">It starts on their phone by itself, and their medicine reminders follow it.</string>
+    <string name="doctor_plan_leave_title">Leave without sending?</string>
+    <string name="doctor_plan_leave_detail">The changes you made here will be lost.</string>
+    <string name="doctor_plan_leave">Leave</string>
+    <string name="doctor_plan_keep_writing">Keep writing</string>
+    <string name="doctor_plan_too_many_exercises">A plan can have up to %1$d exercises.</string>
+    <string name="doctor_plan_too_many_medicines">A plan can have up to %1$d medicines.</string>
+    <string name="doctor_plan_empty">Add an exercise, a medicine or a note first.</string>
+    <string name="doctor_plan_same_exercise">The same exercise is in the plan twice for the same side.</string>
+    <string name="doctor_plan_same_medicine">The same medicine is in the plan twice with the same dose.</string>
+    <string name="doctor_plan_check_exercise">Check the sets, repetitions and times a day.</string>
+    <string name="doctor_plan_check_medicine">Every medicine needs a name and one to eight times a day.</string>
+    <string name="doctor_plan_sent">Plan sent to %1$s.</string>
+    <string name="plan_updated">Sent on %1$s</string>
+    <string name="plan_ask_doctor">Only your doctor can change this plan. Ask them if something does not suit you.</string>
+    <string name="plan_none_yet">Your doctor has not sent a plan yet. Give them your ID and accept their request. Your plan then appears here.</string>
+    <string name="plan_old_items">These were added on this phone earlier. Your doctor\'s first plan will take their place. Until then you can remove any you no longer need.</string>
+    <string name="progress_activity_title">Walking and activity</string>
+    <string name="progress_ask_doctor">Ask your doctor whether your plan should change.</string>
+    <string name="workout_other_activities">Other activities</string>
+    <string name="setup_doctor_title">Your plan comes from your doctor</string>
+    <string name="setup_doctor_detail">Once you accept your doctor\'s request, the exercises and medicines they choose for you appear in the app by themselves.</string>
+    <string name="home_today_exercises">Today\'s exercises</string>
+    <string name="home_plan_nothing_today">There is nothing to do in your doctor\'s plan today.</string>
+    <string name="request_decline">Decline</string>
+    <plurals name="plan_needs_update">
+        <item quantity="one">%1$d exercise in this plan needs a newer version of the app. Update Physio Saathi to see it.</item>
+        <item quantity="other">%1$d exercises in this plan need a newer version of the app. Update Physio Saathi to see them.</item>
+    </plurals>
+
+    <!-- Settings, with the doctor first. -->
+    <string name="settings_group_doctor">Your doctor\'s plan</string>
+    <string name="settings_group_exercise">During an exercise</string>
+    <string name="settings_group_account">You and your records</string>
+    <string name="settings_group_phone">This phone</string>
+    <string name="settings_doctor_waiting">Give them your patient ID to get your plan</string>
+    <string name="settings_report_detail">Exercises, medicines, pain and steps</string>
+    <string name="settings_reminders_detail">For your exercises and medicines</string>
+    <string name="settings_family_detail">Who can see how you are doing</string>
+    <string name="settings_visit_detail">Home shows this date, with the report to take along.</string>
+    <string name="settings_exercise_reminders_hint">The exercises come from your doctor\'s plan. The times to be reminded are yours to choose.</string>
+    <string name="doctor_link_title">My doctor</string>
+    <string name="doctor_link_intro">Your doctor writes your plan: your exercises, medicines and a note. What they send starts on this phone by itself, and they can see how you are doing. You can remove them at any time.</string>
+    <string name="doctor_none_linked">No doctor is linked yet. Give your doctor the ID above. Their request then appears here and on Home.</string>
 </resources>

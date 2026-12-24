@@ -1,21 +1,23 @@
 package com.physiosaathi.ui.session
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.physiosaathi.domain.Exercising
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -24,26 +26,19 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import android.os.SystemClock
-import androidx.compose.material3.Surface
-import com.physiosaathi.domain.Breathing
-import com.physiosaathi.domain.BreathingCoach
-import com.physiosaathi.domain.BreathingState
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,14 +47,21 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
+import com.physiosaathi.domain.Breathing
+import com.physiosaathi.domain.BreathingCoach
+import com.physiosaathi.domain.BreathingState
+import com.physiosaathi.domain.Exercising
 import com.physiosaathi.engine.CameraView
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.JointMeasure
 import com.physiosaathi.engine.Side
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * Exercise session: starts straight away (mode chosen on the exercise screen) → summary.
@@ -179,7 +181,6 @@ fun WhyThisExercise(exercise: ExerciseDefinition, modifier: Modifier = Modifier)
             Text(
                 stringResource(R.string.why_this_exercise),
                 style = MaterialTheme.typography.titleMedium,
-                color = StatusColors.brand,
             )
             Text(stringResource(exercise.whyRes), style = MaterialTheme.typography.bodyLarge)
             // The app does not prescribe, and a paragraph explaining what an exercise is for
@@ -213,7 +214,7 @@ fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVo
         Text(
             stringResource(R.string.voice_unavailable),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
@@ -226,11 +227,11 @@ fun ListenRow(exercise: ExerciseDefinition, cameraHintRes: Int, voice: SessionVo
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FilledTonalButton(
             onClick = { voice.read(script) },
-            modifier = Modifier.weight(1f).height(56.dp),
+            modifier = Modifier.weight(1f).heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.action_listen)) }
         OutlinedButton(
             onClick = { voice.silence() },
-            modifier = Modifier.height(56.dp),
+            modifier = Modifier.heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.action_stop_listening)) }
     }
 }
@@ -381,13 +382,13 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
                     onClick = viewModel::togglePause,
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) {
                     Text(stringResource(if (state.paused) R.string.session_resume else R.string.session_pause))
                 }
                 OutlinedButton(
                     onClick = { viewModel.finish(stoppedForPain = false) },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) { Text(stringResource(R.string.action_end_session)) }
             }
         }
@@ -434,7 +435,7 @@ private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) 
         OutlinedButton(
             onClick = viewModel::undoTapRep,
             enabled = !state.paused && state.reps > 0,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) { Text(stringResource(R.string.action_undo_rep)) }
     }
 }
@@ -487,35 +488,37 @@ private fun SummaryPage(
 ) {
     val s = result.summary
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(R.string.summary_title), style = MaterialTheme.typography.headlineSmall)
         if (result.stoppedForPain) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+            Panel(tone = PanelTone.BLUSH, padding = 0.dp) {
                 Text(stringResource(R.string.summary_pain_stop), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
             }
         } else if (s.reps >= result.targetReps) {
             Text(stringResource(R.string.summary_well_done), style = MaterialTheme.typography.headlineMedium, color = StatusColors.good)
         }
-        Text(stringResource(R.string.summary_reps, s.reps, result.targetReps), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.summary_duration, formatDuration(result.durationMs)), style = MaterialTheme.typography.bodyLarge)
-        if (result.countingMode == CountingMode.TAP) {
-            Text(stringResource(R.string.summary_tap_counted), style = MaterialTheme.typography.bodyLarge)
-        }
-        if (s.repsWithWarning == 0 && result.countingMode != CountingMode.TAP) {
-            Text(stringResource(R.string.summary_no_warnings), style = MaterialTheme.typography.bodyLarge)
-        } else {
-            Text(stringResource(R.string.summary_reps_with_warning, s.repsWithWarning), style = MaterialTheme.typography.bodyLarge)
-            s.mostCommonWarning?.let(Exercises::warningMessageRes)?.let { res ->
-                Text(stringResource(R.string.summary_most_common_warning, stringResource(res)), style = MaterialTheme.typography.bodyLarge)
+        Panel {
+            Text(stringResource(R.string.summary_reps, s.reps, result.targetReps), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.summary_duration, formatDuration(result.durationMs)), style = MaterialTheme.typography.bodyLarge)
+            if (result.countingMode == CountingMode.TAP) {
+                Text(stringResource(R.string.summary_tap_counted), style = MaterialTheme.typography.bodyLarge)
+            }
+            if (s.repsWithWarning == 0 && result.countingMode != CountingMode.TAP) {
+                Text(stringResource(R.string.summary_no_warnings), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text(stringResource(R.string.summary_reps_with_warning, s.repsWithWarning), style = MaterialTheme.typography.bodyLarge)
+                s.mostCommonWarning?.let(Exercises::warningMessageRes)?.let { res ->
+                    Text(stringResource(R.string.summary_most_common_warning, stringResource(res)), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            s.bestAngle?.let { angle ->
+                Text(stringResource(R.string.summary_best_angle, angle.roundToInt()), style = MaterialTheme.typography.titleLarge)
             }
         }
-        s.bestAngle?.let { angle ->
-            Text(stringResource(R.string.summary_best_angle, angle.roundToInt()), style = MaterialTheme.typography.titleLarge)
-        }
-        PainQuestion(painLevel, onPainLevel)
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.action_done)) }
+        Panel { PainQuestion(painLevel, onPainLevel) }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.action_done)) }
     }
 }
 
@@ -562,13 +565,13 @@ private fun CountdownPage(
             seconds.toString(),
             fontSize = 140.sp,
             fontWeight = FontWeight.Bold,
-            color = StatusColors.brand,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(vertical = 8.dp),
         )
         Text(detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         Button(
             onClick = onSkip,
-            modifier = Modifier.padding(top = 32.dp).fillMaxWidth().height(64.dp),
+            modifier = Modifier.padding(top = 32.dp).fillMaxWidth().heightIn(min = 64.dp),
         ) { Text(actionLabel, style = MaterialTheme.typography.titleMedium) }
         Spacer(Modifier.height(12.dp))
         StopPainButton(onClick = onStopPain)
@@ -620,9 +623,13 @@ private fun PainChoice(
 ) {
     val label = level.toString()
     if (selected == level) {
-        Button(onClick = { onSelect(level) }, modifier = modifier.height(64.dp)) { Text(label) }
+        Button(onClick = { onSelect(level) }, modifier = modifier.height(64.dp), contentPadding = PaddingValues(0.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+        }
     } else {
-        FilledTonalButton(onClick = { onSelect(level) }, modifier = modifier.height(64.dp)) { Text(label) }
+        FilledTonalButton(onClick = { onSelect(level) }, modifier = modifier.height(64.dp), contentPadding = PaddingValues(0.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 
@@ -682,7 +689,7 @@ private fun LiveStats(
     kilocalories: Int,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Panel(modifier, padding = 0.dp) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             if (setLabel != null || state.paused) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

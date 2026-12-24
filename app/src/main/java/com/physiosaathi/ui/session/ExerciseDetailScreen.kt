@@ -9,28 +9,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,14 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
@@ -53,11 +44,11 @@ import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
-import com.physiosaathi.ui.components.CardArt
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
-import com.physiosaathi.ui.components.cardArt
+import com.physiosaathi.ui.components.SegmentedPills
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
-import kotlinx.coroutines.delay
 
 /**
  * One exercise, opened by tapping it, with the Start button that was previously the whole
@@ -79,7 +70,7 @@ import kotlinx.coroutines.delay
  *    app can actually work out.
  *  - A PHOTO OR VIDEO of the movement, and the scrubber under it. There are no exercise clips
  *    in this app and no anatomy illustrations. The hero card is the body part it treats,
- *    named, over the artwork from [CardArt]; the play button on it does what the play button
+ *    named, on a mint panel; the play button on it does what the play button
  *    in the design does.
  *  - CALORIES without a body weight. Already true of the session screen, and handled the same
  *    way here: a dash, not a guess.
@@ -93,7 +84,6 @@ fun ExerciseDetailScreen(
     repsPerSet: Int,
     sets: Int,
     onStart: (String) -> Unit,
-    onEditPlan: () -> Unit,
     onBack: () -> Unit,
     viewModel: ExerciseDetailViewModel = viewModel(
         factory = ExerciseDetailViewModel.factory(exerciseId),
@@ -110,14 +100,6 @@ fun ExerciseDetailScreen(
                     ?: exercise?.let { stringResource(it.nameRes) }
                     ?: stringResource(R.string.plan_exercise),
                 onBack = onBack,
-                actions = {
-                    IconButton(onClick = onEditPlan) {
-                        Icon(
-                            painterResource(R.drawable.ic_edit),
-                            contentDescription = stringResource(R.string.action_edit_plan),
-                        )
-                    }
-                },
             )
         },
     ) { padding ->
@@ -129,7 +111,7 @@ fun ExerciseDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PillTabs(selected = tab, onSelect = { tab = it })
+            SegmentedPills(DetailTab.entries, tab, label = { stringResource(it.labelRes) }, onSelect = { tab = it })
 
             HeroCard(
                 exercise = exercise,
@@ -161,51 +143,6 @@ enum class DetailTab(val labelRes: Int) {
 }
 
 /**
- * The pill row.
- *
- * Built here rather than with Material's SegmentedButton because that draws one joined bar
- * with shared borders, and the design has three separate pills with gaps between them. Each
- * is its own rounded shape, the selected one filled.
- */
-@Composable
-private fun PillTabs(selected: DetailTab, onSelect: (DetailTab) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        DetailTab.entries.forEach { entry ->
-            val on = entry == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (on) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                    )
-                    .clickable { onSelect(entry) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(entry.labelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                    color = if (on) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-        }
-    }
-}
-
-/**
  * The large card the design puts a photo in.
  *
  * With no clip to show, what it carries is the thing the app does know and the patient may
@@ -214,13 +151,8 @@ private fun PillTabs(selected: DetailTab, onSelect: (DetailTab) -> Unit) {
  */
 @Composable
 private fun HeroCard(exercise: ExerciseDefinition?, side: Side, onStart: (String) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .cardArt(CardArt.RESUME)
-                .height(170.dp),
-        ) {
+    Panel(tone = PanelTone.MINT, padding = 0.dp) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 170.dp)) {
             // The body-part pill, top left, where the design puts its "ABS" badge.
             Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 exercise?.let { PartPill(stringResource(it.bodyPart.labelRes())) }
@@ -232,7 +164,7 @@ private fun HeroCard(exercise: ExerciseDefinition?, side: Side, onStart: (String
             Box(
                 Modifier
                     .align(Alignment.Center)
-                    .size(64.dp)
+                    .size(72.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable { onStart(if (exercise?.cameraCounted == false) "TAP" else "CAMERA") },
@@ -255,10 +187,10 @@ private fun PartPill(text: String) {
         text,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(PanelTone.WHITE.container)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
@@ -323,7 +255,7 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit
                 Text(stringResource(R.string.session_custom_detail), style = MaterialTheme.typography.bodyLarge)
                 Button(
                     onClick = { onStart("TAP") },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
                 return@Column
             }
@@ -357,11 +289,11 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit
             if (exercise.cameraCounted) {
                 Button(
                     onClick = { onStart("CAMERA") },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 ) { Text(stringResource(R.string.action_start_camera), style = MaterialTheme.typography.titleMedium) }
                 OutlinedButton(
                     onClick = { onStart("TAP") },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
                 Text(
                     stringResource(R.string.session_tap_note),
@@ -371,10 +303,10 @@ private fun PractiseTab(exercise: ExerciseDefinition?, onStart: (String) -> Unit
             } else {
                 Button(
                     onClick = { onStart("TAP") },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
             }
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 stringResource(R.string.detail_why),
                 style = MaterialTheme.typography.titleMedium,
@@ -428,7 +360,7 @@ private fun VideoTab(exercise: ExerciseDefinition?) {
                             )
                         }.isFailure
                     },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 ) {
                     Text("▶  " + stringResource(R.string.video_watch), style = MaterialTheme.typography.titleMedium)
                 }
@@ -511,7 +443,3 @@ private fun Side.labelRes(): Int = when (this) {
     Side.RIGHT -> R.string.side_right
     Side.EITHER -> R.string.side_either
 }
-
-/** Rounded so the card and its artwork share an edge. */
-@Suppress("unused")
-private val HeroShape = RoundedCornerShape(16.dp)

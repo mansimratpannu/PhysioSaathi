@@ -1,336 +1,197 @@
 package com.physiosaathi.sync
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
-import com.physiosaathi.data.db.BackupDao
+import android.app.Application
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.physiosaathi.account.AccountRole
+import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.db.DayStepsEntity
-import com.physiosaathi.data.db.DoseLogEntity
-import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
-import com.physiosaathi.data.db.SessionEntity
-import com.physiosaathi.data.db.WalkEntity
-import com.physiosaathi.data.db.WeightEntity
 import com.physiosaathi.data.settings.SettingsRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.physiosaathi.engine.Side
+import com.physiosaathi.testing.FakeBackupServer
+import com.physiosaathi.testing.MemoryPreferences
+import com.physiosaathi.testing.inMemoryDatabase
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /**
- * Signing in to cloud backup, for both kinds of account.
+ * Keeping the phone and Firestore in agreement, over the real database.
  *
- * Only the sign-in and the decisions around it are tested here, with a fake cloud. Building
- * and reading the snapshot needs Android's org.json, which plain JVM tests do not have, so the
- * fake is always set up so that nothing has to be uploaded or restored.
+ * The things that must never happen: an empty phone replacing a history in the cloud, one
+ * person's records going into another's account, and a disagreement being settled for them.
  */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
 class SyncRepositoryTest {
 
-    private val server = FakeServer()
+    private val database = inMemoryDatabase(ApplicationProvider.getApplicationContext<Context>())
+    private val server = FakeBackupServer(session = "uid-1")
     private val settings = SettingsRepository(MemoryPreferences())
-    private val dao = FakeBackupDao()
-    private val repo = SyncRepository(dao, settings, apiFactory = { server })
+    private val repo = SyncRepository(database.backupDao(), settings, apiFactory = { server })
 
-    /** Phone and cloud both at t=1000, so a sync has nothing to send or fetch. */
-    private suspend fun inStep() {
-        settings.setCloudConnected(true)
-        settings.setLastSyncedAt(1_000)
-        dao.lastRecorded = 1_000
-        server.updatedAt = 1_000
+    @After
+    fun tearDown() = database.close()
+
+    private fun exercise(name: String = "mini_squat") = PlanExerciseEntity(
+        exerciseId = name, side = Side.LEFT, sets = 3, repsPerSet = 12, timesPerDay = 2, startDay = 20_000,
+    )
+
+    private suspend fun plan() = database.backupDao().planExercises().map { it.exerciseId }
+
+    private suspend fun signedIn() {
+        settings.setSession(AccountRole.PATIENT)
+        settings.setOwnerUid("uid-1")
     }
 
-    @Test
-    fun `a Google account signs in with its id token and never with a password`() = runTest {
-        inStep()
-        val outcome = repo.sync(ServerCredential.Google("id-token"))
-
-        assertEquals(SyncOutcome.AlreadyUpToDate, outcome)
-        assertEquals(listOf("google:id-token:null:false", "meta:server-token"), server.calls)
-        assertTrue(repo.hasSession())
-    }
-
-    @Test
-    fun `a password account still signs in, and registers the first time`() = runTest {
-        inStep()
-        server.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        repo.sync("me@example.com", "a-password")
-
-        assertEquals(listOf("signin:me@example.com", "register:me@example.com", "meta:server-token"), server.calls)
-    }
-
-    @Test
-    fun `a refused Google sign-in is not turned into a register`() = runTest {
-        inStep()
-        server.googleAnswer = ApiResult.Failed(SyncErrorKind.GOOGLE_REFUSED)
-        val outcome = repo.sync(ServerCredential.Google("expired"))
-
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.GOOGLE_REFUSED), outcome)
-        assertEquals(listOf("google:expired:null:false"), server.calls)
-        assertFalse(repo.hasSession())
-    }
-
-    @Test
-    fun `an older password account comes back as its own answer, with nothing held`() = runTest {
-        inStep()
-        server.googleAnswer = ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-        val outcome = repo.sync(ServerCredential.Google("id-token"))
-
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS), outcome)
-        assertFalse(repo.hasSession())
-    }
-
-    @Test
-    fun `joining and starting fresh reach the cloud as asked`() = runTest {
-        inStep()
-        repo.sync(ServerCredential.Google("t1", accountPassword = "old-password"))
-        repo.forgetToken()
-        repo.sync(ServerCredential.Google("t2", accountPassword = "old-password", replaceExisting = true))
-
-        assertEquals("google:t1:old-password:false", server.calls[0])
-        // Forgetting the token between the two also revokes it in the cloud.
-        assertEquals("logout:server-token", server.calls[2])
-        assertEquals("google:t2:old-password:true", server.calls[3])
-    }
-
-    @Test
-    fun `too many tries is passed on as itself`() = runTest {
-        inStep()
-        server.googleAnswer = ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
-        assertEquals(
-            SyncOutcome.Failed(SyncErrorKind.TOO_MANY_TRIES),
-            repo.sync(ServerCredential.Google("t", accountPassword = "guess")),
+    /** Another phone saved [names] at [at]. */
+    private fun savedElsewhere(at: Long, vararg names: String) {
+        server.stored = BackupJson.write(
+            BackupSnapshot(planExercises = names.mapIndexed { i, name -> exercise(name).copy(id = i + 1L) }),
+            BackupProfile(patientName = "Mansi"),
+            at,
         )
+        server.serverUpdatedAt = at
     }
 
     @Test
-    fun `a held token is reused, so Google is not asked twice`() = runTest {
-        inStep()
-        repo.sync(ServerCredential.Google("id-token"))
-        repo.sync(ServerCredential.Google("never-sent"))
+    fun `records are sent once, and not again until something changes`() = runTest {
+        database.planDao().insertExercise(exercise())
+        assertEquals(SyncOutcome.UploadedAt(5_000), repo.sync())
+        assertEquals(SyncOutcome.AlreadyUpToDate, repo.sync())
+        assertEquals(1, server.uploads.size)
 
-        assertEquals(1, server.calls.count { it.startsWith("google:") })
+        // An edited plan carries no time of its own. It must be noticed all the same.
+        server.uploadedAt = 6_000
+        database.planDao().insertExercise(exercise("heel_slide"))
+        assertEquals(SyncOutcome.UploadedAt(6_000), repo.sync())
     }
 
     @Test
-    fun `forgetting the token revokes it in the cloud, keeping it does not`() = runTest {
-        inStep()
-        repo.sync(ServerCredential.Google("id-token"))
-        // Onboarding drops the in-memory token so the Google sheet opens again; the
-        // stored session is meant to keep working, so nothing is revoked.
-        repo.forgetToken(keepStored = true)
-        assertTrue(server.calls.none { it.startsWith("logout") })
+    fun `steps are sent, but never count as a disagreement`() = runTest {
+        database.planDao().insertExercise(exercise())
+        repo.sync()
+        database.backupDao().putDaySteps(listOf(DayStepsEntity(day = 20_000, steps = 900)))
+        assertTrue(repo.sync() is SyncOutcome.UploadedAt)
 
-        repo.sync(ServerCredential.Google("id-token"))
-        repo.forgetToken()
-        assertEquals("logout:server-token", server.calls.last())
-        assertFalse(repo.hasSession())
+        database.backupDao().putDaySteps(listOf(DayStepsEntity(day = 20_000, steps = 950)))
+        savedElsewhere(9_000, "heel_slide")
+        assertEquals(SyncOutcome.Restored, repo.sync())
     }
 
     @Test
-    fun `a token the cloud refuses is dropped, so the next press signs in afresh`() = runTest {
-        inStep()
-        repo.sync(ServerCredential.Google("id-token"))
-        server.metaAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+    fun `an empty phone sends nothing, and never replaces what is saved`() = runTest {
+        assertEquals(SyncOutcome.AlreadyUpToDate, repo.openRecords())
+        savedElsewhere(9_000, "heel_slide")
+        assertEquals(SyncOutcome.Restored, repo.openRecords())
 
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED), repo.sync(ServerCredential.Google("x")))
-        assertFalse(repo.hasSession())
+        assertTrue(server.uploads.isEmpty())
+        assertEquals(listOf("heel_slide"), plan())
+        assertEquals("what just came down is not sent back", SyncOutcome.AlreadyUpToDate, repo.sync())
     }
 
     @Test
-    fun `with backup turned off, a Google account sends nothing either`() = runTest {
-        inStep()
+    fun `when both have records the patient chooses, and either choice holds`() = runTest {
+        database.planDao().insertExercise(exercise())
+        savedElsewhere(9_000, "heel_slide")
+        assertTrue(repo.openRecords() is SyncOutcome.BothChanged)
+        assertEquals("nothing is touched until they do", listOf("mini_squat"), plan())
+        assertTrue(server.uploads.isEmpty())
+
+        assertEquals(SyncOutcome.Restored, repo.forceRestore())
+        assertEquals(listOf("heel_slide"), plan())
+        assertEquals(SyncOutcome.AlreadyUpToDate, repo.sync())
+    }
+
+    @Test
+    fun `saving by itself records a disagreement and leaves both copies alone`() = runTest {
+        signedIn()
+        database.planDao().insertExercise(exercise())
+        savedElsewhere(9_000, "heel_slide")
+
+        assertTrue(repo.autoBackup() is SyncOutcome.BothChanged)
+        assertEquals(listOf("mini_squat"), plan())
+        assertTrue(server.uploads.isEmpty())
+    }
+
+    @Test
+    fun `saving by itself needs somebody signed in, permission, and to be on`() = runTest {
+        database.planDao().insertExercise(exercise())
+        assertEquals("nobody signed in", SyncOutcome.NotAllowed, repo.autoBackup())
+        signedIn()
+        repo.setAutoBackupOn(false)
+        assertEquals(SyncOutcome.NotAllowed, repo.autoBackup())
+        repo.setAutoBackupOn(true)
         settings.setBackupAllowed(false)
+        assertEquals(SyncOutcome.NotAllowed, repo.autoBackup())
+        assertTrue("nothing was even asked", server.calls.isEmpty())
 
-        assertEquals(SyncOutcome.NotAllowed, repo.sync(ServerCredential.Google("id-token")))
+        settings.setBackupAllowed(true)
+        assertTrue(repo.autoBackup() is SyncOutcome.UploadedAt)
+    }
+
+    @Test
+    fun `one person's records never go into another's account`() = runTest {
+        settings.setOwnerUid("uid-2")
+        database.planDao().insertExercise(exercise())
+
+        val signedOut = SyncOutcome.Failed(SyncErrorKind.SIGNED_OUT)
+        assertEquals(signedOut, repo.sync())
+        assertEquals(signedOut, repo.forceUpload())
+        assertEquals(signedOut, repo.forceRestore())
+        assertEquals(signedOut, repo.deleteBackup())
         assertTrue(server.calls.isEmpty())
     }
 
     @Test
-    fun `a Google account can delete its backup and its account`() = runTest {
-        inStep()
-        assertEquals(SyncOutcome.BackupDeleted, repo.deleteBackup(ServerCredential.Google("id-token")))
-        assertEquals(SyncOutcome.AccountDeleted, repo.deleteAccount(ServerCredential.Google("unused")))
-
-        assertEquals(
-            listOf("google:id-token:null:false", "deleteBackup:server-token", "deleteAccount:server-token"),
-            server.calls,
-        )
-        // The account is gone, so its token is too.
-        assertFalse(repo.hasSession())
+    fun `a sign-in the cloud no longer accepts means logging in again`() = runTest {
+        server.metaAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGNED_OUT), repo.sync())
+        server.metaAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.OFFLINE), repo.sync())
     }
 
     @Test
-    fun `deleting with a password still never registers`() = runTest {
-        inStep()
+    fun `records from a newer version of the app are left alone`() = runTest {
+        savedElsewhere(9_000, "heel_slide")
+        server.stored = JSONObject(server.stored.toString()).put(Backup.Keys.FORMAT_VERSION, 999)
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.BACKUP_TOO_NEW), repo.openRecords())
+        assertTrue(plan().isEmpty())
+    }
+
+    @Test
+    fun `deleting what is saved online keeps the phone's copy and is not undone by the next save`() = runTest {
+        signedIn()
+        database.planDao().insertExercise(exercise())
+        repo.sync()
+
+        assertEquals(SyncOutcome.BackupDeleted, repo.deleteBackup())
+        assertEquals(SyncOutcome.NotAllowed, repo.autoBackup())
+        assertNull(server.stored)
+        assertEquals(listOf("mini_squat"), plan())
+    }
+
+    @Test
+    fun `deleting the account needs proof that it is the same person`() = runTest {
+        val credential = ServerCredential.Password("me@example.com", "chardikala7")
         server.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED), repo.deleteAccount(credential))
 
-        assertEquals(
-            SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED),
-            repo.deleteBackup("me@example.com", "wrong"),
-        )
-        assertEquals(listOf("signin:me@example.com"), server.calls)
+        server.passwordAnswer = ApiResult.Ok("uid-2")
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT), repo.deleteAccount(credential))
+        assertFalse(server.calls.contains("deleteAccount"))
+
+        server.session = "uid-1"
+        server.passwordAnswer = ApiResult.Ok("uid-1")
+        assertEquals(SyncOutcome.AccountDeleted, repo.deleteAccount(credential))
     }
-
-    @Test
-    fun `recovering with Google signs in with Google`() = runTest {
-        server.downloadAnswer = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
-        val outcome = repo.recoverOnThisDevice(ServerCredential.Google("id-token"))
-
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.NO_BACKUP_THERE), outcome)
-        assertTrue(settings.cloudConnected())
-        assertEquals(listOf("google:id-token:null:false", "download:server-token"), server.calls)
-    }
-    @Test
-    fun `peek finds a backup without downloading it`() = runTest {
-        server.updatedAt = 5_000
-        val peek = repo.peekBackup(
-            ServerCredential.Password("me@example.com", "a-password"),
-        )
-        assertEquals(BackupPeek.Found(5_000), peek)
-        assertFalse(server.calls.any { it.startsWith("download") })
-    }
-
-    @Test
-    fun `peek says none when nothing was backed up`() = runTest {
-        server.updatedAt = null
-        val peek = repo.peekBackup(
-            ServerCredential.Password("me@example.com", "a-password"),
-        )
-        assertEquals(BackupPeek.None, peek)
-    }
-
-    @Test
-    fun `automatic backup refreshes the stored token and does nothing when up to date`() = runTest {
-        val auto = SyncRepository(
-            dao, settings, apiFactory = { server },
-            encryptToken = { "enc:$it" }, decryptToken = { it.removePrefix("enc:") },
-        )
-        inStep()
-        settings.setStoredBackupToken("enc:stored-token")
-        val outcome = auto.autoBackup()
-        assertEquals(SyncOutcome.AlreadyUpToDate, outcome)
-        assertEquals(listOf("refresh:stored-token", "meta:fresh-token"), server.calls)
-        // The fresh token replaces the stored one, so tomorrow still works.
-        assertEquals("enc:fresh-token", settings.storedBackupToken())
-    }
-
-    @Test
-    fun `automatic backup does not run when turned off`() = runTest {
-        val auto = SyncRepository(
-            dao, settings, apiFactory = { server },
-            encryptToken = { "enc:$it" }, decryptToken = { it.removePrefix("enc:") },
-        )
-        inStep()
-        settings.setStoredBackupToken("enc:stored-token")
-        auto.setAutoBackupOn(false)
-        assertEquals(null, settings.storedBackupToken())
-        assertEquals(SyncOutcome.NotAllowed, auto.autoBackup())
-        assertTrue(server.calls.isEmpty())
-    }
-}
-
-private class FakeServer : BackupServer {
-    val calls = mutableListOf<String>()
-    var updatedAt: Long? = null
-    var passwordAnswer: ApiResult<String> = ApiResult.Ok("server-token")
-    var googleAnswer: ApiResult<String> = ApiResult.Ok("server-token")
-    var metaAnswer: ApiResult<Long?>? = null
-    var downloadAnswer: ApiResult<JSONObject> = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
-
-    override suspend fun register(email: String, password: String): ApiResult<String> {
-        calls += "register:$email"
-        return ApiResult.Ok("server-token")
-    }
-
-    override suspend fun signIn(email: String, password: String): ApiResult<String> {
-        calls += "signin:$email"
-        return passwordAnswer
-    }
-
-    override suspend fun signInWithGoogle(
-        idToken: String,
-        accountPassword: String?,
-        replaceExisting: Boolean,
-    ): ApiResult<String> {
-        calls += "google:$idToken:$accountPassword:$replaceExisting"
-        return googleAnswer
-    }
-
-    override suspend fun refreshToken(token: String): ApiResult<String> {
-        calls += "refresh:$token"
-        return if (token == "stored-token") ApiResult.Ok("fresh-token")
-        else ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-    }
-
-    override suspend fun logout(token: String): ApiResult<Unit> {
-        calls += "logout:$token"
-        return ApiResult.Ok(Unit)
-    }
-
-    override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> {
-        calls += "meta:$token"
-        return metaAnswer ?: ApiResult.Ok(updatedAt)
-    }
-
-    override suspend fun upload(token: String, snapshot: JSONObject): ApiResult<Long> {
-        calls += "upload:$token"
-        return ApiResult.Ok(2_000)
-    }
-
-    override suspend fun download(token: String): ApiResult<JSONObject> {
-        calls += "download:$token"
-        return downloadAnswer
-    }
-
-    override suspend fun deleteBackup(token: String): ApiResult<Unit> {
-        calls += "deleteBackup:$token"
-        return ApiResult.Ok(Unit)
-    }
-
-    override suspend fun deleteAccount(token: String): ApiResult<Unit> {
-        calls += "deleteAccount:$token"
-        return ApiResult.Ok(Unit)
-    }
-}
-
-/** DataStore without a file, which is all [SettingsRepository] needs from it. */
-private class MemoryPreferences : DataStore<Preferences> {
-    private val state = MutableStateFlow(emptyPreferences())
-    override val data: Flow<Preferences> get() = state
-
-    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-        val next = transform(state.value)
-        state.value = next
-        return next
-    }
-}
-
-private class FakeBackupDao : BackupDao {
-    var lastRecorded: Long? = null
-    override suspend fun planExercises(): List<PlanExerciseEntity> = emptyList()
-    override suspend fun medicines(): List<MedicineEntity> = emptyList()
-    override suspend fun sessions(): List<SessionEntity> = emptyList()
-    override suspend fun doseLogs(): List<DoseLogEntity> = emptyList()
-    override suspend fun walks(): List<WalkEntity> = emptyList()
-    override suspend fun daySteps(): List<DayStepsEntity> = emptyList()
-    override suspend fun weights(): List<WeightEntity> = emptyList()
-    override suspend fun lastRecordedAtMillis(): Long? = lastRecorded
-    override suspend fun putPlanExercises(rows: List<PlanExerciseEntity>) = Unit
-    override suspend fun putMedicines(rows: List<MedicineEntity>) = Unit
-    override suspend fun putSessions(rows: List<SessionEntity>) = Unit
-    override suspend fun putDoseLogs(rows: List<DoseLogEntity>) = Unit
-    override suspend fun putWalks(rows: List<WalkEntity>) = Unit
-    override suspend fun putDaySteps(rows: List<DayStepsEntity>) = Unit
-    override suspend fun putWeights(rows: List<WeightEntity>) = Unit
-    override suspend fun clearPlanExercises() = Unit
-    override suspend fun clearMedicines() = Unit
-    override suspend fun clearSessions() = Unit
-    override suspend fun clearDoseLogs() = Unit
-    override suspend fun clearWalks() = Unit
-    override suspend fun clearDaySteps() = Unit
-    override suspend fun clearWeights() = Unit
 }

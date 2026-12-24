@@ -164,4 +164,29 @@ class ReportBuilderTest {
         assertEquals(emptyList<RomTrend>(), r.romTrends)
     }
 
+    private fun steps(vararg byDay: Pair<Long, Int>) = ReportBuilder.build(
+        "A", "B", from, today, today, emptyList(), emptyList(), emptyList(), emptyList(), 0,
+        stepsByDay = mapOf(*byDay),
+    ).steps
+
+    @Test fun `steps are totalled, averaged over the days counted, and the highest day named`() {
+        val s = steps(today - 4 to 2_000, today - 2 to 5_000, today to 1_000)!!
+        assertEquals(8_000, s.total)
+        assertEquals(3, s.daysCounted)
+        assertEquals(2_666, s.perDay)
+        assertEquals(5_000, s.mostInADay)
+        assertEquals(today - 2, s.mostOnDay)
+    }
+
+    @Test fun `a day with no steps is not averaged in, and other periods are left out`() {
+        val s = steps(from - 1 to 9_000, today - 1 to 0, today to 3_000)!!
+        assertEquals(3_000, s.total)
+        assertEquals(1, s.daysCounted)
+        assertEquals(3_000, s.perDay)
+    }
+
+    @Test fun `no steps at all says so rather than showing zeros`() {
+        assertNull(steps())
+        assertNull(steps(today to 0))
+    }
 }

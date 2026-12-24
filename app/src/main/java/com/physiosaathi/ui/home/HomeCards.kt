@@ -1,5 +1,10 @@
 package com.physiosaathi.ui.home
 
+import androidx.compose.ui.semantics.Role
+import com.physiosaathi.ui.components.formatDate
+import com.physiosaathi.ui.caregiver.exerciseName
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -11,23 +16,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
-import com.physiosaathi.domain.Accuracy
-import com.physiosaathi.domain.DayKind
-import com.physiosaathi.domain.DayStatus
-import com.physiosaathi.domain.ExerciseProgress
-import com.physiosaathi.engine.Exercises
-import com.physiosaathi.ui.session.DemoThumbnail
-import java.time.LocalDate
-import java.time.format.TextStyle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -39,66 +33,62 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
-import com.physiosaathi.ui.components.CardArt
-import com.physiosaathi.ui.components.cardArt
+import com.physiosaathi.domain.Accuracy
+import com.physiosaathi.domain.DayKind
+import com.physiosaathi.domain.DayStatus
+import com.physiosaathi.domain.ExerciseProgress
+import com.physiosaathi.engine.Exercises
+import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.Panel
+import com.physiosaathi.ui.session.DemoThumbnail
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
+import java.time.LocalDate
+import java.time.format.TextStyle
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The cards that make up Home.
+ * The cards that make up Home, and the dial tiles that Progress and the doctor's view of a
+ * patient share.
  *
- * Each one answers a question somebody actually opens the app with: how much have I walked,
- * how far through today's plan am I, how have I been doing lately. Figures are large because
+ * Each one answers a question somebody actually opens the app with: what is next, how far
+ * through today's plan am I, how have I been doing lately. Figures are large because
  * a lot of these patients are older, and the thing they came to read should not need squinting.
  */
 
 /**
- * The steps card: a dial, with the day's count in the middle of it.
+ * The steps card: how many the phone has counted today, and nothing to measure them against.
  *
- * A dial rather than a number alone because the question is never "how many steps" on its
- * own, it is "how many against what I said I would do", and an arc answers that without the
- * patient doing arithmetic. The gap at the bottom is deliberate: a closed ring reads as
- * finished whatever is drawn on it.
+ * There used to be a daily goal here with a ring filling up towards it. The user asked for it to
+ * go: however many steps somebody takes is simply counted, and goes into the doctor's report.
  *
- * The fortnight of bars that used to sit under this is gone. It was answering a different
- * question -- how have the last two weeks gone -- which the Progress tab now asks properly,
- * with the week-by-week charts and a calendar.
- *
- * Half the width of the screen now, beside accuracy: the two are today's figures and are
- * read in one glance, so they sit as a pair. See [DialTile], which draws both.
+ * Half the width of the screen, beside its neighbours on Progress. See [DialTile].
  */
 @Composable
-fun StepsCard(
-    stepsToday: Int,
-    stepGoal: Int,
-    modifier: Modifier = Modifier,
-) {
-    val fraction = if (stepGoal > 0) (stepsToday.toFloat() / stepGoal).coerceIn(0f, 1f) else 0f
+fun StepsCard(stepsToday: Int, modifier: Modifier = Modifier) {
     DialTile(
         title = stringResource(R.string.home_steps_card),
         icon = R.drawable.ic_activity_walk,
-        fraction = fraction,
+        fraction = null,
         value = thousands(stepsToday),
         unit = stringResource(R.string.home_steps_unit),
-        caption = if (stepGoal > 0) stringResource(R.string.home_steps_of_goal, stepGoal) else null,
-        art = CardArt.STEPS,
-        spoken = if (stepGoal > 0) {
-            stringResource(R.string.home_steps_of_goal_spoken, stepsToday, stepGoal)
-        } else {
-            stringResource(R.string.home_steps_spoken, stepsToday)
-        },
+        caption = null,
+        tone = PanelTone.MINT,
+        spoken = stringResource(R.string.home_steps_spoken, stepsToday),
         modifier = modifier,
     )
 }
@@ -111,17 +101,16 @@ fun StepsCard(
  * its own and have to be fought.
  *
  * It sweeps 270 degrees from the lower left round to the lower right. Nothing is ever drawn
- * past the full sweep, so somebody at twice their goal sees a complete dial rather than a
- * second lap, which would read as being back near the start.
+ * past the full sweep: a second lap would read as being back near the start.
  */
 @Composable
 private fun StepDial(fraction: Float, modifier: Modifier = Modifier) {
-    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val filled = MaterialTheme.colorScheme.primary
     val ticks = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
 
     Canvas(modifier) {
-        val stroke = 13.dp.toPx()
+        val stroke = 11.dp.toPx()
         val arcSize = Size(size.width - stroke, size.height - stroke)
         val corner = Offset(stroke / 2f, stroke / 2f)
 
@@ -163,23 +152,6 @@ private const val TICKS = 34
 /** 1319 rather than 1319, for a figure somebody reads at arm's length. */
 private fun thousands(n: Int): String = "%,d".format(n)
 
-@Composable
-private fun Figure(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.Start) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-
-
-@Suppress("unused")
-private val unusedWidth = 0.dp.let { Modifier.width(it) }
-
 /**
  * The streak, with the last seven days under it.
  *
@@ -190,87 +162,73 @@ private val unusedWidth = 0.dp.let { Modifier.width(it) }
  */
 @Composable
 fun StreakCard(days: Int, week: List<DayStatus>, modifier: Modifier = Modifier) {
-    Card(modifier.fillMaxWidth()) {
-        Column(
-            Modifier.cardArt(CardArt.STREAK).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_streak_flame),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        if (days > 0) {
-                            pluralStringResource(R.plurals.home_streak_days, days, days)
-                        } else {
-                            stringResource(R.string.home_streak_none)
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        stringResource(R.string.home_streak_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+    Panel(modifier, tone = PanelTone.PEACH, spacing = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(R.drawable.ic_streak_flame, tone = PanelTone.WHITE, tint = StatusColors.streak)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    if (days > 0) {
+                        pluralStringResource(R.plurals.home_streak_days, days, days)
+                    } else {
+                        stringResource(R.string.home_streak_none)
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.home_streak_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                week.forEach { status -> DayPill(status) }
-            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            week.forEach { status -> DayCapsule(status, Modifier.weight(1f)) }
         }
     }
 }
 
-/** One day of the streak row: the weekday letter, filled in when the plan was finished. */
+/**
+ * One day of the streak row: the weekday over the date, in ink with a tick when the plan was
+ * finished. The tick is what says "done" to anybody who cannot tell the fills apart.
+ */
 @Composable
-private fun DayPill(status: DayStatus) {
+private fun DayCapsule(status: DayStatus, modifier: Modifier) {
     val date = LocalDate.ofEpochDay(status.day)
     val done = status.kind == DayKind.COMPLETE
     val part = status.kind == DayKind.PARTIAL
-    val fill = when {
-        done -> MaterialTheme.colorScheme.primary
-        part -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val (fill, ink) = when {
+        done -> MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+        part -> StatusColors.partialFill to StatusColors.onPartialFill
+        else -> PanelTone.WHITE.container to MaterialTheme.colorScheme.onSurface
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape).background(fill),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (done) FontWeight.Bold else FontWeight.Normal,
-                color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            )
+    // Read through LocalConfiguration rather than Locale.getDefault(): the in-app
+    // language picker changes the locale while the app is running, and a day row that
+    // kept yesterday's language until the next restart would be a small lie every time.
+    val locale = LocalConfiguration.current.locales[0]
+    val said = listOfNotNull(
+        date.dayOfWeek.getDisplayName(TextStyle.FULL, locale) + " " + date.dayOfMonth,
+        when {
+            done -> stringResource(R.string.history_legend_complete)
+            part -> stringResource(R.string.history_legend_partial)
+            else -> null
+        },
+    ).joinToString(", ")
+    Column(
+        modifier
+            .clip(CircleShape)
+            .background(fill)
+            .padding(vertical = 10.dp)
+            .clearAndSetSemantics { contentDescription = said },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), style = MaterialTheme.typography.labelMedium, color = ink)
+        Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ink)
+        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+            if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = ink)
         }
-        Spacer(Modifier.height(4.dp))
-        // Read through LocalConfiguration rather than Locale.getDefault(): the in-app
-        // language picker changes the locale while the app is running, and a day row that
-        // kept yesterday's language until the next restart would be a small lie every time.
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -291,14 +249,14 @@ fun AccuracyCard(percent: Int, modifier: Modifier = Modifier) {
         value = stringResource(R.string.home_accuracy_value, percent),
         unit = null,
         caption = stringResource(R.string.home_accuracy_hint, Accuracy.WINDOW_DAYS),
-        art = CardArt.ACCURACY,
+        tone = PanelTone.LAVENDER,
         spoken = stringResource(R.string.home_accuracy_spoken, percent, Accuracy.WINDOW_DAYS),
         modifier = modifier,
     )
 }
 
 /**
- * One of the two tiles at the top of Home.
+ * One of the tiles for today's figures.
  *
  * Steps and accuracy are built from the same composable on purpose. They are read as a
  * pair, in one glance, and two tiles laid out differently would look like two unrelated
@@ -318,7 +276,7 @@ internal fun DialTile(
     /**
      * How far round the ring goes, or null for a figure with no goal behind it.
      *
-     * Calories are the case this exists for: nobody has set a calorie target, so a ring would
+     * Steps and calories are the case this exists for: neither has a target, so a ring would
      * have to be drawn against an invented one. Null keeps the 112dp box, so the tile is still
      * exactly the size of its neighbours in the grid, and simply leaves the ring off.
      */
@@ -327,15 +285,20 @@ internal fun DialTile(
     unit: String?,
     caption: String?,
     spoken: String,
-    art: CardArt,
+    tone: PanelTone,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(modifier) {
+    Card(
+        modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = tone.container,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
         Column(
             Modifier
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .cardArt(art)
                 .padding(14.dp)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -407,83 +370,128 @@ internal fun DialTile(
     }
 }
 
-/**
- * The next exercise of the day, with one button to get into it.
- *
- * This is the only place on Home that starts an exercise. The list of today's exercises
- * belongs to the Workout tab and is deliberately not repeated here: one row, the next thing
- * to do, so there is no second list to keep in step with the first.
- */
+/** The next exercise of the day, with one button to get into it. */
 @Composable
-fun ResumeCard(
-    next: ExerciseProgress?,
-    hasPlan: Boolean,
-    started: Boolean,
-    onStart: (ExerciseProgress) -> Unit,
-    onSetUpPlan: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier.fillMaxWidth()) {
-        Column(
-            Modifier.cardArt(CardArt.RESUME).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+fun NextExerciseCard(next: ExerciseProgress, started: Boolean, onStart: () -> Unit, modifier: Modifier = Modifier) {
+    Panel(modifier, tone = PanelTone.LAVENDER, spacing = 12.dp) {
+        // The one thing to do next, big enough to be the screen's headline: the moving
+        // picture, the name, and one large button.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
+                .background(PanelTone.WHITE.container)
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            when {
-                !hasPlan -> {
-                    Text(stringResource(R.string.home_no_plan), style = MaterialTheme.typography.titleMedium)
-                    FilledTonalButton(onClick = onSetUpPlan, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                        Text(stringResource(R.string.action_set_up_plan))
-                    }
-                }
-                next == null -> {
+            Exercises.byId(next.item.exerciseId)?.let { exercise ->
+                DemoThumbnail(exercise, Modifier.size(92.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.home_next_exercise),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    exerciseName(next.item.exerciseId),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+            Text(stringResource(if (started) R.string.action_resume_workout else R.string.action_start_workout))
+        }
+    }
+}
+
+/** Exercises and medicines both: nothing is left of what the doctor asked for today. */
+@Composable
+fun AllDoneCard() {
+    Panel(tone = PanelTone.MINT) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(R.drawable.ic_check, tone = PanelTone.WHITE, tint = StatusColors.good)
+            Text(
+                stringResource(R.string.home_all_done),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+/** Every exercise in the plan today, with how often it has been done. A row opens it. */
+@Composable
+fun TodayExercises(exercises: List<ExerciseProgress>, onOpen: (ExerciseProgress) -> Unit) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
+        Text(
+            stringResource(R.string.home_today_exercises),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        )
+        exercises.forEach { progress ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { onOpen(progress) }
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(exerciseName(progress.item.exerciseId), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        stringResource(R.string.home_all_done),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = StatusColors.good,
-                        fontWeight = FontWeight.Bold,
+                        stringResource(R.string.session_done_today, progress.done, progress.item.timesPerDay),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> {
-                    // The one thing to do next, big enough to be the screen's headline:
-                    // the moving picture, the name, and one large button.
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Exercises.byId(next.item.exerciseId)?.let { exercise ->
-                            DemoThumbnail(exercise, Modifier.size(92.dp))
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                stringResource(R.string.home_next_exercise),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                com.physiosaathi.domain.CustomExercise.nameOf(next.item.exerciseId)
-                                    ?: stringResource(Exercises.byId(next.item.exerciseId)?.nameRes ?: R.string.plan_exercise),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Button(
-                        onClick = { onStart(next) },
-                        modifier = Modifier.fillMaxWidth().height(60.dp),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (started) R.string.action_resume_workout else R.string.action_start_workout,
-                            ),
-                        )
-                    }
+                Icon(
+                    painterResource(if (progress.finished) R.drawable.ic_check else R.drawable.ic_chevron_right),
+                    contentDescription = if (progress.finished) stringResource(R.string.cd_done) else null,
+                    tint = if (progress.finished) StatusColors.good else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** There is a plan, but no exercise or medicine in it that is for today. */
+@Composable
+fun PlanWithNothingToday(onOpenPlan: () -> Unit) {
+    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+        Text(stringResource(R.string.home_plan_nothing_today), style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.action_see_plan))
+        }
+    }
+}
+
+/** The date of the next visit, when there is one, and the report to take along. */
+@Composable
+fun VisitCard(nextVisit: LocalDate?, onReport: () -> Unit) {
+    Panel(spacing = 12.dp) {
+        if (nextVisit != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconBadge(R.drawable.ic_calendar, tone = PanelTone.PEACH)
+                Column {
+                    Text(stringResource(R.string.caregiver_next_visit), style = MaterialTheme.typography.titleMedium)
+                    Text(formatDate(nextVisit), style = MaterialTheme.typography.bodyLarge)
                 }
             }
+        }
+        FilledTonalButton(onClick = onReport, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.nav_report), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -513,40 +521,7 @@ fun CaloriesCard(kilocalories: Int?, modifier: Modifier = Modifier) {
         },
         spoken = kilocalories?.let { stringResource(R.string.home_calories_spoken, it) }
             ?: stringResource(R.string.home_calories_no_weight),
-        art = CardArt.CALORIES,
+        tone = PanelTone.PEACH,
         modifier = modifier,
-    )
-}
-
-/**
- * Today's doses, and the way in to tick them off.
- *
- * Tapping it opens the medicines list, because a patient looking at "1 of 3" is usually about
- * to record the other two. Counts only what is scheduled for today, so it empties and refills
- * with the day rather than growing forever.
- */
-@Composable
-fun MedsCard(taken: Int, total: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    // Nothing scheduled is not the same as nothing taken. With no doses today the tile stops
-    // being a count and becomes the way in to add one, rather than showing "0 of 0" or
-    // disappearing and taking the feature with it.
-    val empty = total <= 0
-    DialTile(
-        title = stringResource(R.string.home_meds_title),
-        icon = R.drawable.ic_medicine,
-        fraction = if (empty) null else taken.toFloat() / total,
-        value = if (empty) stringResource(R.string.session_stat_pending) else "$taken",
-        unit = if (empty) null else stringResource(R.string.home_meds_of, total),
-        caption = stringResource(
-            if (empty) R.string.home_meds_none else R.string.home_meds_hint,
-        ),
-        spoken = if (empty) {
-            stringResource(R.string.home_meds_none)
-        } else {
-            stringResource(R.string.home_meds_spoken, taken, total)
-        },
-        art = CardArt.MEDS,
-        modifier = modifier,
-        onClick = onOpen,
     )
 }

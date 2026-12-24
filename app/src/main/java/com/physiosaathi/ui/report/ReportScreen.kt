@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,8 +39,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.report.ReportFiles
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.formatDate
+import com.physiosaathi.ui.theme.PanelTone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -64,26 +67,29 @@ fun ReportScreen(
             val from = state.fromDay
             val to = state.toDay
             if (from != null && to != null) {
-                Text(stringResource(R.string.report_range), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.report_period_short, formatDate(LocalDate.ofEpochDay(from)), formatDate(LocalDate.ofEpochDay(to))),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (state.lastVisitDay == from) {
-                    Text(stringResource(R.string.report_since_last_visit), style = MaterialTheme.typography.bodyMedium)
+                Panel(tone = PanelTone.LAVENDER) {
+                    Text(stringResource(R.string.report_range), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.report_period_short, formatDate(LocalDate.ofEpochDay(from)), formatDate(LocalDate.ofEpochDay(to))),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (state.lastVisitDay == from) {
+                        Text(stringResource(R.string.report_since_last_visit), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    OutlinedButton(onClick = { pickingDates = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.report_change_dates)) }
                 }
-                OutlinedButton(onClick = { pickingDates = true }) { Text(stringResource(R.string.report_change_dates)) }
             }
 
             Button(
                 onClick = { state.file?.let { ReportFiles.share(context, it, chooserTitle) } },
                 enabled = state.file != null && !state.creating,
-                modifier = Modifier.fillMaxWidth().height(64.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
             ) { Text(stringResource(R.string.action_share_whatsapp), style = MaterialTheme.typography.titleMedium) }
 
-            Text(stringResource(R.string.report_preview), style = MaterialTheme.typography.titleMedium)
+            SectionHeading(stringResource(R.string.report_preview))
             Box(
-                Modifier.fillMaxWidth().aspectRatio(595f / 842f).border(1.dp, MaterialTheme.colorScheme.outline),
+                Modifier.fillMaxWidth().aspectRatio(595f / 842f)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 when {

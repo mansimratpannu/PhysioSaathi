@@ -7,21 +7,39 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.physiosaathi.R
+import com.physiosaathi.account.AccountEntry
 import com.physiosaathi.account.AccountRepository
-import com.physiosaathi.account.AuthResult
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.CredentialProblem
 import com.physiosaathi.account.GoogleSignInResult
+import com.physiosaathi.data.db.BackupSnapshot
+import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.engine.Side
+import com.physiosaathi.sync.ApiResult
+import com.physiosaathi.sync.BackupJson
+import com.physiosaathi.sync.BackupProfile
+import com.physiosaathi.sync.CaregiverRepository
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.sync.SyncRepository
+import com.physiosaathi.testing.FakeBackupServer
 import com.physiosaathi.testing.FakeGoogleAccounts
 import com.physiosaathi.testing.MainDispatcherRule
 import com.physiosaathi.testing.MemoryAccountDao
 import com.physiosaathi.testing.MemoryPreferences
+import com.physiosaathi.testing.accountRow
 import com.physiosaathi.testing.googleIdentity
+import com.physiosaathi.testing.inMemoryDatabase
+import com.physiosaathi.ui.caregiver.ScriptedCaregiverCache
+import com.physiosaathi.ui.caregiver.ScriptedCaregiverServer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,11 +50,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/**
- * The sign-in screen's logic, against the real account code and real password hashing.
- *
- * Robolectric only because the hashing encodes with android.util.Base64.
- */
+/** The login page's logic, over the real repositories and database. Only Firebase is a stand-in. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class LoginViewModelTest {
@@ -45,292 +59,259 @@ class LoginViewModelTest {
     val main = MainDispatcherRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val database = inMemoryDatabase(context)
     private val settings = SettingsRepository(MemoryPreferences())
     private val dao = MemoryAccountDao()
-    private var clock = 1_800_000_000_000L
-    private val accounts = AccountRepository(dao, settings, now = { clock })
+    private val patients = FakeBackupServer()
+    private val doctors = FakeBackupServer()
+    private val accounts = AccountRepository(
+        dao, settings, cloud = { if (it == AccountRole.PATIENT) patients else doctors },
+    )
+    private val sync = SyncRepository(database.backupDao(), settings, apiFactory = { patients })
+    private val caregiver = CaregiverRepository(
+        settings, ScriptedCaregiverCache(), apiFactory = { ScriptedCaregiverServer() },
+        encryptToken = { "enc:$it" }, decryptToken = { it.removePrefix("enc:") },
+    )
     private val made = mutableListOf<LoginViewModel>()
 
     @After
-    fun tearDown() = made.forEach { it.viewModelScope.cancel() }
-
-    /** A patient who set up a password account on this phone and has since signed out. */
-    private suspend fun passwordAccount() {
-        val result = accounts.signUp(
-            name = "Mansi",
-            email = "Mansi@Example.com",
-            password = "chardikala7",
-            repeatPassword = "chardikala7",
-            securityQuestion = "first_school",
-            securityAnswer = "Govt School Patiala",
-        )
-        assertEquals(AuthResult.Ok, result)
-        accounts.signOut()
+    fun tearDown() {
+        made.forEach { it.viewModelScope.cancel() }
+        database.close()
     }
 
-    private fun TestScope.viewModel(google: FakeGoogleAccounts = FakeGoogleAccounts(context)): LoginViewModel =
-        LoginViewModel(accounts, google).also {
-            made += it
-            runCurrent()
-        }
+    private fun TestScope.viewModel(google: FakeGoogleAccounts = FakeGoogleAccounts(context)) = LoginViewModel(
+        accounts, sync, caregiver, google, settings,
+        clearPhone = {
+            withContext(Dispatchers.IO) { database.clearAllTables() }
+            settings.clear()
+        },
+    ).also {
+        made += it
+        runCurrent()
+    }
 
     private suspend fun LoginViewModel.settled(): LoginUiState = state.first { !it.busy }
 
-    @Test
-    fun `the email of the account on this phone is filled in already`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        assertEquals("mansi@example.com", vm.state.first { it.email.isNotEmpty() }.email)
-        assertEquals("first_school", vm.state.value.securityQuestionId)
+    private fun LoginViewModel.fill(email: String = "mansi@example.com", password: String = "chardikala7") {
+        setEmail(email)
+        setPassword(password)
     }
 
-    @Test
-    fun `the right password signs in, whatever the case of the email`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        vm.setEmail(" MANSI@example.com ")
-        vm.setPassword("chardikala7")
-
-        vm.signIn()
-        val state = vm.settled()
-
-        assertTrue(state.signedIn)
-        assertEquals("the password is not kept on screen", "", state.password)
-        assertTrue(settings.isSignedIn())
+    private suspend fun recordsOnPhone() {
+        database.planDao().insertExercise(exercise("mini_squat"))
     }
 
-    @Test
-    fun `a wrong password says so, clears the box, and does not sign in`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        vm.setPassword("not-my-password")
+    private fun exercise(name: String) = PlanExerciseEntity(
+        exerciseId = name, side = Side.LEFT, sets = 3, repsPerSet = 12, timesPerDay = 2, startDay = 20_000,
+    )
 
-        vm.signIn()
-        val state = vm.settled()
-
-        assertFalse(state.signedIn)
-        assertEquals(WrongField.PASSWORD, state.wrongField)
-        assertEquals("", state.password)
-        assertFalse(settings.isSignedIn())
-
-        vm.setPassword("c")
-        assertNull("typing again clears the message", vm.state.value.wrongField)
-    }
-
-    @Test
-    fun `a wrong email is told apart from a wrong password`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        vm.setEmail("someone-else@example.com")
-        vm.setPassword("chardikala7")
-
-        vm.signIn()
-
-        val state = vm.settled()
-        assertFalse(state.signedIn)
-        assertEquals(WrongField.EMAIL, state.wrongField)
-        assertEquals(
-            AuthResult.WrongEmail,
-            accounts.signIn("someone-else@example.com", "chardikala7"),
+    private fun recordsInCloud() {
+        patients.entries["server-token"] = AccountEntry(AccountRole.PATIENT, "Mansi")
+        patients.serverUpdatedAt = 9_000
+        patients.stored = BackupJson.write(
+            BackupSnapshot(planExercises = listOf(exercise("heel_slide").copy(id = 1))),
+            BackupProfile(patientName = "Mansi"), 9_000,
         )
     }
 
-    @Test
-    fun `start fresh clears data and says so`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        var cleared = false
-        val vm = LoginViewModel(accounts, FakeGoogleAccounts(context)) { cleared = true }
-            .also { made += it; runCurrent() }
-
-        vm.startFresh()
-
-        assertTrue(vm.settled().dataCleared)
-        assertTrue(cleared)
-    }
+    private suspend fun plan() = database.backupDao().planExercises().map { it.exerciseId }
 
     @Test
-    fun `five wrong passwords lock sign-in for a minute, the right one included`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
+    fun `signing up makes the account and its entry, and goes on to setup`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        repeat(AccountRepository.TRIES_BEFORE_LOCKOUT) {
-            vm.setPassword("wrong-$it")
-            vm.signIn()
-            vm.settled()
-        }
-        assertEquals(60L, vm.state.value.lockedOutSeconds)
+        vm.setMode(LoginMode.SIGN_UP)
+        vm.setName("Mansi")
+        vm.fill(email = " Mansi@Example.com ")
+        vm.setRepeatPassword("chardikala7")
 
-        vm.setPassword("chardikala7")
-        vm.signIn()
-        val locked = vm.settled()
-        assertFalse("not even the right password while locked", locked.signedIn)
-        assertTrue(locked.lockedOutSeconds > 0)
-
-        clock += AccountRepository.LOCKOUT_MS
-        vm.signIn()
-        assertTrue("after the wait the right password works", vm.settled().signedIn)
-    }
-
-    @Test
-    fun `a lock still running when the screen opens is shown straight away`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        settings.setFailedSignIns(AccountRepository.TRIES_BEFORE_LOCKOUT, clock - 20_000)
-        val vm = viewModel()
-        assertEquals(40L, vm.state.value.lockedOutSeconds)
-    }
-
-    @Test
-    fun `a forgotten password is reset with the security answer, in any case and spacing`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        vm.forgotten()
-        assertEquals(LoginMode.FORGOTTEN, vm.state.value.mode)
-        vm.setAnswer("  govt school PATIALA ")
-        vm.setNewPassword("navapassword1")
-        vm.setRepeatPassword("navapassword1")
-
-        vm.reset()
-
-        assertTrue(vm.settled().signedIn)
-        accounts.signOut()
-        assertEquals("the new password works", AuthResult.Ok, accounts.signIn("mansi@example.com", "navapassword1"))
-        assertEquals(AuthResult.WrongPassword, accounts.signIn("mansi@example.com", "chardikala7"))
-    }
-
-    @Test
-    fun `a wrong security answer changes nothing`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        vm.forgotten()
-        vm.setAnswer("some other school")
-        vm.setNewPassword("navapassword1")
-        vm.setRepeatPassword("navapassword1")
-
-        vm.reset()
-
-        val state = vm.settled()
-        assertFalse(state.signedIn)
-        assertEquals(WrongField.ANSWER, state.wrongField)
-        assertEquals(AuthResult.Ok, accounts.signIn("mansi@example.com", "chardikala7"))
-    }
-
-    @Test
-    fun `new passwords that do not match are caught before anything is checked`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel()
-        vm.forgotten()
-        vm.setAnswer("govt school patiala")
-        vm.setNewPassword("navapassword1")
-        vm.setRepeatPassword("navapassword2")
-
-        vm.reset()
-
-        assertEquals(listOf(CredentialProblem.PASSWORDS_DO_NOT_MATCH), vm.settled().problems)
-    }
-
-    @Test
-    fun `the Google button is only offered when this build can use it`() = runTest(main.dispatcher.scheduler) {
-        assertFalse(viewModel(FakeGoogleAccounts(context, configured = false)).googleOffered)
-        assertTrue(viewModel(FakeGoogleAccounts(context, configured = true)).googleOffered)
-    }
-
-    @Test
-    fun `Google signs in to the account it made here`() = runTest(main.dispatcher.scheduler) {
-        assertEquals(AuthResult.Ok, accounts.signInWithGoogle(googleIdentity()))
-        accounts.signOut()
-        val vm = viewModel(FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity()))))
-
-        vm.signInWithGoogle(context)
-
-        assertTrue(vm.settled().signedIn)
-    }
-
-    @Test
-    fun `Google with the same email joins the password account made here, keeping it`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val vm = viewModel(FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity()))))
-
-        vm.signInWithGoogle(context)
-
-        assertTrue(vm.settled().signedIn)
-        val row = dao.get()!!
-        assertEquals("g-mansi", row.googleSubject)
-        assertEquals("the same account, not a new one", "Mansi", row.displayName)
-    }
-
-    @Test
-    fun `somebody else's Google account cannot open the account on this phone`() = runTest(main.dispatcher.scheduler) {
-        passwordAccount()
-        val stranger = googleIdentity(subject = "g-stranger", email = "stranger@example.com")
-        val vm = viewModel(FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(stranger))))
-
-        vm.signInWithGoogle(context)
+        vm.submit()
         val state = vm.settled()
 
-        assertFalse(state.signedIn)
-        // Said plainly: this Google account is not the account on this phone. It is
-        // not a wrong password, and must not be reported as one.
-        assertEquals(GoogleProblem.DIFFERENT_ACCOUNT, state.googleProblem)
-        assertNull(state.wrongField)
-        assertNull("the account is left exactly as it was", dao.get()!!.googleSubject)
-        assertEquals("mansi@example.com", dao.get()!!.email)
+        assertEquals(LoginDestination.SETUP, state.done)
+        assertEquals(AccountEntry(AccountRole.PATIENT, "Mansi"), patients.entries["server-token"])
+        assertEquals("the password is not kept on screen", "", state.password)
+        assertEquals(AccountRole.PATIENT, accounts.session())
+        assertEquals("mansi@example.com", dao.get()?.email)
     }
 
     @Test
-    fun `a Google sheet that fails or finds no account says which, and closing it says nothing`() = runTest(main.dispatcher.scheduler) {
+    fun `logging in on a new phone brings the records with it`() = runTest(main.dispatcher.scheduler) {
+        recordsInCloud()
+        val vm = viewModel()
+        vm.fill()
+        vm.submit()
+
+        assertTrue(vm.settled().done != null)
+        assertEquals(listOf("heel_slide"), plan())
+        assertTrue("nothing is made or sent", patients.uploads.isEmpty() && patients.calls.none { it.startsWith("entry") })
+    }
+
+    @Test
+    fun `a doctor goes to the doctor's side and nothing of the patient's is touched`() = runTest(main.dispatcher.scheduler) {
+        doctors.entries["server-token"] = AccountEntry(AccountRole.DOCTOR, "Dr Singh")
+        val vm = viewModel()
+        vm.setRole(AccountRole.DOCTOR)
+        vm.fill(email = "doctor@example.com")
+        vm.submit()
+
+        assertEquals(LoginDestination.DOCTOR, vm.settled().done)
+        assertEquals(AccountRole.DOCTOR, accounts.session())
+        assertEquals("doctor@example.com", caregiver.caregiverSession()?.email)
+        assertTrue(patients.calls.isEmpty())
+        assertNull(dao.get())
+    }
+
+    @Test
+    fun `the wrong side of the selector is explained, not worked around`() = runTest(main.dispatcher.scheduler) {
+        patients.entries["server-token"] = AccountEntry(AccountRole.DOCTOR, "Dr Singh")
+        doctors.entries["server-token"] = AccountEntry(AccountRole.PATIENT, "Mansi")
+        val vm = viewModel()
+        vm.fill()
+        vm.submit()
+        assertEquals(R.string.auth_is_doctor_account, vm.settled().error)
+
+        vm.setRole(AccountRole.DOCTOR)
+        assertNull("changing it clears the message", vm.state.value.error)
+        vm.submit()
+        assertEquals(R.string.auth_is_patient_account, vm.settled().error)
+        assertNull(accounts.session())
+    }
+
+    @Test
+    fun `a refused login says so and signs nobody in`() = runTest(main.dispatcher.scheduler) {
+        patients.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        val vm = viewModel()
+        vm.fill()
+        vm.submit()
+
+        val state = vm.settled()
+        assertEquals(R.string.auth_login_refused, state.error)
+        assertNull(state.done)
+        assertFalse(settings.isSignedIn())
+        assertEquals(listOf("signin:mansi@example.com:chardikala7"), patients.calls)
+    }
+
+    @Test
+    fun `a form that is not filled in is not sent`() = runTest(main.dispatcher.scheduler) {
+        val vm = viewModel()
+        vm.submit()
+        assertEquals(
+            listOf(CredentialProblem.EMAIL_EMPTY, CredentialProblem.PASSWORD_TOO_SHORT),
+            vm.state.value.problems,
+        )
+        vm.setMode(LoginMode.SIGN_UP)
+        vm.submit()
+        assertTrue(CredentialProblem.NAME_EMPTY in vm.state.value.problems)
+        vm.forgotPassword()
+        assertEquals(listOf(CredentialProblem.EMAIL_EMPTY), vm.state.value.problems)
+        assertTrue(patients.calls.isEmpty())
+    }
+
+    @Test
+    fun `losing the connection before the records arrive does not open an empty app`() = runTest(main.dispatcher.scheduler) {
+        patients.metaAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        val vm = viewModel()
+        vm.fill()
+        vm.submit()
+
+        assertEquals(R.string.auth_err_offline, vm.settled().error)
+        assertNull(accounts.session())
+        assertNull(patients.session)
+    }
+
+    @Test
+    fun `an account made on this phone before keeps its records when it signs up`() = runTest(main.dispatcher.scheduler) {
+        dao.put(accountRow())
+        recordsOnPhone()
+        val vm = viewModel()
+        assertEquals("filled in already", "mansi@example.com", vm.state.first { it.email.isNotEmpty() }.email)
+        vm.setMode(LoginMode.SIGN_UP)
+        vm.setName("Mansi")
+        vm.fill()
+        vm.setRepeatPassword("chardikala7")
+        vm.submit()
+
+        val state = vm.settled()
+        assertNull(state.otherOwner)
+        assertTrue(state.done != null)
+        assertEquals(listOf("mini_squat"), plan())
+        assertEquals("and they are saved online", 1, patients.uploads.size)
+    }
+
+    @Test
+    fun `somebody else's records are only removed after asking`() = runTest(main.dispatcher.scheduler) {
+        dao.put(accountRow(email = "bibi@example.com"))
+        recordsOnPhone()
+        val vm = viewModel()
+        vm.fill()
+        vm.submit()
+        assertEquals("bibi@example.com", vm.settled().otherOwner)
+        assertEquals(listOf("mini_squat"), plan())
+        assertNull("not in yet", accounts.session())
+
+        vm.cancelWaiting()
+        vm.settled()
+        assertEquals(listOf("mini_squat"), plan())
+        assertNull(patients.session)
+
+        vm.submit()
+        vm.settled()
+        vm.replaceOtherOwner()
+        assertEquals(LoginDestination.SETUP, vm.settled().done)
+        assertTrue(plan().isEmpty())
+        assertTrue("never sent to the wrong account", patients.uploads.isEmpty())
+        assertEquals("mansi@example.com", dao.get()?.email)
+    }
+
+    @Test
+    fun `different records in both places are the patient's to choose between`() = runTest(main.dispatcher.scheduler) {
+        recordsInCloud()
+        recordsOnPhone()
+        val vm = viewModel()
+        vm.fill()
+        vm.submit()
+        val asking = vm.settled()
+        assertTrue(asking.choosingRecords)
+        assertNull(asking.done)
+
+        vm.keepThisPhone()
+        val state = vm.settled()
+        assertTrue(state.done != null)
+        assertFalse(state.choosingRecords)
+        assertEquals(listOf("mini_squat"), plan())
+        assertEquals(1, patients.uploads.size)
+    }
+
+    @Test
+    fun `Google logs in with the token from the sheet, and closing the sheet is not an error`() = runTest(main.dispatcher.scheduler) {
         val google = FakeGoogleAccounts(
             context,
             results = listOf(
-                GoogleSignInResult.NoAccountOnPhone,
-                GoogleSignInResult.Failed("no network"),
                 GoogleSignInResult.Cancelled,
+                GoogleSignInResult.NoAccountOnPhone,
+                GoogleSignInResult.Ok(googleIdentity()),
             ),
         )
         val vm = viewModel(google)
-
-        vm.signInWithGoogle(context)
+        vm.continueWithGoogle(context)
+        vm.settled().let { assertTrue(it.error == null && it.googleProblem == null && it.done == null) }
+        vm.continueWithGoogle(context)
         assertEquals(GoogleProblem.NO_ACCOUNT, vm.settled().googleProblem)
+        assertTrue(patients.calls.isEmpty())
 
-        vm.signInWithGoogle(context)
-        assertEquals(GoogleProblem.FAILED, vm.settled().googleProblem)
-
-        vm.dismissGoogleProblem()
-        vm.signInWithGoogle(context)
-        val closed = vm.settled()
-        assertNull(closed.googleProblem)
-        assertFalse(closed.signedIn)
-        assertNull(closed.wrongField)
+        vm.continueWithGoogle(context)
+        assertEquals(LoginDestination.SETUP, vm.settled().done)
+        assertEquals(listOf("google:id-token-g-mansi"), patients.signIns)
+        assertEquals("g-mansi", dao.get()?.googleSubject)
     }
 
-    @Test fun `a Google account is known to be one, so no password is offered`() = runTest {
-        // signUp stores a random UUID in the password column for a Google account, so the
-        // password check can only ever fail and the question can only ever be absent.
-        assertEquals(AuthResult.Ok, accounts.signInWithGoogle(googleIdentity()))
-        accounts.signOut()
-
-        val state = viewModel().settled()
-        assertTrue(state.googleAccount)
-        // Nothing for the forgotten-password flow to ask, which is why offering it lied.
-        assertNull(state.securityQuestionId)
-    }
-
-    @Test fun `a password account still offers the password`() = runTest {
-        passwordAccount()
-        val state = viewModel().settled()
-        assertFalse(state.googleAccount)
-        assertEquals("first_school", state.securityQuestionId)
-    }
-
-    @Test fun `no account on the phone is said plainly, not blamed on the password`() = runTest {
-        // No signUp at all: the gate should never route here, but when it does the screen
-        // used to report a wrong password for an account that does not exist.
+    @Test
+    fun `a forgotten password is a link by email`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        vm.setEmail("mansi@example.com")
-        vm.setPassword("chardikala7")
-        vm.signIn()
-
-        val state = vm.settled()
-        assertTrue(state.noAccount)
-        assertNull(state.wrongField)
-        assertFalse(state.signedIn)
+        vm.setEmail("Mansi@example.com")
+        vm.forgotPassword()
+        assertEquals("Mansi@example.com", vm.settled().resetSentTo)
+        assertEquals(listOf("reset:mansi@example.com"), patients.calls)
     }
 }

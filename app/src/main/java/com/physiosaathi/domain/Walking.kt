@@ -20,7 +20,7 @@ enum class Gait { WALK, RUN }
 
 /** Where the stride length came from, so the screen can be honest about the distance. */
 enum class StrideSource {
-    /** The patient measured their own stride and typed it in: the best we can do. */
+    /** Typed in by the patient. No longer asked for, but walks saved that way still say so. */
     MEASURED,
 
     /** Worked out from their height. */
@@ -97,7 +97,6 @@ object Walking {
         durationMs: Long,
         heightCm: Int? = null,
         weightKg: Float? = null,
-        measuredStrideCm: Float? = null,
         activity: ActivityType = ActivityType.WALK,
         enteredMetres: Int? = null,
         measuredMetres: Int? = null,
@@ -106,7 +105,7 @@ object Walking {
         val safeMs = max(0L, durationMs)
         val cadence = cadence(safeSteps, safeMs)
         val gait = gaitFrom(cadence)
-        val stride = stride(heightCm, gait, measuredStrideCm)
+        val stride = stride(heightCm, gait)
         // Four cases, in order of how much they can be trusted, and no invented kilometres
         // in any of them. A satellite measurement wins outright, including over steps: a
         // stride worked out from somebody's height is a decent guess and this is not a guess
@@ -157,15 +156,11 @@ object Walking {
     /**
      * How long one step is.
      *
-     * A measured stride always wins. Failing that, a step is a fairly steady fraction of a
-     * person's height — about 0.41 of it walking, and longer running, because a runner reaches
-     * further with each stride. With no height either, we fall back to an adult average and
+     * A step is a fairly steady fraction of a person's height — about 0.41 of it walking, and longer running, because a runner reaches
+     * further with each stride. With no height, we fall back to an adult average and
      * say so on the screen, so nobody reads the distance as a measurement.
      */
-    fun stride(heightCm: Int?, gait: Gait, measuredStrideCm: Float? = null): Stride {
-        if (measuredStrideCm != null && measuredStrideCm in MIN_STRIDE_CM..MAX_STRIDE_CM) {
-            return Stride(measuredStrideCm, StrideSource.MEASURED)
-        }
+    fun stride(heightCm: Int?, gait: Gait): Stride {
         val fraction = if (gait == Gait.RUN) RUN_STRIDE_FRACTION else WALK_STRIDE_FRACTION
         if (heightCm != null && heightCm in PatientProfile.MIN_HEIGHT_CM..PatientProfile.MAX_HEIGHT_CM) {
             return Stride(heightCm * fraction, StrideSource.HEIGHT)
@@ -194,20 +189,14 @@ object Walking {
      *
      * Zero without a body weight, as everywhere else: the caller decides whether that means
      * "nothing" or "cannot say".
-     *
-     * [measuredStrideCm] is the patient's measured stride when they have set one, and is
-     * preferred over the height estimate exactly as it is for a recorded walk. Leaving it
-     * out would put the two halves of one calorie total on different distances, and
-     * understate the half belonging to whoever took the trouble to measure.
      */
     fun kilocaloriesFromSteps(
         steps: Int,
         weightKg: Float?,
         heightCm: Int?,
-        measuredStrideCm: Float? = null,
     ): Int {
         if (steps <= 0) return 0
-        val strideCm = stride(heightCm, Gait.WALK, measuredStrideCm).centimetres
+        val strideCm = stride(heightCm, Gait.WALK).centimetres
         val metres = steps * strideCm / 100f
         val hours = (metres / 1000f) / AMBIENT_PACE_KMH
         return kilocalories(
@@ -291,17 +280,6 @@ object Walking {
     /** Rounds a distance for display: metres below a kilometre, kilometres above it. */
     fun showMetresAsKm(metres: Int): Boolean = metres >= 1000
 
-    /** The daily step target a plan starts from, before a physiotherapist changes it. */
-    const val DEFAULT_STEP_GOAL = 3_000
-
-    /** Sensible bounds for a goal the patient can set, so a slip cannot make it unreachable. */
-    const val MIN_STEP_GOAL = 100
-    const val MAX_STEP_GOAL = 30_000
-
-    /** A measured stride outside these is a typing slip, not a person. */
-    const val MIN_STRIDE_CM = 20f
-    const val MAX_STRIDE_CM = 200f
-
     private const val RUN_CADENCE_SPM = 130f
     private const val WALK_STRIDE_FRACTION = 0.414f
     private const val RUN_STRIDE_FRACTION = 0.50f
@@ -384,11 +362,6 @@ data class WalkTotals(
 ) {
     val kilometres: Float get() = metres / 1000f
     val isEmpty: Boolean get() = walks == 0
-
-    /** How much of the day's step goal is done, 0f..1f. */
-    fun goalFraction(goal: Int): Float = if (goal <= 0) 0f else (steps.toFloat() / goal).coerceIn(0f, 1f)
-
-    fun goalMet(goal: Int): Boolean = goal > 0 && steps >= goal
 
     companion object {
         val NONE = WalkTotals(0, 0, 0, null, 0L)

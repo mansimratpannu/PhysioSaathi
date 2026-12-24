@@ -44,8 +44,6 @@ class BackupProfileTest {
             doctorName = "Dr Kaur",
             nextVisitEpochDay = 20_400L,
             lastVisitEpochDay = 20_300L,
-            stepGoal = 4_500,
-            strideCm = 68.5f,
             profile = PatientProfile(
                 goal = Goal.RECOVER,
                 ageYears = 61,
@@ -79,7 +77,6 @@ class BackupProfileTest {
         assertNull(back?.profile?.ageYears)
         assertNull(back?.profile?.heightCm)
         assertNull(back?.profile?.weightKg)
-        assertNull(back?.strideCm)
         assertNull(back?.nextVisitEpochDay)
         assertNull(back?.lastVisitEpochDay)
         assertEquals("", back?.patientName)

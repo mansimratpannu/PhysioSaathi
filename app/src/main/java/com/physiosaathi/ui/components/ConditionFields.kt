@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -20,7 +19,6 @@ import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
 import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.domain.RecoveryStage
-import com.physiosaathi.domain.Recommender
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.session.sideLabel
@@ -28,7 +26,7 @@ import com.physiosaathi.ui.session.sideLabel
 /**
  * The questions about an injury: which part, which side, how much it hurts, how recent.
  *
- * Shared between onboarding and the advisor. Onboarding asks them only of someone whose goal
+ * Onboarding asks them only of someone whose goal
  * is [com.physiosaathi.domain.Goal.RECOVER] -- somebody here to lose weight has no affected
  * side, and being asked which of their knees is injured is both useless and alarming.
  */
@@ -44,7 +42,7 @@ fun InjuryFields(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BodyPart.entries.forEach { part ->
                 val on = part in profile.affectedAreas
-                FilterChip(
+                ChoicePill(
                     selected = on,
                     onClick = {
                         val areas = if (on) profile.affectedAreas - part else profile.affectedAreas + part
@@ -58,7 +56,7 @@ fun InjuryFields(
         Text(stringResource(R.string.advisor_side), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Side.entries.forEach { side ->
-                FilterChip(
+                ChoicePill(
                     selected = profile.affectedSide == side,
                     onClick = { onChange(profile.copy(affectedSide = side)) },
                     label = { Text(stringResource(sideLabel(side))) },
@@ -87,10 +85,9 @@ fun InjuryFields(
 /**
  * How steadily the person can stand.
  *
- * This is the single most important safety gate in the app -- it is what stops a standing
- * exercise being suggested to somebody who cannot stand -- so it is asked of anyone whose
- * balance might be affected, whatever brought them here. Everyone else is taken to stand
- * freely until they say otherwise in Settings.
+ * It decides whether the app sets a step goal at all, and how high, so it is asked of anyone
+ * whose balance might be affected, whatever brought them here. Everyone else is taken to stand
+ * freely until they say otherwise.
  */
 @Composable
 fun StandingFields(
@@ -114,7 +111,13 @@ fun StandingFields(
     }
 }
 
-fun partLabel(part: BodyPart): Int = Recommender.partName(part)
+fun partLabel(part: BodyPart): Int = when (part) {
+    BodyPart.KNEE -> R.string.rec_part_knee
+    BodyPart.ANKLE -> R.string.rec_part_ankle
+    BodyPart.HIP -> R.string.rec_part_hip
+    BodyPart.SHOULDER -> R.string.rec_part_shoulder
+    BodyPart.NECK -> R.string.rec_part_neck
+}
 
 fun painLabel(pain: PainAtRest): Int = when (pain) {
     PainAtRest.NONE -> R.string.pain_none

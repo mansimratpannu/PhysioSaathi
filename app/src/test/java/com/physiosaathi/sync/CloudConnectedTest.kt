@@ -41,8 +41,6 @@ class CloudConnectedTest {
             nextVisitEpochDay = null,
             lastVisitEpochDay = null,
             profile = PatientProfile(),
-            stepGoal = 4000,
-            strideCm = null,
         )
         assertTrue(settings.cloudConnected())
         assertTrue(settings.backupAllowed())

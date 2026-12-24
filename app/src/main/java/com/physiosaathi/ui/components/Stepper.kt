@@ -2,6 +2,7 @@ package com.physiosaathi.ui.components
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +27,7 @@ fun Stepper(label: String, value: Int, range: IntRange, onValueChange: (Int) -> 
         FilledTonalIconButton(
             onClick = { onValueChange(value - 1) },
             enabled = value > range.first,
-            modifier = Modifier.semantics { contentDescription = decrease },
+            modifier = Modifier.size(48.dp).semantics { contentDescription = decrease },
         ) { Text("−", style = MaterialTheme.typography.titleLarge) }
         Text(
             value.toString(),
@@ -37,7 +38,7 @@ fun Stepper(label: String, value: Int, range: IntRange, onValueChange: (Int) -> 
         FilledTonalIconButton(
             onClick = { onValueChange(value + 1) },
             enabled = value < range.last,
-            modifier = Modifier.semantics { contentDescription = increase },
+            modifier = Modifier.size(48.dp).semantics { contentDescription = increase },
         ) { Text("+", style = MaterialTheme.typography.titleLarge) }
     }
 }

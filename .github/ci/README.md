@@ -16,13 +16,12 @@ It is the standard Android debug setup, so its passwords are the usual ones:
 **This key is public.** Never use it for a release or for Play: anybody can sign an APK with it. The
 real release key is set up separately (see `RELEASE_CHECKLIST.md`) and is never committed.
 
-## Making Android Studio use the same key (optional)
+## Builds from a PC use it too
 
-A phone that has the CI build will refuse a build from Android Studio, and the other way round, because
-each is signed with a different debug key. To swap between them without uninstalling, copy this file
-over your own debug key (back yours up first):
+`app/build.gradle.kts` signs every debug build with this file, so builds from Android Studio, a PC and
+CI install over each other. It is also the key Firebase has a Google sign-in client for.
 
-- Windows: `copy .github\ci\debug.keystore %USERPROFILE%\.android\debug.keystore`
-- macOS / Linux: `cp .github/ci/debug.keystore ~/.android/debug.keystore`
+A phone holding a debug build signed with a PC's own key (made before 2026-12-22) refuses these builds
+until that one is uninstalled.
 
 Uninstalling the app deletes its data on the phone, so back up first (Settings → Back up) if it matters.

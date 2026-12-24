@@ -24,9 +24,9 @@
 
 | Question | Answer | Why |
 |---|---|---|
-| Does your app collect or share any of the required user data types? | **Yes** | Backup sends an email address and health data to a server. Opt-in, but still collection. |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** | The app refuses any address that is not `https`, except localhost for development. `sync/Backup.kt`, `isAddressSafe`, with tests in `SyncTest.kt`. |
-| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the Firebase account, backup, links, invites and proposals; Delete the backup removes the backup alone. Settings also clears everything on the phone. `sync/FirebaseServer.kt`. |
+| Does your app collect or share any of the required user data types? | **Yes** | Logging in sends an email address and name to Firebase, and a patient's health records are saved there. |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | The Firebase SDKs connect over TLS only. |
+| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the Firebase account, its records, links, invites, requests, the doctor's plan and ID; Delete the backup removes the records alone. Doctor and family accounts have no button for this yet and must ask by email. Settings also clears everything on the phone. `sync/FirebaseServer.kt`. |
 
 > ### On the deletion question
 >
@@ -35,10 +35,11 @@
 > yours: [PUT THE URL OF A PAGE OR FORM WHERE SOMEBODY CAN ASK YOU TO DELETE THEIR ACCOUNT. IT
 > CAN BE A PAGE WITH YOUR EMAIL ADDRESS ON IT, BUT IT HAS TO EXIST AND YOU HAVE TO ANSWER IT.]
 >
-> Deleting the account removes the account row, the backup and every token it holds, in one
-> transaction. There is no grace period and no soft-delete flag: the rows go. A token issued
-> before the deletion stops working immediately, which is tested, because a token that outlived
-> its account would become a key to whatever the next person to register that email stores.
+> Deleting the account removes the records, links, invites, requests, the doctor's plan and ID from Firestore first and the
+> Firebase Auth user last. There is no grace period and no soft-delete flag.
+>
+> **Still to do:** a doctor's or family member's account can only be deleted by asking. Play's rule
+> covers every account made in the app, so add a button before release.
 
 ## Section 2: Data types
 
@@ -46,25 +47,24 @@
 
 **Personal info → Email address**
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
-- Required or optional: **Optional** (only if the user sets up backup)
-- Purpose: **App functionality**, **Account management** — it identifies whose backup is whose
-- Source: `sync/FirebaseServer.kt` (Firebase Auth email/password), stored by Google Firebase`
+- Required or optional: **Required** (everybody logs in)
+- Purpose: **App functionality**, **Account management** — it is the login
+- Source: `sync/FirebaseServer.kt` (Firebase Auth and `users/{uid}`), stored by Google Firebase
 
 **Personal info → User IDs** *(added 2026-12-20, with Google sign-in)*
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
-- Required or optional: **Optional** (only for somebody who signs in with Google and backs up)
+- Required or optional: **Required** (everybody logs in)
 - Purpose: **Account management**
-- What it covers: Google's permanent id for the person (`sub` in the Google id token). The
-  server stores it with the account so that a Google sign-in is matched to the right backup even
-  if the person's Gmail address later changes.
-- Source: `sync/FirebaseServer.kt` (Firebase Auth Google), stored by Google Firebase`
-  (`accounts.google_subject`)
+- What it covers: the Firebase account id, and for somebody who logs in with Google, Google's
+  permanent id for them; and the patient or doctor ID the app gives each account (PT-… or DR-…)
+- Source: `sync/FirebaseServer.kt` (Firebase Auth), stored by Google Firebase
 
 **Personal info → Name**
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
-- Required or optional: **Optional**
-- Purpose: **App functionality** — a restore puts the patient's own details back
-- What it covers: the patient's name and their doctor's name
+- Required or optional: **Required** (asked at sign-up)
+- Purpose: **App functionality**, **Account management**
+- What it covers: the name on the account, which a doctor's request shows to the patient they ask and
+  an accepted request shows to the doctor; and the patient's doctor's name if they enter it
 - Source: `sync/BackupJson.kt`, `BackupProfile`
 
 **Health and fitness → Health info**
@@ -80,14 +80,13 @@
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
 - Required or optional: **Optional**
 - Purpose: **App functionality**
-- What it covers: walks and recorded activities, with steps, distance and duration; daily step
-  totals
+- What it covers: walks and recorded activities, with steps, distance and duration; weigh-ins; daily
+  step totals
 - Source: `sync/BackupJson.kt`
 
-> **"Shared" is No throughout.** Google defines sharing as transfer to a *third party*. The
-> backup goes to a server the user nominates, for the user's own benefit, and nobody else
-> receives it. If you later run a server for your users, that is still not sharing — but if you
-> ever pass data to anyone else, this changes and so does the policy.
+> **"Shared" is No throughout.** Google defines sharing as transfer to a *third party*, and does not
+> count a service provider working for you (Firebase) or a transfer the user asks for (family and a
+> doctor they invite or accept). If you ever pass data to anyone else, this changes and so does the policy.
 
 ### Not collected — do not declare these
 
@@ -151,8 +150,7 @@ Writing these answers turned up that **`Backup.Keys.PROFILE` was declared and ne
 nothing wrote the patient's details into a backup and nothing read them out. A restore brought
 back the plan, the sessions, the medicines, the walks and the step totals, but not the name, age,
 height, weight, goal, affected body part, pain level, recovery stage or mobility — so height,
-which turns steps into a distance, and the age, weight and condition the advisor and the starter
-plan are built from, all came back empty.
+which turns steps into a distance, and the age, weight and condition, all came back empty.
 
 **It is now in the backup**, which is why "Personal info → Name" is declared above. The cost is
 real and is stated plainly in the privacy policy: the patient's name, their doctor's name and the
@@ -170,13 +168,14 @@ the details on the phone alone, rather than blanking them — covered by
 `BackupProfileTest.a_backup_with_no_profile_in_it_reads_as_null`.
 
 
-## Optional AI suggestions + YouTube (added 2026-12-22)
+## The doctor's plan
 
-- **AI suggestions (optional, consent-gated):** age, height, weight, goal,
-  affected area, pain and progress numbers are sent to Google Gemini via
-  Firebase AI Logic only when the patient taps Ask AI and consents.
-  Declare as health/fitness data shared with Google for app functionality;
-  free-tier content may be used by Google to improve its products.
-  No name/email/phone is sent.
+A linked doctor writes the patient's exercises, medicines (name, dose, times) and a note into the
+patient's own Firestore account. It is health information, already covered by the answers above, and
+goes only between the patient and the doctor they accepted. The doctor can see whether the patient's
+phone has received it.
+
+## YouTube links
+
 - **YouTube demonstration links:** tapping opens YouTube (Google) outside
   the app. No data is sent by the app itself beyond the video URL.

@@ -23,10 +23,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -39,7 +37,6 @@ data class WalkUiState(
     val availability: StepSensor.Availability = StepSensor.Availability.READY,
     /** The walk in progress, or the one just finished. */
     val result: WalkResult? = null,
-    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
     val today: WalkTotals = WalkTotals.NONE,
     val todayWalks: List<WalkEntity> = emptyList(),
     val saved: Boolean = false,
@@ -117,7 +114,6 @@ class WalkViewModel(
                 durationMs = ms,
                 heightCm = settings.profile.heightCm,
                 weightKg = settings.profile.weightKg,
-                measuredStrideCm = settings.strideCm,
                 activity = activity,
                 enteredMetres = measured ?: entered,
                 measuredMetres = measured,
@@ -127,7 +123,6 @@ class WalkViewModel(
             state = state,
             availability = availability,
             result = live,
-            stepGoal = settings.stepGoal,
             today = com.physiosaathi.domain.Walks.total(todayWalks),
             todayWalks = todayWalks,
             saved = saved,
@@ -226,7 +221,6 @@ class WalkViewModel(
                 durationMs = duration,
                 heightCm = s.profile.heightCm,
                 weightKg = s.profile.weightKg,
-                measuredStrideCm = s.strideCm,
                 activity = type,
                 enteredMetres = satelliteMetres.takeIf { it > 0 } ?: enteredMetres.value,
                 measuredMetres = satelliteMetres.takeIf { it > 0 },

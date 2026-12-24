@@ -7,10 +7,7 @@ import com.physiosaathi.R
 import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.account.GoogleSignInResult
-import com.physiosaathi.data.PlanRepository
-import com.physiosaathi.domain.ProposalApply
-import com.physiosaathi.domain.StoredProposal
-import com.physiosaathi.engine.Exercises
+import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.CaregiverInvite
 import com.physiosaathi.sync.CaregiverLinks
@@ -38,7 +35,6 @@ class FamilyViewModel(
     private val caregiver: CaregiverRepository,
     private val accounts: AccountRepository,
     private val google: GoogleAccounts,
-    private val plan: PlanRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FamilyUiState())
@@ -63,7 +59,7 @@ class FamilyViewModel(
             // wait for the password/Google proof rather than opening a sheet unasked.
             if (account != null && connection.connected && connection.hasToken) {
                 apply(caregiver.links()) { state, links -> state.copy(links = links) }
-                loadProposalsQuietly()
+                loadRequestsQuietly()
             }
         }
     }
@@ -73,7 +69,32 @@ class FamilyViewModel(
     /** Loads (or reloads) the links, proving who the patient is first if needed. */
     fun showLinks(context: Context) = launchAction(context) { credential ->
         apply(caregiver.links(credential)) { state, links -> state.copy(links = links) }
-        loadProposalsQuietly()
+        loadRequestsQuietly()
+    }
+
+    /** Lets the doctor who asked see this patient's progress, as an invite code would. */
+    fun acceptRequest(context: Context, request: LinkRequest) = launchAction(context) { credential ->
+        answered(request, caregiver.acceptRequest(request, credential), R.string.request_accepted)
+        reloadLinksQuietly()
+    }
+
+    fun declineRequest(context: Context, request: LinkRequest) = launchAction(context) { credential ->
+        answered(request, caregiver.declineRequest(request, credential), R.string.request_declined)
+    }
+
+    /** An answered request leaves the screen, and so does one that is no longer there to answer. */
+    private fun answered(request: LinkRequest, result: CaregiverResult<Unit>, notice: Int) {
+        val gone = result == CaregiverResult.Failed(SyncErrorKind.REQUEST_GONE)
+        if (result is CaregiverResult.Ok || gone) {
+            _state.update {
+                it.copy(
+                    requests = it.requests.filterNot { r -> r.doctorUid == request.doctorUid },
+                    notice = if (gone) R.string.err_request_gone else notice,
+                )
+            }
+        } else {
+            apply(result) { state, _ -> state }
+        }
     }
 
     fun createInvite(context: Context, role: LinkRole = LinkRole.CAREGIVER) =
@@ -110,122 +131,11 @@ class FamilyViewModel(
         }
     }
 
-    /**
-     * Accepts a doctor's proposal: server first, then the plan change on this phone.
-     *
-     * Server first is the safety rule. If the doctor has been removed since sending,
-     * the server refuses and nothing here is applied. Only after it accepts does this
-     * phone change the plan, through the same PlanRepository the patient edits with,
-     * so history is kept the same way. Medicine changes are never applied: they live
-     * in the proposal's note only.
-     */
-    fun acceptProposal(context: Context, stored: StoredProposal) =
-        launchAction(context) { credential ->
-            if (stored.id !in _state.value.acceptedOnServer) {
-                when (val result = caregiver.acceptProposal(stored.id, credential)) {
-                    is CaregiverResult.Ok ->
-                        _state.update { it.copy(acceptedOnServer = it.acceptedOnServer + stored.id) }
-                    is CaregiverResult.Failed -> {
-                        // Gone or refused (a removed doctor's proposal): take it off
-                        // the screen and say so, rather than leaving a button that
-                        // can only fail.
-                        _state.update {
-                            it.copy(
-                                proposals = it.proposals.filterNot { p -> p.id == stored.id },
-                                notice = if (result.kind == SyncErrorKind.NO_BACKUP_THERE) {
-                                    R.string.proposal_no_longer_available
-                                } else {
-                                    null
-                                },
-                                error = if (result.kind == SyncErrorKind.NO_BACKUP_THERE) {
-                                    null
-                                } else {
-                                    result.kind
-                                },
-                            )
-                        }
-                        return@launchAction
-                    }
-                    CaregiverResult.NeedsSignIn -> {
-                        _state.update { it.copy(needsSignIn = true) }
-                        return@launchAction
-                    }
-                    CaregiverResult.NotConnected -> return@launchAction
-                }
-            }
-            applyToPlan(stored)
-        }
-
-    /** Makes the accepted proposal's exercise changes in the local plan. */
-    private suspend fun applyToPlan(stored: StoredProposal) {
-        val today = java.time.LocalDate.now().toEpochDay()
-        val current = plan.exercises.first()
-        val result = ProposalApply.plan(
-            currentPlan = current,
-            proposal = stored.proposal,
-            todayEpochDay = today,
-            knownExerciseIds = Exercises.ALL.map { it.id }.toSet(),
-        )
-        result.removals.forEach { plan.removeExercise(it, today) }
-        result.changes.forEach { (row, item) ->
-            plan.editExercise(row, item.side, item.sets, item.reps, item.timesPerDay, today)
-        }
-        result.additions.forEach { row ->
-            plan.addExercise(row.exerciseId, row.side, row.sets, row.repsPerSet, row.timesPerDay, today)
-        }
-        _state.update {
-            it.copy(
-                proposals = it.proposals.filterNot { p -> p.id == stored.id },
-                acceptedOnServer = it.acceptedOnServer - stored.id,
-                notice = if (result.skipped.isEmpty()) {
-                    R.string.proposal_applied
-                } else {
-                    R.string.proposal_applied_some_skipped
-                },
-                noticeCount = result.skipped.size,
-                error = null,
-            )
-        }
-    }
-
-    fun declineProposal(context: Context, stored: StoredProposal) =
-        launchAction(context) { credential ->
-            when (val result = caregiver.declineProposal(stored.id, credential)) {
-                is CaregiverResult.Ok -> _state.update {
-                    it.copy(
-                        proposals = it.proposals.filterNot { p -> p.id == stored.id },
-                        notice = R.string.proposal_declined,
-                    )
-                }
-                is CaregiverResult.Failed -> _state.update {
-                    it.copy(
-                        proposals = if (result.kind == SyncErrorKind.NO_BACKUP_THERE) {
-                            it.proposals.filterNot { p -> p.id == stored.id }
-                        } else {
-                            it.proposals
-                        },
-                        notice = if (result.kind == SyncErrorKind.NO_BACKUP_THERE) {
-                            R.string.proposal_no_longer_available
-                        } else {
-                            null
-                        },
-                        error = if (result.kind == SyncErrorKind.NO_BACKUP_THERE) {
-                            null
-                        } else {
-                            result.kind
-                        },
-                    )
-                }
-                CaregiverResult.NeedsSignIn -> _state.update { it.copy(needsSignIn = true) }
-                CaregiverResult.NotConnected -> Unit
-            }
-        }
-
-    private suspend fun loadProposalsQuietly() {
-        val result = caregiver.pendingProposals()
-        if (result is CaregiverResult.Ok) {
-            _state.update { it.copy(proposals = result.value.filter { p -> p.isPending }) }
-        }
+    private suspend fun loadRequestsQuietly() {
+        val id = caregiver.patientShareId()
+        if (id is CaregiverResult.Ok) _state.update { it.copy(shareId = id.value) }
+        val waiting = caregiver.waitingRequests()
+        if (waiting is CaregiverResult.Ok) _state.update { it.copy(requests = waiting.value) }
     }
 
     private suspend fun reloadLinksQuietly() {
@@ -320,7 +230,7 @@ class FamilyViewModel(
 
     companion object {
         val Factory = physioViewModelFactory {
-            FamilyViewModel(it.caregiverRepository, it.accountRepository, it.googleAccounts, it.planRepository)
+            FamilyViewModel(it.caregiverRepository, it.accountRepository, it.googleAccounts)
         }
     }
 }
@@ -343,15 +253,10 @@ data class FamilyUiState(
     val googleProblem: GoogleProblem? = null,
     /** A success worth saying out loud, as a string resource. */
     val notice: Int? = null,
-    /** A number for the notice, when it takes one (changes that could not be applied). */
-    val noticeCount: Int = 0,
-    /** Doctor proposals waiting for the patient's decision. */
-    val proposals: List<StoredProposal> = emptyList(),
-    /**
-     * Proposals the server has accepted but this phone has not finished applying.
-     * Kept so a failure mid-apply can be retried without asking the server again.
-     */
-    val acceptedOnServer: Set<String> = emptySet(),
+    /** This patient's own ID, for a doctor to add them by. Null until it is known. */
+    val shareId: String? = null,
+    /** Doctors asking to be linked, waiting for this patient's answer. */
+    val requests: List<LinkRequest> = emptyList(),
 ) {
     /** Whether the buttons can act: signed in already, or a password typed / Google to ask. */
     val ready: Boolean

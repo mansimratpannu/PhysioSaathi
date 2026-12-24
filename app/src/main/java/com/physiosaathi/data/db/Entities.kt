@@ -144,16 +144,11 @@ data class DayStepsEntity(
 )
 
 /**
- * The account, of which there is exactly one.
+ * Whose records this phone holds. There is exactly one.
  *
- * The password is not here. What is here is a PBKDF2 hash of it and the salt that made it
- * (see account/Passwords.kt), which is not enough to sign in with.
- *
- * Recovery is a security question rather than an email, and its answer is hashed the same way
- * as the password. It was chosen when the app had no internet permission at all; it stays the
- * choice now that it has one, because the server sends no mail and the patient who needs this
- * most is the one locked out on a bus with no signal. A reset link that needs a connection is
- * no use at the moment somebody is standing in front of a screen they cannot get past.
+ * Firebase Auth checks passwords and sends the reset emails; see account/AccountRepository.
+ * The password and recovery columns are from versions where the phone did that itself. They
+ * are kept, empty, because dropping them would need a migration that gains nobody anything.
  */
 @Entity(tableName = "account")
 data class AccountEntity(

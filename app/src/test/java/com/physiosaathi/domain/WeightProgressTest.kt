@@ -7,13 +7,6 @@ import org.junit.Test
 
 class WeightProgressTest {
 
-    private fun profile(
-        goal: Goal? = Goal.LOSE_WEIGHT,
-        pain: PainAtRest = PainAtRest.NONE,
-        stage: RecoveryStage = RecoveryStage.UNKNOWN,
-        mobility: Mobility = Mobility.STANDS_FREELY,
-    ) = PatientProfile(goal = goal, painAtRest = pain, stage = stage, mobility = mobility)
-
     /** Weighings every [every] days, each [stepKg] lighter than the last. */
     private fun series(count: Int, startKg: Float, stepKg: Float, every: Long = 7) =
         (0 until count).map { Weighing(day = it * every, kilograms = startKg - stepKg * it) }
@@ -70,53 +63,22 @@ class WeightProgressTest {
         assertEquals(WeightTrend.TOO_SOON, WeightProgress.trend(emptyList()))
     }
 
-    // ----- the safety gates -------------------------------------------------------------
+    // ----- what is said about it --------------------------------------------------------
 
     @Test
-    fun `a stall never adds work for somebody in bad pain`() {
-        val stuck = WeightTrend.STUCK
-        assertEquals(
-            ProgressSuggestion.NO_CHANGE_NOT_SAFE,
-            WeightProgress.suggestion(stuck, profile(pain = PainAtRest.BAD)),
-        )
-    }
-
-    @Test
-    fun `a stall never adds work during a fresh injury`() {
-        assertEquals(
-            ProgressSuggestion.NO_CHANGE_NOT_SAFE,
-            WeightProgress.suggestion(WeightTrend.STUCK, profile(stage = RecoveryStage.FRESH)),
-        )
-    }
-
-    @Test
-    fun `a stall never adds work for somebody who cannot stand`() {
-        assertEquals(
-            ProgressSuggestion.NO_CHANGE_NOT_SAFE,
-            WeightProgress.suggestion(WeightTrend.STUCK, profile(mobility = Mobility.SITTING_ONLY)),
-        )
-    }
-
-    @Test
-    fun `a stall does offer more work when that is safe`() {
-        assertEquals(ProgressSuggestion.DO_MORE, WeightProgress.suggestion(WeightTrend.STUCK, profile()))
-        assertEquals(
-            ProgressSuggestion.DO_MORE,
-            WeightProgress.suggestion(WeightTrend.BARELY_MOVING, profile()),
-        )
+    fun `a stall is a question for the doctor, never more exercise`() {
+        assertEquals(ProgressSuggestion.ASK_THE_DOCTOR, WeightProgress.suggestion(WeightTrend.STUCK))
+        assertEquals(ProgressSuggestion.ASK_THE_DOCTOR, WeightProgress.suggestion(WeightTrend.BARELY_MOVING))
     }
 
     @Test
     fun `losing weight explicitly changes nothing`() {
-        assertEquals(ProgressSuggestion.NO_CHANGE, WeightProgress.suggestion(WeightTrend.LOSING, profile()))
+        assertEquals(ProgressSuggestion.NO_CHANGE, WeightProgress.suggestion(WeightTrend.LOSING))
     }
 
     @Test
-    fun `falling fast sends them to a person, not to more exercises`() {
-        assertEquals(
-            ProgressSuggestion.SEE_SOMEBODY,
-            WeightProgress.suggestion(WeightTrend.FALLING_FAST, profile()),
-        )
+    fun `falling fast sends them to a person`() {
+        assertEquals(ProgressSuggestion.SEE_SOMEBODY, WeightProgress.suggestion(WeightTrend.FALLING_FAST))
     }
 
     // ----- when to ask ------------------------------------------------------------------
@@ -164,18 +126,7 @@ class WeightProgressTest {
         )
     }
 
-    // ----- the numbers offered ----------------------------------------------------------
-
-    @Test
-    fun `a raised step goal stays inside what the step advice considers sane`() {
-        assertEquals(StepGoalAdvice.HIGHEST, WeightProgress.raisedStepGoal(StepGoalAdvice.HIGHEST))
-        assertEquals(3_500, WeightProgress.raisedStepGoal(3_000))
-    }
-
-    @Test
-    fun `the extra work offered is one repetition, not a recalculation`() {
-        assertEquals(1, WeightProgress.EXTRA_REPS_PER_SET)
-    }
+    // ----- the numbers shown ------------------------------------------------------------
 
     @Test
     fun `lost so far reads the right way round`() {

@@ -14,25 +14,13 @@ enum class CredentialProblem {
     PASSWORD_IS_THE_EMAIL,
     PASSWORDS_DO_NOT_MATCH,
     NAME_EMPTY,
-
-    /**
-     * A recovery question was chosen but left unanswered.
-     *
-     * Without this the question was dropped in silence -- the account was made, nothing
-     * was stored, and the patient found out only on the day they could not get in, which
-     * is the one day it had to work.
-     */
-    SECURITY_ANSWER_EMPTY,
 }
 
 object Credentials {
 
     /**
-     * Eight, not twelve.
-     *
-     * This is a phone held by one person, with no network and no way to guess at it remotely.
-     * The realistic threat is somebody picking the phone up, not a cracking rig. A rule long
-     * enough to force a written-down password would make things worse, not better.
+     * Eight, not twelve. Firebase slows down and then refuses repeated guesses, and a rule
+     * long enough to force a written-down password would make things worse, not better.
      */
     const val MIN_PASSWORD = 8
 
@@ -62,32 +50,13 @@ object Credentials {
     fun checkRepeat(password: String, repeat: String): CredentialProblem? =
         if (password != repeat) CredentialProblem.PASSWORDS_DO_NOT_MATCH else null
 
-    /**
-     * The answer to a chosen recovery question, which is as much a credential as the
-     * password: a blank one means the question cannot be stored at all.
-     */
-    fun checkSecurityAnswer(answer: String): CredentialProblem? =
-        if (answer.isBlank()) CredentialProblem.SECURITY_ANSWER_EMPTY else null
-
-    /**
-     * Everything wrong with a sign-up, in the order the fields appear on the screen.
-     *
-     * [recoveryAnswer] is checked only when recovery was switched on; leave it null when
-     * it was not, since there is then no question to answer.
-     */
-    fun checkSignUp(
-        name: String,
-        email: String,
-        password: String,
-        repeat: String,
-        recoveryAnswer: String? = null,
-    ): List<CredentialProblem> =
+    /** Everything wrong with a sign-up, in the order the fields appear on the screen. */
+    fun checkSignUp(name: String, email: String, password: String, repeat: String): List<CredentialProblem> =
         listOfNotNull(
             checkName(name),
             checkEmail(email),
             checkPassword(password, email),
             checkRepeat(password, repeat),
-            recoveryAnswer?.let { checkSecurityAnswer(it) },
         )
 
     /** Stored and compared in lower case: nobody means a different account by a capital letter. */

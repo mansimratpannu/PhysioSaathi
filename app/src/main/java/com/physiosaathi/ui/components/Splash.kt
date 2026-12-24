@@ -22,10 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.physiosaathi.R
 import com.physiosaathi.ui.theme.StatusColors
 import kotlinx.coroutines.delay
@@ -36,12 +34,9 @@ private const val SPLASH_MS = 1100L
 /**
  * The app's name, on its own, when the app opens.
  *
- * NOT the design this came from, and deliberately. That one fills the screen with the brand
- * colour and puts the name in white on top of it; here the brand colour is a red that
- * Theme.kt keeps for one thing only, the STOP-PAIN button, and a red screen on every single
- * launch is the surest way to make that red ordinary. The name is drawn in the brand red on
- * the app's own dark background instead, which is the same idea without spending the one
- * signal the app cannot afford to weaken.
+ * The logo keeps its red and the name is in ink, on the page's own colour. Not a red screen:
+ * Theme.kt keeps solid red for the STOP-PAIN button, and a screenful of it on every single
+ * launch is the surest way to make that red ordinary.
  *
  * It also does not hold anything up: the app is already loading underneath, and [onDone]
  * fires on a timer rather than waiting for anything.
@@ -80,11 +75,9 @@ fun SplashOverlay(onDone: () -> Unit) {
                 modifier = Modifier.size(96.dp),
             )
             Text(
-                stringResource(R.string.app_name).uppercase(),
-                color = StatusColors.brand,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 3.sp,
+                stringResource(R.string.app_name),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineLarge,
                 textAlign = TextAlign.Center,
             )
         }

@@ -8,12 +8,12 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each of the 12 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. Custom exercises can be added by name and counted by tapping. |
+| **Guide** | Shows each of the 30 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. An exercise the doctor writes in by name is counted by tapping. |
 | **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); or counts by tapping when the camera cannot be used (no form or range-of-motion claim then). |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
-| **Suggest** | Asks a few questions (what is being treated, height, weight, age, pain, what the patient can do today) and sorts the exercises for that patient, with the reason for every line. |
+| **Plan** | The patient's plan comes from their doctor, through the app: exercises, medicines with dose and times, and a note. It starts on the patient's phone by itself and a card on Home says what changed. The patient reads it and follows it; only the doctor changes it. |
 | **Remind** | Alarms for exercises and medicines (with snooze), a medicine tracker with tablet-stock warnings, and a missed-dose prompt that never advises taking a dose late. |
-| **Back up & share** | Optional daily auto-backup to Firebase (Auth + Firestore), an encrypted export file, and linked family/doctor accounts: family see a read-only dashboard, the doctor can propose plan changes the patient accepts or declines. Needs the Firebase project in `FIREBASE_SETUP.md`; `server/` is legacy. |
+| **Account & sharing** | Everybody logs in or signs up with Firebase as a patient or a doctor. A patient's records are saved to Firestore as they change and come back on a new phone. Also an encrypted export file, and linked family/doctor accounts: family see a read-only dashboard, the doctor sees the same and writes the plan. Needs the Firebase project in `FIREBASE_SETUP.md`; `server/` is legacy. |
 | **Motivate** | A daily streak, plus charts of how far the joint moves and how much of the plan was done each week. |
 | **Report** | A one-page PDF summary, with a range-of-motion line per exercise, to share with the doctor on WhatsApp. |
 
@@ -27,7 +27,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 4. [How the exercise engine works](#4-how-the-exercise-engine-works)
 5. [The thirty exercises and their placeholder thresholds](#5-the-thirty-exercises-and-their-placeholder-thresholds)
 6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
-7. [The exercise advisor: which exercises suit whom](#7-the-exercise-advisor-which-exercises-suit-whom)
+7. [The doctor's plan, and what setup asks](#7-the-doctors-plan-and-what-setup-asks)
 8. [Walking and running](#8-walking-and-running)
 9. [Tests](#9-tests)
 10. [Translations](#10-translations)
@@ -39,23 +39,23 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 ## 1. Rules we follow: privacy and safety
 
-- **Online only for backup and linked family/doctor accounts.** No analytics of our own, and
-  nothing is sent unless the patient connects a backup themselves, after which it also runs
-  daily unless switched off, and family/doctor the patient invites can read that backup
-  (see *Backing up, and what that costs*). Every exercise, angle and figure is worked out on
-  the phone. The app holds the `INTERNET` permission for those features; it used to hold none
-  at all, and the consequences of the change are written out rather than glossed over.
+- **Online for the account, saved records and linked family/doctor accounts.** No analytics of our
+  own. Logging in needs the internet; after that the app works without it. A patient's records are
+  saved to their account as they change, which Settings → Backup can turn off, and only family or a
+  doctor the patient invites can read them (see *Saving online, and what that costs*). Every
+  exercise, angle and figure is worked out on the phone. The app holds the `INTERNET` permission for
+  those features; it used to hold none at all, and the consequences of the change are written out
+  rather than glossed over.
 - **No images are stored.** Camera frames are processed in memory and thrown away. Only numbers are
   saved: reps, form warnings, times, pain stops and medicines taken.
-- **No cloud backup.** `allowBackup="false"` and `data_extraction_rules.xml` keep the data on the phone.
+- **No Android cloud backup.** `allowBackup="false"` and `data_extraction_rules.xml` keep the data out of the phone maker's and Google's own device backups.
 - **Location only while recording, and no route is kept.** The app asks for `ACCESS_FINE_LOCATION` so
   it can measure distance, listens only between Start and Stop with a notification showing, and keeps
   the total in metres and nothing else -- no coordinates, no route, no map, no background permission.
   It is optional: refuse it and walks fall back to the step counter as before (see section 8).
-- **The app never prescribes.** Exercises are chosen from the built-in list (or added by name as
-  custom exercises, counted by tapping only), with the sets, reps and times per day that the
-  patient copies from the doctor's sheet. The app never changes them by itself: a linked doctor
-  may *propose* a change, and only the patient accepting it applies it.
+- **The app never prescribes.** The plan is written by the doctor the patient linked, and by nobody
+  else: the app suggests no exercises, and the patient cannot add or change any. Accepting the doctor
+  is the consent, and the screen where they accept says so: plans they send start by themselves.
 - **Disclaimer.** The "does not replace your doctor" text is at the top of this README and at the
   bottom of the PDF report. It is **not** currently shown as an onboarding step or a Settings page.
 - **A large "STOP – PAIN" button is visible while repetitions are being counted** (the active
@@ -111,7 +111,7 @@ Dependency injection is done by hand in `AppContainer.kt`; there's no Hilt.
 app/src/main/
 ├─ AndroidManifest.xml          permissions (CAMERA, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
 │                               RECEIVE_BOOT_COMPLETED, ACTIVITY_RECOGNITION), receivers,
-│                               FileProvider; INTERNET (backup only); step sensors optional
+│                               FileProvider; INTERNET (login, saved records); step sensors optional
 ├─ assets/pose_landmarker_lite.task   MediaPipe pose model (~5.8 MB, stored uncompressed)
 ├─ res/drawable/ic_launcher_*   the app icon: a red figure in motion on black, as an adaptive
 │                               icon (foreground + a monochrome copy for Android 13 themed icons)
@@ -126,8 +126,8 @@ app/src/main/
    │   ├─ Smoother.kt             moving average against jitter
    │   ├─ RepCounter.kt           the rep state machine
    │   ├─ Joints.kt               what can be measured (knee, trunk lean, ankle, neck, …)
-   │   ├─ ExerciseDefinitions.kt  the 30 exercises AS DATA: thresholds, and the facts the
-   │   │                          advisor reads (body part, posture, load, balance, effort)
+   │   ├─ ExerciseDefinitions.kt  the 30 exercises AS DATA: thresholds, and facts about each
+   │   │                          (body part, posture, load, balance, effort)
    │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
    │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
    ├─ pose/          CameraX + MediaPipe: PoseCamera (camera setup), PoseAnalyzer (frames),
@@ -137,7 +137,7 @@ app/src/main/
    ├─ domain/        pure rules (unit-tested): Progress (day status, streak), Reminders, Report
    │                 Trends.kt: range of motion over time, weekly adherence
    │                 Profile.kt: what the patient told us about themselves, and their BMI
-   │                 Recommender.kt: WHICH EXERCISE SUITS WHOM — every rule, in one file
+   │                 DoctorPlan.kt: a doctor's plan, and what it changes on the phone
    │                 Walking.kt: steps → distance, calories, pace; and the step-counter tally
    ├─ data/          Room database (db/), DataStore settings (settings/), repositories
    ├─ reminders/     AlarmManager scheduler, notification channels, broadcast receivers
@@ -146,7 +146,7 @@ app/src/main/
    │                 session/SessionVoice.kt   spoken coaching (the phone's own text-to-speech)
    │                 session/ExerciseDemo.kt   draws the demo figure
    │                 history/ProgressCharts.kt the range-of-motion line and the weekly bars
-   │                 advisor/  the questions, and the sorted exercises with their reasons
+   │                 caregiver/ family and doctor: dashboard, plan editor, requests
    │                 walk/     the walk stopwatch, its live figures and today's walks
    └─ util/          language picker helper, dates, safe intents
 ```
@@ -155,43 +155,46 @@ The build also writes the database layout to `app/schemas/` as JSON. Those files
 migration is written against the previous version's layout, and Room checks the migrated database
 against the new one.
 
-Screens: **Onboarding** (language → account → goal → details → about you → starting plan → permissions, with a "look around first" skip), **Home**, **My plan**,
+Screens: **Onboarding** (language → account → goal → details → about you → your doctor → permissions; the account step is the login page and cannot be skipped), **Login** (Patient or Doctor), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
-**Report**, **Settings**, **Exercise advisor**, **Walk or run**, and the **family/doctor**
-dashboard for a linked relative or doctor. Settings rows are: Account, Language, Permissions,
-Reminders, Theme (animations and text size), Backup, Family & doctor, I'm a family member,
-I'm a doctor, Sounds, Camera, and Clear all data.
-The history screen also holds the **Progress** charts, and the instructions page of a session holds the
-moving demo figure and a **Listen to the steps** button. The advisor opens from the bottom of **My plan**,
-and **Walk or run** from a tile on Home.
+**Report**, **Settings**, **Walk or run**, and the **family/doctor** dashboard for a linked relative or
+doctor, with the **plan editor** for the doctor. The bar along the bottom has five places: Home, Workout,
+My plan, Progress, Settings. Settings starts with what the doctor's plan needs: the **patient ID** to give
+out, then *Your doctor's plan* (My doctor, Next visit date, Report for doctor, Reminders), *During an
+exercise* (Sounds, Camera), *You and your records* (Account, Backup, Family, I'm a family member, Why I use
+the app), *This phone* (Language, Look and text size, Permissions), and Clear all data on its own at the end.
+Nothing in Settings changes the plan.
+The Progress screen also holds the charts, today's steps, calories and accuracy, and the
+weight card, and the instructions page of a session holds the
+moving demo figure and a **Listen to the steps** button. **Walk or run** and
+the other activities open from the lower half of **Workout**.
 
 ### Colours
 
-The app takes its colours from the icon: a red figure on black. It is **always dark**. It does
-not follow the phone's light/dark setting and it does not use Android's "dynamic colour", so
-every patient sees the same screens and a photograph of a problem means the same thing on
-anyone's phone. All of it lives in `ui/theme/Theme.kt`.
+A pale grey page, white rounded cards, soft pastel panels (lavender, mint, peach, blush) and
+near-black "ink" buttons. **Light is the default**; Settings -> Theme also offers dark, or
+following the phone. It does not use Android's "dynamic colour", so the same theme looks the
+same on every phone. All of it lives in `ui/theme/Theme.kt`, and the shared cards, pills and
+fields are in `ui/components/Kit.kt`.
 
-One rule governs that file:
+**[DESIGN.md](DESIGN.md) is the full guide**: read it before adding or changing a screen.
+
+One rule governs the palette:
 
 > **A large block of solid red means STOP.**
 
 The patient must be able to find the pain button without reading the words on it, so no
-ordinary button is allowed to be red. The brand red `#E53935` is used for headings and accents;
-filled buttons are a warm off-white on near-black, which is also the strongest contrast
-available to an older patient with poor sight.
+ordinary button is allowed to be red. The brand red is for the logo only.
 
-`StatusColors` in the same file holds the colours that carry a meaning rather than a style, and
-they come in two kinds that must not be swapped:
+`StatusColors` holds the colours that carry a meaning rather than a style, and they come in two
+kinds that must not be swapped:
 
 | Kind | Examples | Why it is that shade |
 |---|---|---|
 | **Fills** -- a solid block with white text on it | `goodFill`, `stopFill`, `infoFill` | Dark, or the white text on top cannot be read |
-| **Text, icons and chart marks** on the dark background | `good`, `warning`, `caution`, `info` | Light, or the words cannot be read against near-black |
+| **Text, icons and chart marks** on a page, card or panel | `good`, `warning`, `caution`, `info` | Dark in the light theme and light in the dark one, or the words cannot be read |
 
-The same colour cannot do both jobs: dark green on black is unreadable as words, and white on
-light green is unreadable as a label. The calendar day circles and the session status strip use
-the fills; everything else uses the light set.
+`ThemeContrastTest` checks every one of these pairs at 4.5 to 1 or better, in both themes.
 
 ## 4. How the exercise engine works
 
@@ -250,11 +253,11 @@ engine uses the side the camera sees best and sticks to it, so the angle does no
 `ExerciseDefinitions.kt`, add its name, steps and any warnings to the three `strings.xml` files, and add a
 test in `ExerciseEngineTest.kt`.
 
-Awards are personal, never a leaderboard: 28 awards in Bronze/Silver/Gold
+Awards are personal, never a leaderboard: 24 awards in Bronze/Silver/Gold
 tiers (streaks to 90 days, sessions/reps milestones, perfect weeks, medicine
-streaks, step-goal days, movement personal bests, pain easing, comeback after
+streaks, movement personal bests, pain easing, comeback after
 a break, variety, early bird, active days) plus levels. Pain-stopped sessions
-are never penalised, earned awards are never taken away, and they travel in
+are never penalised, a bad week never takes an award away, and they travel in
 the backup. In Progress, tapping a calendar day selects it and the
 "Details for this day" button opens that day in full (exercises and pain,
 medicines, walks/steps, weight, awards earned that day).
@@ -302,40 +305,33 @@ physiotherapist times to judge whether someone can manage at home. The calf rais
 because bending them lifts the heels without using the calf at all.
 
 Exercises 13–30 are moderate/high activity only. **Advanced** (high-activity) exercises are
-labelled "only if your physiotherapist agrees" and the advisor only suggests them when the
-patient's record shows readiness: settled recovery stage, no pain at rest, settled recent
-pain, and (for somebody recovering) a track record of doing the current plan. Balance holds,
+labelled "only if your physiotherapist agrees". Balance holds,
 band work and walking exercises are tap-counted honestly — the camera cannot count them and
 claims no form check. Every exercise has a verified YouTube demonstration link on its Video
 tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
 between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
 
-The advisor scores all thirty from profile (age/height/weight/BMI, goal, area/side, stage,
-mobility) plus the recent record (pain scores/trend, adherence, pain-stopped sessions, ROM,
-steps, weight trend). An optional **Ask AI** button (consent dialog first; only
-age/height/weight/goal/area/pain/progress numbers sent, no name/email/phone) lets Gemini
-via Firebase AI Logic re-rank what the on-device safety gate already allows — it cannot
-unblock an exercise, exceed the gate's dose, or invent one; any failure falls back to the
-on-device suggestions with an honest source label. See FIREBASE_SETUP.md to enable AI Logic.
-
-Most exercises are standing or sitting because one phone camera sees them well; the lying-down exercises are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Custom exercises added by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
+Most exercises are standing or sitting because one phone camera sees them well; the lying-down exercises are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Exercises the doctor writes in by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
 The leg raise is measured against the **trunk**, not the floor. Because of that, leaning the body cannot "fake" a rep (this is tested).
 
 ## 6. Plan, streak, voice, charts, reminders and report
 
-**Plan.** Exercises (from the built-in list, or custom exercises added by name) with sets, reps per set and times per day — animated stick-figure thumbnails beside each; medicines with
-name, dose, times of day and an optional tablet count that warns when stock runs low (about a week left). Edits **keep history**: each item has a start and end day. Editing ends the
+**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list, or written in by name) with sets, reps per set and times per day — animated stick-figure thumbnails beside each; medicines with
+name, dose, times of day and an optional tablet count that warns when stock runs low (about a week left). The tablet count is the patient's own and survives a change of dose. Changes **keep history**: each item has a start and end day. A change ends the
 old version and starts a new one today, so past days and reports keep the plan they really had.
 
 **Medicine names.** Typing in the medicine name field suggests common names used after injuries and
 operations (generic names, plus well-known Indian brands as "Brand (generic)", in
 `domain/MedicineNames.kt`). Names only: no doses or strengths, and any other name can still be typed.
-The dose is always copied from the doctor's sheet.
+This list is in the doctor's editor, where a dose is required.
 
 **Sessions.** A session asks for sets × reps. It is **done** when all reps were completed without a
 pain stop. Practice sessions (exercises not in the plan) are saved but do not count for the plan.
 
-**Home** leads with the next exercise due (tap to start it) and a doctor-report entry.
+**Home** shows what the doctor asked for today and nothing else: anything new from the doctor, the next
+exercise, all of today's exercises, today's medicines, the next visit with the report for it, and the
+streak. With no plan yet it shows the patient's ID to give to the doctor. Steps, calories and charts are
+on Progress.
 
 **Streak.** A day is **complete** when every planned exercise session **and** every scheduled medicine
 dose was done. The streak counts complete days in a row up to today. If today is not finished yet, it
@@ -393,7 +389,8 @@ covers exercise reminders; medicine times live with each medicine in the plan.
 
 **Report.** One A4 page, black and white: patient, doctor, period; per exercise sessions done/planned,
 total reps, reps with form warnings, the most common warning and the **best angle reached**; doses
-taken/scheduled per medicine; current streak, days missed and **how much pain was reported**; every
+taken/scheduled per medicine; current streak, days missed and **how much pain was reported**; **every
+step the phone counted** (total, average per day counted, highest day) and the recorded walks; every
 pain stop (date, time, exercise); and, in whatever room is genuinely left at the foot of the page, a
 **range-of-motion line** per exercise with the target angle dashed across it; footer *"Generated by Physio
 Saathi on the patient's phone. No video is recorded."*. The default period is **since the last doctor
@@ -402,135 +399,60 @@ the period since the plan started. Long lists shrink to "…and N more" so it al
 is in English. **Share on WhatsApp** opens Android's share sheet
 through a `FileProvider`, so only that one file is shared, never storage access.
 
-## 7. The exercise advisor: which exercises suit whom
+## 7. The doctor's plan, and what setup asks
 
-### The goal: who the app is for
+### How a plan reaches the patient
 
-The app was built for physiotherapy patients and assumed everyone using it was recovering from
-something. That assumption was wrong, and it showed: a healthy person was asked which of their
-knees was injured, and was then offered the gentle range-of-movement exercises given to someone
-six weeks after an operation.
+1. The patient gives the doctor their ID (or an invite code) and accepts the doctor's request. That
+   screen says a plan the doctor sends will start by itself.
+2. The doctor opens the patient and taps **Make a plan** or **Change the plan**. The editor starts from
+   the last plan sent, or, the first time, from what the patient's phone last saved, because the plan
+   sent takes the place of all of it. If neither can be loaded, nothing can be written.
+3. Before sending, the doctor confirms, and anything that will **stop** is listed by name.
+4. The patient's phone picks the plan up when the app opens, each time Home comes back into view, and
+   about every two hours in between. There are no push messages (that would need a server), so with the
+   app closed it can take a couple of hours, and longer with no internet.
+5. The phone compares the plan with what it has and changes only what differs, in one database
+   transaction, keeping history. Reminders follow. A card on Home and a notification say what changed.
+6. The phone confirms the version, and the doctor's screen changes from "has not picked it up yet" to
+   "It is on the patient's phone".
 
-The first question onboarding asks is now **what brings you here**, and the answer (`Goal` in
-`domain/Profile.kt`) decides three separate things:
+**What must never happen is a medicine stopping because a message went wrong.** So a plan is always sent
+whole, never as a list of changes; it is checked on both phones; one part that cannot be read makes the
+whole plan unreadable, and an unreadable plan changes nothing and is not confirmed. An exercise from a
+newer version of the app is left out, and My plan says an update is needed.
 
-| Goal | Extra questions | Camera asked up front | What the advisor puts first |
-|---|---|---|---|
-| Recover from an injury or operation | Body part, side, pain, stage, standing | Yes | Gentle range of movement |
-| Lose weight | None | No | Movement that carries the body, plus a note pointing at Walk or run |
-| Get stronger and fitter | None | Yes | Strengthening work |
-| Stay healthy and active | None | No | Everyday movement |
-| Manage a long-term condition | Standing | No | Everyday movement, plus the walking note |
+**Two doctors, or two phones.** Each version has a number, and a plan is only accepted by the rules if it
+follows the version it was started from. Otherwise the doctor is told it changed elsewhere and can load
+the latest. A doctor who is removed can send nothing more; the plan already on the phone stays.
 
-Three things about this are deliberate:
+**A plan typed in before this existed** stays, can be removed line by line but not added to, and is
+replaced by the first plan a doctor sends.
 
-- **The goal orders the list; it never unblocks anything.** `suitsGoal` is worth 16 points
-  against the 50 the treated joint is worth, and the blockers in `Recommender.blockers` do not
-  consult it at all. Somebody who says they are here to get stronger and also says they feel
-  unsteady is still kept off one-legged work. There is a test that asserts exactly this
-  (`a goal never unblocks an exercise`).
-- **Questions nobody can answer are not asked.** Only the recovery goal has an injury to ask
-  about. The standing question is asked more widely, because it is the gate on every standing
-  exercise and a person's balance changes.
-- **Only the permissions the goal needs are requested at the start.** A permission prompt for a
-  feature somebody has not met yet is usually refused, and a refusal is far harder to undo than
-  a question deferred, so the camera is left to the exercise session for anyone who is not
-  there to exercise in front of it.
+Limits: 12 exercises, 20 medicines, a 1,000-character note. The plan is `users/{patient}/plan/current` in
+Firestore. Code: `domain/DoctorPlan.kt`, `sync/PlanJson.kt`, `sync/DoctorPlanSync.kt`,
+`ui/caregiver/PlanEditor.kt`, `ui/caregiver/HomeNotices.kt`, `ui/plan/`.
 
-The measurements can be edited afterwards in Profile; the goal and the next-visit date are asked in onboarding and cannot currently be changed afterwards.
+### What setup asks
 
+The first question is **what brings you here**, and the answer (`Goal` in `domain/Profile.kt`) decides:
 
-Many patients reach us with no written sheet, or with one they cannot read. The advisor
-(**My plan → Which exercises suit me?**) asks a few questions and sorts the same thirty built-in
-exercises for that person, saying why for every line.
+| Goal | Extra questions | Camera asked up front |
+|---|---|---|
+| Recover from an injury or operation | Body part, side, pain, stage, standing | Yes |
+| Lose weight | None | No |
+| Get stronger and fitter | None | Yes |
+| Stay healthy and active | None | No |
+| Manage a long-term condition | Standing | No |
 
-**What it asks.** Age; height in centimetres and weight in kilograms (from which it works out BMI);
-which part is being treated (knee, ankle, hip, shoulder, neck — any number of them); which side;
-how much it hurts sitting still; how long since the injury or the operation; what the patient can do
-safely today (cannot stand yet / stands holding a chair / stands and walks alone); and whether they
-feel dizzy or unsteady. Every answer is optional, and the advisor says less when it knows less
-rather than guessing. The answers stay on the phone with everything else and never enter the
-shared report.
+- **Questions nobody can answer are not asked.** Only the recovery goal has an injury to ask about.
+- **Only the permissions the goal needs are requested at the start.** A prompt for a feature somebody has
+  not met yet is usually refused, and a refusal is hard to undo.
+- **None of the answers chooses an exercise.** They set the
+  calorie figures and, for losing weight, the weight card on Progress. That card reports the trend and,
+  when it stalls, says to ask the doctor; it never offers more exercise.
 
-**What each exercise says about itself.** `ExerciseDefinitions.kt` now carries, next to the angles,
-the facts the rules need: the body part, the posture the written steps ask for, whether the
-patient's own weight goes through the healing joint, whether the body ends up balanced on one leg,
-whether the exercise is gentle movement or strength work, and whether it is itself a daily task.
-Those facts were read off the step text, not invented: where the steps say "stand", the exercise is
-standing here, even though a physiotherapist might also teach a seated version.
-
-**The rules** are all in `domain/Recommender.kt`, which is short on purpose — a physiotherapist can
-read the whole of the advisor's thinking in one sitting and tell us which line is wrong. It may
-reorder the list and it may say "not yet", and it must always show its reason. It never invents an
-exercise, never changes a prescription, and never hides why it said something.
-
-It says **not yet** only for things the patient told us about themselves:
-
-| It waits when | Because |
-|---|---|
-| the steps need standing and the patient cannot stand yet | nothing to stand on |
-| the exercise balances on one leg and the patient is unsteady, or cannot stand | a fall costs more than the exercise gains |
-| the joint carries body weight and the pain is bad | load on an angry joint |
-| the joint carries body weight and the injury is under two weeks old | too soon for load |
-
-Weight for height never bans anything by itself. Extra weight moves the exercises that do **not**
-carry it to the top of the list and adds "hold a support, and stop if the pain rises" to the ones
-that do — because weight-bearing work is how a knee gets strong again, and a blanket ban would take
-that away. Being underweight is said once, at the top, with a note to keep the repetitions low.
-
-Being 65 or older adds the balance warning even when nobody said "unsteady", shortens the sets, and
-moves **sit to stand** up the list: getting out of a chair is the movement that decides whether
-someone keeps living on their own.
-
-Each suggestion carries a starting amount (gentle movement little and often, strength work in fewer
-bigger helpings, everything cut back by pain and by the first weeks) and an **Add to my plan**
-button that copies it into the plan at that amount, on the side being treated, exactly as if it had
-been typed in from a doctor's sheet. It can be edited there afterwards.
-
-Two properties are checked by tests over 2,592 made-up patients rather than argued about: an
-exercise with a blocker is **never** offered, and the full built-in list **never** leaves a patient
-with nothing to do. When some smaller list would leave nothing, the advisor says so and sends them
-to a physiotherapist instead of showing an empty page.
-
-### The plan we suggest
-
-Sorting the exercise list is not the same as answering "what do I do tomorrow morning". The
-last question of onboarding is answered by `domain/Planner.kt`, which turns the advisor's
-opinion into a handful of exercises with a starting amount for each.
-
-**How many.** `Planner.size` starts at four and comes down for whatever the person told us
-they are carrying:
-
-| What they said | Plan size |
-|---|---|
-| Nothing in particular | 4 |
-| Here to get stronger | 5 |
-| Some pain at rest | 3 |
-| Bad pain at rest | 2 |
-| Injury less than two weeks old | at most 3 |
-| Cannot stand yet | at most 3 |
-| 65 or older | at most 3 |
-
-Never fewer than 2 and never more than 5. These are a judgement about what somebody will still
-be doing in a fortnight, not a clinical dosage: adding an exercise in the plan editor is easy,
-and recovering from a first week that felt impossible is not.
-
-**Which ones.** Taken in the advisor's own order, skipping anything it marked NOT_NOW. A body
-part the person is being treated for may fill up to three of the slots; any other part is
-capped at two, so a healthy person is not handed four exercises for the same joint.
-
-**How much of each.** `Recommender.dose` already works this out, and the plan does not
-second-guess it: gentle movement goes little and often, strength work in fewer bigger
-helpings, and pain, a fresh injury, age or being underweight all cut it down.
-
-**It can be refused.** Every number has a stepper, every line has a Remove, and
-"I will make my own" is a full-width button beside the accept button rather than a line of
-grey text. A suggestion somebody cannot refuse is a prescription, and this app does not write
-those. Declining starts the plan empty; the exercises are then added by hand from My plan or
-the advisor, exactly as before this feature existed.
-
-The plan is written through the ordinary `PlanRepository.addExercise`, so a plan created here
-is indistinguishable afterwards from one built by hand.
+After the questions, a page shows the patient's ID and says the plan comes from their doctor.
 
 ## 8. Walking and running
 
@@ -550,12 +472,11 @@ Only two things are measured. Everything else is worked out from them.
 | **Time** | Measured with the clock that does not jump when the time zone changes. |
 | **Walking or running** | From **cadence** (steps a minute): 130 or more is counted as running. |
 | **Distance** | Steps × step length. |
-| **Step length** | The patient's own measured figure if they typed one in the plan; else about 0.41 of their height walking and 0.50 running; else an adult average. The screen says which of the three was used. |
+| **Step length** | About 0.41 of the patient's height walking and 0.50 running; else an adult average. The screen says which of the two was used. |
 | **Speed and pace** | Distance ÷ time. Pace is withheld below 100 m, where it is noise. |
 | **Calories** | MET value for the speed × weight in kilograms × hours. **No weight, no figure** — the screen asks for the weight instead of printing a guess. |
 
-The height and weight are the ones the exercise advisor already asks for (section 7), so a patient who
-has used the advisor gets better distances with no extra typing.
+The height and weight are the ones setup asks for (section 7), and can be changed in the profile.
 
 Gait is decided **before** the step length, from cadence, which needs no step length at all. Doing it the
 other way round would be circular: the step length depends on whether they are running, and the speed
@@ -613,71 +534,79 @@ still install the app and use the exercises, the reminders and the report.
 
 ### Where the walks turn up
 
-- **The walk screen** — the live figures, today's total against the step goal, and today's walks (each can
+- **The walk screen** — the live figures, today's count, and today's walks (each can
   be deleted).
-- **Home** — a line with today's steps against the goal, once there is a walk to show.
+- **Progress** — today's steps. **There is no daily step goal anywhere in the app:** it counts whatever
+  the patient walks and judges none of it. How much to walk is for their doctor to say.
 - **History** — the steps and distance on the day you tap, and a **Steps each week** chart in Progress,
   scaled to the patient's own best week rather than to a target, because the question that chart answers
   is whether they are walking more than they were.
-- **The PDF report** — one line with the walks, steps, distance and calories over the period, next to the
-  adherence figures. "Walking: none recorded" when there were none, so its absence is on the record too.
-- **My plan** — the daily step goal (default 3,000, deliberately low) and the optional measured step length live with the plan they belong to, not in Settings.
+- **The PDF report** — one line with every step the phone counted (total, average, highest day; a day with
+  no count is left out of the average, not counted as zero), and one with the recorded walks, steps, distance and calories over the period, next to the
+  adherence figures. "Recorded walks: none" when there were none, so its absence is on the record too.
 
-### Backing up, and what that costs
+### Saving online, and what that costs
 
-Until this version the app had **no `INTERNET` permission at all**, and the README said so as a
-promise. That promise has changed, so here is exactly what changed and what did not.
+The first versions had **no `INTERNET` permission at all**, and the README said so as a promise.
+Then backup was something a patient could connect. Now Firebase is the login and the database, so
+here is exactly what that means.
 
-**What did not change.** Every exercise, angle, rep, step, calorie and recommendation is still
-worked out on the phone, and the app is completely usable with backup never connected: no cloud
-sign-in means nothing is ever sent. **What did change:** once a backup connection
-exists, backup runs automatically about once a day (Settings → Backup can turn that off), as well
-as whenever somebody presses the button. There is still no sync-on-launch and no sync-on-change.
+**What did not change.** Every exercise, angle, rep, step, and calorie is still
+worked out on the phone. The phone's own database (Room) is still what every screen reads and
+writes, so once somebody is logged in the app opens and records exercises with no connection.
 
-**What did change.** With an email and password -- or, for an account signed in with
-Google, the Google account sheet instead of a password -- Settings → Backup sends one JSON
-snapshot of the patient and their history to Firebase (Google), under the patient Firebase account. The phone account stays local/offline; Firebase is only for backup/sharing, and existing local users connect with the same email/password (created in Firebase on first backup) or Google. That is a real copy of
-somebody's medical history, with their name on it, leaving their phone.
+**What did change.** Everybody logs in, and a patient's records are kept in Firestore under their
+account: a real copy of somebody's medical history, with their name on it, off their phone.
 
 | | |
 |---|---|
-| Sent | the patient (name, doctor's name, appointments, age, height, weight, goal, affected part, side, pain, stage, mobility), plus plan, medicines, finished sessions, dose logs, walks, daily step totals and step goal |
-| Not sent | the password, its hash, the security answer, anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times |
-| When | automatically about once a day once backup is connected (switchable off in Settings), and on a button press |
-| Where | Firebase Authentication + Cloud Firestore (`asia-south1`, Mumbai, once set up as in `FIREBASE_SETUP.md`); snapshot gzip-compressed and chunked, not capped by the 1 MiB document limit |
+| Sent | the patient (name, doctor's name, appointments, age, height, weight, goal, affected part, side, pain, stage, mobility), plus plan, medicines, finished sessions, dose logs, walks, weigh-ins, daily step totals and awards |
+| Not sent | anything from the camera, and anything belonging to this handset -- language, sound, voice, which camera, reminder times. The password goes to Firebase Authentication and nowhere else |
+| When | on logging in; a few seconds after a change, at most once a minute, or when the phone is next online; a daily alarm as a safety net; and on a button press |
+| Where | Firebase Authentication + Cloud Firestore (`asia-south1`, Mumbai) |
+| Off switch | Settings → Backup: "Save changes automatically", and "Back up my records", which stops all of it |
+
+**One document per day.** `users/{uid}/records` holds `profile`, `plan` and `day_2026-12-22`, laid
+out by `sync/CloudRecords.kt`. `backup/current` lists their fingerprints, so finishing one session
+rewrites one small document. Firestore counts reads and writes, which is why it is not one document
+per row. Records saved by older versions (one compressed snapshot in chunks) are still read, and are
+replaced by the new layout at the next save.
+
+**How it decides** (`sync/SyncRepository.kt`). It compares a fingerprint of the phone's records with
+the one from the last save, so an edited plan or a removed medicine counts as a change. An empty
+phone never replaces saved records. Step totals move all day and are never treated as a
+disagreement. Every call checks that the person signed in is the person the phone's records belong
+to, so one patient's history cannot be saved into another's account.
 
 **The profile travels, and that was a decision.** It was left out at first, which made the restore
 useless in a quiet way: the plan came back but height did not, so steps no longer became a
-distance, and age, weight and the condition the advisor works from were empty. `BackupProfile`
+distance, and age, weight and the condition were empty. `BackupProfile`
 names every field that leaves, precisely so that adding one is a deliberate act and not a side
 effect of somebody editing `UserSettings`. Settings belonging to the phone stay on the phone: a
-new handset has its own volume and its own language, and a backup has no business overwriting
-them. A backup written before this reads as "no profile" and leaves the details alone rather than
-blanking them.
+new handset has its own volume and its own language, and saved records have no business overwriting
+them.
 
-**There is no server address to type any more.** The app talks to Firebase over its encrypted connection, and `firestore.rules` is the access control: owner-only backup writes, verified linked family/doctor read-only access, patient-only invites/revocation, invite redemption as one atomic batch. Invite codes are 26 characters (130 bits), only their SHA-256 hash is stored, because rules cannot rate-limit guessing; see `FIREBASE_SETUP.md` for residual risks.
+**`firestore.rules` is the access control.** There is no server of ours. Only the owner writes their
+records; family and doctors they invited, with a verified email, may read them; invites are
+patient-only and are redeemed as one atomic batch. Invite codes are 26 characters (130 bits) and only
+their SHA-256 hash is stored, because rules cannot rate-limit guessing. See `FIREBASE_SETUP.md` for
+the remaining risks.
 
 **When both sides have changed, the app asks.** It never picks. Choosing wrongly deletes somebody's
 exercise history, and they would not find out until they went looking for a month that is no longer
 there. `domain`-level rules are in `sync/Backup.kt` with a test per case.
 
-**A locked copy without any cloud account.** Settings → Backup can also save the same snapshot as a
+**A locked copy of your own.** Settings → Backup can also save the same snapshot as a
 password-encrypted file ("Keep a locked copy yourself", AES-256-GCM with a PBKDF2-derived key in
 `sync/ExportCrypto.kt`) and restore from one. The password is not stored anywhere and cannot be
 recovered: lose it and the file is unreadable, which the screen says before saving.
 
-**Deleting is part of the feature, not an afterthought.** Settings → Backup can delete the backup
-(keeping the account) or the account outright, both needing the password (or Google), both confirming first,
-and neither touching anything on the phone. Play requires account deletion of any app that lets
+**Deleting is part of the feature, not an afterthought.** Settings → Backup can delete the saved
+records (keeping the account, and turning automatic saving off so they are not put straight back) or
+the account outright, which asks for the password or Google again. Both confirm first, and neither
+deletes anything on the phone. Play requires account deletion of any app that lets
 people make an account, and a server holding somebody's medical history should offer it
-regardless. Deleting the cloud account deletes Firestore backup, links, invites and proposals first and the Firebase Auth user last.
-
-**Google accounts back up too.** An account signed in with Google has no password to type, so each backup button opens the Google sheet and signs in to Firebase. Firebase keeps the session, so automatic backup needs neither password nor sheet; a Keystore-encrypted marker only records this phone is connected. Turning automatic backup off, or signing out, forgets that marker. On a new phone, connecting backup first
-checks whether a backup exists and asks -- "We found your records backed up on … Bring them
-back?" -- before anything is downloaded or replaced. A Google account other than the one the phone's account
-belongs to is refused on the phone before anything is sent. If Firebase already has an account
-made with a password under that email, it will not join the two on the email alone; the app asks:
-type that account password to join it and keep its backup, or type the same password and start fresh, which deletes it (confirmed first). On a new phone, the "I already have an account" page has **Restore with Google**. Code: `sync/GoogleBackup.kt`, `sync/FirebaseServer.kt`. Setup: `FIREBASE_SETUP.md`, `GOOGLE_SIGNIN_SETUP.md`.
+regardless. Deleting the account deletes the Firestore records, links, invites, requests, the doctor's plan and the account's ID first and the Firebase Auth user last.
 
 **Firestore stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.
@@ -693,37 +622,52 @@ because health data leaves the device. Neither is code.
 
 The old FastAPI server remains in `server/` for reference, marked legacy; the app no longer talks to it. Firebase setup, data model, rules and limits: `FIREBASE_SETUP.md`, `firestore.rules`, `firestore.indexes.json`.
 
-**Family and the doctor can follow along, read-only.** Settings → Family & doctor invites a family
-member or a doctor, each with its own one-time code (one waiting invite per role). They install the app on their own phone, tap **I'm a
-family member** or **I'm a doctor** (also offered on the sign-in screen and the onboarding account
-step), sign in with their *own* Firebase account -- password or Google -- verify email, and redeem the code; the
-role comes from the invite, never from the person redeeming it. The dashboard shows the patient's
+**Family and the doctor can follow along.** Settings → Family invites a family
+member and Settings → My doctor a doctor, each with its own one-time code (one waiting invite per role). They install the app on their own phone. A
+doctor chooses **Doctor** at the top of the login page; a relative taps **I'm a family member** below
+it. They sign in with their *own* Firebase account -- password or Google -- verify their email, and
+redeem the code. What they may see comes from the invite, never from what they chose on the login page. The dashboard shows the patient's
 exercises and medicines today and over the last seven days, streak, last session, pain trend and
 next visit, computed on their phone from the patient's backup snapshot with the same `Progress`
 rules the patient's own screens use, and labelled "as of their last backup" with a warning when
-that backup is more than two days old. It is never live. The doctor's dashboard adds the current
+that backup is more than two days old. It is never live; the page asks the cloud again when it comes back
+on screen, unless it did so in the last minute. A doctor starts from a list of
+patients; a tap opens that patient's own page, with their name in the bar, and no figures are shown until
+then. That page adds the current
 plan and medicines, session counts, and a range-of-motion trend per exercise (latest best angle
-against the earlier average). A doctor may also **propose** plan changes -- add, remove or change
-exercises, plus a note -- which the patient reads in plain language (Settings → Family & doctor,
-with a Home banner when a token is already held) and accepts or declines; only accepting changes
-anything, the change is made by the patient's phone through `PlanRepository`, the rules check the doctor link still exists before a decision is recorded, so a removed doctor proposal can never be applied, and medicine changes are note-only,
-never auto-applied. The snapshot is parsed in memory and cached in a directory of its own for
+against the earlier average). A doctor also writes the plan (section 7); family
+only look. The snapshot is parsed in memory and cached in a directory of its own for
 offline viewing; it is **never imported into the local database**, and the family/doctor session
 (own email and Keystore-encrypted session marker, separate Firebase app instance) is kept apart from the backup connection so it
 can never become the account this phone backs up to. The patient can cancel a pending invite or
 remove a linked person at any time, including while backup is turned off; signing out of the app
 or clearing all data also forgets the family session and its saved copies. Inviting requires the
 backup connection and the "Back up my records" switch, because family and doctor read the backup.
-Code: `sync/CaregiverApi.kt`, `sync/CaregiverRepository.kt`, `sync/ProposalJson.kt`,
-`domain/CaregiverSummary.kt`, `domain/DoctorProposal.kt`, `ui/caregiver/`.
+Code: `sync/CaregiverApi.kt`, `sync/CaregiverRepository.kt`, `sync/PlanJson.kt`,
+`domain/CaregiverSummary.kt`, `domain/DoctorPlan.kt`, `ui/caregiver/`.
+
+**A doctor can also ask, using the patient's ID.** Every patient and doctor account has an ID of its
+own, `PT-7K4M-2QXX` or `DR-…`, made at the first login and never changed. The patient finds theirs on
+the profile and at the top of Settings, and reads it out. The doctor types it under **Add a
+patient** and sends a request; the patient sees a banner on Home, with the doctor's name, email and
+own ID, and accepts or declines. Accepting makes the same link an invite code does. Declining shows
+the doctor nothing, and they may ask again a day later.
+
+The ID is a name, not a key, which is why it can be short. The doctor learns nothing by typing it,
+not even whose it is, until the patient says yes; the app only tells them whether some patient has
+that ID. It leaves out 0, O, 1, I and L, and its last character is worked out from the others, so a
+slip while typing is caught on the phone instead of reaching a stranger. Anybody can still sign up as
+a doctor, so the patient's screen says to compare the ID with the one their doctor told them.
+Accepting needs the backup to be on; declining never does. Family members have no ID and still use a
+code. There are no push messages: Home looks for requests each time it opens.
+Code: `sync/ShareId.kt`, `ui/caregiver/AddPatient.kt`, `ui/caregiver/ShareIdCard.kt`; the rules have
+their own tests in `firestore-tests/`.
 
 ### Why this exercise, and breathing
 
 **Why this exercise.** Every exercise in `engine/ExerciseDefinitions.kt` carries a `whyRes`: one
-or two sentences on what it helps with, shown above the steps on the instructions page and on each
-card in the advisor. It is general information and says so on the page, because the app does not
-prescribe. It answers a different question from the advisor's reasons underneath: this is *what the
-exercise is for*, those are *why it was suggested to you*.
+or two sentences on what it helps with, shown above the steps on the instructions page. It is
+general information and says so on the page, because the app does not prescribe.
 
 Somebody who knows what an exercise is for does it properly and keeps doing it. Somebody following
 numbered steps for no stated reason stops the first week they feel better.
@@ -751,40 +695,31 @@ over each other leave the patient with neither. Can be turned off in Settings.
 
 ### The account
 
-The account is created and checked **on the phone**, and is what stops somebody who picks the phone
-up from reading a medical history. Signing in needs no network: the hash it is checked against is on
-the device. The same email and password can connect the Firebase backup account, so one password covers both; see *Backing up, and what that costs* and `FIREBASE_SETUP.md`.
+Firebase Authentication is the login, for everybody. There is no way past the login page, and the
+phone keeps no password and no way to check one.
 
-- **The password is never stored.** What is stored is a PBKDF2-HMAC-SHA256 hash and the random salt
-  that made it (`account/Passwords.kt`). Each account gets its own salt, so identical passwords do
-  not produce identical hashes. The comparison is constant-time.
-- **120,000 iterations**, a compromise: high enough to make guessing expensive, low enough that an
-  old phone in a village clinic does not appear to freeze on sign-in. Hashing runs off the main
-  thread. The stored iteration count is used when checking, so an account made by an older version
-  still opens.
-- **Recovery is a security question, not an email.** The app sends no email and has no way to, so a
-  reset link would be a route that silently does nothing -- worse than one that is plainly local. The answer is hashed exactly like the password, because it is one. The **question's stable
-  id** is stored, not its text, so somebody who later switches the app to Hindi is still asked in
-  the language they are reading.
-- **Eight characters, not twelve.** This is one phone, one person, no network: the realistic threat
-  is somebody picking the phone up, not a cracking rig. A rule long enough to force a written-down
-  password would make things worse.
-- **Five wrong tries, then a minute's wait**, counted down on screen. Short, because the
-  likeliest person being kept out is the owner, mistyping.
-- **The recovery question is on by default** at sign-up; turning it off needs confirming a warning
-  that a forgotten password then cannot be reset on the phone. Forgot-password without a question
-  offers the other real routes instead of a dead end: sign in with Google, restore from a backup,
-  or start fresh (which wipes the phone's data, confirmed first). Google sign-up/sign-in is also
-  offered directly.
-- **Wrong email and wrong password give different messages**, naming the field that is wrong.
-  That is deliberate here: there is one account on the phone, its email is shown on the sign-in
-  screen anyway, and the lockout (with an on-screen countdown) limits guessing. Server sign-in
-  errors stay vague. Signing up with an email that already has an account switches to the log-in
-  tab with an explanation instead of silently continuing.
-- **Signing out deletes nothing**, and the screen says so. The plan and the history are the point of
-  the app.
-- **An app upgraded from before accounts has no account and is not locked out by one.** The account
-  screens appear only for somebody who has not finished onboarding.
+- **Patient or Doctor is chosen at the top of the page.** It is written to `users/{uid}` when the
+  account is made and decides which half of the app opens. It grants nothing: anybody can call
+  themselves a doctor, so only a patient lets one see anything, with an invite code or by accepting
+  their request.
+- **Signing up makes the account and its entry; logging in finds them.** Signing up with an email
+  that already has an account logs in to it if the password is right, and says so if it is not.
+  Logging in never makes an account, so a mistyped email is a refusal and not an empty new account.
+  Google uses one button for both.
+- **An account is one or the other.** Logging in on the wrong side says which one to choose. Somebody
+  who is both a patient and a doctor needs two emails. A family member's account may later become either.
+- **A patient's records are brought down before the app opens**, so nobody on a new phone is asked to
+  set up a plan they already have. If the connection drops first, they stay on the login page rather
+  than landing in an empty app.
+- **A phone belongs to one patient at a time.** Logging in as somebody else on a phone that holds
+  records says whose they are and asks before removing them. Accounts from before Firebase was the
+  login sign up once with the same email, and keep everything on the phone.
+- **After the first login the app opens without a connection.** Firebase keeps the session.
+- **A forgotten password is reset by an emailed link**, which Firebase sends. The message is the same
+  whether or not the account exists.
+- **Signing out deletes nothing**, and the screen says so. Logging in again needs the internet.
+
+Code: `account/AccountRepository.kt`, `sync/FirebaseServer.kt`, `ui/account/`.
 
 Database at **version 8** (v8 added tablet stock on medicines and the 0–10 pain score on
 sessions). The account step sits in onboarding after the language step.
@@ -840,7 +775,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **701 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **720 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -853,8 +788,10 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `domain/ReportBuilderTest` | planned vs done, reps and warnings, practice sessions, medicine versions, pain stops, reported pain levels, best range of motion, default period |
 | `engine/DemoPosesTest` | the demo figure: it starts at rest and passes the target, the engine counts one rep from it, it never breaks the exercise's own form rules, it stays inside the drawing, a squat sinks, a heel raise lifts the body, a seated figure stays on the chair, and the loop timing |
 | `domain/TrendsTest` | range of motion per exercise and side, best of the day in each direction, worst pain of the day, improvement and decline, "better is higher" on the chart, weekly adherence against the plan, week boundaries and the chosen first day of the week |
-| `domain/RecommenderTest` | BMI and its bands, a missing or impossible figure, the matched body part deciding the order, every hard rule (cannot stand, unsteady, bad pain, the first two weeks), extra weight reordering rather than banning, the older patient, the suggested amounts fitting the plan editor, which side, the notes above the list, and — across 2,592 made-up patients — that a blocked exercise is never offered and that nobody is ever left with nothing to do |
-| `domain/WalkingTest` | the walking maths: a measured step length beating a guessed one and an impossible one being ignored, taller patients getting longer steps, running reaching further than walking, gait from cadence, distance from steps, calories needing a weight and saying nothing without one, a heavier patient burning more, the effort ladder never going down, pace withheld over too short a distance, a walk that has not started not dividing by zero, negative input, the step counter starting a walk at zero rather than at this morning's count, a phone restart mid-walk, a repeated reading not counting twice, and the weekly totals lining up with the exercise chart's weeks including a part week |
+| `domain/DoctorPlanTest` | what may be sent, what a new plan adds, changes and stops, one medicine name at two doses, exercises this version does not know, two plans told as one |
+| `sync/DoctorPlanSyncTest` | the plan arriving, against the real database: history kept, today's ticks and the tablet count kept, read twice changes nothing, and offline, missing or unreadable plans changing nothing |
+| `ui/caregiver/PlanEditorViewModelTest` | starting from what the patient has, nothing sent before confirming, a plan changed elsewhere never overwritten |
+| `domain/WalkingTest` | the walking maths: taller patients getting longer steps, running reaching further than walking, gait from cadence, distance from steps, calories needing a weight and saying nothing without one, a heavier patient burning more, the effort ladder never going down, pace withheld over too short a distance, a walk that has not started not dividing by zero, negative input, the step counter starting a walk at zero rather than at this morning's count, a phone restart mid-walk, a repeated reading not counting twice, and the weekly totals lining up with the exercise chart's weeks |
 | `data/ConvertersTest`, `util/VisitCountdownTest` | database text converters, "days until next visit" |
 
 Each recorded repetition pauses for a quarter of a second at the top and bottom, as real patients do.
@@ -899,9 +836,14 @@ message and the disclaimer).
 
 ## 11. Manual test checklist (emulator or phone)
 
-1. **First launch:** choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → details (empty name shows an error; doctor and next visit can be left blank) → about you (injury questions appear only for the recovery goal) → **a starting plan** (change the numbers, remove a line, or refuse it entirely) → permissions (only the ones that goal needs; all skippable) → Home.
-2. **My plan:** add a mini squat (2 sets × 5 reps, 2 times a day) and a medicine with two times. Editing and removing should work, and the same exercise on the same side can't be added twice.
-3. **Home:** shows today's exercises and medicines with check marks; tap a medicine to mark it taken; a banner asks for notification permission.
+1. **First launch:** choose ਪੰਜਾਬੀ / हिन्दी (the app switches at once) → **what brings you here** (Next stays disabled until one is picked) → details (empty name shows an error; doctor and next visit can be left blank) → about you (injury questions appear only for the recovery goal) → **your doctor** (shows the patient's ID) → permissions (only the ones that goal needs; all skippable) → Home.
+2. **The plan** (two phones, or one phone and one doctor account): before any doctor, Home and My plan show the
+   patient's ID. The doctor adds the patient by ID; the patient accepts. The doctor makes a plan with a mini squat
+   (2 sets × 5 reps, 2 times a day), a medicine with two times and a note, and sends it. Reopen Home on the
+   patient's phone: a card lists what is new, My plan shows it with the doctor's name, and nothing there can be
+   edited. The doctor's screen then says it is on the patient's phone. Change the dose and remove the squat: the
+   doctor is told what stops before sending, and the patient sees "Changed" and "Stopped".
+3. **Home:** shows today's exercises and medicines with check marks, and no steps or calories; tap a medicine to mark it taken; a banner asks for notification permission.
 4. **Start exercise:** pick the planned squat → instructions → Start → allow the camera.
    - On the instructions page, the **stick figure** should be squatting on a loop with a phone drawn at its
      side, and **Listen to the steps** should read the steps aloud (an emulator needs a text-to-speech
@@ -917,41 +859,28 @@ message and the disclaimer).
    - Scroll to **Progress**: after two or more finished sessions of the same exercise there should be a line
      with a dashed target, the first/best angles underneath, and a bar per week. Report "bad pain" after a
      session and check that day's point gets a red ring.
-6. **Exercise advisor** (My plan, at the bottom):
-   - Tick **knee**, say **bad pain** and **less than 2 weeks**: the suggestions should put the heel slide
-     first, and mini squat, sit to stand and the calf raise should drop to **Leave these for now**, each
-     with a reason.
-   - Switch to **I cannot stand yet**: every standing exercise should move to that same group, and the
-     list should still offer something that can be done sitting.
-   - Enter 165 cm and 95 kg: the two knee exercises that do not carry weight should rise to the top, and
-     the mini squat should keep a "take care" line rather than disappearing.
-   - Enter an age of 80: the calf raise should gain the balance warning and the suggested repetitions drop.
-   - Tap **Add to my plan** on one suggestion and check it appears in the plan above with that amount,
-     and that the card then reads "Already in your plan".
-   - Type a nonsense height (7) and check the field shows an error instead of accepting it; clear the box
-     and check the weight line disappears from the notes.
-7. **Walk or run** (Home, below the history and report tiles) — **needs a real phone**: the emulator has
+6. **Progress, lower half:** today's steps, calories (a dash without a weight) and accuracy.
+   No step goal and no box to type a step length should be shown. With the goal **Lose weight**, a weight card: type 7.25 and check it is refused.
+7. **Walk or run** (Workout, under Other activities) — **needs a real phone**: the emulator has
    no step-counter sensor, and the screen should say so rather than showing zero.
    - Allow **physical activity** when asked; refuse it once first and check the explanation and the
      **Allow step counting** button come back.
    - Tap **Start walking** and walk about fifty steps. The step count, distance, time and pace should move,
      and the card should read **Walking**. Jog on the spot and check it switches to **Running**.
-   - With a height entered in the advisor, the line under the figures should say the distance came from
-     your height; clear the height and check it says an average was used instead. Type your own step
-     length in My plan and check it says "measured".
+   - With a height entered in the profile, the line under the figures should say the distance came from
+     your height; clear the height and check it says an average was used instead.
    - With no weight entered, **Calories** should read "Add weight" with a line explaining why, not a zero.
-   - Tap **Stop**: the walk is saved, appears in **Today's walks**, and Home shows the steps against the goal.
+   - Tap **Stop**: the walk is saved, appears in **Today's walks**, and Progress shows the steps.
    - Tap Start then Stop immediately: it should say the walk was too short to keep, and save nothing.
    - Turn the phone sideways mid-walk: the walk must keep running, not restart.
    - Check the walk in **History** on that day, and after two weeks of walks, the **Steps each week** chart.
-   - Change the **daily step goal** in My plan and check Home and the walk screen follow it.
 8. **Reminders:**
    - In Settings, set an exercise reminder 2 minutes from now and wait for the notification.
-   - Set a medicine time 2 minutes ahead, then tap **Mark as taken** on the notification.
+   - As the doctor, send a medicine time a few minutes ahead, open Home on the patient's phone, then tap **Mark as taken** on the notification.
    - Restart the emulator: the next reminder still comes.
 9. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
-   The walking line should appear next to the adherence figures, and read "none recorded" if there were no walks.
-10. **Settings:** Account, Language, Permissions, Reminders (snooze/test/battery warning), Theme (animations, text size), Backup, Family & doctor, I'm a family member, I'm a doctor, Sounds, Camera, **Clear all data** (back to onboarding, reminders stop, the saved report is deleted).
+   The steps line and the recorded-walks line should appear next to the adherence figures, and each say so if there were none.
+10. **Settings:** the patient ID is first, and can be shared. My doctor (names the doctor once they have sent a plan; requests, invite, remove), Next visit date (also shown on Home), Report for doctor, Reminders (snooze/test/battery warning), Sounds, Camera, Account, Backup, Family, I'm a family member, Why I use the app (the plan stays the same), Language, Look and text size (animations too), Permissions, **Clear all data** (signs out, back to onboarding, reminders stop, the saved report is deleted).
 
 ## 12. Known limitations
 
@@ -962,16 +891,17 @@ message and the disclaimer).
   and sessions recorded before M8 have no angle to draw.
 - **The step counter needs a real phone.** The emulator has no pedometer, so the whole walking feature can
   only be tried on hardware.
-- **The advisor is a suggestion aid, not a prescription.** Its rules come from general teaching, not
-  from a treatment protocol, and they must be reviewed by a physiotherapist before real use. It also
-  knows only the thirty exercises in this app: a patient who cannot stand, with a shoulder being treated,
-  is told honestly that the list holds nothing for them today rather than being offered the nearest thing.
+- **Without a linked doctor there is no plan.** The patient can still open and practise any exercise and
+  record activities, but nothing is planned or reminded.
+- **A new plan is not instant.** There are no push messages: it arrives when the app opens or within about
+  two hours, if the phone has internet. A phone that puts the app to sleep can take longer. The doctor sees
+  whether it has arrived. Anything urgent needs a phone call.
+- **Anybody can sign up as a doctor.** Nothing checks that they are one; the patient compares the ID.
 - **Distance and calories from a walk are estimates, not measurements.** Only the steps and the time are
   measured. A step length guessed from a height can be out by a tenth or more, and the calorie figure is a
   MET estimate for an average body. They are honest enough for "am I walking more than last week" and not
   good enough for anything clinical. Like the angle thresholds, these rules deserve a physiotherapist's
-  review — in particular the 130 steps-a-minute line between walking and running, and whether a step goal
-  should be shown to a patient at all, since it could encourage someone to overdo it.
+  review — in particular the 130 steps-a-minute line between walking and running.
 - **The all-day step total can put a few steps on the wrong day.** The phone keeps a running count
   and the app reads it every half hour, so steps taken between the last reading before midnight and the
   first after it are credited to the wrong side of it. The alternative, a service watching all day, costs
@@ -991,7 +921,8 @@ message and the disclaimer).
 - **The emulator is slow** for pose detection (it uses your PC's CPU through emulation). Real phones are faster.
 - Thresholds are placeholders and translations are machine-drafted (see above).
 - **Linked family/doctor accounts need the Firebase project** set up, rules deployed (`FIREBASE_SETUP.md`) and `app/google-services.json` in the build. The dashboard shows the last backup, never live data.
-- **The goal and next-visit date cannot be changed after onboarding**, and the weigh-in history is included in the backup snapshot and encrypted export.
+- **Doctor and family accounts cannot delete themselves in the app yet.** Patients can, in Settings → Backup.
+- The weigh-in history is included in the backup snapshot and encrypted export.
 - Home, Medicines and the exercise list roll "today" over at midnight while the app is open.
 
 ## 13. Open-source libraries and licences

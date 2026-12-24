@@ -4,18 +4,19 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.domain.PatientProfile
+import com.physiosaathi.sync.storedDoctorPlan
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.account.AccountRepository
-import com.physiosaathi.account.AuthResult
 import com.physiosaathi.account.CredentialProblem
 import com.physiosaathi.data.db.AccountEntity
 import com.physiosaathi.account.GoogleAccounts
-import com.physiosaathi.sync.GoogleBackup
-import com.physiosaathi.sync.GoogleBackupStep
+import com.physiosaathi.account.GoogleSignInResult
+import com.physiosaathi.account.PasswordResult
 import com.physiosaathi.sync.ServerCredential
 import com.physiosaathi.sync.SyncErrorKind
-import com.physiosaathi.ui.account.GoogleProblem
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,12 +28,14 @@ import com.physiosaathi.data.settings.UserSettings
 import com.physiosaathi.report.ReportFiles
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.ui.theme.ThemeChoice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 
 class SettingsViewModel(
@@ -47,9 +50,6 @@ class SettingsViewModel(
     // the family-member session when this phone signs out or is cleared.
     private val caregiver: CaregiverRepository? = null,
 ) : ViewModel() {
-
-    /** Holds a Google id token only while the patient decides about an older password account. */
-    private val googleBackup = GoogleBackup(sync::hasSession)
 
     /** The signed-in account, or null where the app was set up before accounts existed. */
     val account: StateFlow<AccountEntity?> = accounts.account
@@ -99,127 +99,68 @@ class SettingsViewModel(
 
     init {
         viewModelScope.launch {
-            _backup.value = _backup.value.copy(
-                cloudConnected = sync.cloudConnected(),
-                lastSyncedAt = repo.lastSyncedAt(),
-            )
+            _backup.update { it.copy(lastSyncedAt = repo.lastSyncedAt()) }
         }
         viewModelScope.launch {
-            // A Google account has no password to type here: Google proves the backup is theirs.
-            accounts.account.collect { a ->
-                _backup.update { it.copy(googleAccount = a?.googleSubject != null) }
+            // An automatic save moves this on while the screen is open.
+            repo.settings.map { it.lastAutoBackupAt }.distinctUntilChanged().collect {
+                _backup.update { it.copy(lastSyncedAt = repo.lastSyncedAt()) }
             }
         }
     }
 
-    fun setBackupPassword(value: String) {
-        // Held in this ViewModel for as long as the screen is open and nowhere else. It is
-        // needed to get a token from the server and is not worth storing to save a patient
-        // one piece of typing a month.
-        _backup.value = _backup.value.copy(password = value, outcome = null)
+    /** Works out whether to send or fetch, and says so if the patient has to decide. */
+    fun backUpNow() = runSync { sync.sync() }
+
+    fun keepThisPhone() = runSync { sync.forceUpload() }
+
+    fun useTheBackup() = runSync { sync.forceRestore() }
+
+    fun deleteBackup() = runSync { sync.deleteBackup() }
+
+    /** Deletes the account of somebody who logs in with a password, once they have typed it. */
+    fun deleteAccount(password: String, onDone: () -> Unit) = runSync {
+        val me = accounts.account.first() ?: return@runSync SyncOutcome.Failed(SyncErrorKind.SIGNED_OUT)
+        deleteAccount(ServerCredential.Password(me.email, password), onDone)
     }
 
-    fun setAccountPassword(value: String) {
-        // The older password account's password, typed to join it to Google. Held like the
-        // backup password above: in this ViewModel, for as long as the screen is open.
-        _backup.update { it.copy(accountPassword = value, accountPasswordError = null) }
-    }
-
-    /**
-     * Works out whether to send or fetch, and says so if the patient has to decide.
-     *
-     * Each of these takes the Activity, not because a password account needs it but because a
-     * Google one may have to open the Google sheet for a fresh id token, and the sheet has to be
-     * shown over something.
-     */
-    fun backUpNow(activityContext: Context) = runSync(activityContext) { sync.sync(it) }
-
-    fun keepThisPhone(activityContext: Context) = runSync(activityContext) { sync.forceUpload(it) }
-
-    fun useTheBackup(activityContext: Context) = runSync(activityContext) { sync.forceRestore(it) }
-
-    fun deleteBackup(activityContext: Context) = runSync(activityContext) { sync.deleteBackup(it) }
-
-    fun deleteAccount(activityContext: Context) = runSync(activityContext) { sync.deleteAccount(it) }
-
-    /** Joins the older password account to Google with the password just typed, keeping its backup. */
-    fun joinWithPassword() = runGoogleChoice { googleBackup.joinWithPassword(_backup.value.accountPassword) }
-
-    /** Deletes the older password account and its backup, then carries on. Needs that password too; asked about first. */
-    fun startFresh() = runGoogleChoice { googleBackup.startFresh(_backup.value.accountPassword) }
-
-    /** Leaves the older account alone. Nothing was sent; the held Google token is dropped. */
-    fun cancelGoogleChoice() {
-        googleBackup.cancel()
-        _backup.update { it.copy(choosingAccount = false, accountPassword = "", accountPasswordError = null) }
-    }
-
-    fun dismissGoogleProblem() = _backup.update { it.copy(googleProblem = null) }
-
-    private fun runSync(activityContext: Context, action: suspend (ServerCredential) -> SyncOutcome) {
-        if (_backup.value.busy) return
-        _backup.update {
-            it.copy(
-                busy = true,
-                outcome = null,
-                googleProblem = null,
-                choosingAccount = false,
-                accountPasswordError = null,
-            )
+    /** The same for somebody who logs in with Google, who chooses their account again instead. */
+    fun deleteGoogleAccount(activityContext: Context, onDone: () -> Unit) = runSync {
+        when (val result = google.signIn(activityContext)) {
+            is GoogleSignInResult.Ok -> deleteAccount(ServerCredential.Google(result.identity.idToken), onDone)
+            GoogleSignInResult.Cancelled -> null
+            GoogleSignInResult.NoAccountOnPhone, is GoogleSignInResult.Failed ->
+                SyncOutcome.Failed(SyncErrorKind.GOOGLE_REFUSED)
         }
+    }
+
+    private suspend fun deleteAccount(credential: ServerCredential, onDone: () -> Unit): SyncOutcome {
+        val outcome = sync.deleteAccount(credential)
+        if (outcome == SyncOutcome.AccountDeleted) {
+            com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
+            caregiver?.clearLocal()
+            accounts.forgetOwner()
+            onDone()
+        }
+        return outcome
+    }
+
+    /** One at a time. An [action] that answers null was called off, and nothing is said. */
+    private fun runSync(action: suspend () -> SyncOutcome?) {
+        if (_backup.value.busy) return
+        _backup.update { it.copy(busy = true, outcome = null) }
         viewModelScope.launch {
-            val me = accounts.account.first()
-            if (me == null) {
-                _backup.update { it.copy(busy = false) }
-                return@launch
+            val outcome = try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SyncOutcome.Failed(SyncErrorKind.SERVER_PROBLEM)
             }
-            val subject = me.googleSubject
-            if (subject == null) {
-                finish(action(ServerCredential.Password(me.email, _backup.value.password)))
-            } else {
-                apply(googleBackup.start(subject, { google.signIn(activityContext) }, action))
-            }
-        }
-    }
-
-    private fun runGoogleChoice(block: suspend () -> GoogleBackupStep) {
-        if (_backup.value.busy) return
-        _backup.update { it.copy(busy = true, accountPasswordError = null) }
-        viewModelScope.launch { apply(block()) }
-    }
-
-    private suspend fun apply(step: GoogleBackupStep) = when (step) {
-        is GoogleBackupStep.Done -> finish(step.outcome)
-        GoogleBackupStep.Cancelled -> _backup.update { it.copy(busy = false) }
-        is GoogleBackupStep.SheetFailed -> _backup.update {
-            it.copy(
-                busy = false,
-                googleProblem = if (step.noAccountOnPhone) GoogleProblem.NO_ACCOUNT else GoogleProblem.FAILED,
-            )
-        }
-        is GoogleBackupStep.NeedsAccountPassword -> _backup.update {
-            it.copy(busy = false, choosingAccount = true, accountPasswordError = step.error)
-        }
-    }
-
-    private suspend fun finish(outcome: SyncOutcome) {
-        // A successful manual backup is also the moment automatic backup gets its
-        // sign-in and its alarm, if it is on.
-        if (outcome is SyncOutcome.UploadedAt || outcome == SyncOutcome.AlreadyUpToDate ||
-            outcome == SyncOutcome.Restored
-        ) {
             // Scheduling must never wedge the screen in its busy state.
             runCatching { com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext) }
-        }
-        val last = repo.lastSyncedAt()
-        _backup.update {
-            it.copy(
-                busy = false,
-                outcome = outcome,
-                lastSyncedAt = last,
-                choosingAccount = false,
-                accountPassword = "",
-            )
+            val last = repo.lastSyncedAt()
+            _backup.update { it.copy(busy = false, outcome = outcome, lastSyncedAt = last) }
         }
     }
 
@@ -227,14 +168,21 @@ class SettingsViewModel(
     val passwordChange: StateFlow<PasswordChangeState> = _passwordChange.asStateFlow()
 
     fun signOut(onDone: () -> Unit) = viewModelScope.launch {
-        // The cloud session goes with the sign-out. The cloud backup stays where it is.
-        sync.forgetToken()
-        googleBackup.cancel()
+        // Anything not sent yet is worth a few seconds, because the next place they log in
+        // may be another phone. Without a connection it stays here, still marked as theirs.
+        withContext(Dispatchers.IO) { withTimeoutOrNull(LAST_SAVE_MILLIS) { sync.autoBackup() } }
+        endSession()
+        onDone()
+    }
+
+    /** Nobody is signed in on this phone after this. No records are deleted by it. */
+    private suspend fun endSession() {
+        com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
+        accounts.signOut()
+        sync.signOut()
         // The family-member session and its saved copies go too: signing out is this
         // phone changing hands, and it must not keep following somebody's recovery.
         caregiver?.clearLocal()
-        accounts.signOut()
-        onDone()
     }
 
     fun changePassword(current: String, new: String, repeat: String) {
@@ -242,9 +190,11 @@ class SettingsViewModel(
         _passwordChange.value = PasswordChangeState.Busy
         viewModelScope.launch {
             _passwordChange.value = when (val result = accounts.changePassword(current, new, repeat)) {
-                AuthResult.Ok -> PasswordChangeState.Changed
-                is AuthResult.Invalid -> PasswordChangeState.Problems(result.problems)
-                else -> PasswordChangeState.WrongPassword
+                PasswordResult.Changed -> PasswordChangeState.Changed
+                is PasswordResult.Invalid -> PasswordChangeState.Problems(result.problems)
+                is PasswordResult.Failed ->
+                    if (result.kind == SyncErrorKind.SIGN_IN_REFUSED) PasswordChangeState.WrongPassword
+                    else PasswordChangeState.Failed(result.kind)
             }
         }
     }
@@ -257,6 +207,14 @@ class SettingsViewModel(
     val settings: StateFlow<UserSettings?> = repo.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The patient's own ID, or null until Home has fetched it for the first time. */
+    val shareId: StateFlow<String?> = repo.shareId
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Who sent the plan the patient follows, or null while no doctor has sent one. */
+    val planDoctor: StateFlow<String?> = repo.storedDoctorPlan.map { it?.doctorName }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun saveDetails(name: String, doctor: String, visit: LocalDate?) = viewModelScope.launch {
         repo.updatePatientDetails(name, doctor, visit)
     }
@@ -265,11 +223,8 @@ class SettingsViewModel(
 
     fun setBackupAllowed(allowed: Boolean) = viewModelScope.launch {
         repo.setBackupAllowed(allowed)
-        if (!allowed) {
-            // Nothing may leave the phone: the stored token goes and the alarm is cancelled.
-            sync.setAutoBackupOn(false)
-            com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
-        }
+        // Off means nothing may leave the phone, and SyncRepository checks it every time.
+        com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext)
     }
 
     fun setAutoBackupOn(on: Boolean) = viewModelScope.launch {
@@ -293,9 +248,6 @@ class SettingsViewModel(
 
     fun setProfile(profile: PatientProfile) = viewModelScope.launch { repo.setProfile(profile) }
 
-    fun setStepGoal(steps: Int) = viewModelScope.launch { repo.setStepGoal(steps) }
-
-    fun setStrideCm(stride: Float?) = viewModelScope.launch { repo.setStrideCm(stride) }
 
     fun setReportInEnglish(english: Boolean) = viewModelScope.launch { repo.setReportInEnglish(english) }
 
@@ -305,26 +257,25 @@ class SettingsViewModel(
 
     fun setExerciseReminderTimes(times: List<Int>) = viewModelScope.launch { repo.setExerciseReminderTimes(times) }
 
-    /** Deletes all data on this phone: the database (plan, history), the settings and any saved report. */
+    /**
+     * Deletes all data on this phone: the database (plan, history), the settings and any saved
+     * report. What is saved online stays, and comes back when they log in again.
+     */
     fun clearAll(onDone: () -> Unit) = viewModelScope.launch {
+        // Signed out first. Emptying the tables looks like a change like any other, and must
+        // not be sent as one.
+        endSession()
         withContext(Dispatchers.IO) {
             database.clearAllTables()
             ReportFiles.deleteAll(appContext)
         }
         repo.clear()
-        // The backup token too. clearAllTables() takes the account and repo.clear() takes the
-        // settings, but a token already in memory would outlive both, and the privacy policy
-        // says clearing removes everything the app holds. It should be true, not nearly true.
-        sync.forgetToken()
-        googleBackup.cancel()
-        // The caregiver cache is files, not tables or settings, so neither clear above
-        // touches it. Without this, "clear all data" would leave a patient's saved
-        // progress on a phone that claims to hold nothing.
-        caregiver?.clearLocal()
         onDone()
     }
 
     companion object {
+        private const val LAST_SAVE_MILLIS = 5_000L
+
         val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database, it.accountRepository, it.syncRepository, it.googleAccounts, it.caregiverRepository) }
     }
 }
@@ -335,32 +286,13 @@ sealed interface PasswordChangeState {
     data object Busy : PasswordChangeState
     data object Changed : PasswordChangeState
     data object WrongPassword : PasswordChangeState
+    data class Failed(val kind: SyncErrorKind) : PasswordChangeState
     data class Problems(val problems: List<CredentialProblem>) : PasswordChangeState
 }
 
 /** The backup section of Settings, while somebody is using it. */
 data class BackupUiState(
-    /** Whether cloud backup has been connected on this phone at least once. */
-    val cloudConnected: Boolean = false,
-    /** Never saved anywhere. See [SettingsViewModel.setBackupPassword]. */
-    val password: String = "",
     val busy: Boolean = false,
     val outcome: SyncOutcome? = null,
     val lastSyncedAt: Long? = null,
-    /** Signed in with Google: no password box, the Google sheet proves who they are instead. */
-    val googleAccount: Boolean = false,
-    /** The Google sheet itself failed, before anything reached the server. */
-    val googleProblem: GoogleProblem? = null,
-    /**
-     * The server has an older account made with a password under this Google email, and the
-     * patient is choosing: type its password to join it, or start fresh.
-     */
-    val choosingAccount: Boolean = false,
-    /** That older account's password. Never saved anywhere. */
-    val accountPassword: String = "",
-    /** Why the last try at that password did not work: wrong, or too many tries. */
-    val accountPasswordError: SyncErrorKind? = null,
-) {
-    val ready: Boolean
-        get() = (googleAccount || password.isNotBlank()) && !busy
-}
+)

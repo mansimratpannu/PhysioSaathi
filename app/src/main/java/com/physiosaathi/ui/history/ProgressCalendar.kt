@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +35,7 @@ import com.physiosaathi.domain.DayIcon
 import com.physiosaathi.domain.DayKind
 import com.physiosaathi.domain.ProgressDay
 import com.physiosaathi.domain.ProgressWeek
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 
@@ -57,14 +61,12 @@ fun ProgressCalendar(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             WeekdayHeadings()
             weeks.forEach { week ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
+                Row(Modifier.fillMaxWidth()) {
                     week.days.forEach { day ->
                         DayCircle(
                             day = day,
                             selected = day.date == selected,
+                            modifier = Modifier.weight(1f),
                             onClick = { onSelect(day.date) },
                         )
                     }
@@ -84,9 +86,9 @@ private fun WeekdayHeadings() {
         R.string.day_thu_short, R.string.day_fri_short, R.string.day_sat_short,
         R.string.day_sun_short,
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth()) {
         headings.forEach {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
                 Text(
                     stringResource(it),
                     style = MaterialTheme.typography.labelMedium,
@@ -104,18 +106,21 @@ private fun WeekdayHeadings() {
  * the eye can still find the Monday column.
  */
 @Composable
-private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) {
+private fun DayCircle(day: ProgressDay, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val description = dayDescription(day)
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            // 44dp tap area around the 40dp circle: elderly fingers, small calendar.
-            .size(44.dp)
+        modifier = modifier
+            // A seventh of the width each, so a narrow phone shrinks every day a little rather
+            // than squashing Sunday. All of the 44dp row is the button, not only the circle.
+            .height(44.dp)
+            .clip(CircleShape)
+            .clickable(enabled = day.inMonth, onClick = onClick)
             .semantics { contentDescription = description },
     ) {
         // Coloured by how much of the plan was done, which is what the legend under the
-        // calendar has always said it means: green finished, yellow partly, pink missed.
+        // calendar has always said it means: green finished, amber partly, pale pink missed.
         // Before this the circle was white with an activity picture in it and no colour at
         // all, so the legend described a grid that was never drawn.
         val fill = when {
@@ -123,29 +128,31 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
             // A day still ahead has not been missed, and neither has today.
             day.date.isAfter(LocalDate.now()) -> Color.Transparent
             day.kind == DayKind.COMPLETE -> StatusColors.goodFill
-            day.kind == DayKind.PARTIAL -> PartialColor
-            day.kind == DayKind.MISSED && !day.isToday -> MissedColor
+            day.kind == DayKind.PARTIAL -> StatusColors.partialFill
+            day.kind == DayKind.MISSED && !day.isToday -> StatusColors.missedFill
             else -> MaterialTheme.colorScheme.surfaceVariant
         }
         val onFill = when (fill) {
             Color.Transparent, MaterialTheme.colorScheme.surfaceVariant ->
                 if (day.inMonth) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            StatusColors.partialFill -> StatusColors.onPartialFill
+            StatusColors.missedFill -> StatusColors.onMissedFill
             else -> Color.White
         }
 
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(40.dp)
+                .sizeIn(maxWidth = 40.dp, maxHeight = 40.dp)
+                .aspectRatio(1f)
                 .clip(CircleShape)
                 .background(fill)
                 .then(
-                    if (selected) Modifier.border(2.dp, StatusColors.brand, CircleShape)
-                    else if (day.isToday) Modifier.border(1.dp, StatusColors.info, CircleShape)
+                    if (selected) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                    else if (day.isToday) Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     else Modifier
-                )
-                .clickable(enabled = day.inMonth, onClick = onClick),
+                ),
         ) {
             // Always the date. The activity used to replace it with a little figure, and
             // at 20dp none of those pictures was recognisable -- a calendar whose squares do
@@ -160,8 +167,7 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, onClick: () -> Unit) 
 
         // No marker dot. There was one, saying "something was recorded that day", and it
         // earned nothing: it appeared on very nearly every coloured day, so it separated
-        // almost no day from any other, and it was drawn in the brand red on a grid where
-        // pink already means a missed day. The colour of the circle says how the day went
+        // almost no day from any other. The colour of the circle says how the day went
         // and the details card below says what was done; a third mark competing with those
         // two only made the grid harder to read.
     }
@@ -174,7 +180,7 @@ private fun WeekStrip(weeks: List<ProgressWeek>, streakDays: Int) {
         modifier = Modifier
             .width(44.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(StatusColors.streak.copy(alpha = 0.18f))
+            .background(PanelTone.PEACH.container)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -192,7 +198,7 @@ private fun WeekStrip(weeks: List<ProgressWeek>, streakDays: Int) {
                         Icon(
                             painterResource(R.drawable.ic_check),
                             contentDescription = stringResource(R.string.progress_week_kept),
-                            tint = Color.White,
+                            tint = StatusColors.onStreak,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -246,5 +252,14 @@ private fun dayDescription(day: ProgressDay): String {
         DayIcon.OTHER -> stringResource(R.string.progress_did_other)
         null -> stringResource(R.string.progress_did_nothing)
     }
-    return stringResource(R.string.progress_day_description, day.dayOfMonth, what)
+    // The colour of the circle, in words.
+    val how = when {
+        day.date.isAfter(LocalDate.now()) -> null
+        day.kind == DayKind.COMPLETE -> stringResource(R.string.history_legend_complete)
+        day.kind == DayKind.PARTIAL -> stringResource(R.string.history_legend_partial)
+        day.kind == DayKind.MISSED && !day.isToday -> stringResource(R.string.history_legend_missed)
+        else -> null
+    }
+    return listOfNotNull(stringResource(R.string.progress_day_description, day.dayOfMonth, what), how)
+        .joinToString(", ")
 }

@@ -20,11 +20,10 @@ object Affirmations {
      * @param done how many of today's planned things are finished
      * @param planned how many were planned for today
      * @param steps steps so far today
-     * @param stepGoal the daily target, 0 when there is not one
      * @param streakDays days in a row up to and including yesterday
      */
     @StringRes
-    fun forToday(done: Int, planned: Int, steps: Int, stepGoal: Int, streakDays: Int): Int = when {
+    fun forToday(done: Int, planned: Int, steps: Int, streakDays: Int): Int = when {
         // Everything done. The best thing the day can be.
         planned > 0 && done >= planned -> when {
             streakDays >= 7 -> R.string.affirm_all_done_streak
@@ -36,12 +35,6 @@ object Affirmations {
         planned > 0 && done > 0 -> R.string.affirm_part_done
 
         // Nothing from the plan, but they have been walking. Still a day they moved.
-        stepGoal > 0 && steps >= stepGoal -> R.string.affirm_steps_done
-
-        // Within sight of the step goal. The most useful moment to say anything at all: a
-        // person 400 steps short will often go and do those 400 steps.
-        stepGoal > 0 && steps >= (stepGoal * NEARLY_THERE).toInt() -> R.string.affirm_nearly
-
         steps >= STEPS_WORTH_MENTIONING -> R.string.affirm_walking
 
         // Nothing yet today, but they have been keeping it up.
@@ -54,7 +47,4 @@ object Affirmations {
 
     /** Enough walking to be worth a word, even with nothing else done. */
     const val STEPS_WORTH_MENTIONING = 1_000
-
-    /** How much of the step goal counts as nearly there. */
-    const val NEARLY_THERE = 0.75f
 }

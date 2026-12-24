@@ -1,27 +1,20 @@
 package com.physiosaathi.ui.session
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.annotation.StringRes
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -33,11 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,25 +37,23 @@ import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.ExerciseProgress
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.CircleIconButton
+import com.physiosaathi.ui.caregiver.exerciseName
+import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.MenuRow
+import com.physiosaathi.ui.components.SectionHeading
+import com.physiosaathi.ui.components.Panel
+import com.physiosaathi.ui.components.PhysioField
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.navigation.Routes
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.ui.walk.activityLabel
 
 /**
- * The Workout tab: one card for each thing a person can go and do.
- *
- * Cards rather than a list of names, following the design supplied. Every card is the same
- * shape and carries the same promise -- tap it and you start that thing -- so there is no
- * guessing which rows are buttons. The exercises are a card like any other, and open the plan
- * behind them, because on most days the answer to "what should I do" is "the exercises" and
- * burying them under a list of sports would be the wrong emphasis for an app a doctor handed
- * somebody.
- *
- * The design this came from is black with a bright acid green. Those are not this app's
- * colours and have not been copied: the shapes are the same, and the palette is the one the
- * rest of Physio Saathi already uses.
+ * The Workout tab: the doctor's exercises for today, and under them everything else the app can
+ * record.
  *
  * @param onOpenExercises opens the plan for today.
  * @param onPickActivity opens the recorder with that activity already chosen.
@@ -123,28 +112,22 @@ fun ExercisePickerScreen(
                     },
                     onClick = onOpenExercises,
                     modifier = Modifier.padding(top = 8.dp),
-                    // Picked out from the activities below it. The exercises are the point
-                    // of the app and the activities are the things around them, but as seven
-                    // identical cards in a column they all read as one list of equals and the
-                    // one that matters is just the one at the top.
-                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tone = PanelTone.LAVENDER,
+                    badge = PanelTone.WHITE,
                 )
             }
 
-            // No "Walking, running and more" heading. With the exercises card now a
-            // different colour the split is already visible, and the heading was a line of
-            // text saying what the five icons underneath it say for themselves.
-
-            items(shown, key = { it.first.name }) { (type, _) ->
-                // No line under the name. How a distance is arrived at is the recorder's
-                // business, and it says so there, where it is about to matter; here it was
-                // the same sentence repeated down the screen, which stops being read.
-                WorkoutCard(
-                    icon = activityIcon(type),
-                    title = stringResource(activityLabel(type)),
-                    detail = null,
-                    onClick = { onPickActivity(type) },
-                )
+            // One card of plain rows, under a heading: these are the patient's own to record, and
+            // must not look like part of what the doctor asked for.
+            if (shown.isNotEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionHeading(stringResource(R.string.workout_other_activities))
+                    Panel(padding = 0.dp) {
+                        shown.forEach { (type, name) ->
+                            MenuRow(activityIcon(type), name, { onPickActivity(type) }, tone = PanelTone.MINT)
+                        }
+                    }
+                }
             }
 
             if (searching && shown.isEmpty() && !exercisesMatch) {
@@ -163,44 +146,33 @@ private fun WorkoutCard(
     detail: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    container: Color? = null,
+    tone: PanelTone = PanelTone.WHITE,
+    badge: PanelTone,
 ) {
-    Card(
-        modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = if (container != null) CardDefaults.cardColors(containerColor = container) else CardDefaults.cardColors(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = StatusColors.brand,
-                modifier = Modifier.size(34.dp),
-            )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    if (detail != null) {
-                        Text(detail, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                // The whole card is tappable; this says so rather than hiding the fact.
-                //
-                // Not the brand red, though the design it came from uses a bright filled
-                // circle here. Theme.kt keeps a solid red block for the STOP-PAIN button
-                // alone, and seven red discs down the Workout screen would spend exactly the
-                // thing that button relies on.
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_play),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(26.dp),
+    Panel(modifier, tone = tone, onClick = onClick) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            IconBadge(icon, tone = badge, size = 56.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                if (detail != null) {
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+            // The whole card is tappable; this says so rather than hiding the fact.
+            IconBadge(
+                R.drawable.ic_play,
+                size = 48.dp,
+                container = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimary,
+            )
         }
     }
 }
@@ -226,7 +198,7 @@ private fun activityIcon(type: ActivityType): Int = when (type) {
 fun ExerciseListScreen(
     onBack: () -> Unit,
     onStart: (String) -> Unit,
-    onSetUpPlan: () -> Unit,
+    onOpenPlan: () -> Unit,
     viewModel: ExercisePickerViewModel = viewModel(factory = ExercisePickerViewModel.Factory),
 ) {
     val today by viewModel.today.collectAsStateWithLifecycle()
@@ -240,15 +212,6 @@ fun ExerciseListScreen(
                 onBack = onBack,
                 actions = {
                     SearchAction(searching) { searching = it; if (!it) query = "" }
-                    // The pencil goes to the same plan screen the "set up a plan" button
-                    // uses. Adding an exercise and editing one are the same job, and a
-                    // second screen that only added would have to answer "add to what?".
-                    IconButton(onClick = onSetUpPlan) {
-                        Icon(
-                            painterResource(R.drawable.ic_edit),
-                            contentDescription = stringResource(R.string.action_edit_plan),
-                        )
-                    }
                 },
             )
         },
@@ -270,6 +233,7 @@ fun ExerciseListScreen(
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (searching) {
@@ -280,12 +244,17 @@ fun ExerciseListScreen(
             }
             if (all.isEmpty()) {
                 item {
-                    Column(
-                        Modifier.padding(top = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(stringResource(R.string.home_no_plan), style = MaterialTheme.typography.bodyLarge)
-                        FilledTonalButton(onClick = onSetUpPlan) { Text(stringResource(R.string.action_set_up_plan)) }
+                    Panel(Modifier.padding(top = 8.dp), spacing = 12.dp) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            IconBadge(R.drawable.ic_nav_exercises)
+                            Text(stringResource(R.string.workout_no_plan), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Button(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                            Text(stringResource(R.string.action_see_plan))
+                        }
                     }
                 }
             }
@@ -302,27 +271,35 @@ fun ExerciseListScreen(
 
 @Composable
 private fun PlannedCard(progress: ExerciseProgress, onClick: () -> Unit) {
-    val def = Exercises.byId(progress.item.exerciseId) ?: return
-    Card(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
+    // Null for an exercise the doctor wrote in by name, which has no figure to show.
+    val def = Exercises.byId(progress.item.exerciseId)
+    Panel(onClick = onClick) {
         Row(
-            Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The moving figure on the card itself, so the patient can see which
             // exercise this is before tapping it, not only once they are inside it.
-            DemoThumbnail(def)
+            if (def != null) DemoThumbnail(def) else IconBadge(R.drawable.ic_nav_exercises)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(def.nameRes), style = MaterialTheme.typography.titleMedium)
-                if (def.oneSided) Text(stringResource(sideLabel(progress.item.side)))
-                Text(stringResource(R.string.plan_item_summary, progress.item.sets, progress.item.repsPerSet, progress.item.timesPerDay))
+                Text(exerciseName(progress.item.exerciseId), style = MaterialTheme.typography.titleMedium)
+                if (def?.oneSided == true) Text(stringResource(sideLabel(progress.item.side)))
+                Text(
+                    stringResource(R.string.plan_item_summary, progress.item.sets, progress.item.repsPerSet, progress.item.timesPerDay),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(stringResource(R.string.session_done_today, progress.done, progress.item.timesPerDay), style = MaterialTheme.typography.titleSmall)
             }
             if (progress.finished) {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.cd_done), tint = StatusColors.good)
+            } else {
+                IconBadge(
+                    R.drawable.ic_play,
+                    size = 48.dp,
+                    container = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
             }
         }
     }
@@ -331,12 +308,11 @@ private fun PlannedCard(progress: ExerciseProgress, onClick: () -> Unit) {
 /** The magnifying glass in a top bar, which turns the search field on and off. */
 @Composable
 private fun SearchAction(searching: Boolean, onChange: (Boolean) -> Unit) {
-    IconButton(onClick = { onChange(!searching) }) {
-        Icon(
-            painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search),
-            contentDescription = stringResource(R.string.action_search),
-        )
-    }
+    CircleIconButton(
+        if (searching) R.drawable.ic_close else R.drawable.ic_search,
+        stringResource(R.string.action_search),
+        onClick = { onChange(!searching) },
+    )
 }
 
 /**
@@ -348,7 +324,7 @@ private fun SearchAction(searching: Boolean, onChange: (Boolean) -> Unit) {
  */
 @Composable
 private fun SearchField(query: String, @StringRes hintRes: Int, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    PhysioField(
         value = query,
         onValueChange = onChange,
         singleLine = true,

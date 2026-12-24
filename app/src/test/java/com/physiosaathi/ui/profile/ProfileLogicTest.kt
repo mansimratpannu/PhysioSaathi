@@ -64,8 +64,9 @@ class ProfileLogicTest {
     }
 
     private fun viewModel(): SettingsViewModel {
-        val accounts = AccountRepository(dao, settings)
-        val sync = SyncRepository(database.backupDao(), settings, apiFactory = { FakeBackupServer() })
+        val server = FakeBackupServer()
+        val accounts = AccountRepository(dao, settings, cloud = { server })
+        val sync = SyncRepository(database.backupDao(), settings, apiFactory = { server })
         return SettingsViewModel(context, settings, database, accounts, sync, FakeGoogleAccounts(context))
             .also { made += it }
     }
@@ -126,15 +127,7 @@ class ProfileLogicTest {
     }
 
     @Test
-    fun `answered, extra weight, older adult and affected areas`() {
-        assertFalse(PatientProfile().isAnswered)
-        assertTrue(PatientProfile(goal = Goal.STAY_HEALTHY).isAnswered)
-        assertTrue(PatientProfile(ageYears = 70).isAnswered)
-        assertTrue(PatientProfile(affectedAreas = setOf(BodyPart.KNEE)).isAnswered)
-
-        assertFalse(PatientProfile(heightCm = 170, weightKg = 60f).carriesExtraWeight)
-        assertTrue(PatientProfile(heightCm = 170, weightKg = 80f).carriesExtraWeight)
-
+    fun `older adult and affected areas`() {
         assertFalse(PatientProfile(ageYears = 64).olderAdult)
         assertTrue(PatientProfile(ageYears = 65).olderAdult)
         assertFalse(PatientProfile().olderAdult)
@@ -191,21 +184,7 @@ class ProfileLogicTest {
     }
 
     @Test
-    fun `step goal and stride are saved as given`() = runTest(main.dispatcher.scheduler) {
-        val vm = viewModel()
-        vm.setStepGoal(5_000)
-        vm.setStrideCm(68.5f)
-        advanceUntilIdle()
-        val saved = vm.settings.first { it?.stepGoal == 5_000 }!!
-        assertEquals(68.5f, saved.strideCm)
-
-        vm.setStrideCm(null)
-        advanceUntilIdle()
-        assertNull(vm.settings.first { it?.strideCm == null }!!.strideCm)
-    }
-
-    @Test
-    fun `goal can be changed after onboarding and step goal is bounded`() =
+    fun `goal can be changed after onboarding`() =
         runTest(main.dispatcher.scheduler) {
             val vm = viewModel()
             vm.setProfile(PatientProfile(goal = Goal.RECOVER))
@@ -219,12 +198,5 @@ class ProfileLogicTest {
                 Goal.STAY_HEALTHY,
                 vm.settings.first { it?.profile?.goal == Goal.STAY_HEALTHY }!!.profile.goal,
             )
-
-            vm.setStepGoal(1)
-            advanceUntilIdle()
-            assertEquals(100, vm.settings.first { it?.stepGoal == 100 }!!.stepGoal)
-            vm.setStepGoal(999_999)
-            advanceUntilIdle()
-            assertEquals(30_000, vm.settings.first { it?.stepGoal == 30_000 }!!.stepGoal)
         }
 }

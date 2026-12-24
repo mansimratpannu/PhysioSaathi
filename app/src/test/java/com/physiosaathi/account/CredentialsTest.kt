@@ -75,44 +75,4 @@ class CredentialsTest {
     fun `capital letters do not make a different account`() {
         assertEquals("mansi@example.com", Credentials.normalise("  Mansi@Example.COM "))
     }
-
-    @Test
-    fun `every security question has its own stable id`() {
-        val ids = SecurityQuestions.ALL.map { it.id }
-        assertEquals(ids.size, ids.toSet().size)
-        // The id is what gets stored, so changing one would lock somebody out of their account.
-        assertTrue(ids.containsAll(listOf("birth_village", "first_school")))
-        assertNull(SecurityQuestions.textRes("something_else_entirely"))
-    }
-
-    @Test fun `a chosen recovery question with no answer is a problem, not a silent drop`() {
-        assertEquals(
-            CredentialProblem.SECURITY_ANSWER_EMPTY,
-            Credentials.checkSecurityAnswer("   "),
-        )
-        assertNull(Credentials.checkSecurityAnswer("Govt School Patiala"))
-
-        // Reported alongside the other sign-up problems, so the screen can say it.
-        assertEquals(
-            listOf(CredentialProblem.SECURITY_ANSWER_EMPTY),
-            Credentials.checkSignUp(
-                name = "Mansi",
-                email = "mansi@example.com",
-                password = "chardikala7",
-                repeat = "chardikala7",
-                recoveryAnswer = "",
-            ),
-        )
-        // Recovery switched off: there is no question, so nothing to answer.
-        assertEquals(
-            emptyList<CredentialProblem>(),
-            Credentials.checkSignUp(
-                name = "Mansi",
-                email = "mansi@example.com",
-                password = "chardikala7",
-                repeat = "chardikala7",
-                recoveryAnswer = null,
-            ),
-        )
-    }
 }
