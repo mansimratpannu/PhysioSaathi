@@ -1,6 +1,7 @@
 package com.physiosaathi.domain
 
 import com.physiosaathi.engine.Effort
+import com.physiosaathi.engine.ExerciseDefinition
 
 /**
  * Calories for a guided exercise session.
@@ -42,6 +43,13 @@ object Exercising {
      */
     const val SECONDS_PER_REP = 4
 
+    /** Seconds to come out of one hold and get into position for the next. */
+    const val SECONDS_BETWEEN_HOLDS = 5
+
+    /** How long one repetition of [exercise] takes. For a hold, that is the hold itself. */
+    fun secondsPerRep(exercise: ExerciseDefinition?): Int =
+        exercise?.hold?.let { it.seconds + SECONDS_BETWEEN_HOLDS } ?: SECONDS_PER_REP
+
     /** Seconds of rest between sets, as the plan intends them to be taken. */
     const val REST_SECONDS = 30
 
@@ -52,9 +60,9 @@ object Exercising {
      * Deliberately an ESTIMATE and labelled as one wherever it is shown: a patient who is
      * told six minutes and takes nine has not failed at anything.
      */
-    fun estimatedMs(sets: Int, repsPerSet: Int): Long {
+    fun estimatedMs(sets: Int, repsPerSet: Int, secondsPerRep: Int = SECONDS_PER_REP): Long {
         if (sets <= 0 || repsPerSet <= 0) return 0L
-        val working = sets.toLong() * repsPerSet * SECONDS_PER_REP
+        val working = sets.toLong() * repsPerSet * secondsPerRep
         val resting = (sets - 1).coerceAtLeast(0).toLong() * REST_SECONDS
         return (working + resting) * 1000L
     }

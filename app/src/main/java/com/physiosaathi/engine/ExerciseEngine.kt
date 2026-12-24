@@ -17,6 +17,8 @@ data class EngineUpdate(
      * The screen needs it to know which knee (or shoulder) to draw the live gauge around.
      */
     val measuredSide: BodySide? = null,
+    /** How the current hold is going. Null for an exercise that is counted by movement. */
+    val hold: HoldProgress? = null,
 )
 
 /** Totals for a finished session. */
@@ -55,7 +57,7 @@ class ExerciseEngine(
     smoothingWindow: Int = 5,
     /** A form rule must fail this many frames in a row before we warn (filters jitter). */
     private val warningConfirmFrames: Int = 3,
-) {
+) : MovementEngine {
     private val fixedSide: BodySide? = when (requestedSide) {
         Side.LEFT -> BodySide.LEFT
         Side.RIGHT -> BodySide.RIGHT
@@ -74,7 +76,8 @@ class ExerciseEngine(
     private val warningsThisRep = mutableSetOf<String>()
     private var bestAngle: Float? = null
 
-    fun process(frame: PoseFrame?): EngineUpdate {
+    /** The time makes no difference here: a movement is counted by where the body has been. */
+    override fun process(frame: PoseFrame?, nowMs: Long): EngineUpdate {
         val side = frame?.let { pickSide(it) }
         if (frame == null || side == null) {
             lostBody()
@@ -106,7 +109,7 @@ class ExerciseEngine(
         return update(visible = true, angle = angle, warning = activeWarning, repDone = repDone, side = side)
     }
 
-    fun summary() = EngineSummary(counter.reps, repsWithWarning, warningCounts.toMap(), bestAngle)
+    override fun summary() = EngineSummary(counter.reps, repsWithWarning, warningCounts.toMap(), bestAngle)
 
     /**
      * Keeps whichever of the two angles is further along the exercise's own direction.

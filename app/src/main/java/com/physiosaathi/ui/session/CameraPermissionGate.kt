@@ -42,7 +42,12 @@ import com.physiosaathi.util.startActivitySafely
  * blocked the permission, offers a button to the phone's app settings instead.
  */
 @Composable
-fun CameraPermissionGate(onUseTapCounting: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun CameraPermissionGate(
+    onUseTapCounting: (() -> Unit)? = null,
+    /** The exercise is a hold: without the camera it is timed, not tapped. */
+    timed: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     fun isGranted() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -101,9 +106,9 @@ fun CameraPermissionGate(onUseTapCounting: (() -> Unit)? = null, content: @Compo
             OutlinedButton(
                 onClick = onUseTapCounting,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(R.string.action_start_tapping)) }
+            ) { Text(stringResource(if (timed) R.string.action_start_timer else R.string.action_start_tapping)) }
             Text(
-                stringResource(R.string.session_tap_note),
+                stringResource(if (timed) R.string.session_timer_note else R.string.session_tap_note),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )

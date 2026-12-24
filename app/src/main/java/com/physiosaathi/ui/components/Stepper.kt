@@ -19,13 +19,21 @@ import com.physiosaathi.R
 
 /** "Label   [ − ]  3  [ + ]" — a number picker with big buttons (easier than typing). */
 @Composable
-fun Stepper(label: String, value: Int, range: IntRange, onValueChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Stepper(
+    label: String,
+    value: Int,
+    range: IntRange,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    /** How far one press goes. It never goes outside [range]. */
+    step: Int = 1,
+) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         val decrease = stringResource(R.string.cd_decrease, label)
         val increase = stringResource(R.string.cd_increase, label)
         FilledTonalIconButton(
-            onClick = { onValueChange(value - 1) },
+            onClick = { onValueChange((value - step).coerceIn(range)) },
             enabled = value > range.first,
             modifier = Modifier.size(48.dp).semantics { contentDescription = decrease },
         ) { Text("−", style = MaterialTheme.typography.titleLarge) }
@@ -36,7 +44,7 @@ fun Stepper(label: String, value: Int, range: IntRange, onValueChange: (Int) -> 
             modifier = Modifier.widthIn(min = 48.dp),
         )
         FilledTonalIconButton(
-            onClick = { onValueChange(value + 1) },
+            onClick = { onValueChange((value + step).coerceIn(range)) },
             enabled = value < range.last,
             modifier = Modifier.size(48.dp).semantics { contentDescription = increase },
         ) { Text("+", style = MaterialTheme.typography.titleLarge) }

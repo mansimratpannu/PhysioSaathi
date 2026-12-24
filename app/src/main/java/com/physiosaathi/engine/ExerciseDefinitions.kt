@@ -110,11 +110,16 @@ data class ExerciseDefinition(
     val effort: Effort,
     val everydayMovement: Boolean = false,
     /**
-     * False when the camera cannot honestly count this movement (balance holds,
-     * band work, walking): the session is tap-counted and says so. Thresholds
-     * then only drive the demo figure.
+     * False when the camera cannot honestly count this movement. The session is then
+     * tap-counted and says so, and the thresholds only drive the demo figure. True of nothing
+     * the doctor can still choose, only of [Exercises.RETIRED].
      */
     val cameraCounted: Boolean = true,
+    /**
+     * Set when the exercise is a position to keep, not a movement to repeat. One hold is then
+     * one repetition, and [HoldEngine] watches it instead of [ExerciseEngine].
+     */
+    val hold: HoldPose? = null,
     /** Verified YouTube demonstration video id (see README table). Empty = none. */
     val youtubeId: String = "",
     /**
@@ -127,7 +132,14 @@ data class ExerciseDefinition(
         ?.let { "https://www.youtube.com/watch?v=$it" }
 }
 
+/** The same exercise with the hold time a doctor chose. Unchanged when it is not a hold, or none was. */
+fun ExerciseDefinition.heldFor(seconds: Int?): ExerciseDefinition =
+    if (hold == null || seconds == null) this else copy(hold = hold.copy(seconds = seconds))
+
 object Exercises {
+
+    /** How long a hold lasts unless the doctor says otherwise: about a slow count of ten. */
+    private const val HOLD_SECONDS = 10
 
     /** 1. Mini squat (knee). Phone at the side. Rep: knee bends below 140°, then straightens above 155°. */
     val MINI_SQUAT = ExerciseDefinition(
@@ -522,7 +534,11 @@ object Exercises {
         cameraCounted = true,
     )
 
-    /** Glute bridge. Tap-counted: camera counting would not be honest for this movement. */
+    /**
+     * Glute bridge. Phone at the side. Rep: the hips rise until the thigh is nearly in line with
+     * the trunk, then go back down. PLACEHOLDERS: with the feet flat and the knees at about 90
+     * degrees, the hip rests near 135.
+     */
     val GLUTE_BRIDGE = ExerciseDefinition(
         id = "glute_bridge",
         youtubeId = "tqp5XQPpTxY",
@@ -532,20 +548,21 @@ object Exercises {
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.SIDE,
-        primaryAngle = Joint.HIP_ABDUCTION,
-        direction = RepDirection.DECREASE,
-        restAngle = 45f,      // placeholder, physio validation needed
-        targetAngle = 12f,    // placeholder, physio validation needed
+        primaryAngle = Joint.HIP_BEND,
+        direction = RepDirection.INCREASE,
+        restAngle = 145f,    // placeholder, physio validation needed
+        demoRestAngle = 130f,
+        targetAngle = 162f,  // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.HIP,
         posture = Posture.LYING_OR_SEATED,
         carriesBodyWeight = false,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = false,
+        cameraCounted = true,
     )
 
-    /** Tandem balance (heel to toe). Tap-counted: camera counting would not be honest for this movement. */
+    /** Tandem balance (heel to toe). A timed hold. Phone in front. */
     val TANDEM_BALANCE = ExerciseDefinition(
         id = "tandem_balance",
         youtubeId = "ra7tzlPxnsQ",
@@ -555,20 +572,26 @@ object Exercises {
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.FRONT,
-        primaryAngle = Joint.TRUNK_LEAN,
-        direction = RepDirection.INCREASE,
-        restAngle = 2f,      // placeholder, physio validation needed
-        targetAngle = 8f,    // placeholder, physio validation needed
+        primaryAngle = Joint.FEET_APART,
+        direction = RepDirection.DECREASE,
+        restAngle = 60f,      // only for the demo figure
+        targetAngle = 25f,    // only for the demo figure
         formChecks = emptyList(),
         bodyPart = BodyPart.ANKLE,
         posture = Posture.STANDING,
         carriesBodyWeight = false,
         needsSteadyFooting = true,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = false,
+        hold = HoldPose(
+            seconds = HOLD_SECONDS,
+            position = listOf(   // placeholders, physio validation needed
+                FormCheck("feet_in_line", Joint.FEET_APART, max = 25f, messageRes = R.string.hold_feet_in_line),
+                FormCheck("lean_sideways", Joint.TRUNK_LEAN, max = 20f, messageRes = R.string.warn_lean_sideways),
+            ),
+        ),
     )
 
-    /** Heel-to-toe walk. Tap-counted: camera counting would not be honest for this movement. */
+    /** Heel-to-toe walk. Not offered any more, see [RETIRED]. Tap-counted. */
     val HEEL_TO_TOE_WALK = ExerciseDefinition(
         id = "heel_to_toe_walk",
         youtubeId = "rkf48wvb1_I",
@@ -591,7 +614,11 @@ object Exercises {
         cameraCounted = false,
     )
 
-    /** Resistance band row. Tap-counted: camera counting would not be honest for this movement. */
+    /**
+     * Resistance band row. Phone at the side. Rep: the elbows bend as they are pulled back, then
+     * straighten. PLACEHOLDERS: the resting limit is the one measured for wall push-ups, where
+     * the pose model read straight arms as slightly bent.
+     */
     val RESISTANCE_BAND_ROW = ExerciseDefinition(
         id = "resistance_band_row",
         youtubeId = "3DzjYvsAU8Y",
@@ -603,18 +630,19 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.ELBOW,
         direction = RepDirection.DECREASE,
-        restAngle = 160f,      // placeholder, physio validation needed
-        targetAngle = 80f,    // placeholder, physio validation needed
+        restAngle = 150f,    // placeholder, physio validation needed
+        demoRestAngle = 165f,
+        targetAngle = 100f,  // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.SHOULDER,
         posture = Posture.SEATED_OR_STANDING,
         carriesBodyWeight = false,
         needsSteadyFooting = false,
         effort = Effort.STRENGTHENING,
-        cameraCounted = false,
+        cameraCounted = true,
     )
 
-    /** Clamshell with band. Tap-counted: camera counting would not be honest for this movement. */
+    /** Clamshell with band. Not offered any more, see [RETIRED]. Tap-counted. */
     val CLAMSHELL_BAND = ExerciseDefinition(
         id = "clamshell_band",
         youtubeId = "j0FpowwLdfs",
@@ -707,7 +735,7 @@ object Exercises {
         cameraCounted = true,
     )
 
-    /** Single-leg balance. Tap-counted: camera counting would not be honest for this movement. */
+    /** Single-leg balance. A timed hold. Phone in front. Either foot may be the one in the air. */
     val SINGLE_LEG_BALANCE = ExerciseDefinition(
         id = "single_leg_balance",
         youtubeId = "QVnqt2QqStE",
@@ -717,20 +745,26 @@ object Exercises {
         side = Side.EITHER,
         oneSided = true,
         cameraView = CameraView.FRONT,
-        primaryAngle = Joint.TRUNK_LEAN,
+        primaryAngle = Joint.FOOT_LIFT,
         direction = RepDirection.INCREASE,
-        restAngle = 2f,      // placeholder, physio validation needed
-        targetAngle = 8f,    // placeholder, physio validation needed
+        restAngle = 5f,      // only for the demo figure
+        targetAngle = 15f,    // only for the demo figure
         formChecks = emptyList(),
         bodyPart = BodyPart.ANKLE,
         posture = Posture.STANDING,
         carriesBodyWeight = true,
         needsSteadyFooting = true,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = false,
+        hold = HoldPose(
+            seconds = HOLD_SECONDS,
+            position = listOf(   // placeholders, physio validation needed
+                FormCheck("foot_up", Joint.FOOT_LIFT, min = 15f, messageRes = R.string.hold_foot_up),
+                FormCheck("lean_sideways", Joint.TRUNK_LEAN, max = 20f, messageRes = R.string.warn_lean_sideways),
+            ),
+        ),
     )
 
-    /** Side stepping. Tap-counted: camera counting would not be honest for this movement. */
+    /** Side stepping. Not offered any more, see [RETIRED]. Tap-counted. */
     val SIDE_STEPPING = ExerciseDefinition(
         id = "side_stepping",
         youtubeId = "LF7kgCsneYk",
@@ -823,7 +857,7 @@ object Exercises {
         cameraCounted = true,
     )
 
-    /** Plank hold. Tap-counted: camera counting would not be honest for this movement. */
+    /** Plank, on the toes or on the knees. A timed hold. Phone at the side. */
     val PLANK_HOLD = ExerciseDefinition(
         id = "plank_hold",
         youtubeId = "mwlp75MS6Rg",
@@ -833,17 +867,25 @@ object Exercises {
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.SIDE,
-        primaryAngle = Joint.TRUNK_LEAN,
+        primaryAngle = Joint.HIP_BEND,
         direction = RepDirection.INCREASE,
-        restAngle = 80f,      // placeholder, physio validation needed
-        targetAngle = 88f,    // placeholder, physio validation needed
+        restAngle = 140f,      // only for the demo figure
+        targetAngle = 160f,    // only for the demo figure
         formChecks = emptyList(),
         bodyPart = BodyPart.HIP,
         posture = Posture.LYING_OR_SEATED,
         carriesBodyWeight = true,
         needsSteadyFooting = false,
         effort = Effort.HIGH_ACTIVITY,
-        cameraCounted = false,
+        hold = HoldPose(
+            seconds = HOLD_SECONDS,
+            position = listOf(   // placeholders, physio validation needed
+                FormCheck("plank_level", Joint.SIDE_LEAN, min = 55f, messageRes = R.string.hold_plank_level),
+                // Lying flat is level and straight too: only the elbows under the shoulders tell them apart.
+                FormCheck("plank_arms", Joint.SHOULDER_ABDUCTION, min = 50f, max = 130f, messageRes = R.string.hold_plank_arms),
+                FormCheck("plank_straight", Joint.HIP_BEND, min = 160f, messageRes = R.string.hold_plank_straight),
+            ),
+        ),
     )
 
     /** Step jack (modified jumping jack). Camera-counted; thresholds are PLACEHOLDERS. */
@@ -876,16 +918,32 @@ object Exercises {
     val ALL = listOf(
         MINI_SQUAT, SEATED_KNEE_EXTENSION, HEEL_SLIDE, SIT_TO_STAND, PRONE_KNEE_BEND,
         STEP_UP, MINI_LUNGE,
-        ANKLE_PUMP, CALF_RAISE, TANDEM_BALANCE, HEEL_TO_TOE_WALK, SINGLE_LEG_BALANCE,
+        ANKLE_PUMP, CALF_RAISE, TANDEM_BALANCE, SINGLE_LEG_BALANCE,
         SHOULDER_ABDUCTION, SHOULDER_FLEXION, WALL_PUSH_UP, WALL_ARM_SLIDES,
         RESISTANCE_BAND_ROW, CHAIR_DIPS,
-        HIP_ABDUCTION, STRAIGHT_LEG_RAISE, GLUTE_BRIDGE, CLAMSHELL_BAND,
+        HIP_ABDUCTION, STRAIGHT_LEG_RAISE, GLUTE_BRIDGE,
         SIDE_LYING_LEG_RAISE, STANDING_KNEE_LIFTS, MARCHING_HIGH_KNEES,
-        SIDE_STEPPING, HIP_HINGE, PLANK_HOLD, STEP_JACK,
+        HIP_HINGE, PLANK_HOLD, STEP_JACK,
         NECK_SIDE_BEND,
     )
 
-    fun byId(id: String): ExerciseDefinition? = ALL.firstOrNull { it.id == id }
+    /**
+     * Taken off the list in December 2026, because the camera cannot count them: walking and side
+     * steps leave the picture, and in a clamshell one leg hides the other.
+     *
+     * A doctor cannot choose them any more. They are kept here, and not deleted, because they are
+     * in plans already sent and in saved sessions. A plan that has one goes on, counted by
+     * tapping, until the doctor changes it: an update must not stop what a doctor prescribed.
+     */
+    val RETIRED = listOf(HEEL_TO_TOE_WALK, CLAMSHELL_BAND, SIDE_STEPPING)
+
+    /** Everything this build can show and record: what is offered, and what used to be. */
+    val KNOWN = ALL + RETIRED
+
+    fun byId(id: String): ExerciseDefinition? = KNOWN.firstOrNull { it.id == id }
+
+    /** How long each hold of this exercise lasts, or null when it is not a timed one. */
+    fun holdSeconds(id: String, chosen: Int?): Int? = byId(id)?.heldFor(chosen)?.hold?.seconds
 
     /** Finds the message for a saved warning id (used by history and the report). */
     fun warningMessageRes(warningId: String): Int? =

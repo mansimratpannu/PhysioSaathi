@@ -32,6 +32,8 @@ object PlanJson {
                         .put("sets", it.sets)
                         .put("reps", it.reps)
                         .put("timesPerDay", it.timesPerDay)
+                        // Left out, not null, when there is none: put() drops a null value.
+                        .put("holdSeconds", it.holdSeconds)
                 },
             ),
         )
@@ -57,6 +59,8 @@ object PlanJson {
                     sets = it.getInt("sets"),
                     reps = it.getInt("reps"),
                     timesPerDay = it.getInt("timesPerDay"),
+                    // Not there in a plan from an older app, nor for most exercises.
+                    holdSeconds = if (it.has("holdSeconds")) it.getInt("holdSeconds") else null,
                 )
             },
             medicines = json.getJSONArray("medicines").objects().map {

@@ -8,8 +8,8 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 
 | | What it does |
 |---|---|
-| **Guide** | Shows each of the 30 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. An exercise the doctor writes in by name is counted by tapping. |
-| **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); or counts by tapping when the camera cannot be used (no form or range-of-motion claim then). |
+| **Guide** | Shows each of the 27 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. An exercise the doctor writes in by name is counted by tapping. |
+| **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); times a hold (balance, plank) only while the patient is in position; or counts by tapping, or by a plain timer, when the camera cannot be used (no form or range-of-motion claim then). |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Plan** | The patient's plan comes from their doctor, through the app: exercises, medicines with dose and times, and a note. It starts on the patient's phone by itself and a card on Home says what changed. The patient reads it and follows it; only the doctor changes it. |
 | **Remind** | Alarms for exercises and medicines (with snooze), a medicine tracker with tablet-stock warnings, and a missed-dose prompt that never advises taking a dose late. |
@@ -25,7 +25,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 2. [Build and run on Windows](#2-build-and-run-on-windows)
 3. [Project structure](#3-project-structure)
 4. [How the exercise engine works](#4-how-the-exercise-engine-works)
-5. [The thirty exercises and their placeholder thresholds](#5-the-thirty-exercises-and-their-placeholder-thresholds)
+5. [The twenty-seven exercises and their placeholder thresholds](#5-the-twenty-seven-exercises-and-their-placeholder-thresholds)
 6. [Plan, streak, voice, charts, reminders and report](#6-plan-streak-voice-charts-reminders-and-report)
 7. [The doctor's plan, and what setup asks](#7-the-doctors-plan-and-what-setup-asks)
 8. [Walking and running](#8-walking-and-running)
@@ -126,9 +126,10 @@ app/src/main/
    │   ├─ Smoother.kt             moving average against jitter
    │   ├─ RepCounter.kt           the rep state machine
    │   ├─ Joints.kt               what can be measured (knee, trunk lean, ankle, neck, …)
-   │   ├─ ExerciseDefinitions.kt  the 30 exercises AS DATA: thresholds, and facts about each
+   │   ├─ ExerciseDefinitions.kt  the 27 exercises AS DATA: thresholds, and facts about each
    │   │                          (body part, posture, load, balance, effort)
    │   ├─ ExerciseEngine.kt       frames in → reps, form warnings, "step back" out
+   │   ├─ HoldEngine.kt           the same for a timed hold: frames in → seconds kept in position
    │   └─ DemoPoses.kt            the demo stick figure, built from those same thresholds
    ├─ pose/          CameraX + MediaPipe: PoseCamera (camera setup), PoseAnalyzer (frames),
    │                 PoseDetector (MediaPipe Pose Landmarker, live-stream mode)
@@ -249,6 +250,19 @@ warning"**. The engine also remembers which warning happened most often (for the
 **7. Side.** One-sided exercises use the side chosen in the plan (left/right). For "either side", the
 engine uses the side the camera sees best and sticks to it, so the angle does not jump between legs.
 
+**8. Timed holds.** Tandem balance, single-leg balance and the plank are positions to keep, so
+`HoldEngine` watches them instead. Each has a list of rules that together are the position, and a
+timer. The doctor sets how long, from 5 to 120 seconds, in the plan; it is 10 seconds when they do not:
+
+- The timer runs only while every rule passes. Until then the screen and the voice say what is missing
+  ("Lift one foot off the floor").
+- Coming out of position for more than 0.7 seconds puts the timer back to zero. Anything shorter is taken
+  for a flicker of the pose model: the number on the screen waits, then catches up.
+- A hold kept for the full time is one rep. The patient must leave the position before the next one can start.
+- A hold has no accuracy figure and no range of motion: only good holds count, so there is nothing to compare.
+- Without the camera the patient presses **Start timer** for each hold, and the summary says that the
+  position was not checked.
+
 **Adding a new exercise** needs no new engine code: add an `ExerciseDefinition` to
 `ExerciseDefinitions.kt`, add its name, steps and any warnings to the three `strings.xml` files, and add a
 test in `ExerciseEngineTest.kt`.
@@ -262,7 +276,7 @@ the backup. In Progress, tapping a calendar day selects it and the
 "Details for this day" button opens that day in full (exercises and pain,
 medicines, walks/steps, weight, awards earned that day).
 
-## 5. The thirty exercises and their placeholder thresholds
+## 5. The twenty-seven exercises and their placeholder thresholds
 
 > **⚠ Thresholds must be reviewed by a physiotherapist before real use.**
 > They live at the top of `engine/ExerciseDefinitions.kt`.
@@ -284,21 +298,18 @@ medicines, walks/steps, weight, awards earned that day).
 | 13 | Step-ups (advanced) | side | knee | straighten **above 160°**, back **below 115°** | — |
 | 14 | Wall push-ups | side | elbow | bend **below 100°**, back **above 150°** † | — |
 | 15 | Marching, high knees (advanced) | front | leg vs trunk | lift **above 50°**, back **below 12°** | — |
-| 16 | Glute bridge | tap-counted | — | hips lift and lower | — |
-| 17 | Tandem balance (advanced) | tap-counted hold | — | heel-to-toe hold, slow count of ten | — |
-| 18 | Heel-to-toe walk (advanced) | tap-counted | — | each heel-to-toe step | — |
-| 19 | Resistance band row | tap-counted | — | elbows pull back | — |
-| 20 | Clamshell with band | tap-counted | — | top knee opens, feet together | — |
-| 21 | Side-lying leg raise | front | leg vs trunk | lift **above 35°**, back **below 8°** | — |
-| 22 | Wall arm slides | front | hip–shoulder–elbow | slide **above 125°**, back **below 85°** † | — |
-| 23 | Standing knee lifts | front | leg vs trunk | lift **above 40°**, back **below 12°** | — |
-| 24 | Single-leg balance (advanced) | tap-counted hold | — | hold, slow count of ten | — |
-| 25 | Side stepping (advanced) | tap-counted | — | each side step | — |
-| 26 | Mini lunge (advanced) | side | knee | bend **below 125°**, back **above 140°** † | — |
-| 27 | Chair dips (advanced) | side | elbow | bend **below 105°**, back **above 165°** | — |
-| 28 | Standing hip hinge | side | trunk lean | lean **above 40°**, back **below 8°** | — |
-| 29 | Plank hold (advanced) | tap-counted hold | — | hold, slow count of ten | — |
-| 30 | Step jack (advanced) | front | hip–shoulder–elbow | arms **above 110°**, back **below 25°** | — |
+| 16 | Glute bridge | side | hip (shoulder–hip–knee) | hips up **above 162°**, back **below 145°** | — |
+| 17 | Tandem balance (advanced) | front | ankles apart, % of shoulder width | hold: **at most 25%** apart, trunk lean at most 20° | what is missing from the position |
+| 18 | Resistance band row | side | elbow | pull **below 100°**, back **above 150°** | — |
+| 19 | Side-lying leg raise | front | leg vs trunk | lift **above 35°**, back **below 8°** | — |
+| 20 | Wall arm slides | front | hip–shoulder–elbow | slide **above 125°**, back **below 85°** † | — |
+| 21 | Standing knee lifts | front | leg vs trunk | lift **above 40°**, back **below 12°** | — |
+| 22 | Single-leg balance (advanced) | front | foot height, % of shin length | hold: one foot **at least 15%** higher, trunk lean at most 20° | what is missing from the position |
+| 23 | Mini lunge (advanced) | side | knee | bend **below 125°**, back **above 140°** † | — |
+| 24 | Chair dips (advanced) | side | elbow | bend **below 105°**, back **above 165°** | — |
+| 25 | Standing hip hinge | side | trunk lean | lean **above 40°**, back **below 8°** | — |
+| 26 | Plank hold (advanced) | side | hip (shoulder–hip–knee) | hold: hip **at least 160°**, trunk at least 55° from upright, upper arm 50° to 130° from the trunk | what is missing from the position |
+| 27 | Step jack (advanced) | front | hip–shoulder–elbow | arms **above 110°**, back **below 25°** | — |
 
 † Measured, not guessed: see below.
 
@@ -330,7 +341,7 @@ What this does **not** show:
 - The form warnings were not changed. "Knee too far forward" and "Keep your back straighter" together fired on
   29 of 72 **correct** squats and 25 of 26 incorrect ones. "Don't lean sideways" fired on 22 of 62 correct leg
   raises and 42 of 50 incorrect ones.
-- The people were filmed in a lab, not at home on a phone, and the other 24 exercises are untested.
+- The people were filmed in a lab, not at home on a phone, and the other 21 exercises are untested.
 
 To repeat it, put `Segmentation.csv` and the unzipped `videos.zip` (2.7 GB) in a folder **outside** this repository:
 
@@ -347,19 +358,27 @@ Sit to stand is there because it is the movement patients lose after a hip or kn
 physiotherapist times to judge whether someone can manage at home. The calf raise watches the knees,
 because bending them lifts the heels without using the calf at all.
 
-Exercises 13–30 are moderate/high activity only. **Advanced** (high-activity) exercises are
-labelled "only if your physiotherapist agrees". Balance holds,
-band work and walking exercises are tap-counted honestly — the camera cannot count them and
-claims no form check. Every exercise has a verified YouTube demonstration link on its Video
+Exercises 13–27 are moderate/high activity only. **Advanced** (high-activity) exercises are
+labelled "only if your physiotherapist agrees". Every exercise has a verified YouTube demonstration link on its Video
 tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
 between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
+
+**Taken off the list (December 2026):** heel-to-toe walk, clamshell with band and side stepping. The camera
+cannot count them: walking and side steps leave the picture, and in a clamshell one leg hides the other. A doctor
+can no longer choose them. They stay in the code as `Exercises.RETIRED`, because plans already sent and saved
+sessions name them; a plan that has one goes on, counted by tapping, until the doctor changes it.
+
+**What the camera cannot tell in a hold.** In tandem balance, feet pressed together side by side look almost
+the same from the front as heel to toe. In single-leg balance either foot may be the one in the air, whichever
+side the plan names. The hold limits, and those for the band row and the glute bridge, have been tested on
+drawn figures only, never on filmed people.
 
 Most exercises are standing or sitting because one phone camera sees them well; the lying-down exercises are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Exercises the doctor writes in by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
 The leg raise is measured against the **trunk**, not the floor. Because of that, leaning the body cannot "fake" a rep (this is tested).
 
 ## 6. Plan, streak, voice, charts, reminders and report
 
-**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list, or written in by name) with sets, reps per set and times per day — animated stick-figure thumbnails beside each; medicines with
+**Plan.** Written by the doctor (section 7) and read by the patient under **My plan**. Exercises (from the built-in list, or written in by name) with sets, reps per set, times per day and, for a timed hold, how many seconds — animated stick-figure thumbnails beside each; medicines with
 name, dose, times of day and an optional tablet count that warns when stock runs low (about a week left). The tablet count is the patient's own and survives a change of dose. Changes **keep history**: each item has a start and end day. A change ends the
 old version and starts a new one today, so past days and reports keep the plan they really had.
 
@@ -380,7 +399,7 @@ on Progress.
 dose was done. The streak counts complete days in a row up to today. If today is not finished yet, it
 counts up to yesterday, so the streak does not "break" in the morning.
 
-**A session.** Start with camera, or count by tapping when the camera cannot be used (permission refused, poor light, no room to stand back; tap-counted sessions claim no form check and no range of motion) → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks for a pain score from 0 to 10.
+**A session.** Start with camera, or count by tapping (for a hold: use the timer alone) when the camera cannot be used (permission refused, poor light, no room to stand back; such sessions claim no form check and no range of motion) → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks for a pain score from 0 to 10.
 
 Throughout, the app records the **furthest the joint moved**: the smallest angle for a bending exercise, the largest for a raising one. That is the patient's range of motion, and it is the number that says whether the treatment is *working*, where the repetition count only says whether the exercises were *done*. It goes on the report beside the counts.
 
@@ -472,7 +491,8 @@ the latest. A doctor who is removed can send nothing more; the plan already on t
 **A plan typed in before this existed** stays, can be removed line by line but not added to, and is
 replaced by the first plan a doctor sends.
 
-Limits: 12 exercises, 20 medicines, a 1,000-character note. The plan is `users/{patient}/plan/current` in
+Limits: 12 exercises, 20 medicines, a 1,000-character note, holds of 5 to 120 seconds. A patient whose app is
+older than December 2026 receives the plan, but their app does not know about the hold time and has no timer. The plan is `users/{patient}/plan/current` in
 Firestore. Code: `domain/DoctorPlan.kt`, `sync/PlanJson.kt`, `sync/DoctorPlanSync.kt`,
 `ui/caregiver/PlanEditor.kt`, `ui/caregiver/HomeNotices.kt`, `ui/plan/`.
 
@@ -771,8 +791,8 @@ phone keeps no password and no way to check one.
 
 Code: `account/AccountRepository.kt`, `sync/FirebaseServer.kt`, `ui/account/`.
 
-Database at **version 8** (v8 added tablet stock on medicines and the 0–10 pain score on
-sessions). The account step sits in onboarding after the language step.
+Database at **version 9** (v8 added tablet stock on medicines and the 0–10 pain score on
+sessions; v9 the hold time a doctor chose). The account step sits in onboarding after the language step.
 
 ### Counting all day, and what else can be recorded
 
@@ -825,7 +845,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **685 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **732 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -833,6 +853,7 @@ because they open a real SQLite database; only the migrations are tested that wa
 | `engine/SmootherTest` | moving average, spike damping, reset |
 | `engine/RepCounterTest` | clean reps, half reps, jitter around target and rest, single-frame spikes, INCREASE direction |
 | `engine/ExerciseEngineTest` | camera-counted exercises on **recorded fake landmark sequences** (`FakePoses.kt` builds geometrically correct poses): good reps, leaning, knee forward, bent elbow, wrong side, low visibility, body leaving the picture mid-rep, noisy recordings, range of motion in both directions |
+| `engine/HoldEngineTest` | timed holds: the demo position is accepted, ten seconds count once, leaving it goes back to zero, a flicker does not, nobody in the picture is not timed, and standing, lying flat or feet side by side are refused |
 | `engine/Rehab246Test` | counting and form warnings against physiotherapist-labelled videos; skipped unless `REHAB24_DIR` is set (section 5) |
 | `domain/ProgressTest` | complete/partial/missed days, pain stops, sides, plan dates, two identical plan rows sharing their sessions, streak rules, missed days |
 | `domain/RemindersTest` | next alarm time, the next few alarm times, which times are scheduled, smart reminder content |

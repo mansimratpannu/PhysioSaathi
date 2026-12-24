@@ -82,7 +82,7 @@ class DoctorPlanSync(
 
     companion object {
         const val CHECK_EVERY_MILLIS = 2L * 60 * 60 * 1000
-        val KNOWN_EXERCISES: Set<String> = Exercises.ALL.map { it.id }.toSet()
+        val KNOWN_EXERCISES: Set<String> = Exercises.KNOWN.map { it.id }.toSet()
 
         fun unknownIn(stored: StoredPlan?): Int =
             stored?.plan?.let { PlanChanges.unknownExercises(it, KNOWN_EXERCISES).size } ?: 0

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,9 @@ import com.physiosaathi.domain.Exercising
 import com.physiosaathi.engine.CameraView
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
+import com.physiosaathi.engine.HoldPose
+import com.physiosaathi.engine.HoldProgress
+import com.physiosaathi.engine.HoldStatus
 import com.physiosaathi.engine.JointMeasure
 import com.physiosaathi.engine.Side
 import com.physiosaathi.ui.components.BottomActions
@@ -143,6 +147,7 @@ fun SessionScreen(
                     title = stringResource(R.string.session_get_ready),
                     detail = stringResource(
                         when {
+                            state.countingMode == CountingMode.TAP && state.hold != null -> R.string.session_timer_hint
                             state.countingMode == CountingMode.TAP -> R.string.session_tap_hint
                             viewModel.exercise.cameraView == CameraView.SIDE -> R.string.camera_hint_side
                             else -> R.string.camera_hint_front
@@ -157,7 +162,7 @@ fun SessionScreen(
                     seconds = state.secondsLeft,
                 )
                 SessionPhase.SUMMARY -> state.result?.let {
-                    SummaryPage(it, state.painLevel, viewModel::setPainLevel)
+                    SummaryPage(it, isHold = state.hold != null, state.painLevel, viewModel::setPainLevel)
                 }
             }
         }
@@ -286,14 +291,18 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
             if (lastOfSet) sounds.setDone() else sounds.rep()
             // Counted out loud, the way a physiotherapist counts for a patient. The last rep
             // of a set is left to the "set done" announcement, which says more than a number.
-            if (!lastOfSet) voice.count(state.reps % viewModel.repsPerSet)
+            // A hold is told that it is over instead: its seconds were what was counted.
+            if (!lastOfSet) {
+                if (state.hold != null) voice.announce(R.string.hold_done) else voice.count(state.reps % viewModel.repsPerSet)
+            }
 
             val repInSet = state.reps % viewModel.repsPerSet
             val due = BreathingCoach.isCueDue(
                 state = breathing,
                 repInSet = if (lastOfSet) viewModel.repsPerSet else repInSet,
                 nowMs = SystemClock.elapsedRealtime(),
-                enabled = breathingOn,
+                // Holds are reminded half-way through instead, while they are straining: see HoldVoice.
+                enabled = breathingOn && state.hold == null,
                 correctionSpeaking = state.activeWarning != null,
             )
             if (due && !lastOfSet) {
@@ -314,6 +323,11 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
             sounds.warning()
             voice.warn(warning.messageRes)
         }
+    }
+
+    val holdPose = viewModel.exercise.hold
+    if (holdPose != null && state.hold != null) {
+        HoldVoice(holdPose, state.hold, state, breathingOn, sounds, voice)
     }
 
     val gauge = gaugeFor(viewModel.exercise, state)
@@ -337,7 +351,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
           if (state.countingMode == CountingMode.TAP) {
             TapCountingArea(viewModel, state)
           } else {
-            CameraPermissionGate(onUseTapCounting = viewModel::switchToTapCounting) {
+            CameraPermissionGate(onUseTapCounting = viewModel::switchToTapCounting, timed = state.hold != null) {
                 val front = useFront ?: return@CameraPermissionGate
                 CameraWithPose(
                     preferFront = front,
@@ -371,8 +385,19 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
                 if (viewModel.sets > 1) {
                     Text(stringResource(R.string.session_set_progress, set, viewModel.sets), color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
+                if (holdPose != null) {
+                    Text(
+                        stringResource(R.string.hold_counter, repsInSet, viewModel.repsPerSet),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
                 Text(
-                    stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
+                    if (holdPose != null) {
+                        holdTime(holdPose, state.hold)
+                    } else {
+                        stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet)
+                    },
                     color = Color.White,
                     fontSize = 56.sp,
                     fontWeight = FontWeight.Bold,
@@ -412,31 +437,116 @@ private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) 
                 style = MaterialTheme.typography.titleMedium,
             )
         }
+        val holdPose = viewModel.exercise.hold?.takeIf { state.hold != null }
+        val holding = state.hold?.status == HoldStatus.HOLDING
+        if (holdPose != null) {
+            Text(
+                stringResource(R.string.hold_counter, repsInSet, viewModel.repsPerSet),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
         Text(
-            stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet),
+            if (holdPose != null) {
+                holdTime(holdPose, state.hold)
+            } else {
+                stringResource(R.string.session_rep_counter, repsInSet, viewModel.repsPerSet)
+            },
             fontSize = 64.sp,
             fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
             modifier = Modifier.popOn(state.reps),
         )
         Text(
-            stringResource(R.string.session_tap_hint),
+            stringResource(
+                when {
+                    holding -> R.string.hold_keep
+                    holdPose != null -> R.string.session_timer_hint
+                    else -> R.string.session_tap_hint
+                },
+            ),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
         Button(
-            onClick = viewModel::tapRep,
+            onClick = when {
+                holding -> viewModel::stopHoldTimer
+                holdPose != null -> viewModel::startHoldTimer
+                else -> viewModel::tapRep
+            },
             enabled = !state.paused,
-            modifier = Modifier.fillMaxWidth().height(96.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
         ) {
-            Text(stringResource(R.string.action_count_rep), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(
+                    when {
+                        holding -> R.string.action_stop_hold
+                        holdPose != null -> R.string.action_start_hold
+                        else -> R.string.action_count_rep
+                    },
+                ),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
         }
         OutlinedButton(
             onClick = viewModel::undoTapRep,
-            enabled = !state.paused && state.reps > 0,
+            enabled = !state.paused && !holding && state.reps > 0,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) { Text(stringResource(R.string.action_undo_rep)) }
+        ) { Text(stringResource(if (holdPose != null) R.string.action_undo_hold else R.string.action_undo_rep)) }
     }
 }
+
+/** "4 / 10 s": whole seconds held so far, out of the seconds asked for. */
+@Composable
+private fun holdTime(pose: HoldPose, progress: HoldProgress?): String =
+    stringResource(R.string.hold_timer, ((progress?.heldMs ?: 0L) / 1000L).toInt().coerceAtMost(pose.seconds), pose.seconds)
+
+/**
+ * A hold said out loud: each second as it passes, that the timer has stopped, and what to put
+ * right when somebody cannot get into position. In a plank or side-on, none of it can be read.
+ */
+@Composable
+private fun HoldVoice(
+    pose: HoldPose,
+    hold: HoldProgress,
+    state: SessionUiState,
+    breathingOn: Boolean,
+    sounds: SessionSounds,
+    voice: SessionVoice,
+) {
+    val watched = state.countingMode == CountingMode.CAMERA && !state.paused
+    val second = if (hold.status == HoldStatus.HOLDING) (hold.heldMs / 1000L).toInt() else 0
+    var lastSecond by remember { mutableIntStateOf(0) }
+    LaunchedEffect(second, hold.status) {
+        if (breathingOn && BreathingCoach.isHoldCueDue(second, pose.seconds)) {
+            voice.announce(R.string.breathe_cue_gentle)
+        } else if (breathingOn && (1..BREATHE_CUE_SECONDS).any { BreathingCoach.isHoldCueDue(second - it, pose.seconds) }) {
+            // Left unsaid: the next number would cut the reminder off.
+        } else if (second > 0) {
+            voice.count(second)
+        } else if (lastSecond > 0 && hold.status == HoldStatus.WAITING && watched) {
+            // Only once a second had been counted: a wobble on the way in is not a lost hold.
+            sounds.warning()
+            voice.announce(R.string.hold_stopped)
+        }
+        lastSecond = second
+    }
+    // Not at once: they may be on their way into position, or resting after the last one.
+    val fix = hold.fix?.messageRes.takeIf { hold.status == HoldStatus.WAITING && watched }
+    LaunchedEffect(fix) {
+        while (fix != null) {
+            delay(HOLD_HELP_EVERY_MS)
+            voice.warn(fix)
+        }
+    }
+}
+
+/** How long somebody is left to find the position before they are told again what is missing. */
+private const val HOLD_HELP_EVERY_MS = 6_000L
+
+/** Seconds not counted aloud after the breathing reminder, while it is being said. */
+private const val BREATHE_CUE_SECONDS = 2
 
 /**
  * Turns the engine's angle into the ring drawn on the joint.
@@ -447,6 +557,16 @@ private fun TapCountingArea(viewModel: SessionViewModel, state: SessionUiState) 
  */
 @Composable
 private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseGauge? {
+    // For a hold the ring is the timer: it fills while the position is kept.
+    val pose = exercise.hold
+    if (pose != null && state.hold != null) {
+        val heldOn = state.measuredSide ?: return null
+        return PoseGauge(
+            anchor = JointMeasure.gaugeAnchor(exercise.primaryAngle, heldOn),
+            progress = state.hold.heldMs.toFloat() / pose.millis,
+            atTarget = state.hold.status == HoldStatus.DONE,
+        )
+    }
     val angle = state.angle ?: return null
     val side = state.measuredSide ?: return null
     if (!state.bodyVisible) return null
@@ -460,12 +580,20 @@ private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseG
     )
 }
 
-/** Coloured strip at the top: grey = step back, red = form warning, green = good form. */
+/**
+ * Coloured strip at the top: grey = step back, red = form warning, green = good form.
+ *
+ * Being out of position before or between holds is not a mistake, so what to do about it is
+ * said in the calm colour. The red stays for form going wrong during a movement.
+ */
 @Composable
 private fun StatusBanner(state: SessionUiState, modifier: Modifier = Modifier) {
     val (text, color) = when {
         !state.bodyVisible -> stringResource(R.string.session_step_back) to StatusColors.infoFill
         state.activeWarning != null -> stringResource(state.activeWarning.messageRes) to StatusColors.stopFill
+        state.hold?.status == HoldStatus.DONE -> stringResource(R.string.hold_done) to StatusColors.goodFill
+        state.hold?.fix != null -> stringResource(state.hold.fix.messageRes) to StatusColors.infoFill
+        state.hold != null -> stringResource(R.string.hold_keep) to StatusColors.goodFill
         else -> stringResource(R.string.session_good_form) to StatusColors.goodFill
     }
     Text(
@@ -480,6 +608,7 @@ private fun StatusBanner(state: SessionUiState, modifier: Modifier = Modifier) {
 @Composable
 private fun SummaryPage(
     result: SessionResult,
+    isHold: Boolean,
     painLevel: Int?,
     onPainLevel: (Int) -> Unit,
 ) {
@@ -510,7 +639,12 @@ private fun SummaryPage(
             Text(stringResource(R.string.summary_reps, s.reps, result.targetReps), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.summary_duration, formatDuration(result.durationMs)), style = MaterialTheme.typography.bodyLarge)
             if (result.countingMode == CountingMode.TAP) {
-                Text(stringResource(R.string.summary_tap_counted), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(if (isHold) R.string.summary_timer_only else R.string.summary_tap_counted),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            } else if (isHold) {
+                Text(stringResource(R.string.summary_hold_checked), style = MaterialTheme.typography.bodyLarge)
             } else if (s.repsWithWarning == 0) {
                 Text(stringResource(R.string.summary_no_warnings), style = MaterialTheme.typography.bodyLarge)
             } else {

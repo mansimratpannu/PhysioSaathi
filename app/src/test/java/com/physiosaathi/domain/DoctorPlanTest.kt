@@ -85,6 +85,28 @@ class DoctorPlanTest {
     }
 
     @Test
+    fun `a new hold time is a change, but writing out the app's own time is not`() {
+        fun plank(seconds: Int?) = PlanExercise("plank_hold", holdSeconds = seconds)
+        fun has(seconds: Int?) = listOf(row("plank_hold").copy(holdSeconds = seconds))
+        fun changed(from: Int?, to: Int?) = PlanChanges
+            .between(has(from), emptyList(), DoctorPlan(exercises = listOf(plank(to))), today, known + "plank_hold")
+            .changeExercises.map { it.second.holdSeconds }
+
+        assertEquals(listOf(30), changed(null, 30))
+        assertEquals(listOf(30), changed(20, 30))
+        assertEquals("back to the app's own time", listOf(null), changed(30, null))
+        assertTrue(changed(null, 10).isEmpty())
+        assertTrue(changed(30, 30).isEmpty())
+    }
+
+    @Test
+    fun `a hold time has to be a sensible one`() {
+        fun problem(seconds: Int?) = DoctorPlan(exercises = listOf(PlanExercise("plank_hold", holdSeconds = seconds))).problem()
+        listOf(null, 5, 45, 120).forEach { assertNull("$it", problem(it)) }
+        listOf(0, -10, 4, 121, 3600).forEach { assertEquals("$it", PlanProblem.EXERCISE_UNUSABLE, problem(it)) }
+    }
+
+    @Test
     fun `the other side is another exercise`() {
         val c = changes(DoctorPlan(exercises = listOf(PlanExercise("mini_squat", Side.RIGHT))), listOf(row("mini_squat", Side.LEFT)))
         assertEquals(1, c.addExercises.size)

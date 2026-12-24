@@ -82,6 +82,7 @@ import com.physiosaathi.ui.components.SegmentedPills
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.components.stepTransition
+import com.physiosaathi.ui.components.withHoldTime
 import com.physiosaathi.ui.history.ProgressSection
 import com.physiosaathi.ui.home.DialTile
 import com.physiosaathi.ui.session.DemoThumbnail
@@ -951,7 +952,11 @@ private fun PlanCard(patient: DashboardPatient) {
                     Text(exerciseName(item.exerciseId), style = MaterialTheme.typography.titleMedium)
                     if (definition?.oneSided == true) Text(stringResource(sideLabel(item.side)))
                     Text(
-                        stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
+                        withHoldTime(
+                            stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
+                            item.exerciseId,
+                            item.holdSeconds,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

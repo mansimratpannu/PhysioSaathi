@@ -2,6 +2,7 @@ package com.physiosaathi.engine
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -173,9 +174,9 @@ class ExerciseEngineTest {
     }
 
     @Test fun `every built-in exercise has valid thresholds and unique id`() {
-        val ids = Exercises.ALL.map { it.id }
+        val ids = Exercises.KNOWN.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        Exercises.ALL.forEach { def ->
+        Exercises.KNOWN.forEach { def ->
             // Constructing a counter checks the threshold order.
             RepCounter(def.direction, def.restAngle, def.targetAngle)
             assertEquals(def, Exercises.byId(def.id))
@@ -270,7 +271,7 @@ class ExerciseEngineTest {
     @Test fun `every exercise has a gauge anchor the engine can actually see`() {
         // If an exercise measured a joint whose anchor was never visible, its ring would never
         // be drawn. The anchor must be one of the landmarks the measurement itself needs.
-        for (exercise in Exercises.ALL) {
+        for (exercise in Exercises.KNOWN) {
             for (side in BodySide.entries) {
                 val needed = JointMeasure.landmarksFor(exercise.primaryAngle, side)
                 val anchor = JointMeasure.gaugeAnchor(exercise.primaryAngle, side)
@@ -399,13 +400,54 @@ class ExerciseEngineTest {
         assertEquals("body_still", s.mostCommonWarning)
     }
 
-    @Test fun `there are thirty built-in exercises covering five body parts`() {
-        assertEquals(30, Exercises.ALL.size)
+    @Test fun `there are twenty-seven built-in exercises covering five body parts`() {
+        assertEquals(27, Exercises.ALL.size)
+        assertEquals(BodyPart.entries.toSet(), Exercises.ALL.map { it.bodyPart }.toSet())
         val joints = Exercises.ALL.map { it.primaryAngle }.toSet()
         assertEquals(
-            setOf(Joint.KNEE, Joint.ANKLE_FLEX, Joint.SHOULDER_ABDUCTION, Joint.HIP_ABDUCTION, Joint.NECK_TILT, Joint.ELBOW, Joint.TRUNK_LEAN),
+            setOf(
+                Joint.KNEE, Joint.ANKLE_FLEX, Joint.SHOULDER_ABDUCTION, Joint.HIP_ABDUCTION, Joint.NECK_TILT,
+                Joint.ELBOW, Joint.TRUNK_LEAN, Joint.HIP_BEND, Joint.FOOT_LIFT, Joint.FEET_APART,
+            ),
             joints,
         )
+    }
+
+    @Test fun `the camera can follow every exercise a doctor can choose`() {
+        assertEquals(emptyList<String>(), Exercises.ALL.filterNot { it.cameraCounted }.map { it.id })
+    }
+
+    @Test fun `retired exercises are not offered, but old plans and records can still name them`() {
+        assertEquals(setOf("heel_to_toe_walk", "clamshell_band", "side_stepping"), Exercises.RETIRED.map { it.id }.toSet())
+        for (exercise in Exercises.RETIRED) {
+            assertFalse(exercise in Exercises.ALL)
+            assertNotNull(Exercises.byId(exercise.id))
+            assertTrue("a plan with ${exercise.id} would lose it", exercise.id in com.physiosaathi.sync.DoctorPlanSync.KNOWN_EXERCISES)
+        }
+    }
+
+    // ---------- Band row and glute bridge ----------
+
+    @Test fun `band row counts pulls, and not half pulls`() {
+        val engine = ExerciseEngine(Exercises.RESISTANCE_BAND_ROW, Side.LEFT)
+        fun pull(rest: Double, target: Double, reps: Int) = FakePoses.repAngles(rest, target, reps, holdFrames = 6)
+            .map { FakePoses.frontView(leftArmAngle = 40.0, elbowBend = 180.0 - it) }
+        engine.run(pull(160.0, 90.0, 5))
+        assertEquals(5, engine.summary().reps)
+        engine.run(pull(160.0, 120.0, 3))
+        assertEquals(5, engine.summary().reps)
+    }
+
+    @Test fun `glute bridge counts full lifts, and not half lifts`() {
+        fun lift(from: Double, to: Double, reps: Int) = FakePoses.repAngles(from, to, reps, holdFrames = 6).map {
+            val pose = DemoPoses.poseAt(Exercises.GLUTE_BRIDGE, it.toFloat())
+            PoseFrame(DemoPoses.landmarks(pose, front = false), 1000, 1000, 0)
+        }
+        val engine = ExerciseEngine(Exercises.GLUTE_BRIDGE)
+        engine.run(lift(0.0, 1.0, 5))
+        assertEquals(5, engine.summary().reps)
+        engine.run(lift(0.0, 0.6, 3))
+        assertEquals(5, engine.summary().reps)
     }
 
     @Test fun `every form check measures something other than the exercise itself`() {

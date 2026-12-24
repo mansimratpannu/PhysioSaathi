@@ -83,7 +83,7 @@ class PlanEditorViewModel(
         val taken = plan.exercises.filter { it.exerciseId == exerciseId }.map { it.side }
         val sides = if (Exercises.byId(exerciseId)?.oneSided == true) listOf(Side.LEFT, Side.RIGHT) else listOf(Side.EITHER)
         val side = sides.firstOrNull { it !in taken } ?: return@edit plan
-        plan.copy(exercises = plan.exercises + PlanExercise(exerciseId, side))
+        plan.copy(exercises = plan.exercises + PlanExercise(exerciseId, side, holdSeconds = Exercises.holdSeconds(exerciseId, null)))
     }
 
     /** An exercise the app does not have, by name. The patient counts it by tapping. */

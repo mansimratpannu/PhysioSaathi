@@ -270,6 +270,7 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
                 navArgument(Routes.ARG_REPS) { type = NavType.IntType; defaultValue = SessionViewModel.DEFAULT_REPS },
                 navArgument(Routes.ARG_SETS) { type = NavType.IntType; defaultValue = 1 },
                 navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
+                navArgument(Routes.ARG_HOLD) { type = NavType.IntType; defaultValue = 0 },
                 navArgument(Routes.ARG_MODE) { type = NavType.StringType; defaultValue = "CAMERA" },
             ),
         ) {
@@ -283,6 +284,7 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
                 navArgument(Routes.ARG_REPS) { type = NavType.IntType; defaultValue = SessionViewModel.DEFAULT_REPS },
                 navArgument(Routes.ARG_SETS) { type = NavType.IntType; defaultValue = 1 },
                 navArgument(Routes.ARG_PLAN_ITEM) { type = NavType.LongType; defaultValue = 0L },
+                navArgument(Routes.ARG_HOLD) { type = NavType.IntType; defaultValue = 0 },
             ),
         ) { entry ->
             val args = entry.arguments
@@ -292,19 +294,27 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
             val reps = args?.getInt(Routes.ARG_REPS) ?: SessionViewModel.DEFAULT_REPS
             val sets = args?.getInt(Routes.ARG_SETS) ?: 1
             val planItemId = args?.getLong(Routes.ARG_PLAN_ITEM) ?: 0L
+            val holdSeconds = args?.getInt(Routes.ARG_HOLD)?.takeIf { it > 0 }
             ExerciseDetailScreen(
                 exerciseId = exerciseId,
                 side = side,
                 repsPerSet = reps,
                 sets = sets,
-                onStart = { mode -> nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId, mode)) },
+                holdSeconds = holdSeconds,
+                onStart = { mode ->
+                    nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId, mode, holdSeconds))
+                },
                 onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.PLAN) {
             PlanScreen(
                 onOpenExercise = { item ->
-                    nav.navigate(Routes.exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id))
+                    nav.navigate(
+                        Routes.exerciseDetail(
+                            item.exerciseId, item.side, item.repsPerSet, item.sets, item.id, item.holdSeconds,
+                        ),
+                    )
                 },
             )
         }

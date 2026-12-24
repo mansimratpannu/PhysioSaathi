@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DoseLogEntity::class, WalkEntity::class, DayStepsEntity::class,
         AccountEntity::class, WeightEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -175,9 +175,17 @@ abstract class PhysioDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Nullable: null means "the app's own hold time", which is what every plan
+                // that already exists was following.
+                db.execSQL("ALTER TABLE `plan_exercises` ADD COLUMN `holdSeconds` INTEGER")
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-            MIGRATION_6_7, MIGRATION_7_8,
+            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
         )
 
         fun create(context: Context): PhysioDatabase =

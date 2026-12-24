@@ -140,6 +140,8 @@
     <string name="plan_reps">Reps per set</string>
     <string name="plan_times_per_day">Times per day</string>
     <string name="plan_item_summary">Sets: %1$d · Reps: %2$d · Times a day: %3$d</string>
+    <string name="plan_hold_seconds">Hold time (seconds)</string>
+    <string name="plan_item_hold">Hold: %1$d s</string>
     <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
     <string name="action_add">Add</string>
     <string name="action_edit">Edit</string>
@@ -854,16 +856,16 @@
     <string name="ex_marching_high_knees_steps">1. Stand tall holding a chair if needed.\n2. Lift one knee up towards hip height.\n3. Lower it and lift the other knee. Each lift is one rep.</string>
     <string name="ex_marching_high_knees_why">Raises the heart rate and strengthens hips and legs. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_glute_bridge">Glute bridge</string>
-    <string name="ex_glute_bridge_steps">1. Lie on your back, knees bent, feet flat.\n2. Push through the heels and lift the hips.\n3. Hold briefly, then lower slowly. That is one rep. Count by tapping.</string>
+    <string name="ex_glute_bridge_steps">1. Lie on your back, knees bent, feet flat.\n2. Push through the heels and lift the hips until your body is straight from shoulders to knees.\n3. Hold briefly, then lower the hips all the way down slowly. That is one rep.</string>
     <string name="ex_glute_bridge_why">Strengthens hips and the back of the thighs while the bed supports you.</string>
     <string name="ex_tandem_balance">Tandem balance (heel to toe)</string>
-    <string name="ex_tandem_balance_steps">1. Stand beside a wall or chair you can hold.\n2. Put one foot directly in front of the other, heel to toe.\n3. Hold steady for a slow count of ten. That is one rep. Count by tapping.</string>
+    <string name="ex_tandem_balance_steps">1. Stand beside a wall or chair you can hold.\n2. Put one foot directly in front of the other, heel to toe.\n3. Hold steady until the timer ends. That is one rep.</string>
     <string name="ex_tandem_balance_why">Trains balance in a narrow stance, like walking a straight line.</string>
     <string name="ex_heel_to_toe_walk">Heel-to-toe walk</string>
     <string name="ex_heel_to_toe_walk_steps">1. Stand beside a wall you can touch for balance.\n2. Walk slowly, placing each heel right in front of the other toes.\n3. Each step is one rep. Count by tapping.</string>
     <string name="ex_heel_to_toe_walk_why">Trains balance and careful walking. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_resistance_band_row">Resistance band row</string>
-    <string name="ex_resistance_band_row_steps">1. Sit or stand tall holding a band anchored in front of you.\n2. Pull the elbows back, squeezing the shoulder blades.\n3. Return slowly. That is one rep. Count by tapping.</string>
+    <string name="ex_resistance_band_row_steps">1. Sit or stand tall holding a band anchored in front of you.\n2. Pull the elbows back, squeezing the shoulder blades.\n3. Return slowly until your arms are straight. That is one rep.</string>
     <string name="ex_resistance_band_row_why">Strengthens the upper back and arms against the band.</string>
     <string name="ex_clamshell_band">Clamshell with band</string>
     <string name="ex_clamshell_band_steps">1. Lie on your side, knees bent, band above the knees if you have one.\n2. Keep feet together and open the top knee like a shell.\n3. Close slowly. That is one rep. Count by tapping.</string>
@@ -878,7 +880,7 @@
     <string name="ex_standing_knee_lifts_steps">1. Stand tall holding a chair if needed.\n2. Lift one knee to a comfortable height.\n3. Lower slowly, then the other side. Each lift is one rep.</string>
     <string name="ex_standing_knee_lifts_why">Strengthens hips and thighs and practises stepping up.</string>
     <string name="ex_single_leg_balance">Single-leg balance</string>
-    <string name="ex_single_leg_balance_steps">1. Stand beside a chair you can hold.\n2. Lift one foot just off the floor.\n3. Hold steady for a slow count of ten. That is one rep. Count by tapping.</string>
+    <string name="ex_single_leg_balance_steps">1. Stand beside a chair you can hold.\n2. Lift one foot clearly off the floor.\n3. Hold steady until the timer ends. That is one rep.</string>
     <string name="ex_single_leg_balance_why">Trains balance on one leg, as in every step you take. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_side_stepping">Side stepping</string>
     <string name="ex_side_stepping_steps">1. Stand tall, knees slightly bent, holding support if needed.\n2. Step sideways with one foot, then bring the other to meet it.\n3. Each side step is one rep. Count by tapping.</string>
@@ -893,7 +895,7 @@
     <string name="ex_hip_hinge_steps">1. Stand tall, feet hip-width apart, knees soft.\n2. Push the hips back and lean the trunk forward with a straight back.\n3. Squeeze the hips to stand tall again. That is one rep.</string>
     <string name="ex_hip_hinge_why">Teaches safe bending from the hips and strengthens hips and back.</string>
     <string name="ex_plank_hold">Plank hold</string>
-    <string name="ex_plank_hold_steps">1. Rest on forearms and knees or toes, body in one line.\n2. Hold steady for a slow count of ten, breathing normally.\n3. Rest. That is one rep. Count by tapping.</string>
+    <string name="ex_plank_hold_steps">1. Rest on forearms and knees or toes, body in one line.\n2. Hold steady until the timer ends, breathing normally.\n3. Come down and rest. That is one rep.</string>
     <string name="ex_plank_hold_why">Builds trunk strength to support the back. Advanced: only if your physiotherapist agrees.</string>
     <string name="ex_step_jack">Step jack (modified jumping jack)</string>
     <string name="ex_step_jack_steps">1. Stand tall. Step one foot out to the side while raising both arms.\n2. Step back in and lower the arms.\n3. Repeat on the other side. Each step out is one rep.</string>
@@ -905,6 +907,28 @@
     <string name="video_note">Opens YouTube (Google) in your browser or the YouTube app. Needs internet. The video is a general demonstration, not your prescription — follow your physiotherapist if it differs.</string>
     <string name="video_unavailable">No video could be opened. Check your internet connection, or use the written steps and moving picture.</string>
     <string name="session_tap_only_note">This exercise is counted by tapping. The camera cannot honestly count it, so it does not check your form.</string>
+
+    <!-- ===== Timed holds: balance and plank ===== -->
+    <string name="hold_note">Each hold lasts %1$d seconds. The camera starts the timer when you are in position, and it goes back to zero if you come out early.</string>
+    <string name="action_start_timer">Use the timer without the camera</string>
+    <string name="session_timer_note">No camera needed. Get into position and start the timer yourself for each hold. Your position will not be checked.</string>
+    <string name="session_timer_hint">Get into position, then start the timer.</string>
+    <string name="action_start_hold">Start timer</string>
+    <string name="action_stop_hold">Stop timer</string>
+    <string name="action_undo_hold">Undo last hold</string>
+    <string name="hold_counter">Holds done: %1$d of %2$d</string>
+    <string name="hold_timer">%1$d / %2$d s</string>
+    <string name="hold_keep">Hold it there</string>
+    <string name="hold_done">Done. Come out and rest, then do it again.</string>
+    <string name="hold_stopped">The timer stopped. Get back into position to start again.</string>
+    <string name="hold_foot_up">Lift one foot off the floor</string>
+    <string name="hold_feet_in_line">Put one foot right in front of the other</string>
+    <string name="hold_plank_level">Lie face down and lift your body on your forearms</string>
+    <string name="hold_plank_arms">Keep your elbows under your shoulders</string>
+    <string name="hold_plank_straight">Keep your hips in line with your body</string>
+    <string name="summary_hold_checked">The timer ran only while the camera saw you in position.</string>
+    <string name="summary_timer_only">Timed without the camera, so your position was not checked.</string>
+
     <string name="profile_goal_note">This does not change the plan from your doctor. It only decides what you see on Progress.</string>
     <string name="profile_clear_visit">Clear next visit date</string>
     <string name="settings_change_goal">Why I use the app</string>

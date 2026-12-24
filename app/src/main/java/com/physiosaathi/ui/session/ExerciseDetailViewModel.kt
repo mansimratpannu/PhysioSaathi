@@ -39,7 +39,7 @@ data class ExerciseDetailUiState(
         return Exercising.kilocalories(
             effort = exercise.effort,
             weightKg = weightKg,
-            durationMs = Exercising.estimatedMs(sets, repsPerSet),
+            durationMs = Exercising.estimatedMs(sets, repsPerSet, Exercising.secondsPerRep(exercise)),
         ).takeIf { it > 0 }
     }
 }

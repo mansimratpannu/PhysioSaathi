@@ -133,7 +133,7 @@ object BackupJson {
     private fun PlanExerciseEntity.toJson() = JSONObject()
         .put("id", id).put("exerciseId", exerciseId).put("side", side.name)
         .put("sets", sets).put("repsPerSet", repsPerSet).put("timesPerDay", timesPerDay)
-        .put("startDay", startDay).putOrNull("endDay", endDay)
+        .put("startDay", startDay).putOrNull("endDay", endDay).putOrNull("holdSeconds", holdSeconds)
 
     private fun JSONObject.toPlanExercise() = PlanExerciseEntity(
         id = getLong("id"),
@@ -144,6 +144,8 @@ object BackupJson {
         timesPerDay = getInt("timesPerDay"),
         startDay = getLong("startDay"),
         endDay = longOrNull("endDay"),
+        // Absent in backups made before a doctor could choose it.
+        holdSeconds = if (isNull("holdSeconds")) null else getInt("holdSeconds"),
     )
 
     private fun MedicineEntity.toJson() = JSONObject()

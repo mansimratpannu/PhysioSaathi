@@ -36,10 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
+import com.physiosaathi.domain.Exercising
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
+import com.physiosaathi.engine.heldFor
 import com.physiosaathi.ui.components.BottomActions
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
@@ -80,13 +82,15 @@ fun ExerciseDetailScreen(
     side: Side,
     repsPerSet: Int,
     sets: Int,
+    /** What the doctor chose, or null for the app's own time. Only for a timed exercise. */
+    holdSeconds: Int?,
     onStart: (String) -> Unit,
     onBack: () -> Unit,
     viewModel: ExerciseDetailViewModel = viewModel(
         factory = ExerciseDetailViewModel.factory(exerciseId),
     ),
 ) {
-    val exercise = remember(exerciseId) { Exercises.byId(exerciseId) }
+    val exercise = remember(exerciseId, holdSeconds) { Exercises.byId(exerciseId)?.heldFor(holdSeconds) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(DetailTab.PRACTISE) }
 
@@ -99,7 +103,7 @@ fun ExerciseDetailScreen(
                 onBack = onBack,
             )
         },
-        bottomBar = { StartActions(cameraCounted = exercise?.cameraCounted == true, onStart) },
+        bottomBar = { StartActions(exercise, onStart) },
     ) { padding ->
         ScreenColumn(padding) {
             if (exercise != null) HeroCard(exercise, side)
@@ -108,7 +112,7 @@ fun ExerciseDetailScreen(
                 sets = sets,
                 repsPerSet = repsPerSet,
                 kilocalories = state.kilocalories(exercise, sets, repsPerSet),
-                estimatedMs = com.physiosaathi.domain.Exercising.estimatedMs(sets, repsPerSet),
+                estimatedMs = Exercising.estimatedMs(sets, repsPerSet, Exercising.secondsPerRep(exercise)),
             )
 
             SegmentedPills(DetailTab.entries, tab, label = { stringResource(it.labelRes) }, onSelect = { tab = it })
@@ -149,9 +153,10 @@ private fun HeroCard(exercise: ExerciseDefinition, side: Side) {
 
 /** The ways to start, at the foot of the page so that they are there without scrolling. */
 @Composable
-private fun StartActions(cameraCounted: Boolean, onStart: (String) -> Unit) {
+internal fun StartActions(exercise: ExerciseDefinition?, onStart: (String) -> Unit) {
+    val byHand = if (exercise?.hold != null) R.string.action_start_timer else R.string.action_start_tapping
     BottomActions {
-        if (cameraCounted) {
+        if (exercise?.cameraCounted == true) {
             Button(
                 onClick = { onStart("CAMERA") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
@@ -159,12 +164,12 @@ private fun StartActions(cameraCounted: Boolean, onStart: (String) -> Unit) {
             TextButton(
                 onClick = { onStart("TAP") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
+            ) { Text(stringResource(byHand), style = MaterialTheme.typography.titleMedium) }
         } else {
             Button(
                 onClick = { onStart("TAP") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-            ) { Text(stringResource(R.string.action_start_tapping), style = MaterialTheme.typography.titleMedium) }
+            ) { Text(stringResource(byHand), style = MaterialTheme.typography.titleMedium) }
         }
     }
 }
@@ -259,9 +264,12 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
                 R.string.camera_hint_side
             } else R.string.camera_hint_front
             if (exercise.cameraCounted) {
+                exercise.hold?.let {
+                    Text(stringResource(R.string.hold_note, it.seconds), style = MaterialTheme.typography.bodyMedium)
+                }
                 Text(stringResource(cameraHintRes), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.session_tap_note),
+                    stringResource(if (exercise.hold != null) R.string.session_timer_note else R.string.session_tap_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

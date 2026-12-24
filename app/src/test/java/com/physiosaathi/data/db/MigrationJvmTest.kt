@@ -280,6 +280,23 @@ class MigrationJvmTest {
     }
 
     @Test
+    fun `a plan from version 8 has no hold time of its own, and can be given one`() {
+        oldDatabase(8) { db ->
+            db.execSQL(
+                "INSERT INTO plan_exercises (id, exerciseId, side, sets, repsPerSet, timesPerDay, startDay, endDay) " +
+                    "VALUES (1, 'plank_hold', 'EITHER', 2, 3, 1, 20000, NULL)",
+            )
+        }
+        openWithRoom { database ->
+            val plank = database.planDao().getExercises().single()
+            assertNull("null means: the app's own time", plank.holdSeconds)
+            assertEquals(3, plank.repsPerSet)
+            database.planDao().updateExercise(plank.copy(holdSeconds = 45))
+            assertEquals(45, database.planDao().getExercises().single().holdSeconds)
+        }
+    }
+
+    @Test
     fun `from every older version, the app opens the file and can read and write it`() {
         for (from in 1 until latest) {
             context.deleteDatabase(DB)

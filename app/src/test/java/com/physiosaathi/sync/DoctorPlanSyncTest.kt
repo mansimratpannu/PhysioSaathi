@@ -172,6 +172,20 @@ class DoctorPlanSyncTest {
         assertEquals(3, looks())
     }
 
+    @Test
+    fun `the hold time the doctor chose reaches the patient's plan, and so does a new one`() = runTest {
+        loggedIn()
+        val plank = PlanExercise("plank_hold", sets = 2, reps = 3, timesPerDay = 1, holdSeconds = 30)
+        sends(1, DoctorPlan(exercises = listOf(plank)))
+        sync.check()
+        assertEquals(30, exercises().single().holdSeconds)
+
+        sends(2, DoctorPlan(exercises = listOf(plank.copy(holdSeconds = 45))))
+        sync.check()
+        assertEquals(45, exercises().single().holdSeconds)
+        assertEquals(listOf(1, 2), told)
+    }
+
     // ----- the format --------------------------------------------------------------------------
 
     @Test
@@ -180,6 +194,16 @@ class DoctorPlanSyncTest {
         val stored = StoredPlan(7, plan, "Dr Rao", 5_000, receivedRev = 6)
         assertEquals(stored, PlanJson.readStored(PlanJson.writeStored(stored)))
         assertEquals(stored.copy(plan = null), PlanJson.readStored(PlanJson.writeStored(stored.copy(plan = null))))
+    }
+
+    @Test
+    fun `a hold time survives being written and read, and a plan from an older app has none`() {
+        val held = DoctorPlan(exercises = listOf(PlanExercise("plank_hold", holdSeconds = 45), squat))
+        assertEquals(held, PlanJson.read(PlanJson.write(held)))
+        assertTrue("older apps get what they always got", "holdSeconds" !in PlanJson.write(plan))
+        listOf("0", "9999", "\"long\"", "null").forEach {
+            assertNull(it, PlanJson.read(PlanJson.write(held).replace("\"holdSeconds\":45", "\"holdSeconds\":$it")))
+        }
     }
 
     @Test

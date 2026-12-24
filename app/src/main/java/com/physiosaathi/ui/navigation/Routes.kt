@@ -47,8 +47,11 @@ object Routes {
     const val ARG_SETS = "sets"
     const val ARG_PLAN_ITEM = "planItemId"
     const val ARG_MODE = "mode"
+
+    /** Seconds each hold lasts, 0 = the app's own time. Only means something for a timed exercise. */
+    const val ARG_HOLD = "hold"
     const val SESSION =
-        "session/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}&$ARG_MODE={$ARG_MODE}"
+        "session/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}&$ARG_MODE={$ARG_MODE}&$ARG_HOLD={$ARG_HOLD}"
 
     /**
      * Builds the route to start a session, e.g. "session/mini_squat?side=EITHER&reps=10&sets=2&planItemId=3".
@@ -56,8 +59,8 @@ object Routes {
      */
     fun session(
         exerciseId: String, side: Side, repsPerSet: Int, sets: Int,
-        planItemId: Long = 0L, mode: String = "CAMERA",
-    ) = "session/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId&$ARG_MODE=$mode"
+        planItemId: Long = 0L, mode: String = "CAMERA", holdSeconds: Int? = null,
+    ) = "session/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId&$ARG_MODE=$mode&$ARG_HOLD=${holdSeconds ?: 0}"
 
     /**
      * The page one exercise opens on: what it is, why, how long, and a Start button.
@@ -67,8 +70,11 @@ object Routes {
      * the way out to the list.
      */
     const val EXERCISE_DETAIL =
-        "exercise/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}"
+        "exercise/{$ARG_EXERCISE}?$ARG_SIDE={$ARG_SIDE}&$ARG_REPS={$ARG_REPS}&$ARG_SETS={$ARG_SETS}&$ARG_PLAN_ITEM={$ARG_PLAN_ITEM}&$ARG_HOLD={$ARG_HOLD}"
 
-    fun exerciseDetail(exerciseId: String, side: Side, repsPerSet: Int, sets: Int, planItemId: Long = 0L) =
-        "exercise/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId"
+    fun exerciseDetail(
+        exerciseId: String, side: Side, repsPerSet: Int, sets: Int,
+        planItemId: Long = 0L, holdSeconds: Int? = null,
+    ) =
+        "exercise/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId&$ARG_HOLD=${holdSeconds ?: 0}"
 }

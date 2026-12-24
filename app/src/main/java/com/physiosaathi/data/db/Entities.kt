@@ -30,6 +30,11 @@ data class PlanExerciseEntity(
     val timesPerDay: Int,
     val startDay: Long,
     val endDay: Long? = null,
+    /**
+     * How long each hold lasts, for an exercise that is a position to keep. Null = the app's
+     * own time, which is what every plan had before doctors could choose.
+     */
+    val holdSeconds: Int? = null,
 ) {
     fun activeOn(day: Long) = startDay <= day && (endDay == null || endDay >= day)
     val totalReps get() = sets * repsPerSet

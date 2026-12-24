@@ -82,6 +82,16 @@ class BreathingTest {
     }
 
     @Test
+    fun `a hold has a reminder half-way, and a long one more, but never as it ends`() {
+        fun cues(hold: Int) = (0..hold).filter { BreathingCoach.isHoldCueDue(it, hold) }
+        assertEquals(listOf(2), cues(5))
+        assertEquals(listOf(5), cues(10))
+        assertEquals(listOf(15), cues(30))
+        assertEquals(listOf(25), cues(60))
+        assertEquals(listOf(25, 50, 75), cues(120))
+    }
+
+    @Test
     fun `the advice depends on whether a muscle is working`() {
         // Breathing out on the effort is the rule for working a muscle; breathing evenly is
         // the rule for moving a joint. They must not be the same sentence.

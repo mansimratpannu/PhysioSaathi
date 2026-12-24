@@ -110,6 +110,7 @@ fun HomeScreen(
                         repsPerSet = progress.item.repsPerSet,
                         sets = progress.item.sets,
                         planItemId = progress.item.id,
+                        holdSeconds = progress.item.holdSeconds,
                     ),
                 )
             }

@@ -52,6 +52,9 @@ object Breathing {
      * to be tolerated.
      */
     const val MAX_PER_SET = 4
+
+    /** While holding still: half-way through, and in a long hold about as often as while moving. */
+    const val SECONDS_BETWEEN_IN_HOLD = 25
 }
 
 /** What the coach remembers between reps. Kept outside the coach so it is easy to test. */
@@ -95,6 +98,12 @@ object BreathingCoach {
         // Both gates must pass. Either one alone misreads somebody: reps alone nags a fast
         // mover, time alone nags a slow one.
         return repsSince >= Breathing.REPS_BETWEEN && msSince >= Breathing.MS_BETWEEN
+    }
+
+    /** Whether to remind somebody [second] seconds into a hold of [holdSeconds]. Never as it ends. */
+    fun isHoldCueDue(second: Int, holdSeconds: Int): Boolean {
+        val every = (holdSeconds / 2).coerceIn(1, Breathing.SECONDS_BETWEEN_IN_HOLD)
+        return second > 0 && second % every == 0 && second <= holdSeconds - every
     }
 
     fun afterCue(state: BreathingState, repInSet: Int, nowMs: Long): BreathingState =

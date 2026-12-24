@@ -227,6 +227,10 @@
     <string name="plan_times_per_day">ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ</string>
     <!-- TODO: native speaker check -->
     <string name="plan_item_summary">ਸੈੱਟ: %1$d · ਵਾਰ: %2$d · ਦਿਨ ਵਿੱਚ: %3$d ਵਾਰ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="plan_hold_seconds">ਰੁਕਣ ਦਾ ਸਮਾਂ (ਸਕਿੰਟ)</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="plan_item_hold">ਰੁਕੋ: %1$d ਸਕਿੰਟ</string>
     <!-- TODO: native speaker check -->
     <string name="plan_remove_confirm">ਕੀ \"%1$s\" ਨੂੰ ਯੋਜਨਾ ਵਿੱਚੋਂ ਹਟਾਉਣਾ ਹੈ? ਪੁਰਾਣਾ ਰਿਕਾਰਡ ਰਹੇਗਾ।</string>
     <!-- TODO: native speaker check -->
@@ -1411,11 +1415,11 @@
     <string name="ex_marching_high_knees_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_glute_bridge">ਗਲੂਟ ਬ੍ਰਿਜ</string>
-    <string name="ex_glute_bridge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_glute_bridge_steps">1. ਪਿੱਠ ਭਾਰ ਲੇਟੋ, ਗੋਡੇ ਮੋੜੋ, ਪੈਰ ਜ਼ਮੀਨ ਉੱਤੇ ਸਿੱਧੇ ਰੱਖੋ।\n2. ਅੱਡੀਆਂ ਉੱਤੇ ਜ਼ੋਰ ਦੇ ਕੇ ਕੁੱਲ੍ਹੇ ਚੁੱਕੋ, ਜਦੋਂ ਤੱਕ ਮੋਢਿਆਂ ਤੋਂ ਗੋਡਿਆਂ ਤੱਕ ਸਰੀਰ ਸਿੱਧਾ ਨਾ ਹੋ ਜਾਵੇ।\n3. ਥੋੜ੍ਹਾ ਰੁਕੋ, ਫਿਰ ਕੁੱਲ੍ਹਿਆਂ ਨੂੰ ਹੌਲੀ-ਹੌਲੀ ਪੂਰਾ ਹੇਠਾਂ ਲਿਆਓ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
     <string name="ex_glute_bridge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_tandem_balance">ਟੈਂਡਮ ਸੰਤੁਲਨ (ਅੱਡੀ ਤੋਂ ਪੰਜਾ)</string>
-    <string name="ex_tandem_balance_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_tandem_balance_steps">1. ਕੰਧ ਜਾਂ ਕੁਰਸੀ ਕੋਲ ਖੜ੍ਹੇ ਹੋਵੋ ਜਿਸ ਨੂੰ ਤੁਸੀਂ ਫੜ ਸਕੋ।\n2. ਇੱਕ ਪੈਰ ਨੂੰ ਦੂਜੇ ਦੇ ਬਿਲਕੁਲ ਅੱਗੇ ਰੱਖੋ, ਅੱਡੀ ਨਾਲ ਪੰਜਾ ਮਿਲਾ ਕੇ।\n3. ਟਾਈਮਰ ਪੂਰਾ ਹੋਣ ਤੱਕ ਸਥਿਰ ਰਹੋ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
     <string name="ex_tandem_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_heel_to_toe_walk">ਅੱਡੀ ਤੋਂ ਪੰਜਾ ਤੁਰਨਾ</string>
@@ -1423,7 +1427,7 @@
     <string name="ex_heel_to_toe_walk_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_resistance_band_row">ਰੈਜ਼ਿਸਟੈਂਸ ਬੈਂਡ ਰੋਅ</string>
-    <string name="ex_resistance_band_row_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_resistance_band_row_steps">1. ਸਾਹਮਣੇ ਬੰਨ੍ਹੇ ਬੈਂਡ ਨੂੰ ਫੜ ਕੇ ਸਿੱਧੇ ਬੈਠੋ ਜਾਂ ਖੜ੍ਹੇ ਹੋਵੋ।\n2. ਕੂਹਣੀਆਂ ਪਿੱਛੇ ਖਿੱਚੋ ਅਤੇ ਮੋਢਿਆਂ ਦੀਆਂ ਹੱਡੀਆਂ ਨੂੰ ਨੇੜੇ ਲਿਆਓ।\n3. ਹੌਲੀ-ਹੌਲੀ ਵਾਪਸ ਜਾਓ ਜਦੋਂ ਤੱਕ ਬਾਹਾਂ ਸਿੱਧੀਆਂ ਨਾ ਹੋ ਜਾਣ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
     <string name="ex_resistance_band_row_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_clamshell_band">ਬੈਂਡ ਨਾਲ ਕਲੈਮਸ਼ੈਲ</string>
@@ -1443,7 +1447,7 @@
     <string name="ex_standing_knee_lifts_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_single_leg_balance">ਇੱਕ ਲੱਤ ਉੱਤੇ ਸੰਤੁਲਨ</string>
-    <string name="ex_single_leg_balance_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_single_leg_balance_steps">1. ਕੁਰਸੀ ਕੋਲ ਖੜ੍ਹੇ ਹੋਵੋ ਜਿਸ ਨੂੰ ਤੁਸੀਂ ਫੜ ਸਕੋ।\n2. ਇੱਕ ਪੈਰ ਜ਼ਮੀਨ ਤੋਂ ਸਾਫ਼ ਉੱਪਰ ਚੁੱਕੋ।\n3. ਟਾਈਮਰ ਪੂਰਾ ਹੋਣ ਤੱਕ ਸਥਿਰ ਰਹੋ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
     <string name="ex_single_leg_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_side_stepping">ਪਾਸੇ ਵੱਲ ਕਦਮ</string>
@@ -1463,7 +1467,7 @@
     <string name="ex_hip_hinge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_plank_hold">ਪਲੈਂਕ ਹੋਲਡ</string>
-    <string name="ex_plank_hold_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
+    <string name="ex_plank_hold_steps">1. ਕੂਹਣੀਆਂ ਅਤੇ ਗੋਡਿਆਂ ਜਾਂ ਪੰਜਿਆਂ ਦੇ ਸਹਾਰੇ ਟਿਕੋ, ਸਰੀਰ ਇੱਕ ਸੇਧ ਵਿੱਚ ਰੱਖੋ।\n2. ਟਾਈਮਰ ਪੂਰਾ ਹੋਣ ਤੱਕ ਸਥਿਰ ਰਹੋ ਅਤੇ ਆਮ ਵਾਂਗ ਸਾਹ ਲੈਂਦੇ ਰਹੋ।\n3. ਹੇਠਾਂ ਆਓ ਅਤੇ ਆਰਾਮ ਕਰੋ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
     <string name="ex_plank_hold_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_step_jack">ਸਟੈਪ ਜੈਕ</string>
@@ -1510,6 +1514,47 @@
     <string name="video_unavailable">ਵੀਡੀਓ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ। ਇੰਟਰਨੈੱਟ ਜਾਂਚੋ, ਜਾਂ ਲਿਖੇ ਕਦਮ ਅਤੇ ਚੱਲਦੀ ਤਸਵੀਰ ਵਰਤੋ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="session_tap_only_note">ਇਹ ਕਸਰਤ ਟੈਪ ਕਰਕੇ ਗਿਣੀ ਜਾਂਦੀ ਹੈ। ਕੈਮਰਾ ਇਸ ਨੂੰ ਸਹੀ ਢੰਗ ਨਾਲ ਨਹੀਂ ਗਿਣ ਸਕਦਾ, ਇਸ ਲਈ ਇਹ ਤੁਹਾਡੀ ਮੁਦਰਾ ਨਹੀਂ ਜਾਂਚਦਾ।</string>
+
+    <!-- ===== Timed holds: balance and plank ===== -->
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_note">ਹਰ ਵਾਰ %1$d ਸਕਿੰਟ ਤੱਕ ਰੁਕੋ। ਜਦੋਂ ਤੁਸੀਂ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਹੋਵੋ ਤਾਂ ਕੈਮਰਾ ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਅਤੇ ਪਹਿਲਾਂ ਹਟ ਜਾਣ ਉੱਤੇ ਟਾਈਮਰ ਸਿਫ਼ਰ ਤੋਂ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_start_timer">ਕੈਮਰੇ ਤੋਂ ਬਿਨਾਂ ਟਾਈਮਰ ਵਰਤੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="session_timer_note">ਕੈਮਰੇ ਦੀ ਲੋੜ ਨਹੀਂ। ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਆਓ ਅਤੇ ਹਰ ਵਾਰ ਟਾਈਮਰ ਆਪ ਸ਼ੁਰੂ ਕਰੋ। ਤੁਹਾਡੀ ਸਥਿਤੀ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਵੇਗੀ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="session_timer_hint">ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਆਓ, ਫਿਰ ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_start_hold">ਟਾਈਮਰ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_stop_hold">ਟਾਈਮਰ ਰੋਕੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_undo_hold">ਪਿਛਲੀ ਵਾਰ ਦੀ ਗਿਣਤੀ ਹਟਾਓ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_counter">ਪੂਰੇ ਹੋਏ: %2$d ਵਿੱਚੋਂ %1$d</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_timer">%1$d / %2$d ਸਕਿੰਟ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_keep">ਇਸੇ ਤਰ੍ਹਾਂ ਰੁਕੇ ਰਹੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_done">ਹੋ ਗਿਆ। ਆਰਾਮ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਕਰੋ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_stopped">ਟਾਈਮਰ ਰੁਕ ਗਿਆ। ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਆਓ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_foot_up">ਇੱਕ ਪੈਰ ਜ਼ਮੀਨ ਤੋਂ ਚੁੱਕੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_feet_in_line">ਇੱਕ ਪੈਰ ਨੂੰ ਦੂਜੇ ਪੈਰ ਦੇ ਬਿਲਕੁਲ ਅੱਗੇ ਰੱਖੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_plank_level">ਪੇਟ ਭਾਰ ਲੇਟੋ ਅਤੇ ਕੂਹਣੀਆਂ ਦੇ ਸਹਾਰੇ ਸਰੀਰ ਚੁੱਕੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_plank_arms">ਕੂਹਣੀਆਂ ਮੋਢਿਆਂ ਦੇ ਬਿਲਕੁਲ ਹੇਠਾਂ ਰੱਖੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_plank_straight">ਕੁੱਲ੍ਹੇ ਸਰੀਰ ਦੀ ਸੇਧ ਵਿੱਚ ਰੱਖੋ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="summary_hold_checked">ਟਾਈਮਰ ਉਦੋਂ ਹੀ ਚੱਲਿਆ ਜਦੋਂ ਕੈਮਰੇ ਨੇ ਤੁਹਾਨੂੰ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਵੇਖਿਆ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="summary_timer_only">ਕੈਮਰੇ ਤੋਂ ਬਿਨਾਂ ਸਮਾਂ ਗਿਣਿਆ ਗਿਆ, ਇਸ ਲਈ ਤੁਹਾਡੀ ਸਥਿਤੀ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋਈ।</string>
+
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="profile_goal_note">ਇਸ ਨਾਲ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਨਹੀਂ ਬਦਲਦੀ। ਇਸ ਤੋਂ ਸਿਰਫ਼ ਤੈਅ ਹੁੰਦਾ ਹੈ ਕਿ ਤਰੱਕੀ ਵਿੱਚ ਤੁਹਾਨੂੰ ਕੀ ਦਿਖੇਗਾ।</string> <!-- TODO: native speaker check -->

@@ -1,5 +1,7 @@
 package com.physiosaathi.engine
 
+import kotlin.math.abs
+
 /** The patient's body side. */
 enum class BodySide { LEFT, RIGHT }
 
@@ -8,7 +10,7 @@ enum class Side { LEFT, RIGHT, EITHER }
 
 /**
  * Things the engine can measure on the body. Most are angles in degrees;
- * [KNEE_PAST_TOES] is a percentage (see below).
+ * [KNEE_PAST_TOES], [FOOT_LIFT] and [FEET_APART] are percentages (see below).
  */
 enum class Joint {
     /** hip–knee–ankle angle. 180 = straight leg. */
@@ -45,6 +47,31 @@ enum class Joint {
      * picture, so a tilted phone or a patient leaning in their chair does not change it.
      */
     NECK_TILT,
+
+    /**
+     * shoulder-hip-knee angle, seen from the side: how far the hip is bent. 180 = the thigh in
+     * line with the trunk. Unlike [HIP_ABDUCTION] it does not look at the ankle, so it still
+     * says how high the hips are when the knees are bent.
+     */
+    HIP_BEND,
+
+    /**
+     * [TRUNK_LEAN] taken from one side of the body only. 0 = upright, 90 = level. For somebody
+     * near the floor and side-on, whose far shoulder and hip the camera cannot see.
+     */
+    SIDE_LEAN,
+
+    /**
+     * How much higher one foot is than the other, as a percentage of the shin length (front
+     * view). 0 = both on the floor. It does not say which foot.
+     */
+    FOOT_LIFT,
+
+    /**
+     * How far apart the ankles are from side to side, as a percentage of the shoulder width
+     * (front view). About 60 to 100 = standing normally, near 0 = one foot in front of the other.
+     */
+    FEET_APART,
 }
 
 /** Measures [Joint]s on a [PoseFrame]. */
@@ -71,6 +98,12 @@ object JointMeasure {
             Joint.KNEE_PAST_TOES -> listOf(knee, ankle, heel, toe)
             Joint.ANKLE_FLEX -> listOf(knee, ankle, toe)
             Joint.NECK_TILT -> bothShouldersAndHips + listOf(PoseIndex.NOSE)
+            Joint.HIP_BEND -> listOf(shoulder, hip, knee)
+            Joint.SIDE_LEAN -> listOf(shoulder, hip)
+            Joint.FOOT_LIFT ->
+                listOf(PoseIndex.LEFT_KNEE, PoseIndex.RIGHT_KNEE, PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE)
+            Joint.FEET_APART ->
+                listOf(PoseIndex.LEFT_SHOULDER, PoseIndex.RIGHT_SHOULDER, PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE)
         }
     }
 
@@ -87,11 +120,13 @@ object JointMeasure {
             Joint.KNEE, Joint.KNEE_PAST_TOES -> listOf(if (l) PoseIndex.LEFT_KNEE else PoseIndex.RIGHT_KNEE)
             Joint.ELBOW -> listOf(if (l) PoseIndex.LEFT_ELBOW else PoseIndex.RIGHT_ELBOW)
             Joint.SHOULDER_ABDUCTION -> listOf(if (l) PoseIndex.LEFT_SHOULDER else PoseIndex.RIGHT_SHOULDER)
-            Joint.HIP_ABDUCTION -> listOf(if (l) PoseIndex.LEFT_HIP else PoseIndex.RIGHT_HIP)
+            Joint.HIP_ABDUCTION, Joint.HIP_BEND, Joint.SIDE_LEAN ->
+                listOf(if (l) PoseIndex.LEFT_HIP else PoseIndex.RIGHT_HIP)
             Joint.ANKLE_FLEX -> listOf(if (l) PoseIndex.LEFT_ANKLE else PoseIndex.RIGHT_ANKLE)
             Joint.TRUNK_LEAN -> listOf(PoseIndex.LEFT_HIP, PoseIndex.RIGHT_HIP)
             // Measured between two lines rather than at a point: the screen uses the midpoint.
             Joint.NECK_TILT -> listOf(PoseIndex.LEFT_SHOULDER, PoseIndex.RIGHT_SHOULDER)
+            Joint.FOOT_LIFT, Joint.FEET_APART -> listOf(PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE)
         }
     }
 
@@ -102,7 +137,7 @@ object JointMeasure {
     fun measure(frame: PoseFrame, joint: Joint, side: BodySide): Float {
         val p = landmarksFor(joint, side).map(frame::point)
         return when (joint) {
-            Joint.KNEE, Joint.ELBOW, Joint.ANKLE_FLEX -> AngleMath.angleAt(p[0], p[1], p[2])
+            Joint.KNEE, Joint.ELBOW, Joint.ANKLE_FLEX, Joint.HIP_BEND -> AngleMath.angleAt(p[0], p[1], p[2])
             Joint.SHOULDER_ABDUCTION -> AngleMath.angleAt(p[0], p[1], p[2])
             Joint.TRUNK_LEAN -> {
                 val shoulders = AngleMath.midpoint(p[0], p[1])
@@ -133,6 +168,21 @@ object JointMeasure {
                 val facing = if (toe.x >= heel.x) 1f else -1f      // which way the toes point in the picture
                 val shin = AngleMath.distance(knee, ankle).coerceAtLeast(1f)
                 (knee.x - toe.x) * facing / shin * 100f
+            }
+            Joint.SIDE_LEAN -> {
+                val (shoulder, hip) = p
+                AngleMath.angleFromUp(hip, shoulder)
+            }
+            Joint.FOOT_LIFT -> {
+                val (leftKnee, rightKnee, leftAnkle, rightAnkle) = p
+                // The longer one: a shin folded back towards the wall behind looks short from the front.
+                val shin = maxOf(AngleMath.distance(leftKnee, leftAnkle), AngleMath.distance(rightKnee, rightAnkle))
+                abs(leftAnkle.y - rightAnkle.y) / shin.coerceAtLeast(1f) * 100f
+            }
+            Joint.FEET_APART -> {
+                val (leftShoulder, rightShoulder, leftAnkle, rightAnkle) = p
+                val shoulders = AngleMath.distance(leftShoulder, rightShoulder).coerceAtLeast(1f)
+                abs(leftAnkle.x - rightAnkle.x) / shoulders * 100f
             }
         }
     }

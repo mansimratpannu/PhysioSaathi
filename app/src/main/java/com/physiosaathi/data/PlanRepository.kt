@@ -30,10 +30,10 @@ class PlanRepository(private val db: PhysioDatabase) {
             )
             changes.endExercises.forEach { removeExercise(it, today) }
             changes.changeExercises.forEach { (old, new) ->
-                editExercise(old, new.side, new.sets, new.reps, new.timesPerDay, today)
+                editExercise(old, new.side, new.sets, new.reps, new.timesPerDay, new.holdSeconds, today)
             }
             changes.addExercises.forEach {
-                addExercise(it.exerciseId, it.side, it.sets, it.reps, it.timesPerDay, today)
+                addExercise(it.exerciseId, it.side, it.sets, it.reps, it.timesPerDay, it.holdSeconds, today)
             }
             changes.endMedicines.forEach { removeMedicine(it, today) }
             changes.changeMedicines.forEach { (old, new) ->
@@ -43,12 +43,16 @@ class PlanRepository(private val db: PhysioDatabase) {
             changes
         }
 
-    suspend fun addExercise(exerciseId: String, side: Side, sets: Int, repsPerSet: Int, timesPerDay: Int, today: Long) {
-        dao.insertExercise(PlanExerciseEntity(exerciseId = exerciseId, side = side, sets = sets, repsPerSet = repsPerSet, timesPerDay = timesPerDay, startDay = today))
+    suspend fun addExercise(
+        exerciseId: String, side: Side, sets: Int, repsPerSet: Int, timesPerDay: Int, holdSeconds: Int?, today: Long,
+    ) {
+        dao.insertExercise(PlanExerciseEntity(exerciseId = exerciseId, side = side, sets = sets, repsPerSet = repsPerSet, timesPerDay = timesPerDay, startDay = today, holdSeconds = holdSeconds))
     }
 
-    suspend fun editExercise(old: PlanExerciseEntity, side: Side, sets: Int, repsPerSet: Int, timesPerDay: Int, today: Long) {
-        val updated = old.copy(side = side, sets = sets, repsPerSet = repsPerSet, timesPerDay = timesPerDay)
+    suspend fun editExercise(
+        old: PlanExerciseEntity, side: Side, sets: Int, repsPerSet: Int, timesPerDay: Int, holdSeconds: Int?, today: Long,
+    ) {
+        val updated = old.copy(side = side, sets = sets, repsPerSet = repsPerSet, timesPerDay = timesPerDay, holdSeconds = holdSeconds)
         if (old.startDay >= today) {
             dao.updateExercise(updated)                       // added today: just change it
         } else {

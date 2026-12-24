@@ -90,6 +90,27 @@ object FakePoses {
     }.build(ts)
 
     /**
+     * SIDE VIEW, body in one straight line leaning [trunkLean] (0 = standing, 90 = lying), with
+     * the arm [armFromTrunk] away from it: 0 = along the body, 180 = straight on past the head.
+     */
+    fun sideViewLegsWithArm(trunkLean: Double = 0.0, armFromTrunk: Double): PoseFrame = Builder(0.95f).apply {
+        trunk(trunkLean)
+        for (left in listOf(true, false)) {
+            val hip = get(if (left) PoseIndex.LEFT_HIP else PoseIndex.RIGHT_HIP)
+            // Shoulders straight over the hips along the body, so that the line is truly straight.
+            val sx = hip[0] + TRUNK * sin(rad(trunkLean))
+            val sy = hip[1] - TRUNK * cos(rad(trunkLean))
+            put(if (left) PoseIndex.LEFT_SHOULDER else PoseIndex.RIGHT_SHOULDER, sx, sy)
+            val kx = hip[0] - THIGH * sin(rad(trunkLean))
+            val ky = hip[1] + THIGH * cos(rad(trunkLean))
+            put(if (left) PoseIndex.LEFT_KNEE else PoseIndex.RIGHT_KNEE, kx, ky)
+            put(if (left) PoseIndex.LEFT_ANKLE else PoseIndex.RIGHT_ANKLE, kx - SHIN * sin(rad(trunkLean)), ky + SHIN * cos(rad(trunkLean)))
+            val (ax, ay) = rotate(hip[0] - sx, hip[1] - sy, -armFromTrunk)
+            put(if (left) PoseIndex.LEFT_ELBOW else PoseIndex.RIGHT_ELBOW, sx + ax / TRUNK * UPPER_ARM, sy + ay / TRUNK * UPPER_ARM)
+        }
+    }.build(0)
+
+    /**
      * SIDE VIEW of a person SITTING, facing +x: thigh horizontal, shin rotated to give [kneeAngle].
      * 90 = foot on the floor below the knee, 180 = leg straight out in front.
      */

@@ -11,6 +11,9 @@ import org.junit.Test
  */
 class DemoPosesTest {
 
+    /** The exercises counted by movement. The timed holds have [HoldEngineTest]. */
+    private val counted = Exercises.ALL.filter { it.cameraCounted && it.hold == null }
+
     /** The figure is built in a square 0..1 box, so a square frame keeps the angles true. */
     private fun frame(exercise: ExerciseDefinition, progress: Float): PoseFrame {
         val pose = DemoPoses.poseAt(exercise, progress)
@@ -29,7 +32,7 @@ class DemoPosesTest {
         RepCounter(exercise.direction, exercise.restAngle, exercise.targetAngle)
 
     @Test fun `every demo starts in the resting position the engine recognises`() {
-        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
+        for (exercise in counted) {
             val angle = measure(exercise, 0f)
             assertTrue(
                 "${exercise.id} starts at $angle, which the engine does not call resting " +
@@ -40,7 +43,7 @@ class DemoPosesTest {
     }
 
     @Test fun `every demo reaches past the target angle, but not absurdly far`() {
-        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
+        for (exercise in counted) {
             val angle = measure(exercise, 1f)
             assertTrue(
                 "${exercise.id} only reaches $angle, short of its target ${exercise.targetAngle}",
@@ -60,7 +63,7 @@ class DemoPosesTest {
     @Test fun `what is drawn is what the engine would read`() {
         // Camera-counted only: tap-only demos illustrate, they do not claim
         // the camera reads them.
-        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
+        for (exercise in counted) {
             for (p in listOf(0f, 0.5f, 1f)) {
                 val posed = DemoPoses.poseAt(exercise, p)
                 val expected = when (exercise.primaryAngle) {
@@ -86,7 +89,7 @@ class DemoPosesTest {
     @Test fun `a demo repetition would be counted by the engine`() {
         // The strongest check available: play the figure through the engine, exactly as if the
         // patient had copied it perfectly in front of the camera. One rep must be counted.
-        for (exercise in Exercises.ALL.filter { it.cameraCounted }) {
+        for (exercise in counted) {
             val side = if (exercise.oneSided) Side.LEFT else exercise.side
             val engine = ExerciseEngine(exercise, requestedSide = side)
             // Down and back up, with a pause at each end, like DemoPoses.progressAt does.
@@ -100,7 +103,7 @@ class DemoPosesTest {
     @Test fun `the demo never shows a form mistake the exercise warns about`() {
         // A figure that leaned too far or bent an elbow would be teaching the patient the very
         // error the session then complains about.
-        for (exercise in Exercises.ALL) {
+        for (exercise in Exercises.KNOWN) {
             for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
                 val f = frame(exercise, p)
                 for (check in exercise.formChecks) {
@@ -116,7 +119,7 @@ class DemoPosesTest {
     }
 
     @Test fun `the whole figure stays inside the drawing`() {
-        for (exercise in Exercises.ALL) {
+        for (exercise in Exercises.KNOWN) {
             for (p in listOf(0f, 0.5f, 1f)) {
                 val pose = DemoPoses.poseAt(exercise, p)
                 DemoPoses.landmarks(pose, front = exercise.cameraView == CameraView.FRONT)
@@ -169,6 +172,16 @@ class DemoPosesTest {
         assertEquals(side[PoseIndex.LEFT_SHOULDER].x, side[PoseIndex.RIGHT_SHOULDER].x, 0.0001f)
     }
 
+    @Test fun `in a glute bridge the shoulders and feet stay down and the hips rise`() {
+        val down = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.GLUTE_BRIDGE, 0f), front = false)
+        val up = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.GLUTE_BRIDGE, 1f), front = false)
+        for (marks in listOf(down, up)) {
+            assertEquals("shoulders off the floor", marks[PoseIndex.LEFT_ANKLE].y, marks[PoseIndex.LEFT_SHOULDER].y, 0.03f)
+            assertTrue("knees below the hips", marks[PoseIndex.LEFT_KNEE].y < marks[PoseIndex.LEFT_HIP].y)
+        }
+        assertTrue("the hips did not rise", up[PoseIndex.LEFT_HIP].y < down[PoseIndex.LEFT_HIP].y - 0.04f)
+    }
+
     @Test fun `only the limb being exercised moves in a front view`() {
         val rest = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 0f), front = true)
         val raised = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 1f), front = true)
@@ -176,8 +189,8 @@ class DemoPosesTest {
         assertEquals("the other arm moved", rest[PoseIndex.RIGHT_WRIST].y, raised[PoseIndex.RIGHT_WRIST].y, 0.0001f)
     }
 
-    @Test fun `tap-counted demos still move`() {
-        for (exercise in Exercises.ALL.filter { !it.cameraCounted }) {
+    @Test fun `tap-counted and timed demos still move`() {
+        for (exercise in Exercises.KNOWN.filter { !it.cameraCounted || it.hold != null }) {
             val a = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 0f), exercise.cameraView == CameraView.FRONT)
             val b = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 1f), exercise.cameraView == CameraView.FRONT)
             val moved = a.zip(b).any { (x, y) -> kotlin.math.abs(x.x - y.x) + kotlin.math.abs(x.y - y.y) > 0.01f }

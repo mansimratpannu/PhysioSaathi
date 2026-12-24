@@ -2,6 +2,7 @@ package com.physiosaathi.domain
 
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 
 /**
@@ -44,10 +45,14 @@ data class DoctorPlan(
         val TIMES_RANGE = 1..6
         val MEDICINE_TIMES_RANGE = 1..8
 
+        /** Seconds. [HOLD_STEP] is how far one press moves it: nobody prescribes 37 seconds. */
+        val HOLD_RANGE = 5..120
+        const val HOLD_STEP = 5
+
         /** The plan as the patient's phone has it today, for a doctor to start from. */
         fun from(exercises: List<PlanExerciseEntity>, medicines: List<MedicineEntity>, today: Long) = DoctorPlan(
             exercises = exercises.filter { it.activeOn(today) }.map {
-                PlanExercise(it.exerciseId, it.side, it.sets, it.repsPerSet, it.timesPerDay)
+                PlanExercise(it.exerciseId, it.side, it.sets, it.repsPerSet, it.timesPerDay, it.holdSeconds)
             }.distinctBy { it.exerciseId to it.side },
             medicines = medicines.filter { it.activeOn(today) }.map {
                 PlanMedicine(it.name, it.dose, it.timesOfDay)
@@ -73,10 +78,13 @@ data class PlanExercise(
     val sets: Int = 2,
     val reps: Int = 10,
     val timesPerDay: Int = 2,
+    /** How long each hold lasts, for a timed exercise. Null leaves it to the app. */
+    val holdSeconds: Int? = null,
 ) {
     val isUsable: Boolean
         get() = exerciseId.isNotBlank() && sets in DoctorPlan.SETS_RANGE &&
-            reps in DoctorPlan.REPS_RANGE && timesPerDay in DoctorPlan.TIMES_RANGE
+            reps in DoctorPlan.REPS_RANGE && timesPerDay in DoctorPlan.TIMES_RANGE &&
+            (holdSeconds == null || holdSeconds in DoctorPlan.HOLD_RANGE)
 }
 
 /** [times] are minutes after midnight, as everywhere else in the app. */
@@ -132,7 +140,11 @@ data class PlanChanges(
                 } else {
                     oldExercises -= old
                     val same = old.sets == wanted.sets && old.repsPerSet == wanted.reps &&
-                        old.timesPerDay == wanted.timesPerDay
+                        old.timesPerDay == wanted.timesPerDay &&
+                        // Compared as what they come to: leaving it to the app is not a change
+                        // from the same number of seconds written out.
+                        Exercises.holdSeconds(old.exerciseId, old.holdSeconds) ==
+                        Exercises.holdSeconds(wanted.exerciseId, wanted.holdSeconds)
                     if (!same) changeExercises += old to wanted
                 }
             }

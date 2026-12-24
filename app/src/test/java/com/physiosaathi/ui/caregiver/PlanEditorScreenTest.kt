@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -58,6 +59,50 @@ class PlanEditorScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText(text(R.string.doctor_plan_title)).assertIsDisplayed()
         rule.onNodeWithText("Mother").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the hold time is there for a timed exercise only, moves five seconds at a time, and is sent`() {
+        val server = ScriptedCaregiverServer()
+        server.plans[patient.email] = StoredPlan(
+            4, DoctorPlan(exercises = listOf(PlanExercise("mini_squat", Side.LEFT), PlanExercise("plank_hold"))),
+        )
+        val settings = SettingsRepository(MemoryPreferences())
+        runBlocking { settings.setCaregiverSession("rao@example.com", "enc:server-token") }
+        val repo = CaregiverRepository(
+            settings = settings,
+            cache = ScriptedCaregiverCache(),
+            apiFactory = { server },
+            encryptToken = { "enc:$it" },
+            decryptToken = { it.removePrefix("enc:").takeIf { plain -> plain != it } },
+        )
+        val sent = mutableListOf<StoredPlan>()
+        rule.setContent {
+            PhysioTheme(animationsOn = false) {
+                PlanEditorScreen(
+                    patient, onClose = {}, onSent = { sent += it },
+                    factory = viewModelFactory { initializer { PlanEditorViewModel(repo, patient) } },
+                )
+            }
+        }
+        val holdTime = text(R.string.plan_hold_seconds)
+        val plank = text(R.string.ex_plank_hold)
+        rule.waitUntil(10_000) { rule.onAllNodes(hasText(plank)).fetchSemanticsNodes().isNotEmpty() }
+
+        rule.onNodeWithText(text(R.string.ex_mini_squat)).performScrollTo().performClick()
+        rule.onNodeWithText(holdTime).assertDoesNotExist()
+
+        rule.onNodeWithText(plank).performScrollTo().performClick()
+        rule.onNodeWithText(holdTime).performScrollTo().assertIsDisplayed()
+        // An old plan has no time of its own: the doctor sees the ten seconds it means.
+        rule.onNodeWithText(text(R.string.plan_item_hold, 10), substring = true).assertExists()
+        repeat(2) { rule.onNodeWithContentDescription(text(R.string.cd_increase, holdTime)).performScrollTo().performClick() }
+        rule.onNodeWithText(text(R.string.plan_item_hold, 20), substring = true).assertExists()
+
+        buttons(text(R.string.doctor_plan_send))[0].performClick()
+        buttons(text(R.string.doctor_plan_send))[1].performClick()
+        rule.waitUntil(10_000) { sent.isNotEmpty() }
+        assertEquals(listOf(null, 20), sent.single().plan!!.exercises.map { it.holdSeconds })
     }
 
     /**

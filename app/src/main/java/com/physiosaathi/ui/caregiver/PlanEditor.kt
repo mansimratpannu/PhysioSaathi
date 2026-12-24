@@ -82,6 +82,7 @@ import com.physiosaathi.ui.components.Stepper
 import com.physiosaathi.ui.components.fadeSpec
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.components.moveSpec
+import com.physiosaathi.ui.components.withHoldTime
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.settings.backupErrorText
@@ -362,7 +363,11 @@ private fun ExerciseEditorCard(
                 Text(exerciseName(exercise.exerciseId), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (definition?.oneSided == true) Text(stringResource(sideLabel(exercise.side)))
                 Text(
-                    stringResource(R.string.plan_item_summary, exercise.sets, exercise.reps, exercise.timesPerDay),
+                    withHoldTime(
+                        stringResource(R.string.plan_item_summary, exercise.sets, exercise.reps, exercise.timesPerDay),
+                        exercise.exerciseId,
+                        exercise.holdSeconds,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -397,6 +402,15 @@ private fun ExerciseEditorCard(
                 }
                 Stepper(stringResource(R.string.plan_sets), exercise.sets, DoctorPlan.SETS_RANGE, { onChange(exercise.copy(sets = it)) })
                 Stepper(stringResource(R.string.plan_reps), exercise.reps, DoctorPlan.REPS_RANGE, { onChange(exercise.copy(reps = it)) })
+                Exercises.holdSeconds(exercise.exerciseId, exercise.holdSeconds)?.let { seconds ->
+                    Stepper(
+                        stringResource(R.string.plan_hold_seconds),
+                        seconds,
+                        DoctorPlan.HOLD_RANGE,
+                        { onChange(exercise.copy(holdSeconds = it)) },
+                        step = DoctorPlan.HOLD_STEP,
+                    )
+                }
                 Stepper(
                     stringResource(R.string.plan_times_per_day),
                     exercise.timesPerDay,
@@ -539,7 +553,8 @@ private fun ConfirmPlanDialog(
                     )
                 }
                 state.plan.exercises.forEach {
-                    Text("• " + exerciseLabel(it) + ": " + stringResource(R.string.plan_item_summary, it.sets, it.reps, it.timesPerDay))
+                    val numbers = stringResource(R.string.plan_item_summary, it.sets, it.reps, it.timesPerDay)
+                    Text("• " + exerciseLabel(it) + ": " + withHoldTime(numbers, it.exerciseId, it.holdSeconds))
                 }
                 state.plan.medicines.forEach { Text("• " + it.name + ": " + medicineLine(it)) }
                 if (state.plan.note.isNotBlank()) Text("“" + state.plan.note.trim() + "”")

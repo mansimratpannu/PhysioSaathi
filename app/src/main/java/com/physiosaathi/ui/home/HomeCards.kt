@@ -51,6 +51,7 @@ import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.ProgressBar
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.growTo
+import com.physiosaathi.ui.components.withHoldTime
 import com.physiosaathi.ui.medicines.DoseRow
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.theme.PanelTone
@@ -326,7 +327,11 @@ fun NextExerciseCard(next: ExerciseProgress, done: Int, planned: Int, onStart: (
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
+                    withHoldTime(
+                        stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
+                        next.item.exerciseId,
+                        next.item.holdSeconds,
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

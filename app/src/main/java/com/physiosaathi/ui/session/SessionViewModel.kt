@@ -15,11 +15,14 @@ import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.engine.BodySide
 import com.physiosaathi.engine.EngineSummary
 import com.physiosaathi.engine.ExerciseDefinition
-import com.physiosaathi.engine.ExerciseEngine
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.FormCheck
+import com.physiosaathi.engine.HoldProgress
+import com.physiosaathi.engine.HoldStatus
+import com.physiosaathi.engine.MovementEngine
 import com.physiosaathi.engine.PoseFrame
 import com.physiosaathi.engine.Side
+import com.physiosaathi.engine.heldFor
 import com.physiosaathi.ui.navigation.Routes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -82,15 +85,18 @@ data class SessionUiState(
     /** Paused by the patient. Nothing is counted and the clock stops. */
     val paused: Boolean = false,
     val countingMode: CountingMode = CountingMode.CAMERA,
+    /** How the current hold is going. Null for an exercise that is counted by movement. */
+    val hold: HoldProgress? = null,
 ) {
     /**
      * Share of counted reps done without a form warning, live.
      *
      * Null until the first rep: a session showing "100%" before anything has happened would
-     * be claiming a result it has not measured.
+     * be claiming a result it has not measured. Null for a hold too: out of position its timer
+     * does not run, so every hold that counts is a good one and the figure would always be 100.
      */
     val accuracy: Int? =
-        if (reps <= 0 || countingMode == CountingMode.TAP) {
+        if (reps <= 0 || countingMode == CountingMode.TAP || hold != null) {
             null
         } else {
             (((reps - repsWithWarning).coerceAtLeast(0)) * 100f / reps).toInt()
@@ -119,8 +125,10 @@ class SessionViewModel(
     val customName: String? = com.physiosaathi.domain.CustomExercise.nameOf(exerciseId)
     val isCustom: Boolean get() = customName != null
 
+    /** With the doctor's hold time in it, so that the timer, the ring and the voice all follow it. */
     val exercise: ExerciseDefinition =
-        Exercises.byId(exerciseId) ?: Exercises.MINI_SQUAT
+        (Exercises.byId(exerciseId) ?: Exercises.MINI_SQUAT)
+            .heldFor(savedState.get<Int>(Routes.ARG_HOLD)?.takeIf { it > 0 })
     val side: Side = savedState.get<String>(Routes.ARG_SIDE)?.let { runCatching { Side.valueOf(it) }.getOrNull() } ?: Side.EITHER
     val repsPerSet: Int = savedState.get<Int>(Routes.ARG_REPS)?.takeIf { it > 0 } ?: DEFAULT_REPS
     val sets: Int = savedState.get<Int>(Routes.ARG_SETS)?.takeIf { it > 0 } ?: 1
@@ -163,12 +171,14 @@ class SessionViewModel(
     /** Latest body points, for drawing the skeleton. */
     val pose: StateFlow<PoseFrame?> = _pose.asStateFlow()
 
-    private var engine: ExerciseEngine? = null
+    private var engine: MovementEngine? = null
     private var startedAt = 0L          // for measuring duration (not affected by clock changes)
     private var startedAtWallClock = 0L // for saving the date and time
     private val lock = Any()   // the engine is used from the camera thread and the main thread
     private var countdownJob: Job? = null
     private var clockJob: Job? = null
+    /** The timer for one hold when there is no camera to run it. */
+    private var holdJob: Job? = null
     /** Time already banked before the current pause, so pausing does not lose it. */
     private var elapsedBeforePause = 0L
     private var runningSince = 0L
@@ -190,7 +200,8 @@ class SessionViewModel(
     fun startTapCounting() = start(CountingMode.TAP)
 
     private fun start(mode: CountingMode) {
-        synchronized(lock) { engine = if (mode == CountingMode.CAMERA) ExerciseEngine(exercise, side) else null }
+        synchronized(lock) { engine = if (mode == CountingMode.CAMERA) MovementEngine.of(exercise, side) else null }
+        holdJob?.cancel()
         manualReps = 0
         cameraSummary = null
         startedAt = SystemClock.elapsedRealtime()
@@ -198,9 +209,17 @@ class SessionViewModel(
         elapsedBeforePause = 0L
         runningSince = startedAt
         startClock()
-        _state.value = SessionUiState(phase = SessionPhase.GET_READY, secondsLeft = GET_READY_SECONDS, countingMode = mode)
+        _state.value = SessionUiState(
+            phase = SessionPhase.GET_READY,
+            secondsLeft = GET_READY_SECONDS,
+            countingMode = mode,
+            hold = noHold(),
+        )
         countDown(GET_READY_SECONDS)
     }
+
+    /** The timer at zero, or null when this exercise has no timer. */
+    private fun noHold(): HoldProgress? = exercise.hold?.let { HoldProgress() }
 
     /** Ticks down, then goes back to counting repetitions. */
     private fun countDown(seconds: Int) {
@@ -237,6 +256,7 @@ class SessionViewModel(
                 setJustFinished = setsDone,
                 secondsLeft = REST_SECONDS,
                 activeWarning = null,
+                hold = noHold(),
             )
         }
         countDown(REST_SECONDS)
@@ -268,16 +288,18 @@ class SessionViewModel(
      * While paused no frame reaches the rep counter and the clock stands still, so a patient
      * who stops to answer the door does not come back to reps they did not do, or to minutes
      * they did not exercise. The camera keeps running: turning it off would make resuming
-     * wait for it to warm up again.
+     * wait for it to warm up again. A hold that was running starts again from zero: it was
+     * not held.
      */
     fun togglePause() {
+        holdJob?.cancel()
         _state.update { s ->
             if (s.paused) {
                 runningSince = SystemClock.elapsedRealtime()
                 s.copy(paused = false)
             } else {
                 elapsedBeforePause += SystemClock.elapsedRealtime() - runningSince
-                s.copy(paused = true, elapsedMs = elapsedBeforePause, activeWarning = null)
+                s.copy(paused = true, elapsedMs = elapsedBeforePause, activeWarning = null, hold = noHold())
             }
         }
     }
@@ -291,6 +313,11 @@ class SessionViewModel(
     fun tapRep() {
         val s = _state.value
         if (s.countingMode != CountingMode.TAP || s.phase != SessionPhase.ACTIVE || s.paused) return
+        if (s.hold != null) return      // a hold is counted by its timer, see [startHoldTimer]
+        countManualRep()
+    }
+
+    private fun countManualRep() {
         manualReps += 1
         val done = manualReps
         _state.update { it.copy(reps = done, repEvent = it.repEvent + 1) }
@@ -298,6 +325,32 @@ class SessionViewModel(
             done >= targetReps -> finish(stoppedForPain = false)
             done % repsPerSet == 0 -> startRest(done / repsPerSet)
         }
+    }
+
+    /**
+     * "Start timer" pressed, for a hold without the camera: the patient gets into position and
+     * says so, and the app times it. Counts the hold by itself when the time is up.
+     */
+    fun startHoldTimer() {
+        val s = _state.value
+        val seconds = exercise.hold?.seconds ?: return
+        if (s.countingMode != CountingMode.TAP || s.phase != SessionPhase.ACTIVE || s.paused) return
+        if (s.hold == null || s.hold.status == HoldStatus.HOLDING) return
+        holdJob = viewModelScope.launch {
+            for (second in 0 until seconds) {
+                _state.update { it.copy(hold = HoldProgress(second * 1000L, HoldStatus.HOLDING)) }
+                delay(1000)
+            }
+            _state.update { it.copy(hold = HoldProgress(seconds * 1000L, HoldStatus.DONE)) }
+            countManualRep()
+        }
+    }
+
+    /** They came out of position early: that hold does not count. */
+    fun stopHoldTimer() {
+        if (_state.value.countingMode != CountingMode.TAP) return
+        holdJob?.cancel()
+        _state.update { it.copy(hold = noHold()) }
     }
 
     /** Undo a tap counted by mistake. Never below zero, and never while resting. */
@@ -320,7 +373,13 @@ class SessionViewModel(
             engine = null
         }
         _state.update {
-            it.copy(countingMode = CountingMode.TAP, activeWarning = null, angle = null, bodyVisible = false)
+            it.copy(
+                countingMode = CountingMode.TAP,
+                activeWarning = null,
+                angle = null,
+                bodyVisible = false,
+                hold = noHold(),
+            )
         }
     }
 
@@ -332,9 +391,9 @@ class SessionViewModel(
         if (_state.value.paused) return
         // While getting ready or resting the patient is walking about: count none of it.
         if (_state.value.phase != SessionPhase.ACTIVE) return
-        val update = synchronized(lock) { engine?.process(frame) } ?: return
+        val update = synchronized(lock) { engine?.process(frame, SystemClock.elapsedRealtime()) } ?: return
         _state.update { s ->
-            if (s.phase != SessionPhase.ACTIVE) return@update s
+            if (s.phase != SessionPhase.ACTIVE || s.paused) return@update s
             s.copy(
                 reps = update.reps,
                 repsWithWarning = update.repsWithWarning,
@@ -342,6 +401,7 @@ class SessionViewModel(
                 activeWarning = update.activeWarning,
                 angle = update.primaryAngle,
                 measuredSide = update.measuredSide,
+                hold = update.hold,
                 repEvent = if (update.repJustCompleted) s.repEvent + 1 else s.repEvent,
             )
         }
@@ -359,6 +419,7 @@ class SessionViewModel(
         val phase = _state.value.phase
         if (phase != SessionPhase.ACTIVE && phase != SessionPhase.RESTING && phase != SessionPhase.GET_READY) return
         countdownJob?.cancel()
+        holdJob?.cancel()
         val mode = _state.value.countingMode
         val summary = if (mode == CountingMode.TAP) {
             // No warnings and no angle: the camera never saw these reps, and the record

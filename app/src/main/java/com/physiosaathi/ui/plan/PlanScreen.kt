@@ -41,6 +41,7 @@ import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.components.withHoldTime
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.theme.PanelTone
@@ -198,7 +199,11 @@ private fun ExerciseCard(
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 if (definition?.oneSided == true) Text(stringResource(sideLabel(item.side)))
                 Text(
-                    stringResource(R.string.home_next_detail, item.sets, item.repsPerSet),
+                    withHoldTime(
+                        stringResource(R.string.home_next_detail, item.sets, item.repsPerSet),
+                        item.exerciseId,
+                        item.holdSeconds,
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 if (done != null) {

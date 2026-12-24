@@ -1,6 +1,10 @@
 package com.physiosaathi.engine
 
+import kotlin.math.acos
+import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -70,6 +74,9 @@ object DemoPoses {
     /** Half the width between the two shoulders / the two hips in a FRONT view. */
     private const val SHOULDER_HALF = 0.055f
     private const val HIP_HALF = 0.04f
+
+    /** Bridge: from the shoulders to the feet, along the floor. */
+    private const val BRIDGE_FOOT = 0.53f
 
     /** Where the floor is, and where a seated figure's hips sit. */
     private const val FLOOR_Y = 0.93f
@@ -159,8 +166,11 @@ object DemoPoses {
                 DemoPose(thigh = angle * 1.15f, knee = 178f, arm = 20f)
             "side_lying_leg_raise" ->
                 DemoPose(thigh = angle, knee = 178f, arm = 12f)
-            "glute_bridge" ->
-                DemoPose(trunkLean = 90f, thigh = angle, knee = 95f, arm = -80f, anchor = DemoAnchor.HIPS)
+            "glute_bridge" -> bridge(angle)
+            // The elbow is drawn back beside the body while the forearm stays level, along the band.
+            "resistance_band_row" ->
+                DemoPose(arm = angle - 90f, elbow = 360f - angle)
+            "plank_hold" -> plank(p)
             // Newer exercises pose by their measured joint, so the figure still
             // performs exactly the movement the thresholds describe.
             else -> when (exercise.primaryAngle) {
@@ -170,23 +180,84 @@ object DemoPoses {
                 }
                 Joint.ELBOW -> DemoPose(trunkLean = 18f, arm = 82f, elbow = angle)
                 Joint.SHOULDER_ABDUCTION -> DemoPose(arm = angle, elbow = 176f)
+                // Straight up from the floor, with the shin hanging down.
+                Joint.FOOT_LIFT -> {
+                    val out = Math.toDegrees(acos((1f - angle / 100f).coerceIn(-1f, 1f)).toDouble()).toFloat()
+                    DemoPose(thigh = out, knee = 180f - out, arm = 45f)
+                }
+                Joint.FEET_APART -> DemoPose(thigh = legForFeetApart(angle), knee = 180f, arm = 45f)
                 Joint.HIP_ABDUCTION ->
                     if (exercise.posture == Posture.LYING_OR_SEATED) {
                         DemoPose(trunkLean = 90f, thigh = -90f + angle, knee = 150f, arm = -80f, anchor = DemoAnchor.HIPS)
                     } else {
                         DemoPose(thigh = angle, knee = 165f, arm = 20f)
                     }
-                Joint.TRUNK_LEAN ->
-                    if (exercise.posture == Posture.LYING_OR_SEATED) {
-                        DemoPose(trunkLean = angle, thigh = -70f, knee = 95f, arm = -80f, anchor = DemoAnchor.HIPS)
-                    } else {
-                        DemoPose(trunkLean = angle, arm = 30f)
-                    }
+                Joint.TRUNK_LEAN -> DemoPose(trunkLean = angle, arm = 30f)
                 Joint.ANKLE_FLEX -> DemoPose(ankleFlex = angle, arm = 20f)
                 Joint.NECK_TILT -> DemoPose(neck = angle, arm = 10f)
-                Joint.KNEE_PAST_TOES -> DemoPose()
+                // Only ever measured by a form check, or posed by id above.
+                Joint.KNEE_PAST_TOES, Joint.HIP_BEND, Joint.SIDE_LEAN -> DemoPose()
             }
         }
+    }
+
+    /**
+     * Lying on the back, head towards +x, with the shoulders and feet staying on the floor
+     * while the hips rise to [hipAngle].
+     *
+     * Raising the hips tips the trunk, and the thigh follows from where the foot is. So the
+     * tilt that gives the wanted hip angle is looked for, by halving the range it can be in.
+     */
+    private fun bridge(hipAngle: Float): DemoPose {
+        // How far the thigh and shin rise and fall between a hip [tilt] degrees up and the foot.
+        fun thighRise(tilt: Double): Double {
+            val hipHeight = TRUNK * sin(Math.toRadians(tilt))
+            val toFoot = BRIDGE_FOOT - TRUNK * cos(Math.toRadians(tilt))
+            val straight = hypot(toFoot, hipHeight)
+            return Math.toDegrees(acos((straight / 2 / THIGH_LEN).coerceIn(-1.0, 1.0)) - atan2(hipHeight, toFoot))
+        }
+        var low = -10.0
+        var high = 25.0
+        repeat(30) {
+            val middle = (low + high) / 2
+            if (180 - thighRise(middle) + middle < hipAngle) low = middle else high = middle
+        }
+        val tilt = low
+        val rise = thighRise(tilt)
+        // The shin comes down to the floor from the knee, which is as high as the hip and thigh make it.
+        val kneeHeight = TRUNK * sin(Math.toRadians(tilt)) + THIGH_LEN * sin(Math.toRadians(rise))
+        val shin = -Math.toDegrees(acos((kneeHeight / SHIN_LEN).coerceIn(-1.0, 1.0)))
+        val thigh = -90 - rise
+        return DemoPose(
+            trunkLean = (90 + tilt).toFloat(),
+            thigh = thigh.toFloat(),
+            // Over 180, because the knee and foot fold the other way round when the head is at +x.
+            knee = (shin - thigh + 180).toFloat(),
+            ankleFlex = (shin + 270).toFloat(),
+            arm = -90f,
+            neck = (-tilt).toFloat(),
+        )
+    }
+
+    /**
+     * On the forearms and toes. It starts with the hips too high and lowers them into one
+     * straight line at [progress] 1, past the limit on purpose: the figure has to show a
+     * straight body, not the most bent one that still passes.
+     */
+    private fun plank(progress: Float): DemoPose {
+        val bend = 40f * (1f - progress)
+        val slope = 83f   // the straight line from the toes up to shoulders one upper arm off the floor
+        val trunk = slope + 0.62f * bend
+        val thigh = -slope + 0.38f * bend
+        return DemoPose(trunkLean = trunk, thigh = thigh, knee = 180f, ankleFlex = 180f + thigh, arm = 0f, elbow = 270f, neck = slope - trunk)
+    }
+
+    /** How far the left leg swings, front view, to put the ankles [percent] of the shoulders apart. */
+    private fun legForFeetApart(percent: Float): Float {
+        val still = DemoPose()
+        val otherFoot = -(HIP_HALF + THIGH_LEN * down(still.thigh).first + SHIN_LEN * down(still.thigh + still.knee - 180f).first)
+        val foot = otherFoot + percent / 100f * 2 * SHOULDER_HALF
+        return Math.toDegrees(asin((foot - HIP_HALF) / (THIGH_LEN + SHIN_LEN)).toDouble()).toFloat()
     }
 
     /**

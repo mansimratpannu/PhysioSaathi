@@ -227,6 +227,10 @@
     <string name="plan_times_per_day">दिन में कितनी बार</string>
     <!-- TODO: native speaker check -->
     <string name="plan_item_summary">सेट: %1$d · बार: %2$d · दिन में: %3$d बार</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="plan_hold_seconds">रुकने का समय (सेकंड)</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="plan_item_hold">रुकें: %1$d सेकंड</string>
     <!-- TODO: native speaker check -->
     <string name="plan_remove_confirm">क्या \"%1$s\" को योजना से हटाना है? पुराना रिकॉर्ड रहेगा।</string>
     <!-- TODO: native speaker check -->
@@ -1411,11 +1415,11 @@
     <string name="ex_marching_high_knees_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_glute_bridge">ग्लूट ब्रिज</string>
-    <string name="ex_glute_bridge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_glute_bridge_steps">1. पीठ के बल लेटें, घुटने मोड़ें, पैर ज़मीन पर सपाट रखें।\n2. एड़ियों पर ज़ोर देकर कूल्हे उठाएँ, जब तक कंधों से घुटनों तक शरीर सीधा न हो जाए।\n3. थोड़ा रुकें, फिर कूल्हों को धीरे-धीरे पूरा नीचे लाएँ। यह एक बार हुआ।</string>
     <string name="ex_glute_bridge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_tandem_balance">टैंडम संतुलन (एड़ी से पंजा)</string>
-    <string name="ex_tandem_balance_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_tandem_balance_steps">1. दीवार या कुर्सी के पास खड़े हों जिसे आप पकड़ सकें।\n2. एक पैर को दूसरे के ठीक आगे रखें, एड़ी से पंजा मिलाकर।\n3. टाइमर पूरा होने तक स्थिर रहें। यह एक बार हुआ।</string>
     <string name="ex_tandem_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_heel_to_toe_walk">एड़ी से पंजा चलना</string>
@@ -1423,7 +1427,7 @@
     <string name="ex_heel_to_toe_walk_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_resistance_band_row">रेज़िस्टेंस बैंड रो</string>
-    <string name="ex_resistance_band_row_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_resistance_band_row_steps">1. सामने बँधे बैंड को पकड़कर सीधे बैठें या खड़े हों।\n2. कोहनियाँ पीछे खींचें और कंधों की हड्डियों को पास लाएँ।\n3. धीरे-धीरे वापस जाएँ जब तक बाँहें सीधी न हो जाएँ। यह एक बार हुआ।</string>
     <string name="ex_resistance_band_row_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_clamshell_band">बैंड के साथ क्लैमशेल</string>
@@ -1443,7 +1447,7 @@
     <string name="ex_standing_knee_lifts_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_single_leg_balance">एक पैर पर संतुलन</string>
-    <string name="ex_single_leg_balance_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_single_leg_balance_steps">1. कुर्सी के पास खड़े हों जिसे आप पकड़ सकें।\n2. एक पैर ज़मीन से साफ़ ऊपर उठाएँ।\n3. टाइमर पूरा होने तक स्थिर रहें। यह एक बार हुआ।</string>
     <string name="ex_single_leg_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_side_stepping">बगल की ओर कदम</string>
@@ -1463,7 +1467,7 @@
     <string name="ex_hip_hinge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_plank_hold">प्लैंक होल्ड</string>
-    <string name="ex_plank_hold_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
+    <string name="ex_plank_hold_steps">1. कोहनियों और घुटनों या पंजों के सहारे टिकें, शरीर एक सीध में रखें।\n2. टाइमर पूरा होने तक स्थिर रहें और सामान्य साँस लेते रहें।\n3. नीचे आएँ और आराम करें। यह एक बार हुआ।</string>
     <string name="ex_plank_hold_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_step_jack">स्टेप जैक</string>
@@ -1510,6 +1514,47 @@
     <string name="video_unavailable">वीडियो नहीं खुल सका। इंटरनेट जाँचें, या लिखे कदम और चलती तस्वीर का उपयोग करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="session_tap_only_note">यह व्यायाम टैप करके गिना जाता है। कैमरा इसे सही ढंग से नहीं गिन सकता, इसलिए यह आपकी मुद्रा नहीं जाँचता।</string>
+
+    <!-- ===== Timed holds: balance and plank ===== -->
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_note">हर बार %1$d सेकंड तक रुकें। जब आप सही स्थिति में हों तो कैमरा टाइमर शुरू करता है, और पहले हट जाने पर टाइमर शून्य से शुरू होता है।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_start_timer">कैमरे के बिना टाइमर इस्तेमाल करें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="session_timer_note">कैमरे की ज़रूरत नहीं। सही स्थिति में आएँ और हर बार टाइमर खुद शुरू करें। आपकी स्थिति की जाँच नहीं होगी।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="session_timer_hint">सही स्थिति में आएँ, फिर टाइमर शुरू करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_start_hold">टाइमर शुरू करें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_stop_hold">टाइमर रोकें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="action_undo_hold">पिछली बार की गिनती हटाएँ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_counter">पूरे हुए: %2$d में से %1$d</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_timer">%1$d / %2$d सेकंड</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_keep">ऐसे ही रुके रहें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_done">हो गया। आराम करें, फिर दोबारा करें।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_stopped">टाइमर रुक गया। फिर से शुरू करने के लिए सही स्थिति में आएँ।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_foot_up">एक पैर ज़मीन से उठाएँ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_feet_in_line">एक पैर को दूसरे पैर के ठीक आगे रखें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_plank_level">पेट के बल लेटें और कोहनियों के सहारे शरीर उठाएँ</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_plank_arms">कोहनियाँ कंधों के ठीक नीचे रखें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="hold_plank_straight">कूल्हों को शरीर की सीध में रखें</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="summary_hold_checked">टाइमर तभी चला जब कैमरे ने आपको सही स्थिति में देखा।</string>
+    <!-- TODO native-speaker check: machine-drafted -->
+    <string name="summary_timer_only">कैमरे के बिना समय गिना गया, इसलिए आपकी स्थिति की जाँच नहीं हुई।</string>
+
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="profile_goal_note">इससे आपके डॉक्टर की योजना नहीं बदलती। इससे केवल तय होता है कि प्रगति में आपको क्या दिखेगा।</string> <!-- TODO: native speaker check -->

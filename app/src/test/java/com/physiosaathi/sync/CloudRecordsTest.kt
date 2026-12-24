@@ -34,6 +34,7 @@ class CloudRecordsTest {
     private val snapshot = BackupSnapshot(
         planExercises = listOf(
             PlanExerciseEntity(id = 1, exerciseId = "mini_squat", side = Side.LEFT, sets = 3, repsPerSet = 12, timesPerDay = 2, startDay = day - 10),
+            PlanExerciseEntity(id = 9, exerciseId = "plank_hold", side = Side.EITHER, sets = 2, repsPerSet = 3, timesPerDay = 1, startDay = day - 10, holdSeconds = 45),
         ),
         medicines = listOf(
             MedicineEntity(id = 3, name = "Calcium", dose = "1 tablet", timesOfDay = listOf(480), startDay = day - 10),
