@@ -138,6 +138,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         /** That person's own ID (sync/ShareId), kept so it can be read out with no connection. */
         val SHARE_ID = stringPreferencesKey("share_id")
 
+        /** Whether that person's email address already finds them, so it is not listed twice. */
+        val EMAIL_LISTED = booleanPreferencesKey("email_listed")
+
         /**
          * Whether this phone has connected cloud backup (Firebase) at least once.
          * There is no server address to type any more; this flag is what separates
@@ -471,6 +474,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit {
             if (it[Keys.OWNER_UID] != uid) {
                 it.remove(Keys.SHARE_ID)
+                it.remove(Keys.EMAIL_LISTED)
                 it.remove(Keys.DOCTOR_PLAN)
                 it.remove(Keys.PLAN_NEWS)
                 it.remove(Keys.PLAN_CHECKED_AT)
@@ -484,6 +488,12 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setShareId(id: String) {
         dataStore.edit { it[Keys.SHARE_ID] = id }
+    }
+
+    suspend fun emailListed(): Boolean = dataStore.data.first()[Keys.EMAIL_LISTED] == true
+
+    suspend fun setEmailListed() {
+        dataStore.edit { it[Keys.EMAIL_LISTED] = true }
     }
 
     // ----- the doctor's plan, as JSON written by sync/PlanJson ----------------------------------

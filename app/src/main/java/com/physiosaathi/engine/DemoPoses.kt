@@ -12,7 +12,7 @@ import kotlin.math.sin
  * movement by a physiotherapist has nothing to go on. A figure that performs the exercise
  * answers "what am I supposed to do?" before the camera is ever switched on.
  *
- * WHY FROM THE THRESHOLDS: the figure swings between [ExerciseDefinition.restAngle] and
+ * WHY FROM THE THRESHOLDS: the figure swings between [ExerciseDefinition.demoRestAngle] and
  * [ExerciseDefinition.targetAngle], so what it shows is exactly the movement that counts as a
  * repetition. A hand-drawn animation could drift away from the thresholds; this one cannot,
  * and a test measures the figure with the same [JointMeasure] the engine uses to check it.
@@ -115,9 +115,9 @@ object DemoPoses {
         // the target would be teaching the patient to move just barely too little: the engine
         // needs the angle to pass the threshold and hold, and the smoothing lags behind the
         // body. A patient who copies this figure gets the repetition counted.
-        val span = exercise.targetAngle - exercise.restAngle
+        val span = exercise.targetAngle - exercise.demoRestAngle
         val margin = span * MARGIN
-        val angle = (exercise.restAngle - margin) + (span + 2f * margin) * p
+        val angle = (exercise.demoRestAngle - margin) + (span + 2f * margin) * p
         return when (exercise.id) {
             "mini_squat" -> {
                 val bend = 180f - angle

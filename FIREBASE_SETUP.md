@@ -97,7 +97,7 @@ app exists there. Re-download `google-services.json` after changing fingerprints
 Use three different email addresses: patient, family, doctor.
 
 1. Patient: sign up as **Patient**, add a little data, and look in the console for `users/{uid}` and
-   its `records`. Sign out, log in again, and on another phone log in and find the same plan.
+   its `records`. Log out, log in again, and on another phone log in and find the same plan.
    Try logging in to the same account as **Doctor**: it must be refused with an explanation.
 2. Patient: open the verification email link, then Settings → Family → invite family.
 3. Family phone/profile: "I'm a family member", sign in, verify email if asked, redeem code.
@@ -105,7 +105,8 @@ Use three different email addresses: patient, family, doctor.
 4. Repeat with a doctor who signs up as **Doctor**; the doctor makes a plan and sends it.
    Reopen Home on the patient's phone: the plan is there without being asked for, and the doctor's screen
    then says it has arrived. Send a changed one and check the card on Home names what changed.
-   Remove that doctor, then link again by ID: the doctor taps **Add a patient** and types the ID from
+   Remove that doctor, then link again by email (the patient must have verified theirs and opened Home
+   since): the search shows the patient's ID and email before anything is sent. Then once more by ID: the doctor taps **Add a patient** and types the ID from
    the patient's profile. Decline it once (the doctor must see "Declined" and be held for a day), then
    use a second doctor account and accept.
 5. Patient removes the family/doctor link; confirm their next refresh cannot read the backup.
@@ -116,7 +117,7 @@ Use three different email addresses: patient, family, doctor.
 Firestore rules are the server. They allow: owner-only writing and deleting of records; read-only
 access for verified linked family/doctors; an account entry whose role is chosen once; patient-only invite creation/revocation; invite redemption
 only as one atomic batch that marks the invite used and creates matching member/mirror link
-documents; a doctor's request to the patient whose ID they typed, and a link from it only when that
+documents; a doctor's request to the patient whose email or ID they typed, and a link from it only when that
 patient accepts; a plan written only by the patient's linked doctor, one version after the last, and
 confirmed only by the patient. Invite codes have 130 bits of randomness because rules cannot rate-limit reads.
 
@@ -127,6 +128,11 @@ time of writing), which would pause cloud features until reset. Anyone who is gi
 code can redeem it, so share codes like passwords. Revoking a link stops future reads; it
 cannot claw back a copy already cached on that person's phone. Cloud Functions would fix
 rate limiting/cleanup/notifications, but they require the Blaze plan.
+
+A patient's email address is no secret here either. Any verified account can ask whether one exact
+address belongs to a patient, and gets their ID and account number, but not a name. That tells whoever
+asks that this person uses a physiotherapy app. The addresses cannot be listed, but rules cannot
+rate-limit looking them up one at a time.
 
 An ID is not a secret. A verified account that has one can look up whether it is a patient's or a
 doctor's, and its account number, but not a name or email. A doctor can send a request to any ID they
@@ -140,7 +146,7 @@ account.
 
 ## Rules tests
 
-`firestore-tests/rules.test.mjs` checks the IDs, requests, links and plans against the real rules in
+`firestore-tests/rules.test.mjs` checks the IDs, finding by email, requests, links and plans against the real rules in
 Google's emulator on this PC. It never touches the live project. Run it after any change to
 `firestore.rules` (needs Node and Java):
 

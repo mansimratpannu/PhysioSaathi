@@ -48,7 +48,8 @@
 **Personal info → Email address**
 - Collected: **Yes** · Shared: **No** · Processed ephemerally: **No**
 - Required or optional: **Required** (everybody logs in)
-- Purpose: **App functionality**, **Account management** — it is the login
+- Purpose: **App functionality**, **Account management** — it is the login, and a patient's verified
+  address is how a doctor can find their ID (`patientEmails/{email}`)
 - Source: `sync/FirebaseServer.kt` (Firebase Auth and `users/{uid}`), stored by Google Firebase
 
 **Personal info → User IDs** *(added 2026-12-20, with Google sign-in)*

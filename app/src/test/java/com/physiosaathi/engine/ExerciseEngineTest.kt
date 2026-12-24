@@ -182,6 +182,32 @@ class ExerciseEngineTest {
         }
     }
 
+    // The resting positions below are typical of what the pose model reported between the
+    // labelled repetitions of REHAB24-6. The first limits were stricter and missed those reps.
+
+    @Test fun `wall push-ups count when straight arms read as slightly bent`() {
+        val engine = ExerciseEngine(Exercises.WALL_PUSH_UP, Side.LEFT)
+        engine.run(
+            FakePoses.repAngles(156.0, 90.0, reps = 5, holdFrames = 6)
+                .map { FakePoses.frontView(leftArmAngle = 60.0, elbowBend = 180.0 - it) },
+        )
+        assertEquals(5, engine.summary().reps)
+    }
+
+    @Test fun `mini lunges count when the front leg does not read as fully straight`() {
+        val engine = ExerciseEngine(Exercises.MINI_LUNGE, Side.LEFT)
+        engine.run(FakePoses.repAngles(146.0, 110.0, reps = 5, holdFrames = 6).map { FakePoses.sideViewLegs(it) })
+        assertEquals(5, engine.summary().reps)
+    }
+
+    @Test fun `wall arm slides count when the hands come back to shoulder height`() {
+        val engine = ExerciseEngine(Exercises.WALL_ARM_SLIDES, Side.LEFT)
+        engine.run(
+            FakePoses.repAngles(75.0, 140.0, reps = 5, holdFrames = 6).map { FakePoses.frontView(leftArmAngle = it) },
+        )
+        assertEquals(5, engine.summary().reps)
+    }
+
     // ---------- Range of motion ----------
 
     @Test fun `best angle for a bending exercise is the deepest bend`() {

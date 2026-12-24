@@ -5,7 +5,6 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.R
-import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.Credentials
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.account.GoogleSignInResult
@@ -19,11 +18,12 @@ import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverResult
 import com.physiosaathi.sync.InviteCode
+import com.physiosaathi.sync.FoundPatient
 import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkedPatient
 import com.physiosaathi.sync.PatientSnapshot
 import com.physiosaathi.sync.ServerCredential
-import com.physiosaathi.sync.ShareId
+import com.physiosaathi.sync.PatientQuery
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.ui.account.GoogleProblem
 import com.physiosaathi.ui.physioViewModelFactory
@@ -160,23 +160,51 @@ class CaregiverViewModel(
         }
     }
 
-    fun setPatientId(value: String) =
-        _state.update { it.copy(patientId = value, patientIdInvalid = false, error = null, notice = null) }
+    fun setPatientQuery(value: String) = _state.update {
+        // Whoever was found belongs to what was typed before.
+        it.copy(patientQuery = value, patientQueryInvalid = false, found = null, error = null, notice = null)
+    }
 
-    /** Doctor: asks the patient with the typed ID to be linked. They decide, on their own phone. */
-    fun sendRequest() {
-        val typed = _state.value.patientId
+    /** Doctor: looks up the typed email address or ID. Nobody is asked anything yet. */
+    fun findPatient() {
+        val typed = _state.value.patientQuery
         if (_state.value.busy || typed.isBlank()) return
-        if (ShareId.parse(typed, AccountRole.PATIENT) == null) {
-            _state.update { it.copy(patientIdInvalid = true, error = null, notice = null) }
+        val query = PatientQuery.parse(typed)
+        if (query == null) {
+            _state.update { it.copy(patientQueryInvalid = true, found = null, error = null, notice = null) }
             return
         }
+        _state.update { it.copy(busy = true, found = null, error = null, notice = null) }
+        viewModelScope.launch {
+            val result = caregiver.findPatient(query)
+            // Typed on while it was looking: that answer is to another question.
+            if (_state.value.patientQuery == typed) {
+                when (result) {
+                    is CaregiverResult.Ok -> _state.update { it.copy(found = result.value) }
+                    is CaregiverResult.Failed -> _state.update { it.copy(error = result.kind) }
+                    CaregiverResult.NeedsSignIn -> _state.update { it.copy(phase = CaregiverPhase.SIGN_IN) }
+                    CaregiverResult.NotConnected -> Unit
+                }
+            }
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    /** Doctor: asks the patient who was found to be linked. They decide, on their own phone. */
+    fun sendRequest() {
+        val patient = _state.value.found ?: return
+        if (_state.value.busy) return
         _state.update { it.copy(busy = true, error = null, notice = null) }
         viewModelScope.launch {
-            val result = caregiver.sendRequest(typed)
+            val result = caregiver.sendRequest(patient)
             if (result is CaregiverResult.Ok) {
                 _state.update {
-                    it.copy(patientId = "", notice = R.string.doctor_request_sent, noticeEmail = result.value)
+                    it.copy(
+                        patientQuery = "",
+                        found = null,
+                        notice = R.string.doctor_request_sent,
+                        noticeEmail = patient.email ?: patient.shareId,
+                    )
                 }
             }
             afterRequest(result)
@@ -560,9 +588,11 @@ data class CaregiverUiState(
     val codeFormatError: Boolean = false,
     /** The doctor's own ID, which the patient sees on the request. Null until it is known. */
     val shareId: String? = null,
-    /** The patient ID the doctor is typing. */
-    val patientId: String = "",
-    val patientIdInvalid: Boolean = false,
+    /** The patient's email address or ID, as the doctor is typing it. */
+    val patientQuery: String = "",
+    val patientQueryInvalid: Boolean = false,
+    /** The patient that found, who has not been asked yet. */
+    val found: FoundPatient? = null,
     /** Requests that have not been accepted: waiting, or declined in the last week. */
     val requests: List<LinkRequest> = emptyList(),
     val patients: List<LinkedPatient> = emptyList(),

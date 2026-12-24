@@ -109,6 +109,9 @@ enum class SyncErrorKind {
     /** No patient has the ID the doctor typed. */
     SHARE_ID_NOT_FOUND,
 
+    /** No patient can be found by the email address the doctor typed. */
+    PATIENT_EMAIL_NOT_FOUND,
+
     /** This doctor has already asked this patient, who has not answered yet. */
     REQUEST_WAITING,
 

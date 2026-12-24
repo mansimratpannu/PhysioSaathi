@@ -116,10 +116,9 @@ class SettingsBackupViewModelTest {
     @Test
     fun `signing out saves what is left, ends the login and keeps the records`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        var done = false
-        vm.signOut { done = true }.join()
+        vm.signOut()
+        vm.logOut.first { it == LogOutState.DONE }
 
-        assertTrue(done)
         assertEquals(1, server.uploads.size)
         assertNull(server.session)
         assertFalse(settings.isSignedIn())

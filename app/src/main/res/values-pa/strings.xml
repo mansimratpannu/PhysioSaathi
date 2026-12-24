@@ -817,9 +817,10 @@
     <!-- TODO: native speaker check -->
     <string name="auth_forgot">ਮੈਂ ਆਪਣਾ ਪਾਸਵਰਡ ਭੁੱਲ ਗਿਆ/ਗਈ ਹਾਂ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_sign_out">ਸਾਈਨ ਆਉਟ</string>
+    <string name="auth_sign_out">ਲੌਗ ਆਉਟ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
     <string name="auth_sign_out_detail">ਤੁਹਾਡਾ ਪਲਾਨ, ਇਤਿਹਾਸ ਤੇ ਮਾਪ ਇਸ ਫ਼ੋਨ ਤੇ ਅਤੇ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਰਹਿਣਗੇ। ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="auth_signing_out">ਲੌਗ ਆਉਟ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_signed_in_as">%1$s ਵਜੋਂ ਸਾਈਨ ਇਨ</string>
     <!-- TODO: native speaker check -->
@@ -879,7 +880,7 @@
     <string name="backup_err_cloud_not_set_up">ਐਪ ਦੇ ਇਸ ਸੰਸਕਰਣ ਵਿੱਚ ਕਲਾਉਡ ਬੈਕਅੱਪ ਸੈੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਸਭ ਕੁਝ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ।</string>
     <string name="backup_err_email_not_verified">ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਅਜੇ ਪੱਕਾ ਨਹੀਂ ਹੋਇਆ। ਅਸੀਂ ਤੁਹਾਨੂੰ ਲਿੰਕ ਵਾਲਾ ਈਮੇਲ ਭੇਜਿਆ ਹੈ: ਸਪੈਮ ਵਿੱਚ ਵੀ ਦੇਖੋ। ਲਿੰਕ ਦਬਾਓ, ਫਿਰ ਇੱਥੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਇੱਕ ਮਿੰਟ ਬਾਅਦ ਵੀ ਕੁਝ ਨਾ ਆਵੇ, ਤਾਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਤੇ ਨਵਾਂ ਈਮੇਲ ਜਾਵੇਗਾ।</string> <!-- TODO: native speaker check -->
     <string name="err_verify_email_not_sent">ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਅਜੇ ਪੱਕਾ ਨਹੀਂ ਹੋਇਆ, ਅਤੇ ਨਵਾਂ ਈਮੇਲ ਹੁਣੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ। ਪਹਿਲਾਂ ਆਇਆ ਈਮੇਲ ਲੱਭੋ, ਸਪੈਮ ਵਿੱਚ ਵੀ, ਜਾਂ ਇੱਕ ਘੰਟੇ ਬਾਅਦ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
-    <string name="verify_email_address">ਇੱਥੇ ਤੁਹਾਡਾ ਪਤਾ %1$s ਹੈ। ਜੇ ਇਹ ਗਲਤ ਹੈ, ਤਾਂ ਸਾਈਨ ਆਊਟ ਕਰਕੇ ਸਹੀ ਪਤੇ ਨਾਲ ਖਾਤਾ ਬਣਾਓ।</string> <!-- TODO: native speaker check -->
+    <string name="verify_email_address">ਇੱਥੇ ਤੁਹਾਡਾ ਪਤਾ %1$s ਹੈ। ਜੇ ਇਹ ਗਲਤ ਹੈ, ਤਾਂ ਲੌਗ ਆਉਟ ਕਰਕੇ ਸਹੀ ਪਤੇ ਨਾਲ ਖਾਤਾ ਬਣਾਓ।</string> <!-- TODO: native speaker check -->
     <string name="err_link_gone">ਉਹ ਪਰਿਵਾਰ ਜਾਂ ਡਾਕਟਰ ਲਿੰਕ ਹੁਣ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">ਇਹ ਬੈਕਅੱਪ ਐਪ ਦੇ ਨਵੇਂ ਰੂਪ ਨੇ ਬਣਾਇਆ ਸੀ। ਪਹਿਲਾਂ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।</string>
@@ -1377,7 +1378,7 @@
     <string name="caregiver_link_action">ਕੋਡ ਨਾਲ ਜੁੜੋ</string>
     <string name="caregiver_linked_ok">ਜੁੜ ਗਏ। ਹੁਣ ਤੁਸੀਂ %1$s ਨੂੰ ਦੇਖ ਸਕਦੇ ਹੋ।</string>
     <string name="caregiver_no_patients">ਤੁਸੀਂ ਅਜੇ ਕਿਸੇ ਨਾਲ ਜੁੜੇ ਨਹੀਂ ਹੋ। ਉਹ ਸੱਦਾ ਕੋਡ ਲਿਖੋ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ ਸੀ।</string>
-    <string name="caregiver_sign_out_detail">ਸਾਈਨ ਆਊਟ ਕਰਨ ਨਾਲ ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਹਟ ਜਾਂਦੀਆਂ ਹਨ। ਲਿੰਕ ਆਪ ਰਹਿੰਦਾ ਹੈ — ਇਸ ਨੂੰ ਦੇਖਣ ਲਈ ਫਿਰ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
+    <string name="caregiver_sign_out_detail">ਲੌਗ ਆਉਟ ਕਰਨ ਨਾਲ ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਹਟ ਜਾਂਦੀਆਂ ਹਨ। ਲਿੰਕ ਆਪ ਰਹਿੰਦਾ ਹੈ — ਇਸ ਨੂੰ ਦੇਖਣ ਲਈ ਫਿਰ ਲੌਗ ਇਨ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_read_only">ਸਿਰਫ਼ ਦੇਖਣ ਲਈ: ਤੁਸੀਂ ਦੇਖ ਸਕਦੇ ਹੋ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕਦੇ।</string>
     <string name="err_invite_invalid">ਉਹ ਸੱਦਾ ਕੋਡ ਕੰਮ ਨਹੀਂ ਕੀਤਾ। ਇਹ ਖਤਮ ਹੋ ਗਿਆ ਹੋਵੇਗਾ ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਚੁੱਕਾ ਹੋਵੇਗਾ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ ਅਤੇ ਜੋ ਲਿਖਿਆ ਹੈ ਉਸ ਨੂੰ ਜਾਂਚੋ।</string>
     <string name="err_already_linked">ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਇਸ ਵਿਅਕਤੀ ਨਾਲ ਜੁੜੇ ਹੋ।</string>
@@ -1673,13 +1674,13 @@
     <string name="auth_other_owner_replace">ਉਨ੍ਹਾਂ ਨੂੰ ਹਟਾ ਕੇ ਅੱਗੇ ਵਧੋ</string> <!-- TODO: native speaker check -->
     <string name="auth_google_account_note">ਤੁਸੀਂ ਗੂਗਲ ਨਾਲ ਲੌਗ ਇਨ ਕਰਦੇ ਹੋ, ਇਸ ਲਈ ਪਾਸਵਰਡ ਤੁਹਾਡੇ ਗੂਗਲ ਖਾਤੇ ਵਿੱਚ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="backup_delete_google_prompt">ਇਹ ਤੁਸੀਂ ਹੀ ਹੋ, ਇਹ ਸਾਬਤ ਕਰਨ ਲਈ ਗੂਗਲ ਤੁਹਾਨੂੰ ਖਾਤਾ ਚੁਣਨ ਲਈ ਕਹੇਗਾ।</string> <!-- TODO: native speaker check -->
-    <string name="backup_err_signed_out">ਤੁਸੀਂ ਹੁਣ ਆਨਲਾਈਨ ਲੌਗ ਇਨ ਨਹੀਂ ਹੋ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸਾਈਨ ਆਉਟ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰੋ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਤੇ ਰਹਿਣਗੇ।</string> <!-- TODO: native speaker check -->
+    <string name="backup_err_signed_out">ਤੁਸੀਂ ਹੁਣ ਆਨਲਾਈਨ ਲੌਗ ਇਨ ਨਹੀਂ ਹੋ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਲੌਗ ਆਉਟ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰੋ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਤੇ ਰਹਿਣਗੇ।</string> <!-- TODO: native speaker check -->
     <string name="backup_err_too_soon">ਇਹ ਹੁਣੇ-ਹੁਣੇ ਸੰਭਾਲਿਆ ਗਿਆ ਹੈ। ਅੱਧਾ ਮਿੰਟ ਰੁਕ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
 
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
     <string name="share_id_title_patient">ਤੁਹਾਡੀ ਮਰੀਜ਼ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
     <string name="share_id_title_doctor">ਤੁਹਾਡੀ ਡਾਕਟਰ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
-    <string name="share_id_detail_patient">ਇਹ ਆਈਡੀ ਆਪਣੇ ਡਾਕਟਰ ਨੂੰ ਦਿਓ ਤਾਂ ਜੋ ਉਹ ਤੁਹਾਨੂੰ ਜੋੜਨ ਦੀ ਬੇਨਤੀ ਭੇਜ ਸਕਣ। ਸਿਰਫ਼ ਆਈਡੀ ਨਾਲ ਉਨ੍ਹਾਂ ਨੂੰ ਕੁਝ ਨਹੀਂ ਦਿਸਦਾ। ਤੁਹਾਡੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਹੀ ਉਹ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦੇਖ ਸਕਦੇ ਹਨ।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_detail_patient">ਤੁਹਾਡੇ ਡਾਕਟਰ ਇਸ ਆਈਡੀ ਨਾਲ, ਜਾਂ ਜਿਸ ਈਮੇਲ ਨਾਲ ਤੁਸੀਂ ਲੌਗ ਇਨ ਕਰਦੇ ਹੋ ਉਸ ਨਾਲ, ਤੁਹਾਨੂੰ ਜੋੜਨ ਦੀ ਬੇਨਤੀ ਭੇਜ ਸਕਦੇ ਹਨ। ਜਿਸ ਕੋਲ ਉਹ ਈਮੇਲ ਪਤਾ ਹੈ, ਉਹ ਐਪ ਵਿੱਚ ਇਹ ਆਈਡੀ ਲੱਭ ਸਕਦਾ ਹੈ। ਤੁਹਾਡੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਹੀ ਉਹ ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਦੇਖ ਸਕਦੇ ਹਨ।</string> <!-- TODO: native speaker check -->
     <string name="share_id_detail_doctor">ਆਪਣੇ ਮਰੀਜ਼ ਨੂੰ ਇਹ ਆਈਡੀ ਦੱਸੋ। ਇਹ ਤੁਹਾਡੀ ਬੇਨਤੀ ਉੱਤੇ ਦਿਸਦੀ ਹੈ, ਤਾਂ ਜੋ ਉਹ ਜਾਂਚ ਸਕਣ ਕਿ ਬੇਨਤੀ ਸੱਚਮੁੱਚ ਤੁਹਾਡੀ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="share_id_share">ਮੇਰੀ ਆਈਡੀ ਸਾਂਝੀ ਕਰੋ</string> <!-- TODO: native speaker check -->
     <string name="share_id_text_patient">ਮੇਰੀ Physio Saathi ਮਰੀਜ਼ ਆਈਡੀ %1$s ਹੈ। ਐਪ ਵਿੱਚ \'ਮਰੀਜ਼ ਜੋੜੋ\' ਉੱਤੇ ਟੈਪ ਕਰਕੇ ਇਸਨੂੰ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
@@ -1687,10 +1688,14 @@
     <string name="share_id_unavailable">ਤੁਹਾਡੀ ਆਈਡੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ। ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਜਾਂਚੋ, ਫਿਰ ਇਹ ਪੰਨਾ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_your_id">ਤੁਹਾਡੀ ਆਈਡੀ: %1$s</string> <!-- TODO: native speaker check -->
     <string name="doctor_add_patient">ਮਰੀਜ਼ ਜੋੜੋ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_add_detail">ਆਪਣੇ ਮਰੀਜ਼ ਤੋਂ ਉਹਨਾਂ ਦੀ ਆਈਡੀ ਮੰਗੋ। ਉਹ ਉਹਨਾਂ ਦੀ ਐਪ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸਭ ਤੋਂ ਉੱਪਰ ਅਤੇ ਉਹਨਾਂ ਦੀ ਪ੍ਰੋਫ਼ਾਈਲ ਤੇ ਹੈ। ਉਹਨਾਂ ਦੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_add_detail">ਜਿਸ ਈਮੇਲ ਨਾਲ ਤੁਹਾਡਾ ਮਰੀਜ਼ ਲੌਗ ਇਨ ਕਰਦਾ ਹੈ ਉਸ ਨਾਲ, ਜਾਂ ਉਹਨਾਂ ਦੀ ਮਰੀਜ਼ ਆਈਡੀ ਨਾਲ ਖੋਜੋ। ਉਹਨਾਂ ਦੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_label">ਮਰੀਜ਼ ਦੀ ਈਮੇਲ ਜਾਂ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
     <string name="doctor_patient_id_label">ਮਰੀਜ਼ ਆਈਡੀ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_patient_id_hint">ਇਹ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_patient_id_invalid">ਇਹ ਮਰੀਜ਼ ਆਈਡੀ ਨਹੀਂ ਹੈ। ਹਰ ਅੱਖਰ ਅਤੇ ਅੰਕ ਜਾਂਚੋ। ਇਹ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_hint">ਆਈਡੀ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_invalid">ਇਹ ਈਮੇਲ ਪਤਾ ਜਾਂ ਮਰੀਜ਼ ਆਈਡੀ ਨਹੀਂ ਹੈ। ਹਰ ਅੱਖਰ ਅਤੇ ਅੰਕ ਜਾਂਚੋ। ਆਈਡੀ %1$s ਵਰਗੀ ਦਿਸਦੀ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_action">ਖੋਜੋ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_found_title">ਮਰੀਜ਼ ਮਿਲ ਗਿਆ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_found_email_later">ਉਹਨਾਂ ਦੇ ਸਵੀਕਾਰ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਈਮੇਲ ਦੇਖ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_send">ਬੇਨਤੀ ਭੇਜੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_request_sent">%1$s ਨੂੰ ਬੇਨਤੀ ਭੇਜੀ ਗਈ। ਐਪ ਖੋਲ੍ਹਣ ਉੱਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਇਹ ਦਿਸੇਗੀ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_requests_title">ਤੁਹਾਡੀਆਂ ਭੇਜੀਆਂ ਬੇਨਤੀਆਂ</string> <!-- TODO: native speaker check -->
@@ -1702,7 +1707,7 @@
     <string name="doctor_request_accepted">%1$s ਨੇ ਸਵੀਕਾਰ ਕੀਤਾ। ਹੁਣ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਦੀ ਰਿਕਵਰੀ ਦੇਖ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_title">ਜਾਂ ਸੱਦਾ ਕੋਡ ਵਰਤੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_by_code_detail">ਜੇ ਮਰੀਜ਼ ਨੇ ਤੁਹਾਨੂੰ ਕੋਡ ਭੇਜਿਆ ਹੈ, ਤਾਂ ਉਸਨੂੰ ਇੱਥੇ ਲਿਖੋ।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_no_patients">ਅਜੇ ਤੁਹਾਡਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਕਿਸੇ ਮਰੀਜ਼ ਤੋਂ ਉਨ੍ਹਾਂ ਦੀ ਆਈਡੀ ਪੁੱਛੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਭੇਜੋ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_no_patients">ਅਜੇ ਤੁਹਾਡਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਕਿਸੇ ਮਰੀਜ਼ ਤੋਂ ਉਨ੍ਹਾਂ ਦੀ ਈਮੇਲ ਜਾਂ ਆਈਡੀ ਪੁੱਛੋ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਬੇਨਤੀ ਭੇਜੋ।</string> <!-- TODO: native speaker check -->
     <string name="request_title">ਇੱਕ ਡਾਕਟਰ ਤੁਹਾਨੂੰ ਮਰੀਜ਼ ਵਜੋਂ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="request_sees">ਸਵੀਕਾਰ ਕਰਨ ਤੇ ਉਹ ਤੁਹਾਡਾ ਨਾਮ, ਈਮੇਲ, ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕਣਗੇ। ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਵੀ ਉਹੀ ਤੈਅ ਕਰਨਗੇ: ਉਹਨਾਂ ਦੀ ਭੇਜੀ ਯੋਜਨਾ ਇਸ ਫ਼ੋਨ ਤੇ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੋਵੇਗੀ। ਤੁਸੀਂ ਉਹਨਾਂ ਨੂੰ ਕਦੇ ਵੀ ਹਟਾ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="request_check">ਕੋਈ ਵੀ ਡਾਕਟਰ ਵਜੋਂ ਸਾਈਨ ਅੱਪ ਕਰ ਸਕਦਾ ਹੈ। ਤਾਂ ਹੀ ਸਵੀਕਾਰ ਕਰੋ ਜੇ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਜਾਣਦੇ ਹੋ ਅਤੇ ਉੱਪਰਲੀ ਆਈਡੀ ਉਹੀ ਹੈ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਨੂੰ ਦੱਸੀ।</string> <!-- TODO: native speaker check -->
@@ -1712,6 +1717,7 @@
     <string name="home_request_title">ਇੱਕ ਡਾਕਟਰ ਤੁਹਾਨੂੰ ਜੋੜਨਾ ਚਾਹੁੰਦੇ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="home_request_banner">ਕੌਣ ਹਨ ਇਹ ਦੇਖਣ ਅਤੇ ਸਵੀਕਾਰ ਜਾਂ ਅਸਵੀਕਾਰ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="err_share_id_not_found">ਇਸ ਆਈਡੀ ਦਾ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਹੈ। ਉਨ੍ਹਾਂ ਤੋਂ ਪੁੱਛ ਕੇ ਜਾਂਚੋ ਅਤੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="err_patient_email_not_found">ਇਸ ਈਮੇਲ ਨਾਲ ਕੋਈ ਮਰੀਜ਼ ਨਹੀਂ ਮਿਲਿਆ। ਸ਼ਬਦ-ਜੋੜ ਜਾਂਚੋ। ਮਰੀਜ਼ ਨੂੰ ਐਪ ਅੱਪਡੇਟ ਕਰਕੇ, ਆਪਣੀ ਈਮੇਲ ਤਸਦੀਕ ਕਰਕੇ ਇੱਕ ਵਾਰ ਹੋਮ ਵੀ ਖੋਲ੍ਹਣਾ ਪਵੇਗਾ। ਤੁਸੀਂ ਉਹਨਾਂ ਦੀ ਮਰੀਜ਼ ਆਈਡੀ ਵੀ ਵਰਤ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="err_request_waiting">ਤੁਸੀਂ ਇਸ ਮਰੀਜ਼ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਪੁੱਛ ਚੁੱਕੇ ਹੋ। ਉਨ੍ਹਾਂ ਨੇ ਅਜੇ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ।</string> <!-- TODO: native speaker check -->
     <string name="err_request_declined">ਇਸ ਮਰੀਜ਼ ਨੇ ਤੁਹਾਡੀ ਬੇਨਤੀ ਅਸਵੀਕਾਰ ਕੀਤੀ। ਉਸ ਤੋਂ ਇੱਕ ਦਿਨ ਬਾਅਦ ਤੁਸੀਂ ਫਿਰ ਪੁੱਛ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="err_request_too_soon">ਤੁਸੀਂ ਹੁਣੇ ਇੱਕ ਬੇਨਤੀ ਭੇਜੀ ਹੈ। ਕੁਝ ਸਕਿੰਟ ਰੁਕ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->

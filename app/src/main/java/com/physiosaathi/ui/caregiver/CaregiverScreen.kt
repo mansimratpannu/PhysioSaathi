@@ -209,14 +209,14 @@ fun CaregiverScreen(
 
 /** Checking for a saved sign-in. A spinner with words, never a blank screen. */
 @Composable
-internal fun LoadingState() {
+internal fun LoadingState(text: String = stringResource(R.string.caregiver_loading)) {
     Column(
         Modifier.fillMaxWidth().padding(top = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         CircularProgressIndicator()
-        Text(stringResource(R.string.caregiver_loading), style = MaterialTheme.typography.bodyLarge)
+        Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -404,6 +404,7 @@ private fun PatientListRow(patient: LinkedPatient, onClick: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
+                if (patient.name != null) Text(patient.email, style = MaterialTheme.typography.bodyMedium)
                 // Two patients may share a name, but never an ID.
                 patient.shareId?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 Text(

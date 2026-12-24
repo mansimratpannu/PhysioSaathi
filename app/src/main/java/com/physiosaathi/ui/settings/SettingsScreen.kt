@@ -3,6 +3,7 @@ package com.physiosaathi.ui.settings
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -30,6 +31,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +60,7 @@ import com.physiosaathi.sync.SyncOutcome
 import com.physiosaathi.ui.account.PasswordField
 import com.physiosaathi.ui.account.ProblemText
 import com.physiosaathi.ui.caregiver.FamilySection
+import com.physiosaathi.ui.caregiver.LoadingState
 import com.physiosaathi.ui.caregiver.ShareIdCard
 import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.components.DateField
@@ -112,6 +115,7 @@ fun SettingsScreen(
     onTab: (String) -> Unit,
     onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
+    onSignedOut: () -> Unit,
     onOpenCaregiver: () -> Unit = {},
     onOpenReport: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
@@ -120,6 +124,12 @@ fun SettingsScreen(
     val shareId by viewModel.shareId.collectAsStateWithLifecycle()
     val planDoctor by viewModel.planDoctor.collectAsStateWithLifecycle()
     val account by viewModel.account.collectAsStateWithLifecycle()
+    val logOut by viewModel.logOut.collectAsStateWithLifecycle()
+    LaunchedEffect(logOut) { if (logOut == LogOutState.DONE) onSignedOut() }
+    if (logOut != LogOutState.IDLE) {
+        LoggingOutPage()
+        return
+    }
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
         bottomBar = { PhysioTabBar(BottomTab.SETTINGS, onNavigate = onTab) },
@@ -142,6 +152,7 @@ fun SettingsScreen(
                 onOpenReport = onOpenReport,
                 onOpenCaregiver = onOpenCaregiver,
             )
+            LogOutSection(onLogOut = viewModel::signOut)
             // Last, in a card of its own, and the only row that is not a door to another page: it
             // ends in a question, because erasing everything should not be one tap away.
             ClearDataRow(onConfirm = { viewModel.clearAll(onDataCleared) })
@@ -263,6 +274,38 @@ private fun SettingsGroup(@StringRes title: Int, rows: @Composable ColumnScope.(
     Panel(padding = 0.dp, spacing = 0.dp, content = rows)
 }
 
+/** Logging out. Not red and not behind a question, because it deletes nothing. */
+@Composable
+private fun LogOutSection(onLogOut: () -> Unit) {
+    OutlinedButton(
+        onClick = onLogOut,
+        modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
+    ) {
+        Text(stringResource(R.string.auth_sign_out), style = MaterialTheme.typography.titleMedium)
+    }
+    // Said plainly, because "log out" sounds like "delete my things" to anybody who has
+    // ever lost a photo album to an app.
+    Text(
+        stringResource(R.string.auth_sign_out_detail),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * The few seconds the last save can take. Nothing here leads away and Back waits, because leaving
+ * Settings would call the logout off while the patient believes it is done.
+ */
+@Composable
+private fun LoggingOutPage() {
+    BackHandler {}
+    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = null) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            LoadingState(stringResource(R.string.auth_signing_out))
+        }
+    }
+}
+
 /** The clear-data row, red and behind a confirmation. */
 @Composable
 private fun ClearDataRow(onConfirm: () -> Unit) {
@@ -315,7 +358,7 @@ fun SettingsDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (section) {
-                SettingsSection.ACCOUNT -> AccountSettings(viewModel, onSignedOut)
+                SettingsSection.ACCOUNT -> AccountSettings(viewModel)
                 SettingsSection.GOAL -> GoalSettings(s, viewModel)
                 SettingsSection.LANGUAGE -> LanguagePicker()
 
@@ -746,6 +789,7 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.VERIFY_EMAIL_NOT_SENT -> R.string.err_verify_email_not_sent
     SyncErrorKind.LINK_GONE -> R.string.err_link_gone
     SyncErrorKind.SHARE_ID_NOT_FOUND -> R.string.err_share_id_not_found
+    SyncErrorKind.PATIENT_EMAIL_NOT_FOUND -> R.string.err_patient_email_not_found
     SyncErrorKind.REQUEST_WAITING -> R.string.err_request_waiting
     SyncErrorKind.REQUEST_DECLINED -> R.string.err_request_declined
     SyncErrorKind.REQUEST_TOO_SOON -> R.string.err_request_too_soon
@@ -783,9 +827,9 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** The account: who is signed in, changing the password, signing out. */
+/** The account: who is signed in, and changing the password. */
 @Composable
-private fun AccountSettings(viewModel: SettingsViewModel, onSignedOut: () -> Unit) {
+private fun AccountSettings(viewModel: SettingsViewModel) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val change by viewModel.passwordChange.collectAsStateWithLifecycle()
     val signedInAs = account ?: return
@@ -845,14 +889,6 @@ private fun AccountSettings(viewModel: SettingsViewModel, onSignedOut: () -> Uni
                 ) { Text(stringResource(R.string.action_save)) }
             }
         }
-
-        OutlinedButton(
-            onClick = { viewModel.signOut(onSignedOut) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.auth_sign_out)) }
-        // Said plainly, because "sign out" sounds like "delete my things" to anybody who has
-        // ever lost a photo album to an app.
-        Text(stringResource(R.string.auth_sign_out_detail), style = MaterialTheme.typography.bodySmall)
     }
 
 }

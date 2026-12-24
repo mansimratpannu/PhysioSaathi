@@ -58,6 +58,7 @@ import kotlin.coroutines.resumeWithException
  * Data model (see firestore.rules for who may do what):
  *   users/{uid}                              {email, name, role, shareId, createdAt, updatedAt}
  *   shareIds/{PT-… or DR-…}                  {uid, role, createdAt}   see ShareId
+ *   patientEmails/{email in small letters}   {uid, shareId, createdAt}   see PatientQuery
  *   users/{uid}/records/{profile|plan|day_…} the patient's records, see CloudRecords
  *   users/{uid}/backup/current               {updatedAt, formatVersion, encoding, hashes}
  *                                             what [records] holds and when it last changed
@@ -69,7 +70,8 @@ import kotlin.coroutines.resumeWithException
  *                                             inviteHash when a request was accepted
  *   users/{uid}/requests/{doctorUid}         {doctorUid, doctorShareId, doctorName,
  *                                             doctorEmail, patientUid, patientShareId,
- *                                             status, createdAt, decidedAt}
+ *                                             status, createdAt, decidedAt}, and patientEmail
+ *                                             when that is what the doctor searched for
  *   users/{uid}/plan/current                 {rev, planJson, doctorUid, doctorName,
  *                                             updatedAt, receivedRev, receivedAt}
  *                                             the doctor's plan, see PlanJson
@@ -452,11 +454,25 @@ class FirebaseServer(
         return try {
             // Data first, account last: deleting the account first would strand
             // the data with nobody able to delete it under the rules.
+            unlistEmail(user)
             deleteAllData(token)
             user.delete().await()
             ApiResult.Ok(Unit)
         } catch (e: Exception) {
             failed(e.toKind(SyncErrorKind.SERVER_PROBLEM))
+        }
+    }
+
+    /**
+     * Refused means the address is not listed as theirs, or the rules are from before addresses
+     * were listed. Neither leaves anything of theirs behind, so neither may stop the deletion.
+     */
+    private suspend fun unlistEmail(user: FirebaseUser) {
+        val db = firestore() ?: return
+        try {
+            patientEmailRef(db, user.email.orEmpty())?.delete()?.await()
+        } catch (e: FirebaseFirestoreException) {
+            if (!e.isRefusal()) throw e
         }
     }
 
@@ -835,7 +851,58 @@ class FirebaseServer(
 
     // ----- doctors asking to be linked --------------------------------------------------------
 
-    override suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit> {
+    /**
+     * Quiet about an address that is not verified: this runs when Home opens, and must not send
+     * emails nobody asked for, as [emailProblem] would.
+     */
+    override suspend fun listEmail(token: String): ApiResult<Unit> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            user.reload().await()
+            if (!user.isEmailVerified) return failed(SyncErrorKind.EMAIL_NOT_VERIFIED)
+            // The rules read "verified" from the id token, which may be from before it was.
+            user.getIdToken(true).await()
+            val id = when (val mine = shareId(token)) {
+                is ApiResult.Ok -> mine.value ?: return failed(SyncErrorKind.SERVER_PROBLEM)
+                is ApiResult.Failed -> return mine
+            }
+            val ref = patientEmailRef(db, user.email.orEmpty()) ?: return failed(SyncErrorKind.SERVER_PROBLEM)
+            ref.set(mapOf("uid" to token, "shareId" to id, "createdAt" to FieldValue.serverTimestamp())).await()
+            ApiResult.Ok(Unit)
+        } catch (e: Exception) {
+            failed(e.toEntryKind())
+        }
+    }
+
+    override suspend fun findPatient(token: String, query: PatientQuery): ApiResult<FoundPatient> {
+        val db = firestore() ?: return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        emailProblem(user)?.let { return failed(it) }
+        return try {
+            when (query) {
+                is PatientQuery.ById ->
+                    if (db.collection(SHARE_IDS).document(query.shareId).get(Source.SERVER).await().exists()) {
+                        ApiResult.Ok(FoundPatient(query.shareId))
+                    } else {
+                        failed(SyncErrorKind.SHARE_ID_NOT_FOUND)
+                    }
+                is PatientQuery.ByEmail ->
+                    patientEmailRef(db, query.email)?.get(Source.SERVER)?.await()?.getString("shareId")
+                        ?.let { ApiResult.Ok(FoundPatient(it, query.email)) }
+                        ?: failed(SyncErrorKind.PATIENT_EMAIL_NOT_FOUND)
+            }
+        } catch (e: Exception) {
+            failed(e.toEntryKind())
+        }
+    }
+
+    /** Where an address is listed, or null for the rare one with a slash, which cannot be a name here. */
+    private fun patientEmailRef(db: FirebaseFirestore, email: String): DocumentReference? =
+        email.trim().lowercase().takeUnless { it.isEmpty() || '/' in it }
+            ?.let { db.collection(PATIENT_EMAILS).document(it) }
+
+    override suspend fun sendRequest(token: String, patient: FoundPatient): ApiResult<Unit> {
         val db = firestore() ?: return notSetUp()
         val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
         emailProblem(user)?.let { return failed(it) }
@@ -844,7 +911,7 @@ class FirebaseServer(
             is ApiResult.Failed -> return mine
         }
         return try {
-            val patientUid = db.collection(SHARE_IDS).document(patientShareId).get(Source.SERVER).await()
+            val patientUid = db.collection(SHARE_IDS).document(patient.shareId).get(Source.SERVER).await()
                 .getString("uid") ?: return failed(SyncErrorKind.SHARE_ID_NOT_FOUND)
             val member = db.collection(USERS).document(patientUid).collection(MEMBERS).document(token)
             if (member.get(Source.SERVER).await().exists()) return failed(SyncErrorKind.ALREADY_LINKED)
@@ -865,11 +932,11 @@ class FirebaseServer(
                     "doctorName" to name.ifBlank { user.email.orEmpty() }.take(MAX_NAME),
                     "doctorEmail" to user.email.orEmpty(),
                     "patientUid" to patientUid,
-                    "patientShareId" to patientShareId,
+                    "patientShareId" to patient.shareId,
                     "status" to PENDING,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "decidedAt" to null,
-                ),
+                ) + patient.email?.let { mapOf("patientEmail" to it) }.orEmpty(),
             )
             batch.set(throttle(db, token, "request"), mapOf("at" to FieldValue.serverTimestamp()))
             try {
@@ -992,6 +1059,7 @@ class FirebaseServer(
             patientShareId = getString("patientShareId").orEmpty(),
             sentAtMillis = getTimestamp("createdAt")?.toDate()?.time ?: 0L,
             declinedAtMillis = getTimestamp("decidedAt")?.toDate()?.time,
+            patientEmail = getString("patientEmail"),
         )
     }
 
@@ -1166,6 +1234,7 @@ class FirebaseServer(
         const val THROTTLE = "throttle"
         const val INVITES = "invites"
         const val SHARE_IDS = "shareIds"
+        const val PATIENT_EMAILS = "patientEmails"
         const val REQUESTS = "requests"
         const val PENDING = "PENDING"
         const val DECLINED = "DECLINED"
