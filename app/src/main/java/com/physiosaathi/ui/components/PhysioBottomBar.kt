@@ -3,7 +3,6 @@ package com.physiosaathi.ui.components
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.physiosaathi.R
 import com.physiosaathi.ui.navigation.Routes
-import com.physiosaathi.ui.theme.PanelTone
 
 /** The five places the bar along the bottom goes, so that it can mark where you are. */
 enum class BottomTab(
@@ -55,8 +52,7 @@ enum class BottomTab(
  *
  * A white pill floating over the page, with the tab you are on filled in ink. Drawn once, by the
  * nav host, so it stays where it is while the pages change under it and the ink slides across.
- * The doctor's plan sits in the middle, the easiest place on a large phone to reach with a
- * thumb, and is lavender while you are elsewhere because it is what the rest of the app is about.
+ * The doctor's plan sits in the middle, the easiest place on a large phone to reach with a thumb.
  *
  * Every item keeps its word, not only the one you are on: an icon by itself does not say "my
  * plan" to somebody who has never used the app, and they are the person it is for.
@@ -70,10 +66,10 @@ fun PhysioTabBar(current: BottomTab, modifier: Modifier = Modifier, onNavigate: 
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp)
+            .softShadow(BarShape),
         shape = BarShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shadowElevation = 6.dp,
     ) {
         Row(
             Modifier
@@ -94,17 +90,8 @@ private val ItemShape = RoundedCornerShape(30.dp)
 @Composable
 private fun Tab(tab: BottomTab, current: BottomTab, modifier: Modifier, onSelect: (String) -> Unit) {
     val here = tab == current
-    val container = when {
-        here -> Color.Transparent
-        tab == BottomTab.PLAN -> PanelTone.LAVENDER.container
-        else -> Color.Transparent
-    }
     val content by animateColorAsState(
-        when {
-            here -> MaterialTheme.colorScheme.onPrimary
-            tab == BottomTab.PLAN -> MaterialTheme.colorScheme.onSurface
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        if (here) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         fadeSpec(),
         label = "tab",
     )
@@ -112,7 +99,6 @@ private fun Tab(tab: BottomTab, current: BottomTab, modifier: Modifier, onSelect
         modifier
             .clip(ItemShape)
             .selectable(selected = here, role = Role.Tab, onClick = { if (!here) onSelect(tab.route) })
-            .background(container)
             .heightIn(min = 56.dp)
             .padding(horizontal = 6.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -123,7 +109,7 @@ private fun Tab(tab: BottomTab, current: BottomTab, modifier: Modifier, onSelect
         Text(
             stringResource(tab.label),
             style = label,
-            fontWeight = if (here) FontWeight.Bold else FontWeight.Medium,
+            fontWeight = if (here) FontWeight.SemiBold else FontWeight.Medium,
             color = content,
             maxLines = 1,
             softWrap = false,

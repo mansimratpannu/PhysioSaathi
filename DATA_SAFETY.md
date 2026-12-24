@@ -26,7 +26,7 @@
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Logging in sends an email address and name to Firebase, and a patient's health records are saved there. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | The Firebase SDKs connect over TLS only. |
-| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the Firebase account, its records, links, invites, requests, the doctor's plan and ID; Delete the backup removes the records alone. Doctor and family accounts have no button for this yet and must ask by email. Settings also clears everything on the phone. `sync/FirebaseServer.kt`. |
+| Do you provide a way for users to request that their data be deleted? | **Yes — both account and data deletion** | Settings → Backup → Delete the account removes the Firebase account, its records, links, invites, requests, the doctor's plan and ID; Delete the backup removes the records alone. Doctors and family members have Delete the account under Log out on their own screen; it removes their account, name, ID, links and requests, and leaves a plan already sent with the patient. Settings also clears everything on the phone. `sync/FirebaseServer.kt`. |
 
 > ### On the deletion question
 >
@@ -38,8 +38,9 @@
 > Deleting the account removes the records, links, invites, requests, the doctor's plan and ID from Firestore first and the
 > Firebase Auth user last. There is no grace period and no soft-delete flag.
 >
-> **Still to do:** a doctor's or family member's account can only be deleted by asking. Play's rule
-> covers every account made in the app, so add a button before release.
+> A plan a doctor already sent is the patient's record, so it stays with the patient after the doctor
+> deletes their account, with the doctor's name and account number on it. The app says so before
+> deleting, and `PRIVACY.md` says it too.
 
 ## Section 2: Data types
 

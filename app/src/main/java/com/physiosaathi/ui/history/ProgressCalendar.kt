@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +34,6 @@ import com.physiosaathi.domain.DayIcon
 import com.physiosaathi.domain.DayKind
 import com.physiosaathi.domain.ProgressDay
 import com.physiosaathi.domain.ProgressWeek
-import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 
@@ -160,7 +158,7 @@ private fun DayCircle(day: ProgressDay, selected: Boolean, modifier: Modifier, o
             Text(
                 day.dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (day.isToday) FontWeight.SemiBold else FontWeight.Normal,
                 color = onFill,
             )
         }
@@ -179,8 +177,6 @@ private fun WeekStrip(weeks: List<ProgressWeek>, streakDays: Int) {
     Column(
         modifier = Modifier
             .width(44.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(PanelTone.PEACH.container)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -224,7 +220,7 @@ private fun WeekStrip(weeks: List<ProgressWeek>, streakDays: Int) {
                 Text(
                     if (streakDays > 99) stringResource(R.string.home_streak_many) else streakDays.toString(),
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = StatusColors.onStreak,
                     modifier = Modifier.padding(top = 11.dp),
                 )

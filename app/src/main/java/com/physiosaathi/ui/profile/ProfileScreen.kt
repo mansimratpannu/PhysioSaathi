@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.profile
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -116,7 +116,7 @@ fun ProfileScreen(
                     ValueRow(R.string.label_weight, s.profile.weightKg?.let { stringResource(R.string.profile_kg, it) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ValueRow(R.string.label_doctor_name, doctor.ifBlank { null })
-                    FilledTonalButton(
+                    QuietButton(
                         onClick = { editing = true },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
                     ) {

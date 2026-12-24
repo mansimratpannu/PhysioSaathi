@@ -172,6 +172,15 @@ enum class SyncErrorKind {
      * is broken.
      */
     ACCOUNT_EXISTS_ON_SERVER,
+
+    /**
+     * Deleting the account stopped somewhere in the middle. Asking again carries on from there,
+     * which is what they need to hear: some of it may be gone already.
+     */
+    DELETE_UNFINISHED,
+
+    /** The family member's or doctor's account is a patient's too, and holds their own records. */
+    ACCOUNT_IS_A_PATIENTS,
 }
 
 /** What to do when the phone and the cloud copy disagree. */

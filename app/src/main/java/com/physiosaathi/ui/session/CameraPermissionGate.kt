@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.session
 
+import com.physiosaathi.ui.components.QuietButton
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,7 +103,7 @@ fun CameraPermissionGate(
         // Refusing the camera must not end the session: the patient can still do the
         // exercise and count by tapping, without form checking.
         if (onUseTapCounting != null) {
-            OutlinedButton(
+            QuietButton(
                 onClick = onUseTapCounting,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(if (timed) R.string.action_start_timer else R.string.action_start_tapping)) }

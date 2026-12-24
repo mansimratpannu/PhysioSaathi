@@ -226,7 +226,7 @@
     <!-- TODO: native speaker check -->
     <string name="plan_times_per_day">ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_item_summary">ਸੈੱਟ: %1$d · ਵਾਰ: %2$d · ਦਿਨ ਵਿੱਚ: %3$d ਵਾਰ</string>
+    <string name="plan_item_summary">%2$d ਦੇ %1$d ਸੈੱਟ · ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="plan_hold_seconds">ਰੁਕਣ ਦਾ ਸਮਾਂ (ਸਕਿੰਟ)</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -267,7 +267,6 @@
     <!-- TODO: native speaker check -->
     <string name="history_no_sessions">ਇਸ ਦਿਨ ਕੋਈ ਕਸਰਤ ਨਹੀਂ ਕੀਤੀ।</string>
     <!-- TODO: native speaker check -->
-    <string name="history_session_line">%1$s: %3$d ਵਿੱਚੋਂ %2$d ਵਾਰ</string>
     <!-- TODO: native speaker check -->
     <string name="history_pain_stop">ਦਰਦ ਕਾਰਨ ਰੋਕਿਆ</string>
     <!-- TODO: native speaker check -->
@@ -1029,7 +1028,7 @@
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">ਅੱਜ ਬਹੁਤ ਵਧੀਆ</string>
     <string name="affirm_all_done_streak">ਤੁਸੀਂ ਲਗਾਤਾਰ ਚੰਗਾ ਕਰ ਰਹੇ ਹੋ</string>
-    <string name="affirm_part_done">ਵਧੀਆ ਸ਼ੁਰੂਆਤ — ਜਾਰੀ ਰੱਖੋ</string>
+    <string name="affirm_part_done">ਵਧੀਆ ਸ਼ੁਰੂਆਤ, ਜਾਰੀ ਰੱਖੋ</string>
     <string name="affirm_walking">ਅੱਜ ਸੈਰ ਚੰਗੀ ਰਹੀ</string>
     <string name="affirm_streak_waiting">ਜੀ ਆਇਆਂ ਨੂੰ</string>
     <string name="affirm_welcome">ਤੁਹਾਨੂੰ ਵੇਖ ਕੇ ਚੰਗਾ ਲੱਗਿਆ</string>
@@ -1153,7 +1152,6 @@
     <string name="notif_exercises_left_title">ਅੱਜ ਅਜੇ ਕਰਨੀਆਂ ਹਨ</string> <!-- TODO: native speaker check -->
     <string name="notif_exercises_left">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</string> <!-- TODO: native speaker check -->
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
-    <string name="home_affirmation_named">%1$s, %2$s</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_spoken">ਪਿਛਲੇ %2$d ਦਿਨਾਂ ਵਿੱਚ %1$d%% ਵਾਰ ਸਹੀ ਕੀਤੇ ਗਏ</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_practise">ਅਭਿਆਸ</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_checkin">ਰਿਕਾਰਡ</string> <!-- TODO: native speaker check -->
@@ -1811,4 +1809,12 @@
     <string name="doctor_link_title">ਮੇਰੇ ਡਾਕਟਰ</string> <!-- TODO: native speaker check -->
     <string name="doctor_link_intro">ਤੁਹਾਡੇ ਡਾਕਟਰ ਤੁਹਾਡੀ ਯੋਜਨਾ ਲਿਖਦੇ ਹਨ: ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਇੱਕ ਨੋਟ। ਉਹ ਜੋ ਭੇਜਦੇ ਹਨ ਉਹ ਇਸ ਫ਼ੋਨ ਤੇ ਆਪਣੇ ਆਪ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ, ਅਤੇ ਉਹ ਦੇਖ ਸਕਦੇ ਹਨ ਕਿ ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ। ਤੁਸੀਂ ਉਹਨਾਂ ਨੂੰ ਕਦੇ ਵੀ ਹਟਾ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_none_linked">ਅਜੇ ਕੋਈ ਡਾਕਟਰ ਨਹੀਂ ਜੁੜਿਆ। ਆਪਣੇ ਡਾਕਟਰ ਨੂੰ ਉੱਪਰ ਦਿੱਤੀ ਆਈਡੀ ਦਿਓ। ਉਹਨਾਂ ਦੀ ਬੇਨਤੀ ਫਿਰ ਇੱਥੇ ਅਤੇ ਘਰ ਤੇ ਦਿਖੇਗੀ।</string> <!-- TODO: native speaker check -->
+
+    <!-- A doctor or family member deleting their own account. -->
+    <string name="caregiver_deleting_account">ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_account_deleted">ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_delete_account_body">ਤੁਹਾਡਾ ਲੌਗ ਇਨ ਅਤੇ ਜਿਨ੍ਹਾਂ ਲੋਕਾਂ ਦੀ ਤਰੱਕੀ ਤੁਸੀਂ ਵੇਖਦੇ ਹੋ ਉਨ੍ਹਾਂ ਨਾਲ ਤੁਹਾਡੇ ਲਿੰਕ ਕਲਾਉਡ ਤੋਂ ਮਿਟਾ ਦਿੱਤੇ ਜਾਣਗੇ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੇ। ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਵੀ ਹਟ ਜਾਣਗੀਆਂ। ਉਨ੍ਹਾਂ ਦੇ ਆਪਣੇ ਰਿਕਾਰਡ ਨੂੰ ਕੁਝ ਨਹੀਂ ਹੋਵੇਗਾ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_delete_account_body">ਤੁਹਾਡਾ ਲੌਗ ਇਨ, ਤੁਹਾਡੀ ਡਾਕਟਰ ਆਈਡੀ, ਤੁਹਾਡੇ ਮਰੀਜ਼ਾਂ ਨਾਲ ਤੁਹਾਡੇ ਲਿੰਕ ਅਤੇ ਤੁਹਾਡੀਆਂ ਭੇਜੀਆਂ ਬੇਨਤੀਆਂ ਕਲਾਉਡ ਤੋਂ ਮਿਟਾ ਦਿੱਤੀਆਂ ਜਾਣਗੀਆਂ ਅਤੇ ਵਾਪਸ ਨਹੀਂ ਆ ਸਕਣਗੀਆਂ। ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਵੀ ਹਟ ਜਾਣਗੀਆਂ। ਤੁਹਾਡੇ ਮਰੀਜ਼ਾਂ ਦੇ ਰਿਕਾਰਡ ਅਤੇ ਤੁਹਾਡੀ ਭੇਜੀ ਯੋਜਨਾ ਉਨ੍ਹਾਂ ਕੋਲ ਰਹੇਗੀ, ਤੁਹਾਡੇ ਨਾਮ ਨਾਲ।</string> <!-- TODO: native speaker check -->
+    <string name="err_delete_unfinished">ਖਾਤਾ ਅਜੇ ਪੂਰੀ ਤਰ੍ਹਾਂ ਨਹੀਂ ਮਿਟਿਆ। ਇੰਟਰਨੈੱਟ ਜਾਂਚੋ ਅਤੇ ਇਸ ਨੂੰ ਫਿਰ ਮਿਟਾਓ: ਕੰਮ ਉੱਥੋਂ ਹੀ ਅੱਗੇ ਵਧੇਗਾ ਜਿੱਥੇ ਰੁਕਿਆ ਸੀ।</string> <!-- TODO: native speaker check -->
+    <string name="err_account_is_a_patients">ਇਹ ਇੱਕ ਮਰੀਜ਼ ਦਾ ਖਾਤਾ ਵੀ ਹੈ, ਜਿਸ ਵਿੱਚ ਉਨ੍ਹਾਂ ਦੇ ਆਪਣੇ ਰਿਕਾਰਡ ਹਨ, ਇਸ ਲਈ ਇਸ ਨੂੰ ਇੱਥੋਂ ਨਹੀਂ ਮਿਟਾਇਆ ਜਾ ਸਕਦਾ। ਇਸ ਨਾਲ ਮਰੀਜ਼ ਵਜੋਂ ਲੌਗ ਇਨ ਕਰੋ, ਫਿਰ ਸੈਟਿੰਗਾਂ → ਬੈਕਅੱਪ ਵਿੱਚ ਜਾਓ।</string> <!-- TODO: native speaker check -->
 </resources>

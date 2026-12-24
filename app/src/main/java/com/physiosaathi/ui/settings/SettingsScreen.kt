@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.settings
 
+import com.physiosaathi.ui.components.QuietButton
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
@@ -21,11 +22,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -125,7 +124,7 @@ fun SettingsScreen(
     val logOut by viewModel.logOut.collectAsStateWithLifecycle()
     LaunchedEffect(logOut) { if (logOut == LogOutState.DONE) onSignedOut() }
     if (logOut != LogOutState.IDLE) {
-        LoggingOutPage()
+        LeavingPage(R.string.nav_settings, R.string.auth_signing_out)
         return
     }
     Scaffold(
@@ -200,13 +199,13 @@ internal fun SettingsList(
             R.drawable.ic_set_sounds,
             stringResource(R.string.settings_sounds),
             { onOpen(SettingsSection.SOUNDS) },
-            tone = PanelTone.MINT,
+            tone = PanelTone.SAGE,
         )
         MenuRow(
             R.drawable.ic_set_camera,
             stringResource(R.string.settings_camera),
             { onOpen(SettingsSection.CAMERA) },
-            tone = PanelTone.MINT,
+            tone = PanelTone.SAGE,
         )
     }
 
@@ -268,7 +267,7 @@ private fun SettingsGroup(@StringRes title: Int, rows: @Composable ColumnScope.(
 /** Logging out. Not red and not behind a question, because it deletes nothing. */
 @Composable
 private fun LogOutSection(onLogOut: () -> Unit) {
-    OutlinedButton(
+    QuietButton(
         onClick = onLogOut,
         modifier = Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 56.dp),
     ) {
@@ -284,15 +283,16 @@ private fun LogOutSection(onLogOut: () -> Unit) {
 }
 
 /**
- * The few seconds the last save can take. Nothing here leads away and Back waits, because leaving
- * Settings would call the logout off while the patient believes it is done.
+ * The few seconds logging out or deleting the account can take. Nothing here leads away and Back
+ * waits: leaving would call the logout off while the patient believes it is done, and would hide
+ * whether the account was deleted.
  */
 @Composable
-private fun LoggingOutPage() {
+private fun LeavingPage(@StringRes title: Int, @StringRes doing: Int) {
     BackHandler {}
-    Scaffold(topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = null) }) { padding ->
+    Scaffold(topBar = { PhysioTopBar(stringResource(title), onBack = null) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            LoadingState(stringResource(R.string.auth_signing_out))
+            LoadingState(stringResource(doing))
         }
     }
 }
@@ -306,7 +306,7 @@ private fun ClearDataRow(onConfirm: () -> Unit) {
             R.drawable.ic_set_clear,
             stringResource(R.string.settings_clear_data),
             { showDialog = true },
-            tone = PanelTone.BLUSH,
+            tone = PanelTone.SAND,
             danger = true,
         )
     }
@@ -335,6 +335,16 @@ fun SettingsDetailScreen(
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
+    // Kept out here, so that a deletion that fails comes back to where they were, with the reason.
+    val scroll = rememberScrollState()
+    if (backup.deletingAccount) {
+        LeavingPage(sectionTitle(section), R.string.caregiver_deleting_account)
+        LaunchedEffect(backup.outcome) {
+            if (backup.outcome == SyncOutcome.AccountDeleted) onSignedOut()
+        }
+        return
+    }
     Scaffold(
         topBar = { PhysioTopBar(stringResource(sectionTitle(section)), onBack = onBack) },
     ) { padding ->
@@ -344,7 +354,7 @@ fun SettingsDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -365,7 +375,7 @@ fun SettingsDetailScreen(
                 SettingsSection.VISIT -> VisitSettings(s, viewModel)
 
                 SettingsSection.BACKUP -> {
-                    BackupSection(s, viewModel, onAccountDeleted = onSignedOut)
+                    BackupSection(s, viewModel)
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     ExportSection(viewModel)
                 }
@@ -443,7 +453,7 @@ private fun PermissionRow(
     @StringRes why: Int,
     state: PermissionState,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(name), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -455,7 +465,7 @@ private fun PermissionRow(
             }
             Text(stringResource(why), style = MaterialTheme.typography.bodySmall)
             if (!state.granted) {
-                OutlinedButton(onClick = state.request, modifier = Modifier.fillMaxWidth()) {
+                QuietButton(onClick = state.request, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.perm_allow))
                 }
             }
@@ -549,7 +559,7 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
             }
         }
     }
-    OutlinedButton(
+    QuietButton(
         onClick = { com.physiosaathi.reminders.SnoozeReceiver.scheduleTest(context) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(R.string.settings_test_reminder)) }
@@ -586,7 +596,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
  * password here, because they are already logged in -- except to delete the account.
  */
 @Composable
-private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccountDeleted: () -> Unit) {
+private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val backup by viewModel.backup.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -603,7 +613,7 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccou
         SyncOutcome.Restored -> BackupGood(R.string.backup_restored)
         SyncOutcome.AlreadyUpToDate -> BackupGood(R.string.backup_up_to_date)
         SyncOutcome.BackupDeleted -> BackupGood(R.string.backup_deleted)
-        // They are on the login page by now.
+        // They are on their way to the login page.
         SyncOutcome.AccountDeleted -> Unit
         SyncOutcome.NotAllowed -> BackupBad(R.string.backup_allowed_off)
         is SyncOutcome.Failed -> BackupBad(backupErrorText(outcome.kind, account?.googleSubject != null))
@@ -612,12 +622,12 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccou
         is SyncOutcome.BothChanged -> {
             BackupBad(R.string.backup_both_changed)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
+                QuietButton(
                     onClick = viewModel::keepThisPhone,
                     enabled = !backup.busy,
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.backup_keep_phone)) }
-                OutlinedButton(
+                QuietButton(
                     onClick = viewModel::useTheBackup,
                     enabled = !backup.busy,
                     modifier = Modifier.weight(1f),
@@ -634,8 +644,8 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccou
         google = account?.googleSubject != null,
         onDeleteBackup = viewModel::deleteBackup,
         onDeleteAccount = { password ->
-            if (account?.googleSubject != null) viewModel.deleteGoogleAccount(context, onAccountDeleted)
-            else viewModel.deleteAccount(password, onAccountDeleted)
+            if (account?.googleSubject != null) viewModel.deleteGoogleAccount(context)
+            else viewModel.deleteAccount(password)
         },
     )
 }
@@ -713,12 +723,12 @@ private fun DeleteFromServer(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(
+        QuietButton(
             onClick = { confirming = DeleteWhat.BACKUP },
             enabled = enabled,
             modifier = Modifier.weight(1f),
         ) { Text(stringResource(R.string.backup_delete_backup)) }
-        OutlinedButton(
+        QuietButton(
             onClick = { confirming = DeleteWhat.ACCOUNT },
             enabled = enabled,
             modifier = Modifier.weight(1f),
@@ -808,6 +818,8 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.INVITE_INVALID -> R.string.err_invite_invalid
     SyncErrorKind.ALREADY_LINKED -> R.string.err_already_linked
     SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER -> R.string.err_account_exists_server
+    SyncErrorKind.DELETE_UNFINISHED -> R.string.err_delete_unfinished
+    SyncErrorKind.ACCOUNT_IS_A_PATIENTS -> R.string.err_account_is_a_patients
 }
 
 @Composable
@@ -843,7 +855,7 @@ private fun AccountSettings(viewModel: SettingsViewModel) {
             // Their password is Google's to change; there is none here.
             Text(stringResource(R.string.auth_google_account_note), style = MaterialTheme.typography.bodyMedium)
         } else if (!changing) {
-            OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
+            QuietButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.auth_change_password))
             }
         } else {
@@ -866,7 +878,7 @@ private fun AccountSettings(viewModel: SettingsViewModel) {
                 else -> Unit
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
+                QuietButton(
                     onClick = {
                         changing = false
                         current = ""
@@ -942,7 +954,7 @@ private fun ExportSection(viewModel: SettingsViewModel) {
         onClick = { asking = "export" },
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.action_export_file)) }
-    OutlinedButton(
+    QuietButton(
         onClick = { openFile.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) },
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.action_import_file)) }

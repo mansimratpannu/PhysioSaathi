@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.medicines
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -73,15 +71,19 @@ fun MedicinesScreen(
             if (doses.isEmpty()) {
                 Panel(spacing = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        IconBadge(R.drawable.ic_medicine, tone = PanelTone.BLUSH)
+                        IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE)
                         Text(stringResource(R.string.med_empty), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             } else {
-                Panel(tone = PanelTone.BLUSH, spacing = 10.dp) {
-                    Text(stringResource(R.string.med_tap_hint), style = MaterialTheme.typography.bodyMedium)
+                Panel(spacing = 10.dp) {
+                    Text(
+                        stringResource(R.string.med_tap_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     doses.forEach { slot ->
-                        DoseRow(slot, untaken = PanelTone.WHITE.container) { viewModel.toggle(slot) }
+                        DoseRow(slot) { viewModel.toggle(slot) }
                     }
                 }
             }
@@ -112,7 +114,7 @@ fun MedicinesScreen(
                                     color = if (low) StatusColors.caution else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            FilledTonalButton(onClick = { counting = medicine }) {
+                            QuietButton(onClick = { counting = medicine }) {
                                 Text(stringResource(R.string.action_count_tablets))
                             }
                         }
@@ -128,7 +130,7 @@ fun MedicinesScreen(
                 )
             }
 
-            OutlinedButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.action_see_plan)) }
+            QuietButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.action_see_plan)) }
 
             if (past.isNotEmpty()) {
                 SectionHeading(stringResource(R.string.med_history))
@@ -142,14 +144,13 @@ fun MedicinesScreen(
 @Composable
 fun DoseRow(
     slot: DoseSlot,
-    /** The row before it is ticked. Grey inside a white card; white on a coloured one. */
-    untaken: Color = MaterialTheme.colorScheme.surfaceVariant,
     onToggle: () -> Unit,
 ) {
     Card(
         colors = CardDefaults.cardColors(
             containerColor = animateColorAsState(
-                if (slot.taken) PanelTone.MINT.container else untaken, fadeSpec(), label = "dose",
+                if (slot.taken) PanelTone.SAGE.container else MaterialTheme.colorScheme.surfaceVariant,
+                fadeSpec(), label = "dose",
             ).value,
         ),
         shape = MaterialTheme.shapes.small,

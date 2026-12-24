@@ -142,6 +142,9 @@ data class RedeemResult(
  * asks for this one.
  */
 interface CaregiverServer : BackupServer {
+    /** Whether this account has a password to ask for. One made with Google alone has none. */
+    fun hasPassword(token: String): Boolean
+
     suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite>
     suspend fun cancelInvite(token: String, role: LinkRole): ApiResult<Unit>
     suspend fun redeemInvite(token: String, code: String): ApiResult<RedeemResult>

@@ -191,21 +191,22 @@ class SyncRepository(
      * [credential] is asked for again because Firebase deletes an account only for somebody
      * who proved who they are in the last few minutes -- rightly, for something that cannot
      * be undone by whoever happens to pick the phone up.
+     *
+     * After [SyncErrorKind.DELETE_UNFINISHED] the login is still there, because only the account
+     * itself may delete what is left of it: calling this again finishes it.
      */
     suspend fun deleteAccount(credential: ServerCredential): SyncOutcome = asPatient { uid ->
-        val proof = api.authenticate(credential)
-        if (proof is ApiResult.Failed) return@asPatient SyncOutcome.Failed(proof.kind)
-        if ((proof as ApiResult.Ok).value != uid) {
-            api.logout(proof.value)
-            return@asPatient SyncOutcome.Failed(SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT)
+        val stillThere = when (val proof = api.confirmIdentity(uid, credential)) {
+            is ApiResult.Ok -> proof.value
+            is ApiResult.Failed -> return@asPatient SyncOutcome.Failed(proof.kind)
         }
-        when (val result = api.deleteAccount(uid)) {
-            is ApiResult.Ok -> {
-                settings.clearLastSyncedAt()
-                SyncOutcome.AccountDeleted
-            }
-            is ApiResult.Failed -> failed(result.kind)
+        if (!stillThere) {
+            api.logout(uid)
+        } else if (api.deleteAccount(uid) is ApiResult.Failed) {
+            return@asPatient SyncOutcome.Failed(SyncErrorKind.DELETE_UNFINISHED)
         }
+        settings.clearLastSyncedAt()
+        SyncOutcome.AccountDeleted
     }
 
     /** What this phone holds, ready to send, with a fingerprint to compare it by. */

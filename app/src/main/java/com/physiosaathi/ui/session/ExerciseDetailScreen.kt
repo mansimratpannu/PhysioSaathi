@@ -1,5 +1,7 @@
 package com.physiosaathi.ui.session
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -142,7 +143,7 @@ enum class DetailTab(val labelRes: Int) {
 /** The movement itself, with the joint it is for and which side. */
 @Composable
 private fun HeroCard(exercise: ExerciseDefinition, side: Side) {
-    Panel(tone = PanelTone.MINT, spacing = 12.dp) {
+    Panel(tone = PanelTone.DEEP, spacing = 12.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PartPill(stringResource(exercise.bodyPart.labelRes()))
             if (exercise.oneSided && side != Side.EITHER) PartPill(stringResource(side.labelRes()))
@@ -179,7 +180,7 @@ private fun PartPill(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .clip(CircleShape)
@@ -191,7 +192,7 @@ private fun PartPill(text: String) {
 /** The three figures under the hero card, where the design has sets, calories and bpm. */
 @Composable
 private fun StatStrip(sets: Int, repsPerSet: Int, kilocalories: Int?, estimatedMs: Long) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -230,7 +231,7 @@ private fun StatCell(icon: Int, value: String, tint: androidx.compose.ui.graphic
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -241,7 +242,7 @@ private fun StatCell(icon: Int, value: String, tint: androidx.compose.ui.graphic
 @Composable
 private fun PractiseTab(exercise: ExerciseDefinition?) {
     val voice = rememberSessionVoice(true)
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (exercise == null) {
                 Text(stringResource(R.string.session_custom_detail), style = MaterialTheme.typography.bodyLarge)
@@ -257,9 +258,8 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
             Text(
                 stringResource(R.string.detail_how),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
-            Text(stringResource(exercise.instructionRes), style = MaterialTheme.typography.bodyLarge)
+            Steps(stringResource(exercise.instructionRes))
             val cameraHintRes = if (exercise.cameraView == com.physiosaathi.engine.CameraView.SIDE) {
                 R.string.camera_hint_side
             } else R.string.camera_hint_front
@@ -285,7 +285,6 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
             Text(
                 stringResource(R.string.detail_why),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
             Text(
                 stringResource(exercise.whyRes),
@@ -293,6 +292,34 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             BreathingGuidance(exercise)
+        }
+    }
+}
+
+private val STEP_NUMBER = Regex("""^(\p{Nd}+)\.\s*""")
+
+/** "1. Sit. 2. Stand." as a list: each number in a circle, its sentence beside it. */
+@Composable
+private fun Steps(text: String) {
+    text.lines().filter { it.isNotBlank() }.forEach { line ->
+        val number = STEP_NUMBER.find(line)
+        Row(
+            Modifier.semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (number != null) {
+                Box(
+                    Modifier.size(28.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        number.groupValues[1],
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+            Text(line.removePrefix(number?.value.orEmpty()), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -309,12 +336,11 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
 private fun VideoTab(exercise: ExerciseDefinition?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var failed by rememberSaveable { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(R.string.video_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
             val url = exercise?.youtubeUrl
             if (url == null) {
@@ -359,12 +385,11 @@ private fun VideoTab(exercise: ExerciseDefinition?) {
 /** The last few times this exercise was actually done. */
 @Composable
 private fun CheckInTab(state: ExerciseDetailUiState) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(R.string.detail_checkin_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
             if (state.recent.isEmpty()) {
                 Text(
@@ -401,7 +426,7 @@ private fun Line(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }
 

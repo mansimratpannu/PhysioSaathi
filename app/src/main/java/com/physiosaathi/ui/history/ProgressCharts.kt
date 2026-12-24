@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.data.TrendData
 import com.physiosaathi.domain.RomTrend
 import com.physiosaathi.domain.StepWeek
@@ -106,7 +106,7 @@ private fun RangeOfMotionCard(trends: List<RomTrend>) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val trend = trends.getOrNull(selected.coerceIn(0, trends.size - 1)) ?: return
 
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.progress_rom_title), style = MaterialTheme.typography.titleMedium)
 
@@ -282,7 +282,7 @@ private fun RomChart(trend: RomTrend) {
 private fun WeeklyCard(weeks: List<WeekBar>, modifier: Modifier = Modifier, compact: Boolean = false) {
     val shown = weeks.takeLast(if (compact) COMPACT_WEEKS else MAX_WEEKS)
     val label = stringResource(R.string.cd_week_chart)
-    Card(modifier) {
+    Panel(modifier, padding = 0.dp) {
         Column(
             Modifier.padding(if (compact) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -330,7 +330,7 @@ private fun StepsCard(weeks: List<StepWeek>, modifier: Modifier = Modifier, comp
     // good weeks into nothing because of one exceptional fortnight months ago.
     val best = shown.maxOfOrNull { it.steps } ?: 0
     val label = stringResource(R.string.cd_steps_chart)
-    Card(modifier) {
+    Panel(modifier, padding = 0.dp) {
         Column(
             Modifier.padding(if (compact) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

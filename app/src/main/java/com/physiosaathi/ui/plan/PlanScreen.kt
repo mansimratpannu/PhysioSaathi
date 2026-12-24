@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -121,7 +120,7 @@ fun PlanScreen(
 private fun FromDoctorCard(stored: StoredPlan) {
     val date = formatDate(Instant.ofEpochMilli(stored.updatedAtMillis).atZone(ZoneId.systemDefault()).toLocalDate())
     val note = stored.plan?.note.orEmpty().trim()
-    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+    Panel(tone = PanelTone.DEEP, spacing = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -131,7 +130,6 @@ private fun FromDoctorCard(stored: StoredPlan) {
                 Text(
                     stored.doctorName.ifBlank { stringResource(R.string.doctor_title) },
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     stringResource(R.string.plan_updated, date),
@@ -150,7 +148,7 @@ private fun FromDoctorCard(stored: StoredPlan) {
     // An exercise this build does not know is left out rather than guessed at, and said so.
     val unknown = DoctorPlanSync.unknownIn(stored)
     if (unknown > 0) {
-        Panel(tone = PanelTone.PEACH) {
+        Panel(tone = PanelTone.SAND) {
             Text(
                 pluralStringResource(R.plurals.plan_needs_update, unknown, unknown),
                 style = MaterialTheme.typography.bodyLarge,
@@ -197,14 +195,14 @@ private fun ExerciseCard(
             if (definition != null) DemoThumbnail(definition) else IconBadge(R.drawable.ic_nav_exercises)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
-                if (definition?.oneSided == true) Text(stringResource(sideLabel(item.side)))
+                val side = if (definition?.oneSided == true) stringResource(sideLabel(item.side)) + " · " else ""
                 Text(
-                    withHoldTime(
+                    side + withHoldTime(
                         stringResource(R.string.home_next_detail, item.sets, item.repsPerSet),
                         item.exerciseId,
                         item.holdSeconds,
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 if (done != null) {
                     Text(
@@ -215,14 +213,9 @@ private fun ExerciseCard(
                 }
             }
             if (done != null && done >= item.timesPerDay) {
-                IconBadge(R.drawable.ic_check, size = 48.dp, tone = PanelTone.MINT, tint = StatusColors.good)
+                IconBadge(R.drawable.ic_check, size = 48.dp, tone = PanelTone.SAGE, tint = StatusColors.good)
             } else {
-                IconBadge(
-                    R.drawable.ic_play,
-                    size = 48.dp,
-                    container = MaterialTheme.colorScheme.primary,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
+                IconBadge(R.drawable.ic_play, size = 48.dp)
             }
         }
         onRemove?.let { RemoveButton(it) }
@@ -236,7 +229,7 @@ private fun MedicineCard(item: MedicineEntity, onRemove: (() -> Unit)?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            IconBadge(R.drawable.ic_medicine, tone = PanelTone.BLUSH, size = 52.dp)
+            IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE, size = 52.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.name, style = MaterialTheme.typography.titleMedium)
                 if (item.dose.isNotBlank()) Text(item.dose, style = MaterialTheme.typography.bodyLarge)

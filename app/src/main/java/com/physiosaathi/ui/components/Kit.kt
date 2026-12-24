@@ -1,5 +1,7 @@
 package com.physiosaathi.ui.components
 
+import com.physiosaathi.ui.theme.LocalPanelTone
+import androidx.compose.foundation.layout.RowScope
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -25,10 +27,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -44,11 +47,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,12 +65,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
+import com.physiosaathi.ui.theme.LocalCardShadow
+import com.physiosaathi.ui.theme.PanelTheme
 import com.physiosaathi.ui.theme.PanelTone
 
 /*
@@ -74,57 +82,74 @@ import com.physiosaathi.ui.theme.PanelTone
  * without, rather than draw its own: that is how forty screens stay one app.
  */
 
-/** A card: white by default, or one of the pastels. With [onClick], all of it is the button. */
+/** A card: white by default, or one of the tints. With [onClick], all of it is the button. */
 @Composable
 fun Panel(
     modifier: Modifier = Modifier,
     tone: PanelTone = PanelTone.WHITE,
     onClick: (() -> Unit)? = null,
-    /** The one that is chosen, in a list to choose from. An ink outline, not only a colour. */
+    /** The one that is chosen, in a list to choose from. An outline, not only a colour. */
     outlined: Boolean = false,
-    padding: Dp = 16.dp,
+    padding: Dp = if (tone == PanelTone.DEEP) 20.dp else 16.dp,
     spacing: Dp = 8.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.pressedScale(source) else Modifier)
-            .clip(MaterialTheme.shapes.medium)
-            .then(
-                if (onClick != null) Modifier.clickable(source, ripple(), role = Role.Button, onClick = onClick)
-                else Modifier,
+    val edge = when {
+        outlined -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        tone == PanelTone.WHITE && !LocalCardShadow.current -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        else -> null
+    }
+    val pressed = if (onClick != null) Modifier.pressedScale(source) else Modifier
+    val raised = if (tone == PanelTone.WHITE || tone == PanelTone.DEEP) Modifier.softShadow(MaterialTheme.shapes.medium) else Modifier
+    PanelTheme(tone) {
+        Card(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(pressed)
+                .then(raised)
+                .clip(MaterialTheme.shapes.medium)
+                .then(
+                    if (onClick != null) Modifier.clickable(source, ripple(), role = Role.Button, onClick = onClick)
+                    else Modifier,
+                ),
+            colors = CardDefaults.cardColors(
+                containerColor = tone.container,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-        colors = CardDefaults.cardColors(
-            containerColor = tone.container,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        border = if (outlined) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(spacing),
-            content = content,
-        )
+            border = edge,
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(padding),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+                content = content,
+            )
+        }
     }
 }
+
+/** What lifts a card off the page: wide, faint and green, so that it reads as light and not as a line. */
+@Composable
+fun Modifier.softShadow(shape: Shape): Modifier =
+    if (LocalCardShadow.current) dropShadow(shape, CardShadow) else this
+
+private val CardShadow = Shadow(radius = 24.dp, color = Color(0xFF0E3B34), offset = DpOffset(0.dp, 8.dp), alpha = 0.07f)
 
 /** An icon in a soft circle, at the start of most list rows. Says nothing aloud by itself. */
 @Composable
 fun IconBadge(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
-    tone: PanelTone = PanelTone.LAVENDER,
+    tone: PanelTone = PanelTone.SAGE,
     size: Dp = 44.dp,
     container: Color = tone.container,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
+    tint: Color = MaterialTheme.colorScheme.primary,
 ) {
     Box(
         modifier.size(size).clip(CircleShape).background(container),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f))
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -138,7 +163,7 @@ fun IconBadge(
 fun InitialBadge(name: String, size: Dp, modifier: Modifier = Modifier) {
     val letter = name.trim().firstOrNull()?.uppercase()
     Box(
-        modifier.size(size).clip(CircleShape).background(PanelTone.LAVENDER.container),
+        modifier.size(size).clip(CircleShape).background(PanelTone.SAGE.container),
         contentAlignment = Alignment.Center,
     ) {
         if (letter == null) {
@@ -152,8 +177,7 @@ fun InitialBadge(name: String, size: Dp, modifier: Modifier = Modifier) {
             Text(
                 letter,
                 style = if (size >= 72.dp) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -214,10 +238,11 @@ fun MenuRow(
     label: String,
     onClick: () -> Unit,
     subtitle: String? = null,
-    tone: PanelTone = PanelTone.LAVENDER,
+    tone: PanelTone = PanelTone.SAGE,
     danger: Boolean = false,
 ) {
     val ink = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val mark = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(
         Modifier
             .fillMaxWidth()
@@ -227,7 +252,7 @@ fun MenuRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        IconBadge(icon, tone = tone, tint = ink)
+        IconBadge(icon, tone = tone, tint = mark)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = ink)
             if (subtitle != null) {
@@ -331,7 +356,7 @@ fun ProgressBar(
 ) {
     val filled = growTo(fraction.coerceIn(0f, 1f))
     Box(
-        modifier.fillMaxWidth().height(10.dp).drawBehind {
+        modifier.fillMaxWidth().height(8.dp).drawBehind {
             val round = CornerRadius(size.height / 2f)
             drawRoundRect(track, cornerRadius = round)
             val width = size.width * filled.value
@@ -465,13 +490,38 @@ fun PhysioField(
     }
 }
 
+/**
+ * Every button that is not the main one on its screen: a soft fill and strong words.
+ *
+ * An outline round grey words looked switched off. On a sage or sand card, where the usual fill
+ * would sink into the card, it turns white by itself.
+ */
+@Composable
+fun QuietButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val onTint = LocalPanelTone.current == PanelTone.SAGE || LocalPanelTone.current == PanelTone.SAND
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 52.dp),
+        enabled = enabled,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (onTint) colors.surfaceContainer else colors.primaryContainer,
+            contentColor = if (onTint) colors.onSurface else colors.onPrimaryContainer,
+        ),
+        content = content,
+    )
+}
+
 /** Something is stopping the app from helping, and this button puts it right. */
 @Composable
 fun WarningCard(text: String, action: String, onAction: () -> Unit) {
-    Panel(tone = PanelTone.PEACH, spacing = 12.dp) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onAction, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(action, textAlign = TextAlign.Center)
-        }
+    Panel(tone = PanelTone.SAND, spacing = 12.dp) {
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+        QuietButton(onAction, Modifier.fillMaxWidth()) { Text(action, textAlign = TextAlign.Center) }
     }
 }

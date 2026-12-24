@@ -2,6 +2,8 @@
 
 package com.physiosaathi.ui.settings
 
+import com.physiosaathi.sync.ServerCredential
+import kotlinx.coroutines.CompletableDeferred
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.viewModelScope
@@ -140,20 +142,38 @@ class SettingsBackupViewModelTest {
 
     @Test
     fun `deleting the account needs the right password`() = runTest(main.dispatcher.scheduler) {
-        server.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        server.identityAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         val vm = viewModel()
-        var done = false
-        vm.deleteAccount("wrong") { done = true }
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED), vm.settled().outcome)
-        assertFalse(done)
+        vm.deleteAccount("wrong")
+        val refused = vm.settled()
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED), refused.outcome)
+        assertFalse("back on the page", refused.deletingAccount)
+        assertTrue(settings.isSignedIn())
         assertFalse(server.calls.contains("deleteAccount"))
 
-        server.passwordAnswer = ApiResult.Ok("server-token")
-        vm.deleteAccount("chardikala7") { done = true }
-        assertEquals(SyncOutcome.AccountDeleted, vm.settled().outcome)
-        assertTrue(done)
+        server.identityAnswer = ApiResult.Ok(true)
+        vm.deleteAccount("chardikala7")
+        val deleted = vm.settled()
+        assertEquals(SyncOutcome.AccountDeleted, deleted.outcome)
+        assertTrue("the page does not come back for a moment first", deleted.deletingAccount)
         assertFalse(settings.isSignedIn())
         assertEquals("this phone keeps its copy", 1, plan().size)
+    }
+
+    @Test
+    fun `closing the app half way does not leave the phone logged in to an account that is gone`() = runTest(main.dispatcher.scheduler) {
+        val gate = CompletableDeferred<Unit>()
+        server.deleteGate = gate
+        val vm = viewModel()
+        vm.deleteAccount("chardikala7")
+        while ("deleteAccount" !in server.calls) { runCurrent(); Thread.sleep(5) }
+        assertTrue(vm.backup.value.deletingAccount)
+
+        vm.viewModelScope.cancel()
+        gate.complete(Unit)
+        settings.settings.first { !settings.isSignedIn() }
+        assertNull(server.session)
+        assertNull(settings.ownerUid())
     }
 
     @Test
@@ -163,13 +183,13 @@ class SettingsBackupViewModelTest {
             results = listOf(GoogleSignInResult.Cancelled, GoogleSignInResult.Ok(googleIdentity())),
         )
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.deleteGoogleAccount(context) {}
+        vm.deleteGoogleAccount(context)
         assertNull(vm.settled().outcome)
         assertTrue(server.calls.isEmpty())
 
-        vm.deleteGoogleAccount(context) {}
+        vm.deleteGoogleAccount(context)
         assertEquals(SyncOutcome.AccountDeleted, vm.settled().outcome)
-        assertEquals(listOf("google:id-token-g-mansi"), server.signIns)
+        assertEquals(listOf("confirm:${ServerCredential.Google("id-token-g-mansi")}", "deleteAccount"), server.calls)
     }
 
     @Test

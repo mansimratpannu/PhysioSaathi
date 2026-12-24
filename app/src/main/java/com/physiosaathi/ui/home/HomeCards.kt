@@ -1,8 +1,8 @@
 package com.physiosaathi.ui.home
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,16 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -35,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
@@ -58,8 +53,6 @@ import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * The cards that make up Home, and the dial tiles that Progress and the doctor's view of a
@@ -87,7 +80,7 @@ fun StepsCard(stepsToday: Int, modifier: Modifier = Modifier) {
         value = thousands(stepsToday),
         unit = stringResource(R.string.home_steps_unit),
         caption = null,
-        tone = PanelTone.MINT,
+        tone = PanelTone.WHITE,
         spoken = stringResource(R.string.home_steps_spoken, stepsToday),
         modifier = modifier,
     )
@@ -108,10 +101,9 @@ private fun StepDial(fraction: Float, modifier: Modifier = Modifier) {
     val grown = growTo(fraction)
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val filled = MaterialTheme.colorScheme.primary
-    val ticks = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
 
     Canvas(modifier) {
-        val stroke = 11.dp.toPx()
+        val stroke = 8.dp.toPx()
         val arcSize = Size(size.width - stroke, size.height - stroke)
         val corner = Offset(stroke / 2f, stroke / 2f)
 
@@ -128,27 +120,12 @@ private fun StepDial(fraction: Float, modifier: Modifier = Modifier) {
                 style = Stroke(stroke, cap = StrokeCap.Round),
             )
         }
-
-        val radius = size.minDimension / 2f - stroke - 7.dp.toPx()
-        val dot = 1.3.dp.toPx()
-        for (i in 0..TICKS) {
-            val angle = Math.toRadians((START_ANGLE + SWEEP * i / TICKS).toDouble())
-            drawCircle(
-                color = ticks,
-                radius = dot,
-                center = Offset(
-                    center.x + radius * cos(angle).toFloat(),
-                    center.y + radius * sin(angle).toFloat(),
-                ),
-            )
-        }
     }
 }
 
 /** Lower left, round the top, to lower right. */
 private const val START_ANGLE = 135f
 private const val SWEEP = 270f
-private const val TICKS = 34
 
 /** 1319 rather than 1319, for a figure somebody reads at arm's length. */
 private fun thousands(n: Int): String = "%,d".format(n)
@@ -170,7 +147,7 @@ fun AccuracyCard(percent: Int, modifier: Modifier = Modifier) {
         value = stringResource(R.string.home_accuracy_value, percent),
         unit = null,
         caption = stringResource(R.string.home_accuracy_hint, Accuracy.WINDOW_DAYS),
-        tone = PanelTone.LAVENDER,
+        tone = PanelTone.WHITE,
         spoken = stringResource(R.string.home_accuracy_spoken, percent, Accuracy.WINDOW_DAYS),
         modifier = modifier,
     )
@@ -198,8 +175,7 @@ internal fun DialTile(
      * How far round the ring goes, or null for a figure with no goal behind it.
      *
      * Steps and calories are the case this exists for: neither has a target, so a ring would
-     * have to be drawn against an invented one. Null keeps the 112dp box, so the tile is still
-     * exactly the size of its neighbours in the grid, and simply leaves the ring off.
+     * have to be drawn against an invented one. Those are simply the number, large.
      */
     fraction: Float?,
     value: String,
@@ -210,25 +186,15 @@ internal fun DialTile(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(
-        modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = tone.container,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
+    Panel(modifier, tone = tone, onClick = onClick, padding = 0.dp) {
         Column(
-            Modifier
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(14.dp)
-                .fillMaxWidth(),
+            Modifier.padding(16.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
@@ -239,93 +205,62 @@ internal fun DialTile(
                 )
             }
 
-            // One description for the whole dial. Read out piece by piece it would be a
+            // One description for the whole figure. Read out piece by piece it would be a
             // number, then a word, then a second number, with nothing tying them together.
-            Box(
-                Modifier
-                    .padding(top = 12.dp)
-                    .size(112.dp)
-                    .semantics { contentDescription = spoken },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (fraction != null) {
+            if (fraction != null) {
+                Box(
+                    Modifier
+                        .padding(top = 12.dp)
+                        .size(112.dp)
+                        .semantics { contentDescription = spoken },
+                    contentAlignment = Alignment.Center,
+                ) {
                     StepDial(fraction, Modifier.size(112.dp))
-                } else {
-                    // A bare number alone in a 112dp box reads as a rendering fault. The tile's
-                    // own icon, large and very faint, fills the space without drawing a ring
-                    // against a target nobody has set.
-                    Icon(
-                        painterResource(icon),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f),
-                        modifier = Modifier.size(92.dp),
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        value,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    // No word under a percentage: "82%" has already said what it is.
-                    if (unit != null) {
-                        Text(
-                            unit,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, style = MaterialTheme.typography.headlineSmall)
+                        // No word under a percentage: "82%" has already said what it is.
+                        if (unit != null) TileCaption(unit)
                     }
                 }
-            }
-
-            if (caption != null) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    caption,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                if (caption != null) TileCaption(caption, Modifier.padding(top = 10.dp))
+            } else {
+                Column(Modifier.fillMaxWidth().padding(top = 16.dp).semantics { contentDescription = spoken }) {
+                    Text(value, style = MaterialTheme.typography.displaySmall)
+                    (unit ?: caption)?.let { TileCaption(it, align = TextAlign.Start) }
+                    if (unit != null && caption != null) TileCaption(caption, Modifier.padding(top = 4.dp), TextAlign.Start)
+                }
             }
         }
     }
 }
 
-/** How far through the day they are, the next exercise, and one button to get into it. */
+@Composable
+private fun TileCaption(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = align,
+        modifier = modifier,
+    )
+}
+
+/** The next exercise, how far through the day they are, and one button to get into it. */
 @Composable
 fun NextExerciseCard(next: ExerciseProgress, done: Int, planned: Int, onStart: () -> Unit, modifier: Modifier = Modifier) {
-    Panel(modifier, tone = PanelTone.LAVENDER, spacing = 12.dp) {
-        Text(
-            stringResource(R.string.session_done_today, done, planned),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        ProgressBar(done.toFloat() / planned.coerceAtLeast(1))
-        // The one thing to do next, big enough to be the screen's headline: the moving
-        // picture, the name, and one large button.
+    Panel(modifier, tone = PanelTone.DEEP, spacing = 16.dp) {
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small)
-                .background(PanelTone.WHITE.container)
-                .padding(12.dp),
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Exercises.byId(next.item.exerciseId)?.let { exercise ->
-                DemoThumbnail(exercise, Modifier.size(92.dp))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.home_next_exercise),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    exerciseName(next.item.exerciseId),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
+                Text(exerciseName(next.item.exerciseId), style = MaterialTheme.typography.headlineSmall)
                 Text(
                     withHoldTime(
                         stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
@@ -336,6 +271,13 @@ fun NextExerciseCard(next: ExerciseProgress, done: Int, planned: Int, onStart: (
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Exercises.byId(next.item.exerciseId)?.let { exercise ->
+                DemoThumbnail(exercise, Modifier.size(108.dp))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProgressBar(done.toFloat() / planned.coerceAtLeast(1))
+            Text(stringResource(R.string.session_done_today, done, planned), style = MaterialTheme.typography.bodyMedium)
         }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
             Text(stringResource(if (done > 0) R.string.action_resume_workout else R.string.action_start_workout))
@@ -346,13 +288,12 @@ fun NextExerciseCard(next: ExerciseProgress, done: Int, planned: Int, onStart: (
 /** Exercises and medicines both: nothing is left of what the doctor asked for today. */
 @Composable
 fun AllDoneCard() {
-    Panel(tone = PanelTone.MINT) {
+    Panel(tone = PanelTone.DEEP) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(R.drawable.ic_check, tone = PanelTone.WHITE, tint = StatusColors.good)
             Text(
                 stringResource(R.string.home_all_done),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
             )
         }
     }
@@ -372,13 +313,13 @@ fun TodayExercises(exercises: List<ExerciseProgress>, onOpen: (ExerciseProgress)
                 Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.Button) { onOpen(progress) }
-                    .heightIn(min = 56.dp)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(exerciseName(progress.item.exerciseId), style = MaterialTheme.typography.bodyLarge)
+                Exercises.byId(progress.item.exerciseId)?.let { DemoThumbnail(it, Modifier.size(56.dp)) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(exerciseName(progress.item.exerciseId), style = MaterialTheme.typography.titleSmall)
                     Text(
                         stringResource(R.string.session_done_today, progress.done, progress.item.timesPerDay),
                         style = MaterialTheme.typography.bodyMedium,
@@ -400,9 +341,9 @@ fun TodayExercises(exercises: List<ExerciseProgress>, onOpen: (ExerciseProgress)
 /** There is a plan, but no exercise or medicine in it that is for today. */
 @Composable
 fun PlanWithNothingToday(onOpenPlan: () -> Unit) {
-    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+    Panel(tone = PanelTone.SAGE, spacing = 12.dp) {
         Text(stringResource(R.string.home_plan_nothing_today), style = MaterialTheme.typography.titleMedium)
-        OutlinedButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        QuietButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(R.string.action_see_plan))
         }
     }
@@ -421,7 +362,6 @@ fun TodayMedicines(doses: List<DoseSlot>, onToggle: (DoseSlot) -> Unit) {
                 stringResource(R.string.med_missed_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = StatusColors.caution,
-                fontWeight = FontWeight.Bold,
             )
             Text(stringResource(R.string.med_missed_detail), style = MaterialTheme.typography.bodyMedium)
         } else if (doses.any { !it.taken }) {
@@ -444,7 +384,7 @@ fun ReportRow(nextVisit: LocalDate?, onReport: () -> Unit) {
             stringResource(R.string.nav_report),
             onReport,
             subtitle = nextVisit?.let { stringResource(R.string.caregiver_next_visit) + " · " + formatDate(it) },
-            tone = PanelTone.PEACH,
+            tone = PanelTone.SAND,
         )
     }
 }
@@ -474,7 +414,7 @@ fun CaloriesCard(kilocalories: Int?, modifier: Modifier = Modifier) {
         },
         spoken = kilocalories?.let { stringResource(R.string.home_calories_spoken, it) }
             ?: stringResource(R.string.home_calories_no_weight),
-        tone = PanelTone.PEACH,
+        tone = PanelTone.WHITE,
         modifier = modifier,
     )
 }

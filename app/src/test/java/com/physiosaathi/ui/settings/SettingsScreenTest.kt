@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,18 +23,21 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.R
 import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.AccountRole
+import com.physiosaathi.account.GoogleSignInResult
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.ApiResult
 import com.physiosaathi.sync.BackupServer
+import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncRepository
 import com.physiosaathi.testing.FakeBackupServer
 import com.physiosaathi.testing.FakeGoogleAccounts
 import com.physiosaathi.testing.MemoryAccountDao
 import com.physiosaathi.testing.MemoryPreferences
 import com.physiosaathi.testing.accountRow
+import com.physiosaathi.testing.googleIdentity
 import com.physiosaathi.testing.inMemoryDatabase
 import com.physiosaathi.ui.theme.PhysioTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -98,7 +102,7 @@ class SettingsScreenTest {
     }
 
     /** Opens the page for a signed-in patient with one exercise in their plan. */
-    private fun show(online: BackupServer = server) {
+    private fun show(online: BackupServer = server, section: SettingsSection? = null) {
         runBlocking {
             settings.setOwnerUid("server-token")
             settings.setSession(AccountRole.PATIENT)
@@ -110,9 +114,9 @@ class SettingsScreenTest {
             context,
             settings,
             database,
-            AccountRepository(MemoryAccountDao(accountRow()), settings, cloud = { online }),
+            AccountRepository(MemoryAccountDao(accountRow(googleSubject = "g-mansi")), settings, cloud = { online }),
             SyncRepository(database.backupDao(), settings, apiFactory = { online }),
-            FakeGoogleAccounts(context),
+            FakeGoogleAccounts(context, results = List(2) { GoogleSignInResult.Ok(googleIdentity()) }),
         ).also { made += it }
         rule.setContent {
             back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
@@ -120,8 +124,13 @@ class SettingsScreenTest {
             PhysioTheme(animationsOn = false) {
                 key(page) {
                     val shown = page
-                    SettingsScreen(
+                    if (section == null) SettingsScreen(
                         onOpen = {}, onDataCleared = {},
+                        onSignedOut = { signedOutFrom += shown },
+                        viewModel = viewModel,
+                    )
+                    else SettingsDetailScreen(
+                        section, onBack = {},
                         onSignedOut = { signedOutFrom += shown },
                         viewModel = viewModel,
                     )
@@ -176,5 +185,36 @@ class SettingsScreenTest {
         waitFor { signedOutFrom.isNotEmpty() }
         rule.waitForIdle()
         assertEquals("only the page on screen can go there", listOf(1), signedOutFrom)
+    }
+
+    @Test
+    fun `deleting the account holds Back until it is done, and says so when it was not`() {
+        show(section = SettingsSection.BACKUP)
+        val deletingPage = rule.onNodeWithText(context.getString(R.string.caregiver_deleting_account))
+        fun confirmDeleting() {
+            rule.onNodeWithText(context.getString(R.string.backup_delete_account)).performScrollTo().performClick()
+            rule.onNodeWithText(context.getString(R.string.action_delete)).performClick()
+        }
+
+        server.deleteAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        confirmDeleting()
+        val reason = rule.onNodeWithText(context.getString(R.string.err_delete_unfinished))
+        waitFor { reason.isDisplayed() }
+        assertEquals(emptyList<Int>(), signedOutFrom)
+
+        server.deleteAnswer = ApiResult.Ok(Unit)
+        server.deleteGate = connection
+        confirmDeleting()
+        waitFor { deletingPage.isDisplayed() }
+        rule.runOnUiThread { back.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(0, timesLeft)
+        page = 1
+
+        connection.complete(Unit)
+        waitFor { signedOutFrom.isNotEmpty() }
+        rule.waitForIdle()
+        assertEquals("only the page on screen goes to the login page", listOf(1), signedOutFrom)
+        assertFalse(runBlocking { settings.isSignedIn() })
     }
 }

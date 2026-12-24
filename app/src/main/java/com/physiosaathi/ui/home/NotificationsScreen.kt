@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.home
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -134,7 +133,7 @@ fun NotificationsScreen(
                         title = stringResource(R.string.notif_exercises_left_title),
                         detail = stringResource(R.string.notif_exercises_left, state.exercisesLeft),
                         icon = R.drawable.ic_nav_exercises,
-                        tone = PanelTone.LAVENDER,
+                        tone = PanelTone.SAGE,
                     )
                 }
             }
@@ -145,7 +144,7 @@ fun NotificationsScreen(
                         title = stringResource(R.string.notif_reminder_title),
                         detail = stringResource(R.string.notif_reminder_at, minute / 60, minute % 60),
                         icon = R.drawable.ic_notifications,
-                        tone = PanelTone.PEACH,
+                        tone = PanelTone.SAND,
                     )
                 }
             }
@@ -180,7 +179,7 @@ fun NotificationsScreen(
                             }
                         },
                         icon = R.drawable.ic_medicine,
-                        tone = PanelTone.BLUSH,
+                        tone = PanelTone.SAGE,
                         actionLabel = stringResource(R.string.action_see_plan),
                         onAction = onOpenPlan,
                     )
@@ -203,14 +202,14 @@ private fun NoticeCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(icon, tone = tone)
             Column(Modifier.padding(start = 14.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
                     detail,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (actionLabel != null && onAction != null) {
-                    FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
+                    QuietButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
                 }
             }
         }

@@ -110,7 +110,11 @@ Use three different email addresses: patient, family, doctor.
    the patient's profile. Decline it once (the doctor must see "Declined" and be held for a day), then
    use a second doctor account and accept.
 5. Patient removes the family/doctor link; confirm their next refresh cannot read the backup.
-6. Patient deletes the backup, then deletes the account; confirm logging in is refused.
+6. Patient deletes the backup, then deletes the account; confirm logging in is refused. With Google, choose
+   another account first: it must be refused, and the patient must still be logged in.
+7. A linked doctor with a sent plan deletes their account (under Log out on their screen), once with email
+   and once with Google; confirm logging in is refused, the patient no longer lists them, and the plan is
+   still on the patient's phone. The same for a family member, who has no plan to leave behind.
 
 ## Security model and residual risks
 
@@ -166,6 +170,15 @@ adb reverse tcp:8080 tcp:8080
 ```
 
 Without the property a debug build uses the live project as before. A release build ignores it.
+
+`DeleteAccountEmulatorTest` deletes patient, doctor and family accounts this way, through the real Firebase
+libraries. It skips itself in a build made without the property. With the emulators running and the two
+`adb reverse` lines done:
+
+```powershell
+.\gradlew.bat installDebug installDebugAndroidTest -PfirebaseEmulatorHost=127.0.0.1
+adb shell am instrument -w -e class com.physiosaathi.sync.DeleteAccountEmulatorTest com.physiosaathi.test/androidx.test.runner.AndroidJUnitRunner
+```
 
 ## Manual rules checklist
 

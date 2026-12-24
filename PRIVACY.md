@@ -258,7 +258,7 @@ Nothing else in the app contacts any other company.
 Uninstalling the app also removes all of it, and because Android's own backup is switched off
 there is no copy left behind.
 
-**In Firebase:** until you delete it, which a patient can do from inside the app. Settings →
+**In Firebase:** until you delete it, which you can do from inside the app. For a patient, Settings →
 Backup has two buttons:
 
 - **Delete the backup** removes your saved records and keeps your account. Automatic saving is turned
@@ -270,8 +270,11 @@ Both are immediate and cannot be undone. Neither deletes anything on your phone.
 in the app is the other way round** — it clears the phone, signs you out, and leaves your account
 online as it is, so if you want both gone, do both.
 
-If you use the app as a doctor or a family member, write to [YOUR CONTACT EMAIL] to have your account
-deleted.
+If you use the app as a doctor or a family member, **Delete the account** is under Log out on your own
+screen. It removes your account, your name and ID, your links to patients and the requests you sent, and
+the copies of patients' records on that phone. It is immediate and cannot be undone. Two things stay,
+because they belong to the patient: a plan you sent, with your name and account number on it, and your
+account number on an invite you used. They go when the patient deletes their account.
 
 [ALSO PUT A WEB ADDRESS HERE WHERE SOMEBODY CAN ASK YOU TO
 DELETE THEIR ACCOUNT WITHOUT INSTALLING THE APP. GOOGLE PLAY REQUIRES ONE.]

@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.session
 
+import androidx.compose.ui.unit.Dp
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
@@ -22,9 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -37,7 +41,6 @@ import com.physiosaathi.engine.DemoPoses
 import com.physiosaathi.engine.ExerciseDefinition
 import com.physiosaathi.engine.PoseIndex
 import com.physiosaathi.ui.theme.LocalAnimationsOn
-import com.physiosaathi.ui.theme.PanelTone
 import kotlin.math.min
 
 /**
@@ -58,7 +61,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
             shape = MaterialTheme.shapes.small,
-            color = PanelTone.WHITE.container,
+            color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Canvas(
@@ -88,7 +91,7 @@ fun DemoAnimation(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
  * [DemoAnimation] on the instructions page still carries them.
  */
 @Composable
-fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
+fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier, size: Dp = 76.dp) {
     val label = stringResource(R.string.cd_demo)
     val progress = demoProgress()
     val bodyColor = MaterialTheme.colorScheme.primary
@@ -101,7 +104,7 @@ fun DemoThumbnail(exercise: ExerciseDefinition, modifier: Modifier = Modifier) {
     ) {
         Canvas(
             Modifier
-                .size(76.dp)
+                .size(size)
                 .semantics { contentDescription = label },
         ) {
             drawDemoFigure(exercise, progress(), bodyColor, floorColor, bodyColor, showPhone = false)
@@ -181,22 +184,33 @@ private fun DrawScope.drawDemoFigure(
 
     if (pose.chair) drawChair(::at, floorColor, box)
 
-    val limb = (box * 0.022f).coerceAtLeast(3f)
-    for ((a, b) in PoseIndex.SKELETON) {
-        if (visible(a) && visible(b)) {
-            drawLine(bodyColor, point(a), point(b), strokeWidth = limb, cap = StrokeCap.Round)
+    val limb = (box * 0.04f).coerceAtLeast(4f)
+    val arms = setOf(PoseIndex.LEFT_ELBOW, PoseIndex.RIGHT_ELBOW)
+    fun limbs(wanted: Boolean, color: Color) {
+        for ((a, b) in PoseIndex.SKELETON) {
+            if ((a in arms || b in arms) == wanted && visible(a) && visible(b)) {
+                drawLine(color, point(a), point(b), strokeWidth = limb, cap = StrokeCap.Round)
+            }
         }
     }
-    // The neck and the head, which the camera skeleton does not draw.
-    if (visible(PoseIndex.NOSE) && visible(PoseIndex.LEFT_SHOULDER) && visible(PoseIndex.RIGHT_SHOULDER)) {
-        val neck = Offset(
-            (point(PoseIndex.LEFT_SHOULDER).x + point(PoseIndex.RIGHT_SHOULDER).x) / 2f,
-            (point(PoseIndex.LEFT_SHOULDER).y + point(PoseIndex.RIGHT_SHOULDER).y) / 2f,
-        )
-        val head = point(PoseIndex.NOSE)
-        drawLine(bodyColor, neck, head, strokeWidth = limb, cap = StrokeCap.Round)
-        drawCircle(bodyColor, radius = box * 0.055f, center = head, style = Stroke(width = limb))
+    limbs(wanted = false, bodyColor)
+    // The trunk, neck and head, which the camera skeleton draws as an outline or not at all.
+    val trunk = listOf(PoseIndex.LEFT_SHOULDER, PoseIndex.RIGHT_SHOULDER, PoseIndex.RIGHT_HIP, PoseIndex.LEFT_HIP)
+    if (trunk.all(::visible)) {
+        val shape = Path().apply {
+            trunk.forEachIndexed { n, i -> point(i).let { if (n == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }
+            close()
+        }
+        drawPath(shape, bodyColor)
+        drawPath(shape, bodyColor, style = Stroke(limb * 1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (visible(PoseIndex.NOSE)) {
+            val head = point(PoseIndex.NOSE)
+            drawLine(bodyColor, (point(trunk[0]) + point(trunk[1])) / 2f, head, strokeWidth = limb, cap = StrokeCap.Round)
+            drawCircle(bodyColor, radius = box * 0.064f, center = head)
+        }
     }
+    // Last and lighter: an arm hanging in front of the trunk would otherwise vanish into it.
+    limbs(wanted = true, lerp(bodyColor, floorColor, 0.45f))
 
     if (showPhone) drawPhone(::at, phoneColor, box, front)
 }

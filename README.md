@@ -172,8 +172,8 @@ the other activities open from the lower half of **Workout**.
 
 ### Colours
 
-A pale grey page, white rounded cards, soft pastel panels (lavender, mint, peach, blush) and
-near-black "ink" buttons. **Light is the default**; Settings -> Theme also offers dark, or
+A pale green-grey page, white rounded cards, deep green buttons and one deep green card for what
+matters most on a screen. **Light is the default**; Settings -> Theme also offers dark, or
 following the phone. It does not use Android's "dynamic colour", so the same theme looks the
 same on every phone. All of it lives in `ui/theme/Theme.kt`, and the shared cards, pills and
 fields are in `ui/components/Kit.kt`.
@@ -671,6 +671,18 @@ deletes anything on the phone. Play requires account deletion of any app that le
 people make an account, and a server holding somebody's medical history should offer it
 regardless. Deleting the account deletes the Firestore records, links, invites, requests, the doctor's plan and the account's ID first and the Firebase Auth user last.
 
+Doctors and family members have the same button under Log out on their own screen
+(`CaregiverRepository.deleteAccount`). It removes their name and ID, their links to patients, the
+requests they sent, the login, and the copies of patients' records on that phone. **A plan a doctor
+already sent stays with the patient**, with the doctor's name and account number on it: the patient is
+still doing those exercises, only the patient can delete it, and the dialog says so before anything
+happens. A login that is also a patient's cannot be deleted from here, because that would take the patient's
+own records with it; the screen sends them to Settings → Backup.
+
+For everybody, a wrong password or another Google account changes nothing and leaves them logged in. Once
+it has started, leaving the page does not stop it. If the connection drops half way, the login is still
+there and pressing Delete again finishes the job.
+
 **Firestore stamps the time, not the phone.** A phone with a wrong clock would otherwise claim its
 backup is newer than one made afterwards and quietly win every comparison.
 
@@ -845,7 +857,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **732 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **752 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -993,7 +1005,7 @@ message and the disclaimer).
 - **The emulator is slow** for pose detection (it uses your PC's CPU through emulation). Real phones are faster.
 - Thresholds are placeholders and translations are machine-drafted (see above).
 - **Linked family/doctor accounts need the Firebase project** set up, rules deployed (`FIREBASE_SETUP.md`) and `app/google-services.json` in the build. The dashboard shows the last backup, never live data.
-- **Doctor and family accounts cannot delete themselves in the app yet.** Patients can, in Settings → Backup.
+- **A deleted doctor's name and account number stay on the plans they sent**, until the patient gets a new plan or deletes their own account. A family member's or doctor's account number also stays on the invite they used.
 - The weigh-in history is included in the backup snapshot and encrypted export.
 - Home, Medicines and My plan roll "today" over at midnight while the app is open.
 

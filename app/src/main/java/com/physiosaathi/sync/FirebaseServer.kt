@@ -26,12 +26,14 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import com.physiosaathi.BuildConfig
 import com.physiosaathi.account.AccountEntry
 import com.physiosaathi.account.AccountRole
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.StoredPlan
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.security.SecureRandom
 import kotlin.coroutines.resume
@@ -287,6 +289,56 @@ class FirebaseServer(
         }
     }
 
+    override fun hasPassword(token: String): Boolean =
+        userFor(token)?.providerData.orEmpty().any { it.providerId == EmailAuthProvider.PROVIDER_ID }
+
+    override suspend fun confirmIdentity(token: String, credential: ServerCredential): ApiResult<Boolean> {
+        if (auth() == null) return notSetUp()
+        val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
+        return try {
+            user.reauthenticate(
+                when (credential) {
+                    is ServerCredential.Password ->
+                        EmailAuthProvider.getCredential(credential.email.trim(), credential.password)
+                    is ServerCredential.Google -> GoogleAuthProvider.getCredential(credential.idToken, null)
+                },
+            ).await()
+            ApiResult.Ok(true)
+        } catch (e: Exception) {
+            val refused = e.toKind(
+                if (credential is ServerCredential.Google) SyncErrorKind.GOOGLE_REFUSED
+                else SyncErrorKind.SERVER_PROBLEM,
+            )
+            when {
+                refused != SyncErrorKind.SIGN_IN_REFUSED -> failed(refused)
+                // Firebase refuses a wrong password and an account that is gone alike.
+                isGone(user) -> ApiResult.Ok(false)
+                credential is ServerCredential.Google -> failed(
+                    if (e.isOtherAccount()) SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT
+                    else SyncErrorKind.GOOGLE_REFUSED,
+                )
+                else -> failed(refused)
+            }
+        }
+    }
+
+    /** Whether Firebase says outright that this account does not exist. Anything less is a no. */
+    private suspend fun isGone(user: FirebaseUser): Boolean = try {
+        user.reload().await()
+        false
+    } catch (e: FirebaseAuthInvalidUserException) {
+        e.errorCode == "ERROR_USER_NOT_FOUND"
+    } catch (e: Exception) {
+        false
+    }
+
+    /** A sign-in that is good, but somebody else's: one with an account here, or one without. */
+    private fun Exception.isOtherAccount(): Boolean = when (this) {
+        is FirebaseAuthInvalidCredentialsException -> errorCode == "ERROR_USER_MISMATCH"
+        is FirebaseAuthInvalidUserException -> errorCode == "ERROR_USER_NOT_FOUND"
+        else -> false
+    }
+
     override suspend fun refreshToken(token: String): ApiResult<String> {
         if (auth() == null) return notSetUp()
         val user = userFor(token) ?: return failed(SyncErrorKind.SIGN_IN_REFUSED)
@@ -479,7 +531,7 @@ class FirebaseServer(
     private suspend fun unlistEmail(user: FirebaseUser) {
         val db = firestore() ?: return
         try {
-            patientEmailRef(db, user.email.orEmpty())?.delete()?.await()
+            patientEmailRef(db, user.email.orEmpty())?.let { db.batch().delete(it).commitOrGiveUp() }
         } catch (e: FirebaseFirestoreException) {
             if (!e.isRefusal()) throw e
         }
@@ -508,20 +560,24 @@ class FirebaseServer(
         db.collection(USERS).document(uid).collection(RECORDS).get(Source.SERVER).await()
             .documents.forEach { refs += it.reference }
         refs += metaRef
+        // In each pair below the other person's document goes first. My own is how it was
+        // found, so if a later batch fails, trying again still finds what is left.
+        //
         // People linked to me: their mirror goes too, or their dashboard would
         // keep naming a patient who is gone.
         db.collection(USERS).document(uid).collection(MEMBERS).get(Source.SERVER).await()
             .documents.forEach { member ->
-                refs += member.reference
                 refs += db.collection(USERS).document(member.id)
                     .collection(PATIENTS).document(uid)
+                refs += member.reference
             }
-        // Patients I follow: my mirror and their member document.
+        // Patients I follow: my mirror and their member document. A plan I sent them stays:
+        // it is theirs, and the rules would refuse.
         db.collection(USERS).document(uid).collection(PATIENTS).get(Source.SERVER).await()
             .documents.forEach { patient ->
-                refs += patient.reference
                 refs += db.collection(USERS).document(patient.id)
                     .collection(MEMBERS).document(uid)
+                refs += patient.reference
             }
         refs += planRef(db, uid)
         db.collection(INVITES).whereEqualTo("patientUid", uid).get(Source.SERVER).await()
@@ -555,8 +611,18 @@ class FirebaseServer(
             if (part.isEmpty()) return@forEach
             val batch = db.batch()
             part.forEach { batch.delete(it) }
-            batch.commit().await()
+            batch.commitOrGiveUp()
         }
+    }
+
+    /**
+     * Without a connection Firestore keeps a write and says nothing, for as long as that lasts.
+     * Somebody watching their account being deleted has to be told. If the write does go out
+     * later no harm is done: deleting twice is the same as once.
+     */
+    private suspend fun WriteBatch.commitOrGiveUp() {
+        withTimeoutOrNull(COMMIT_MILLIS) { commit().await(); true }
+            ?: throw FirebaseNetworkException("No answer to the deletion")
     }
 
     /**
@@ -1259,6 +1325,7 @@ class FirebaseServer(
 
         /** Writes per batch, under Firestore's own limits. */
         const val BATCH = 400
+        const val COMMIT_MILLIS = 30_000L
         const val INVITE_LIFETIME_MILLIS = 7L * 24 * 60 * 60 * 1000
     }
 }

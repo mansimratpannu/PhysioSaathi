@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.caregiver
 
+import com.physiosaathi.ui.components.QuietButton
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -126,7 +123,7 @@ fun FamilySection(
     }
 
     if (state.needsSignIn) {
-        Card(Modifier.fillMaxWidth()) {
+        Panel(padding = 0.dp, spacing = 0.dp) {
             Column(
                 Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -194,7 +191,7 @@ fun FamilySection(
                     .format(Date(pending.expiresAtMillis)),
             ),
         )
-        OutlinedButton(
+        QuietButton(
             onClick = { viewModel.cancelInvite(context, role) },
             enabled = state.ready,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -211,7 +208,7 @@ fun FamilySection(
         // The ID is the ordinary way to a doctor, so a code for one is the quieter button.
         // Family have only the code.
         if (doctor) {
-            OutlinedButton(
+            QuietButton(
                 onClick = invite,
                 enabled = state.ready,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -290,7 +287,7 @@ private fun RequestCard(
     onAccept: () -> Unit,
     onDecline: () -> Unit,
 ) {
-    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+    Panel(tone = PanelTone.SAGE, spacing = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -300,7 +297,6 @@ private fun RequestCard(
                 Text(
                     request.doctorName,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     request.doctorEmail,
@@ -319,7 +315,7 @@ private fun RequestCard(
         ) {
             Text(stringResource(R.string.request_accept), style = MaterialTheme.typography.titleMedium)
         }
-        OutlinedButton(
+        QuietButton(
             onClick = onDecline,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -342,10 +338,7 @@ private fun InviteCodeCard(code: String, expiresAtMillis: Long, role: LinkRole) 
         expires,
     )
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel(tone = PanelTone.SAND, padding = 0.dp) {
         Column(
             Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -357,7 +350,6 @@ private fun InviteCodeCard(code: String, expiresAtMillis: Long, role: LinkRole) 
                 Text(
                     stringResource(R.string.family_invite_code_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
                 Pill(
@@ -372,7 +364,6 @@ private fun InviteCodeCard(code: String, expiresAtMillis: Long, role: LinkRole) 
                     code,
                     style = MaterialTheme.typography.headlineLarge,
                     fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -410,7 +401,7 @@ private fun LinkedViewerRow(
     var confirming by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val detailed = viewer.name != null || viewer.shareId != null
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Row(
             Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (detailed) 4.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -421,7 +412,6 @@ private fun LinkedViewerRow(
                 Text(
                     viewer.name ?: viewer.email,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -437,7 +427,7 @@ private fun LinkedViewerRow(
                     )
                 }
             }
-            OutlinedButton(
+            QuietButton(
                 onClick = { confirming = true },
                 enabled = enabled,
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -482,7 +472,7 @@ private fun LinkedViewerRow(
  */
 @Composable
 internal fun FamilyNote(text: String) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Text(
             text,
             style = MaterialTheme.typography.bodyLarge,
@@ -491,25 +481,16 @@ internal fun FamilyNote(text: String) {
     }
 }
 
-/** A warning in the tertiary-container card the patient side uses for warnings. */
+/** A warning, on the same sand panel as the patient side's. */
 @Composable
 internal fun FamilyWarning(text: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(16.dp),
-        )
-    }
+    Panel(tone = PanelTone.SAND) { Text(text, style = MaterialTheme.typography.bodyLarge) }
 }
 
 /** A success, said in the good colour inside the same card shape. */
 @Composable
 internal fun FamilyNotice(text: String) {
-    Card(Modifier.fillMaxWidth()) {
+    Panel(padding = 0.dp, spacing = 0.dp) {
         Row(
             Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,

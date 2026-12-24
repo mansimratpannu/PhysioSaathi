@@ -139,7 +139,7 @@
     <string name="plan_sets">Sets</string>
     <string name="plan_reps">Reps per set</string>
     <string name="plan_times_per_day">Times per day</string>
-    <string name="plan_item_summary">Sets: %1$d · Reps: %2$d · Times a day: %3$d</string>
+    <string name="plan_item_summary">%1$d sets of %2$d · %3$d× a day</string>
     <string name="plan_hold_seconds">Hold time (seconds)</string>
     <string name="plan_item_hold">Hold: %1$d s</string>
     <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
@@ -160,7 +160,6 @@
     <string name="history_legend_partial">Some done</string>
     <string name="history_legend_missed">Missed</string>
     <string name="history_no_sessions">No exercise sessions on this day.</string>
-    <string name="history_session_line">%1$s: %2$d of %3$d reps</string>
     <string name="history_pain_stop">Stopped for pain</string>
     <string name="history_warnings">Reps with a form warning: %1$d</string>
     <string name="history_day_title">Details for %1$s</string>
@@ -581,7 +580,7 @@
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">Great job today</string>
     <string name="affirm_all_done_streak">You are on a roll</string>
-    <string name="affirm_part_done">Good start — keep going</string>
+    <string name="affirm_part_done">Good start, keep going</string>
     <string name="affirm_walking">Nice walking today</string>
     <string name="affirm_streak_waiting">Welcome back</string>
     <string name="affirm_welcome">Good to see you</string>
@@ -721,7 +720,6 @@
     <string name="notif_exercises_left_title">Still to do today</string>
     <string name="notif_exercises_left">%1$d exercises left in today\'s plan</string>
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
-    <string name="home_affirmation_named">%1$s, %2$s</string>
     <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string>
     <string name="detail_tab_practise">Practise</string>
     <string name="detail_tab_checkin">Check in</string>
@@ -1126,4 +1124,12 @@
     <string name="doctor_link_title">My doctor</string>
     <string name="doctor_link_intro">Your doctor writes your plan: your exercises, medicines and a note. What they send starts on this phone by itself, and they can see how you are doing. You can remove them at any time.</string>
     <string name="doctor_none_linked">No doctor is linked yet. Give your doctor the ID above. Their request then appears here and on Home.</string>
+
+    <!-- A doctor or family member deleting their own account. -->
+    <string name="caregiver_deleting_account">Deleting your account…</string>
+    <string name="caregiver_account_deleted">Your account has been deleted.</string>
+    <string name="caregiver_delete_account_body">Your login and your links to the people you follow will be deleted from the cloud and cannot be brought back. The saved copies of their progress go from this phone too. Their own records are not touched.</string>
+    <string name="doctor_delete_account_body">Your login, your doctor ID, your links to your patients and the requests you have sent will be deleted from the cloud and cannot be brought back. The saved copies of their progress go from this phone too. Your patients keep their records and the plan you sent them, with your name on it.</string>
+    <string name="err_delete_unfinished">The account is not completely deleted yet. Check your internet and delete it again: it goes on from where it stopped.</string>
+    <string name="err_account_is_a_patients">This is also a patient\'s account, with their own records in it, so it cannot be deleted here. Log in with it as a patient, then go to Settings → Backup.</string>
 </resources>

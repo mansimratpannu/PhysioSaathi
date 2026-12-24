@@ -29,6 +29,7 @@ import com.physiosaathi.report.ReportFiles
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.ui.theme.ThemeChoice
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -119,30 +120,34 @@ class SettingsViewModel(
     fun deleteBackup() = runSync { sync.deleteBackup() }
 
     /** Deletes the account of somebody who logs in with a password, once they have typed it. */
-    fun deleteAccount(password: String, onDone: () -> Unit) = runSync {
+    fun deleteAccount(password: String) = runSync {
         val me = accounts.account.first() ?: return@runSync SyncOutcome.Failed(SyncErrorKind.SIGNED_OUT)
-        deleteAccount(ServerCredential.Password(me.email, password), onDone)
+        deleteAccount(ServerCredential.Password(me.email, password))
     }
 
     /** The same for somebody who logs in with Google, who chooses their account again instead. */
-    fun deleteGoogleAccount(activityContext: Context, onDone: () -> Unit) = runSync {
+    fun deleteGoogleAccount(activityContext: Context) = runSync {
         when (val result = google.signIn(activityContext)) {
-            is GoogleSignInResult.Ok -> deleteAccount(ServerCredential.Google(result.identity.idToken), onDone)
+            is GoogleSignInResult.Ok -> deleteAccount(ServerCredential.Google(result.identity.idToken))
             GoogleSignInResult.Cancelled -> null
             GoogleSignInResult.NoAccountOnPhone, is GoogleSignInResult.Failed ->
                 SyncOutcome.Failed(SyncErrorKind.GOOGLE_REFUSED)
         }
     }
 
-    private suspend fun deleteAccount(credential: ServerCredential, onDone: () -> Unit): SyncOutcome {
-        val outcome = sync.deleteAccount(credential)
-        if (outcome == SyncOutcome.AccountDeleted) {
-            com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
-            caregiver?.clearLocal()
-            accounts.forgetOwner()
-            onDone()
+    private suspend fun deleteAccount(credential: ServerCredential): SyncOutcome {
+        _backup.update { it.copy(deletingAccount = true) }
+        // Closing the app must not stop it between the account going there and the login going
+        // here: the phone would believe in an account that no longer exists.
+        return withContext(NonCancellable) {
+            val outcome = sync.deleteAccount(credential)
+            if (outcome == SyncOutcome.AccountDeleted) {
+                com.physiosaathi.sync.AutoBackupScheduler.cancel(appContext)
+                caregiver?.clearLocal()
+                accounts.forgetOwner()
+            }
+            outcome
         }
-        return outcome
     }
 
     /** One at a time. An [action] that answers null was called off, and nothing is said. */
@@ -160,7 +165,11 @@ class SettingsViewModel(
             // Scheduling must never wedge the screen in its busy state.
             runCatching { com.physiosaathi.sync.AutoBackupScheduler.reschedule(appContext) }
             val last = repo.lastSyncedAt()
-            _backup.update { it.copy(busy = false, outcome = outcome, lastSyncedAt = last) }
+            // Once the account is gone there is nothing to come back to on this page.
+            val deleted = outcome == SyncOutcome.AccountDeleted
+            _backup.update {
+                it.copy(busy = false, deletingAccount = deleted, outcome = outcome, lastSyncedAt = last)
+            }
         }
     }
 
@@ -308,6 +317,8 @@ sealed interface PasswordChangeState {
 /** The backup section of Settings, while somebody is using it. */
 data class BackupUiState(
     val busy: Boolean = false,
+    /** While the account is being deleted, and still once it is gone. */
+    val deletingAccount: Boolean = false,
     val outcome: SyncOutcome? = null,
     val lastSyncedAt: Long? = null,
 )

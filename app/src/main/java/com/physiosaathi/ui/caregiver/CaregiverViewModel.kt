@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.physiosaathi.R
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.Credentials
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.account.GoogleSignInResult
@@ -343,6 +344,84 @@ class CaregiverViewModel(
         }
     }
 
+    // ----- deleting the account ---------------------------------------------------------------
+
+    /**
+     * Puts the question, once it is known whose account this is: what would be lost, and whether
+     * there is a password to ask for, are not the same for everybody.
+     */
+    fun askToDeleteAccount() {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, error = null, notice = null) }
+        viewModelScope.launch {
+            when (val result = caregiver.accountToDelete()) {
+                is CaregiverResult.Ok -> _state.update {
+                    it.copy(deletion = AccountDeletion(result.value.role, result.value.hasPassword))
+                }
+                is CaregiverResult.Failed ->
+                    _state.update { it.copy(deletion = AccountDeletion(problem = result.kind)) }
+                CaregiverResult.NeedsSignIn, CaregiverResult.NotConnected ->
+                    _state.update { it.copy(phase = CaregiverPhase.SIGN_IN) }
+            }
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    fun keepAccount() = _state.update { it.copy(deletion = null) }
+
+    /** Deletes the account of somebody who has typed their password for it. */
+    fun deleteAccount(password: String) = delete { email -> ServerCredential.Password(email, password) }
+
+    /** The same for somebody who logs in with Google, who chooses their account again instead. */
+    fun deleteGoogleAccount(activityContext: Context) = delete {
+        when (val result = google.signIn(activityContext)) {
+            is GoogleSignInResult.Ok -> ServerCredential.Google(result.identity.idToken)
+            GoogleSignInResult.Cancelled -> null
+            GoogleSignInResult.NoAccountOnPhone, is GoogleSignInResult.Failed -> {
+                deletionFailed(SyncErrorKind.GOOGLE_REFUSED)
+                null
+            }
+        }
+    }
+
+    /** [proof] answers null when it was called off, or has already said what went wrong. */
+    private fun delete(proof: suspend (email: String) -> ServerCredential?) {
+        val asked = _state.value.deletion
+        if (_state.value.busy || asked?.role == null) return
+        _state.update { it.copy(busy = true, deletion = asked.copy(running = true, problem = null)) }
+        viewModelScope.launch {
+            val email = caregiver.caregiverSession()?.email.orEmpty()
+            val credential = proof(email)
+            if (credential == null) {
+                // Closing Google's sheet is a no to the question as well.
+                _state.update { state ->
+                    state.copy(busy = false, deletion = state.deletion?.takeIf { it.problem != null })
+                }
+                return@launch
+            }
+            when (val result = caregiver.deleteAccount(credential)) {
+                is CaregiverResult.Ok -> _state.update {
+                    CaregiverUiState(phase = CaregiverPhase.SIGN_IN, notice = R.string.caregiver_account_deleted)
+                }
+                is CaregiverResult.Failed -> {
+                    // Some of the links may be gone. The page must not go on showing them.
+                    if (result.kind == SyncErrorKind.DELETE_UNFINISHED) loadDashboard()
+                    deletionFailed(result.kind)
+                    _state.update { it.copy(busy = false) }
+                }
+                CaregiverResult.NeedsSignIn, CaregiverResult.NotConnected ->
+                    _state.update { it.copy(busy = false, deletion = null, phase = CaregiverPhase.SIGN_IN) }
+            }
+        }
+    }
+
+    /** Back to the question, with what went wrong in it. */
+    private fun deletionFailed(kind: SyncErrorKind) = _state.update { state ->
+        // Unless the login has ended meanwhile: then logging in comes first.
+        val question = state.deletion?.takeIf { state.phase == CaregiverPhase.DASHBOARD }
+        state.copy(deletion = question?.copy(running = false, problem = kind))
+    }
+
     /**
      * Loads the patient list and the selected patient's progress.
      *
@@ -571,6 +650,16 @@ data class DashboardPatient(
     val trends: TrendData? = null,
 )
 
+/** The question about deleting the account, while it is open. */
+data class AccountDeletion(
+    /** Whose account it is. Null when it cannot be deleted here, and [problem] says why. */
+    val role: AccountRole? = null,
+    val hasPassword: Boolean = false,
+    /** They said yes, and it is happening. */
+    val running: Boolean = false,
+    val problem: SyncErrorKind? = null,
+)
+
 /** The family member screens while somebody is using them. */
 data class CaregiverUiState(
     val phase: CaregiverPhase = CaregiverPhase.LOADING,
@@ -609,6 +698,8 @@ data class CaregiverUiState(
     /** The plan the selected patient has from a doctor, and whether that is known yet. */
     val plan: StoredPlan? = null,
     val planLoaded: Boolean = false,
+    /** Being asked whether to delete the account, or having it deleted. */
+    val deletion: AccountDeletion? = null,
 ) {
     val requestsWaiting: Int get() = requests.count { it.isPending }
 

@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.account
 
+import androidx.compose.foundation.layout.padding
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -54,7 +55,7 @@ import com.physiosaathi.ui.theme.StatusColors
 /** The painted part of the launcher artwork is 48% of its canvas; the rest is icon margin. */
 private const val MARK_SHARE_OF_CANVAS = 0.48f
 
-/** Name, an optional line under it, and the logo, centred. */
+/** The logo, the name and an optional line under it, centred. */
 @Composable
 fun AuthHeader(subtitle: String?, markHeight: Dp = 136.dp) {
     Column(
@@ -62,20 +63,6 @@ fun AuthHeader(subtitle: String?, markHeight: Dp = 136.dp) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center,
-        )
-        if (subtitle != null) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Spacer(Modifier.height(16.dp))
         // Drawn past the box on purpose: the overflow is only the icon's empty margin, and
         // laying that out would open a large gap above and below the figure.
         Box(Modifier.height(markHeight), contentAlignment = Alignment.Center) {
@@ -84,6 +71,20 @@ fun AuthHeader(subtitle: String?, markHeight: Dp = 136.dp) {
                 contentDescription = null,
                 tint = StatusColors.brand,
                 modifier = Modifier.requiredSize(markHeight / MARK_SHARE_OF_CANVAS),
+            )
+        }
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        if (subtitle != null) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
         Spacer(Modifier.height(16.dp))
@@ -139,7 +140,7 @@ fun PromptLink(@StringRes prompt: Int, @StringRes action: Int, onClick: () -> Un
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Normal)) { append("$question ") }
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(answer) }
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(answer) }
             },
             textAlign = TextAlign.Center,
         )

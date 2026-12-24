@@ -32,6 +32,7 @@ import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedPatient
 import com.physiosaathi.sync.RedeemResult
+import com.physiosaathi.sync.ServerCredential
 import com.physiosaathi.sync.ShareId
 import com.physiosaathi.sync.PatientQuery
 import com.physiosaathi.sync.SyncErrorKind
@@ -653,6 +654,147 @@ class CaregiverViewModelTest {
         assertTrue(server.calls.none { it.startsWith("patientPlan") })
     }
 
+    // ----- deleting the account -------------------------------------------------------------
+
+    private suspend fun TestScope.askedToDelete(
+        role: AccountRole = AccountRole.FAMILY,
+        google: FakeGoogleAccounts = FakeGoogleAccounts(context),
+    ): CaregiverViewModel {
+        signInSession()
+        server.session = "server-token"
+        server.entry = AccountEntry(role, "Somebody")
+        val vm = viewModel(google, if (role == AccountRole.DOCTOR) LinkRole.DOCTOR else LinkRole.CAREGIVER)
+        vm.askToDeleteAccount()
+        advanceUntilIdle()
+        return vm
+    }
+
+    private fun deletions() = server.calls.count { it.startsWith("deleteAccount") }
+
+    @Test
+    fun `the question knows whose account it is, and asking deletes nothing`() = runTest(main.dispatcher.scheduler) {
+        val vm = askedToDelete(AccountRole.DOCTOR)
+        assertEquals(AccountDeletion(AccountRole.DOCTOR, hasPassword = true), vm.state.value.deletion)
+        assertFalse(vm.state.value.busy)
+
+        vm.keepAccount()
+        advanceUntilIdle()
+        assertNull(vm.state.value.deletion)
+        assertEquals(CaregiverPhase.DASHBOARD, vm.state.value.phase)
+        assertEquals(0, deletions())
+    }
+
+    @Test
+    fun `an account that is also a patient's cannot be deleted from here`() = runTest(main.dispatcher.scheduler) {
+        val vm = askedToDelete(AccountRole.PATIENT)
+        assertEquals(AccountDeletion(problem = SyncErrorKind.ACCOUNT_IS_A_PATIENTS), vm.state.value.deletion)
+
+        vm.deleteAccount("her-password")
+        advanceUntilIdle()
+        assertEquals(0, deletions())
+        assertTrue(server.calls.none { it.startsWith("confirm") })
+    }
+
+    @Test
+    fun `with the password the account goes, and the phone forgets it`() = runTest(main.dispatcher.scheduler) {
+        cache.savePatients(listOf(LinkedPatient("mother@example.com", 1)))
+        val gate = CompletableDeferred<Unit>()
+        val vm = askedToDelete()
+        server.gate = gate
+        vm.deleteAccount("her-password")
+        runCurrent()
+        assertTrue("said while it happens", vm.state.value.deletion!!.running)
+        assertTrue(vm.state.value.busy)
+        vm.deleteAccount("her-password")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(server.calls.contains("confirm:daughter@example.com:her-password"))
+        assertEquals("once, however often it is pressed", 1, deletions())
+        assertEquals(CaregiverPhase.SIGN_IN, vm.state.value.phase)
+        assertEquals(R.string.caregiver_account_deleted, vm.state.value.notice)
+        assertNull(vm.state.value.deletion)
+        assertEquals("nothing left to sign in with", "", vm.state.value.email)
+        assertNull(settings.caregiverEmail())
+        assertTrue(cache.patients().isEmpty())
+    }
+
+    @Test
+    fun `a wrong password deletes nothing and is said in the question`() = runTest(main.dispatcher.scheduler) {
+        server.identityAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        val vm = askedToDelete()
+        vm.deleteAccount("wrong")
+        advanceUntilIdle()
+
+        assertEquals(
+            AccountDeletion(AccountRole.FAMILY, hasPassword = true, problem = SyncErrorKind.SIGN_IN_REFUSED),
+            vm.state.value.deletion,
+        )
+        assertFalse(vm.state.value.busy)
+        assertEquals(CaregiverPhase.DASHBOARD, vm.state.value.phase)
+        assertEquals(0, deletions())
+        assertEquals("daughter@example.com", settings.caregiverEmail())
+    }
+
+    @Test
+    fun `one that stops half way shows what is left, and can be asked for again`() = runTest(main.dispatcher.scheduler) {
+        server.patientsAnswer = ApiResult.Ok(listOf(LinkedPatient("mother@example.com", 1_000)))
+        server.deleteAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        val vm = askedToDelete()
+        assertEquals(1, vm.state.value.patients.size)
+        // The links went before the connection did.
+        server.patientsAnswer = ApiResult.Ok(emptyList())
+        vm.deleteAccount("her-password")
+        advanceUntilIdle()
+
+        assertEquals(SyncErrorKind.DELETE_UNFINISHED, vm.state.value.deletion?.problem)
+        assertFalse(vm.state.value.deletion!!.running)
+        assertTrue(vm.state.value.patients.isEmpty())
+        assertFalse(vm.state.value.busy)
+
+        server.deleteAnswer = ApiResult.Ok(Unit)
+        vm.deleteAccount("her-password")
+        advanceUntilIdle()
+        assertEquals(CaregiverPhase.SIGN_IN, vm.state.value.phase)
+        assertEquals(R.string.caregiver_account_deleted, vm.state.value.notice)
+    }
+
+    @Test
+    fun `a Google account is deleted by choosing it again, and closing the sheet calls it off`() =
+        runTest(main.dispatcher.scheduler) {
+            server.passwordAccount = false
+            val google = FakeGoogleAccounts(
+                context,
+                results = listOf(
+                    GoogleSignInResult.Cancelled,
+                    GoogleSignInResult.Failed("no network"),
+                    GoogleSignInResult.Ok(googleIdentity("g-daughter", "daughter@example.com")),
+                ),
+            )
+            val vm = askedToDelete(google = google)
+            assertFalse(vm.state.value.deletion!!.hasPassword)
+
+            vm.deleteGoogleAccount(context)
+            advanceUntilIdle()
+            assertNull("no is no", vm.state.value.deletion)
+            assertNull(vm.state.value.error)
+            assertFalse(vm.state.value.busy)
+
+            vm.askToDeleteAccount()
+            advanceUntilIdle()
+            vm.deleteGoogleAccount(context)
+            advanceUntilIdle()
+            assertEquals(SyncErrorKind.GOOGLE_REFUSED, vm.state.value.deletion?.problem)
+            assertFalse(vm.state.value.busy)
+            assertEquals(0, deletions())
+
+            vm.deleteGoogleAccount(context)
+            advanceUntilIdle()
+            assertTrue(server.calls.contains("confirm:id-token-g-daughter"))
+            assertEquals(1, deletions())
+            assertEquals(CaregiverPhase.SIGN_IN, vm.state.value.phase)
+        }
+
     @Test
     fun `sign-in readiness needs email and password, and not to be busy`() {
         assertFalse(CaregiverUiState().signInReady)
@@ -725,7 +867,22 @@ class ScriptedCaregiverServer : CaregiverServer {
     override suspend fun download(token: String): ApiResult<JSONObject> =
         ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
     override suspend fun deleteBackup(token: String): ApiResult<Unit> = ApiResult.Ok(Unit)
-    override suspend fun deleteAccount(token: String): ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    var passwordAccount = true
+    var identityAnswer: ApiResult<Boolean> = ApiResult.Ok(true)
+    var deleteAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    override fun hasPassword(token: String): Boolean = passwordAccount
+    override suspend fun confirmIdentity(token: String, credential: ServerCredential): ApiResult<Boolean> {
+        calls += "confirm:" + when (credential) {
+            is ServerCredential.Password -> "${credential.email}:${credential.password}"
+            is ServerCredential.Google -> credential.idToken
+        }
+        return identityAnswer
+    }
+    override suspend fun deleteAccount(token: String): ApiResult<Unit> {
+        calls += "deleteAccount:$token"; gate?.await()
+        return deleteAnswer.also { if (it is ApiResult.Ok) session = null }
+    }
 
     override suspend fun createInvite(token: String, role: LinkRole): ApiResult<CaregiverInvite> {
         calls += "invite:$token:$role"
