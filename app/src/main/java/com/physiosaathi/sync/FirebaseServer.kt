@@ -109,7 +109,13 @@ class FirebaseServer(
         }
     }
 
-    private fun auth(): FirebaseAuth? = firebaseApp()?.let { FirebaseAuth.getInstance(it) }
+    private fun auth(): FirebaseAuth? = firebaseApp()?.let { app ->
+        FirebaseAuth.getInstance(app).also { auth ->
+            if (BuildConfig.FIREBASE_EMULATOR_HOST.isNotEmpty()) synchronized(emulatedAuth) {
+                if (emulatedAuth.add(app.name)) auth.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 9099)
+            }
+        }
+    }
 
     private fun firestore(): FirebaseFirestore? = firebaseApp()?.let { app ->
         FirebaseFirestore.getInstance(app).also { db ->
@@ -119,6 +125,9 @@ class FirebaseServer(
             synchronized(configuredApps) {
                 if (configuredApps.add(app.name)) {
                     runCatching {
+                        if (BuildConfig.FIREBASE_EMULATOR_HOST.isNotEmpty()) {
+                            db.useEmulator(BuildConfig.FIREBASE_EMULATOR_HOST, 8080)
+                        }
                         db.firestoreSettings = FirebaseFirestoreSettings.Builder()
                             .setPersistenceEnabled(false)
                             .build()
@@ -1216,6 +1225,7 @@ class FirebaseServer(
 
     private companion object {
         val configuredApps = mutableSetOf<String>()
+        val emulatedAuth = mutableSetOf<String>()
 
         const val TAG = "FirebaseServer"
 
