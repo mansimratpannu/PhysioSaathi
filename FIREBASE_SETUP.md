@@ -97,7 +97,7 @@ app exists there. Re-download `google-services.json` after changing fingerprints
 Use three different email addresses: patient, family, doctor.
 
 1. Patient: sign up as **Patient**, add a little data, and look in the console for `users/{uid}` and
-   its `records`. Sign out, log in again, and on another phone log in and find the same plan.
+   its `records`. Log out, log in again, and on another phone log in and find the same plan.
    Try logging in to the same account as **Doctor**: it must be refused with an explanation.
 2. Patient: open the verification email link, then Settings → Family → invite family.
 3. Family phone/profile: "I'm a family member", sign in, verify email if asked, redeem code.

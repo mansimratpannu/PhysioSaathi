@@ -209,14 +209,14 @@ fun CaregiverScreen(
 
 /** Checking for a saved sign-in. A spinner with words, never a blank screen. */
 @Composable
-internal fun LoadingState() {
+internal fun LoadingState(text: String = stringResource(R.string.caregiver_loading)) {
     Column(
         Modifier.fillMaxWidth().padding(top = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         CircularProgressIndicator()
-        Text(stringResource(R.string.caregiver_loading), style = MaterialTheme.typography.bodyLarge)
+        Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

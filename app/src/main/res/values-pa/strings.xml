@@ -817,9 +817,10 @@
     <!-- TODO: native speaker check -->
     <string name="auth_forgot">ਮੈਂ ਆਪਣਾ ਪਾਸਵਰਡ ਭੁੱਲ ਗਿਆ/ਗਈ ਹਾਂ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_sign_out">ਸਾਈਨ ਆਉਟ</string>
+    <string name="auth_sign_out">ਲੌਗ ਆਉਟ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
     <string name="auth_sign_out_detail">ਤੁਹਾਡਾ ਪਲਾਨ, ਇਤਿਹਾਸ ਤੇ ਮਾਪ ਇਸ ਫ਼ੋਨ ਤੇ ਅਤੇ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਰਹਿਣਗੇ। ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="auth_signing_out">ਲੌਗ ਆਉਟ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_signed_in_as">%1$s ਵਜੋਂ ਸਾਈਨ ਇਨ</string>
     <!-- TODO: native speaker check -->
@@ -879,7 +880,7 @@
     <string name="backup_err_cloud_not_set_up">ਐਪ ਦੇ ਇਸ ਸੰਸਕਰਣ ਵਿੱਚ ਕਲਾਉਡ ਬੈਕਅੱਪ ਸੈੱਟ ਨਹੀਂ ਹੈ। ਇਸ ਫ਼ੋਨ \'ਤੇ ਸਭ ਕੁਝ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦਾ ਹੈ।</string>
     <string name="backup_err_email_not_verified">ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਅਜੇ ਪੱਕਾ ਨਹੀਂ ਹੋਇਆ। ਅਸੀਂ ਤੁਹਾਨੂੰ ਲਿੰਕ ਵਾਲਾ ਈਮੇਲ ਭੇਜਿਆ ਹੈ: ਸਪੈਮ ਵਿੱਚ ਵੀ ਦੇਖੋ। ਲਿੰਕ ਦਬਾਓ, ਫਿਰ ਇੱਥੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਇੱਕ ਮਿੰਟ ਬਾਅਦ ਵੀ ਕੁਝ ਨਾ ਆਵੇ, ਤਾਂ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਤੇ ਨਵਾਂ ਈਮੇਲ ਜਾਵੇਗਾ।</string> <!-- TODO: native speaker check -->
     <string name="err_verify_email_not_sent">ਤੁਹਾਡਾ ਈਮੇਲ ਪਤਾ ਅਜੇ ਪੱਕਾ ਨਹੀਂ ਹੋਇਆ, ਅਤੇ ਨਵਾਂ ਈਮੇਲ ਹੁਣੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ। ਪਹਿਲਾਂ ਆਇਆ ਈਮੇਲ ਲੱਭੋ, ਸਪੈਮ ਵਿੱਚ ਵੀ, ਜਾਂ ਇੱਕ ਘੰਟੇ ਬਾਅਦ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
-    <string name="verify_email_address">ਇੱਥੇ ਤੁਹਾਡਾ ਪਤਾ %1$s ਹੈ। ਜੇ ਇਹ ਗਲਤ ਹੈ, ਤਾਂ ਸਾਈਨ ਆਊਟ ਕਰਕੇ ਸਹੀ ਪਤੇ ਨਾਲ ਖਾਤਾ ਬਣਾਓ।</string> <!-- TODO: native speaker check -->
+    <string name="verify_email_address">ਇੱਥੇ ਤੁਹਾਡਾ ਪਤਾ %1$s ਹੈ। ਜੇ ਇਹ ਗਲਤ ਹੈ, ਤਾਂ ਲੌਗ ਆਉਟ ਕਰਕੇ ਸਹੀ ਪਤੇ ਨਾਲ ਖਾਤਾ ਬਣਾਓ।</string> <!-- TODO: native speaker check -->
     <string name="err_link_gone">ਉਹ ਪਰਿਵਾਰ ਜਾਂ ਡਾਕਟਰ ਲਿੰਕ ਹੁਣ ਨਹੀਂ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">ਇਹ ਬੈਕਅੱਪ ਐਪ ਦੇ ਨਵੇਂ ਰੂਪ ਨੇ ਬਣਾਇਆ ਸੀ। ਪਹਿਲਾਂ ਐਪ ਅੱਪਡੇਟ ਕਰੋ।</string>
@@ -1377,7 +1378,7 @@
     <string name="caregiver_link_action">ਕੋਡ ਨਾਲ ਜੁੜੋ</string>
     <string name="caregiver_linked_ok">ਜੁੜ ਗਏ। ਹੁਣ ਤੁਸੀਂ %1$s ਨੂੰ ਦੇਖ ਸਕਦੇ ਹੋ।</string>
     <string name="caregiver_no_patients">ਤੁਸੀਂ ਅਜੇ ਕਿਸੇ ਨਾਲ ਜੁੜੇ ਨਹੀਂ ਹੋ। ਉਹ ਸੱਦਾ ਕੋਡ ਲਿਖੋ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ ਸੀ।</string>
-    <string name="caregiver_sign_out_detail">ਸਾਈਨ ਆਊਟ ਕਰਨ ਨਾਲ ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਹਟ ਜਾਂਦੀਆਂ ਹਨ। ਲਿੰਕ ਆਪ ਰਹਿੰਦਾ ਹੈ — ਇਸ ਨੂੰ ਦੇਖਣ ਲਈ ਫਿਰ ਸਾਈਨ ਇਨ ਕਰੋ।</string>
+    <string name="caregiver_sign_out_detail">ਲੌਗ ਆਉਟ ਕਰਨ ਨਾਲ ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਹਟ ਜਾਂਦੀਆਂ ਹਨ। ਲਿੰਕ ਆਪ ਰਹਿੰਦਾ ਹੈ — ਇਸ ਨੂੰ ਦੇਖਣ ਲਈ ਫਿਰ ਲੌਗ ਇਨ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_read_only">ਸਿਰਫ਼ ਦੇਖਣ ਲਈ: ਤੁਸੀਂ ਦੇਖ ਸਕਦੇ ਹੋ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕਦੇ।</string>
     <string name="err_invite_invalid">ਉਹ ਸੱਦਾ ਕੋਡ ਕੰਮ ਨਹੀਂ ਕੀਤਾ। ਇਹ ਖਤਮ ਹੋ ਗਿਆ ਹੋਵੇਗਾ ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਚੁੱਕਾ ਹੋਵੇਗਾ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ ਅਤੇ ਜੋ ਲਿਖਿਆ ਹੈ ਉਸ ਨੂੰ ਜਾਂਚੋ।</string>
     <string name="err_already_linked">ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਇਸ ਵਿਅਕਤੀ ਨਾਲ ਜੁੜੇ ਹੋ।</string>
@@ -1673,7 +1674,7 @@
     <string name="auth_other_owner_replace">ਉਨ੍ਹਾਂ ਨੂੰ ਹਟਾ ਕੇ ਅੱਗੇ ਵਧੋ</string> <!-- TODO: native speaker check -->
     <string name="auth_google_account_note">ਤੁਸੀਂ ਗੂਗਲ ਨਾਲ ਲੌਗ ਇਨ ਕਰਦੇ ਹੋ, ਇਸ ਲਈ ਪਾਸਵਰਡ ਤੁਹਾਡੇ ਗੂਗਲ ਖਾਤੇ ਵਿੱਚ ਬਦਲਿਆ ਜਾਂਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="backup_delete_google_prompt">ਇਹ ਤੁਸੀਂ ਹੀ ਹੋ, ਇਹ ਸਾਬਤ ਕਰਨ ਲਈ ਗੂਗਲ ਤੁਹਾਨੂੰ ਖਾਤਾ ਚੁਣਨ ਲਈ ਕਹੇਗਾ।</string> <!-- TODO: native speaker check -->
-    <string name="backup_err_signed_out">ਤੁਸੀਂ ਹੁਣ ਆਨਲਾਈਨ ਲੌਗ ਇਨ ਨਹੀਂ ਹੋ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸਾਈਨ ਆਉਟ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰੋ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਤੇ ਰਹਿਣਗੇ।</string> <!-- TODO: native speaker check -->
+    <string name="backup_err_signed_out">ਤੁਸੀਂ ਹੁਣ ਆਨਲਾਈਨ ਲੌਗ ਇਨ ਨਹੀਂ ਹੋ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਲੌਗ ਆਉਟ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰੋ। ਤੁਹਾਡੇ ਰਿਕਾਰਡ ਇਸ ਫ਼ੋਨ ਤੇ ਰਹਿਣਗੇ।</string> <!-- TODO: native speaker check -->
     <string name="backup_err_too_soon">ਇਹ ਹੁਣੇ-ਹੁਣੇ ਸੰਭਾਲਿਆ ਗਿਆ ਹੈ। ਅੱਧਾ ਮਿੰਟ ਰੁਕ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string> <!-- TODO: native speaker check -->
 
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->

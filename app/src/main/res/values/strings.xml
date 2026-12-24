@@ -468,8 +468,9 @@
     <string name="auth_password_repeat">Password again</string>
     <string name="auth_password_new">New password</string>
     <string name="auth_password_current">Current password</string>
-    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_sign_out">Log out</string>
     <string name="auth_sign_out_detail">Your plan, history and measurements stay on this phone and in your account. You need the internet to log in again.</string>
+    <string name="auth_signing_out">Logging out…</string>
     <string name="auth_signed_in_as">Signed in as %1$s</string>
     <string name="auth_change_password">Change password</string>
     <string name="auth_account">Account</string>
@@ -495,7 +496,7 @@
     <string name="backup_err_cloud_not_set_up">Cloud backup is not set up in this build of the app. Everything on this phone still works.</string>
     <string name="backup_err_email_not_verified">Your email address is not confirmed yet. We sent you an email with a link: look in Spam too. Tap the link, then try again here. If nothing has come after a minute, trying again sends a new one.</string>
     <string name="err_verify_email_not_sent">Your email address is not confirmed yet, and a new email could not be sent just now. Look for an earlier one, in Spam too, or try again in an hour.</string>
-    <string name="verify_email_address">Your address here is %1$s. If that is wrong, sign out and make an account with the right one.</string>
+    <string name="verify_email_address">Your address here is %1$s. If that is wrong, log out and make an account with the right one.</string>
     <string name="err_link_gone">That family or doctor link no longer exists.</string>
     <string name="backup_err_too_new">That backup was made by a newer version of the app. Update first.</string>
 
@@ -825,7 +826,7 @@
     <string name="caregiver_link_action">Link with code</string>
     <string name="caregiver_linked_ok">Linked. You can now follow %1$s.</string>
     <string name="caregiver_no_patients">You are not linked to anyone yet. Type the invite code they shared with you.</string>
-    <string name="caregiver_sign_out_detail">Signing out removes the saved copies of their progress from this phone. The link itself stays — sign in again to see it.</string>
+    <string name="caregiver_sign_out_detail">Logging out removes the saved copies of their progress from this phone. The link itself stays — log in again to see it.</string>
     <string name="caregiver_read_only">Read-only: you can look, but not change anything.</string>
     <string name="err_invite_invalid">That invite code did not work. It may have expired or already been used. Ask for a new code and check what you typed.</string>
     <string name="err_already_linked">You are already linked to this person.</string>
@@ -1009,7 +1010,7 @@
     <string name="auth_other_owner_replace">Remove them and go on</string>
     <string name="auth_google_account_note">You log in with Google, so your password is changed in your Google account.</string>
     <string name="backup_delete_google_prompt">Google will ask you to choose your account, to prove it is you.</string>
-    <string name="backup_err_signed_out">You are no longer logged in online. Sign out in Settings, then log in again. Your records stay on this phone.</string>
+    <string name="backup_err_signed_out">You are no longer logged in online. Log out in Settings, then log in again. Your records stay on this phone.</string>
     <string name="backup_err_too_soon">That was just saved. Wait half a minute and try again.</string>
 
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->

@@ -167,12 +167,19 @@ class SettingsViewModel(
     private val _passwordChange = MutableStateFlow<PasswordChangeState>(PasswordChangeState.Idle)
     val passwordChange: StateFlow<PasswordChangeState> = _passwordChange.asStateFlow()
 
-    fun signOut(onDone: () -> Unit) = viewModelScope.launch {
-        // Anything not sent yet is worth a few seconds, because the next place they log in
-        // may be another phone. Without a connection it stays here, still marked as theirs.
-        withContext(Dispatchers.IO) { withTimeoutOrNull(LAST_SAVE_MILLIS) { sync.autoBackup() } }
-        endSession()
-        onDone()
+    private val _logOut = MutableStateFlow(LogOutState.IDLE)
+    val logOut: StateFlow<LogOutState> = _logOut.asStateFlow()
+
+    fun signOut() {
+        if (_logOut.value != LogOutState.IDLE) return
+        _logOut.value = LogOutState.BUSY
+        viewModelScope.launch {
+            // Anything not sent yet is worth a few seconds, because the next place they log in
+            // may be another phone. Without a connection it stays here, still marked as theirs.
+            withContext(Dispatchers.IO) { withTimeoutOrNull(LAST_SAVE_MILLIS) { sync.autoBackup() } }
+            endSession()
+            _logOut.value = LogOutState.DONE
+        }
     }
 
     /** Nobody is signed in on this phone after this. No records are deleted by it. */
@@ -279,6 +286,14 @@ class SettingsViewModel(
         val Factory = physioViewModelFactory { SettingsViewModel(it.appContext, it.settingsRepository, it.database, it.accountRepository, it.syncRepository, it.googleAccounts, it.caregiverRepository) }
     }
 }
+
+/**
+ * How far logging out has got.
+ *
+ * Kept here and not handed to a callback: turning the phone round during the last save replaces
+ * the page that asked, and only the page on screen can open the login page.
+ */
+enum class LogOutState { IDLE, BUSY, DONE }
 
 /** How the change-password form is doing. */
 sealed interface PasswordChangeState {

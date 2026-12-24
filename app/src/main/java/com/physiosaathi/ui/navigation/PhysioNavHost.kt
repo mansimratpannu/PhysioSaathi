@@ -119,6 +119,7 @@ fun PhysioNavHost() {
                 onOpenCaregiver = { nav.navigate(Routes.CAREGIVER) },
                 onOpenReport = { nav.navigate(Routes.REPORT) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
+                onSignedOut = { nav.navigateClearingBackStack(Routes.LOGIN) },
             )
         }
         composable(

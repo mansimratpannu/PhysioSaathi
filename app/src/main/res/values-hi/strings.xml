@@ -817,9 +817,10 @@
     <!-- TODO: native speaker check -->
     <string name="auth_forgot">मैं अपना पासवर्ड भूल गया/गई हूं</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_sign_out">साइन आउट</string>
+    <string name="auth_sign_out">लॉग आउट करें</string>
     <!-- TODO: native speaker check -->
     <string name="auth_sign_out_detail">आपका प्लान, इतिहास और माप इस फ़ोन पर और आपके खाते में रहेंगे। दोबारा लॉग इन करने के लिए इंटरनेट चाहिए।</string> <!-- TODO: native speaker check -->
+    <string name="auth_signing_out">लॉग आउट हो रहा है…</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_signed_in_as">%1$s के रूप में साइन इन</string>
     <!-- TODO: native speaker check -->
@@ -879,7 +880,7 @@
     <string name="backup_err_cloud_not_set_up">ऐप के इस संस्करण में क्लाउड बैकअप सेट नहीं है। इस फ़ोन पर सब कुछ फिर भी काम करता है।</string>
     <string name="backup_err_email_not_verified">आपका ईमेल पता अभी पक्का नहीं हुआ है। हमने आपको लिंक वाला ईमेल भेजा है: स्पैम में भी देखें। लिंक दबाएँ, फिर यहाँ दोबारा कोशिश करें। एक मिनट बाद भी कुछ न आए, तो दोबारा कोशिश करने पर नया ईमेल जाएगा।</string> <!-- TODO: native speaker check -->
     <string name="err_verify_email_not_sent">आपका ईमेल पता अभी पक्का नहीं हुआ है, और नया ईमेल अभी नहीं भेजा जा सका। पहले आया ईमेल ढूँढें, स्पैम में भी, या एक घंटे बाद फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
-    <string name="verify_email_address">यहाँ आपका पता %1$s है। अगर यह गलत है, तो साइन आउट करके सही पते से खाता बनाएँ।</string> <!-- TODO: native speaker check -->
+    <string name="verify_email_address">यहाँ आपका पता %1$s है। अगर यह गलत है, तो लॉग आउट करके सही पते से खाता बनाएँ।</string> <!-- TODO: native speaker check -->
     <string name="err_link_gone">वह परिवार या डॉक्टर लिंक अब नहीं है।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">यह बैकअप ऐप के नए रूप ने बनाया था। पहले ऐप अपडेट करें।</string>
@@ -1377,7 +1378,7 @@
     <string name="caregiver_link_action">कोड से जुड़ें</string>
     <string name="caregiver_linked_ok">जुड़ गए। अब आप %1$s को देख सकते हैं।</string>
     <string name="caregiver_no_patients">आप अभी किसी से जुड़े नहीं हैं। वह आमंत्रण कोड लिखें जो उन्होंने आपके साथ साझा किया था।</string>
-    <string name="caregiver_sign_out_detail">साइन आउट करने से उनकी प्रगति की सहेजी गई प्रतियाँ इस फ़ोन से हट जाती हैं। लिंक स्वयं रहता है — इसे देखने के लिए फिर से साइन इन करें।</string>
+    <string name="caregiver_sign_out_detail">लॉग आउट करने से उनकी प्रगति की सहेजी गई प्रतियाँ इस फ़ोन से हट जाती हैं। लिंक स्वयं रहता है — इसे देखने के लिए फिर से लॉग इन करें।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_read_only">केवल देखने के लिए: आप देख सकते हैं, लेकिन कुछ बदल नहीं सकते।</string>
     <string name="err_invite_invalid">वह आमंत्रण कोड काम नहीं किया। यह समाप्त हो गया होगा या पहले ही इस्तेमाल हो चुका होगा। नया कोड माँगें और जो लिखा है उसे जाँचें।</string>
     <string name="err_already_linked">आप पहले से इस व्यक्ति से जुड़े हैं।</string>
@@ -1673,7 +1674,7 @@
     <string name="auth_other_owner_replace">उन्हें हटाकर आगे बढ़ें</string> <!-- TODO: native speaker check -->
     <string name="auth_google_account_note">आप गूगल से लॉग इन करते हैं, इसलिए पासवर्ड आपके गूगल खाते में बदला जाता है।</string> <!-- TODO: native speaker check -->
     <string name="backup_delete_google_prompt">यह आप ही हैं, यह साबित करने के लिए गूगल आपसे खाता चुनने को कहेगा।</string> <!-- TODO: native speaker check -->
-    <string name="backup_err_signed_out">आप अब ऑनलाइन लॉग इन नहीं हैं। सेटिंग्स में साइन आउट करें, फिर दोबारा लॉग इन करें। आपके रिकॉर्ड इस फ़ोन पर रहेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="backup_err_signed_out">आप अब ऑनलाइन लॉग इन नहीं हैं। सेटिंग्स में लॉग आउट करें, फिर दोबारा लॉग इन करें। आपके रिकॉर्ड इस फ़ोन पर रहेंगे।</string> <!-- TODO: native speaker check -->
     <string name="backup_err_too_soon">यह अभी-अभी सहेजा गया है। आधा मिनट रुककर फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
 
     <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
