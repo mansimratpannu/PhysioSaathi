@@ -685,7 +685,7 @@ deletes anything on the phone. Play requires account deletion of any app that le
 people make an account, and a server holding somebody's medical history should offer it
 regardless. Deleting the account deletes the Firestore records, links, invites, requests, the doctor's plan and the account's ID first and the Firebase Auth user last.
 
-Doctors have the same button under Log out on their own screen, and family members on their Profile
+Doctors and family members have the same button under Log out on their Profile
 (`CaregiverRepository.deleteAccount`). It removes their name and ID, their links to patients, the
 requests they sent, the login, and the copies of patients' records on that phone. **A plan a doctor
 already sent stays with the patient**, with the doctor's name and account number on it: the patient is
@@ -724,7 +724,8 @@ on screen, unless it did so in the last minute. A doctor starts from a list of
 patients; a tap opens that patient's own page, with their name in the bar, and no figures are shown until
 then. Overview, Progress and Plan are three views of that page. A family member has two pages in a bar
 along the bottom: Family, where today's exercises and medicines are listed by name with whether each was done, and Profile,
-laid out as Settings is: the people they follow with a row that opens the page for linking another one, then the account, with logging out (which asks first) and deleting it. The doctor's page adds the current
+laid out as Settings is: the people they follow with a row that opens the page for linking another one, then the account, with logging out (which asks first) and deleting it. A doctor has the same bar, with Patients and
+Profile: their email and ID, logging out and deleting the account. The doctor's page about a patient adds the current
 plan and medicines, session counts, and a range-of-motion trend per exercise (latest best angle
 against the earlier average). A doctor also writes the plan (section 7); family
 only look. The snapshot is parsed in memory and cached in a directory of its own for
@@ -873,7 +874,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **788 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **790 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|

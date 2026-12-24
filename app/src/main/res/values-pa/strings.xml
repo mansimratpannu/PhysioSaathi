@@ -1400,6 +1400,7 @@
     <string name="notif_medicine_reminders_off">ਦਵਾਈ ਦੀ ਯਾਦ ਬੰਦ ਹੈ। ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_loading">ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
     <string name="caregiver_patients_title">ਜਿਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਤੁਸੀਂ ਦੇਖ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_tab_patients">ਮਰੀਜ਼</string> <!-- TODO: native speaker check -->
     <string name="doctor_patients_title">ਤੁਹਾਡੇ ਮਰੀਜ਼</string> <!-- TODO: native speaker check -->
     <string name="caregiver_week_title">ਪਿਛਲੇ 7 ਦਿਨ</string> <!-- TODO: native speaker check -->
     <string name="caregiver_pain_title">ਦਰਦ</string> <!-- TODO: native speaker check -->

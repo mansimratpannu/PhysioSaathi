@@ -183,6 +183,8 @@ the main fact; white cards below; main action full width in `BottomActions`.
 **A family member:** a `TabBar` with Family and Profile. Family has today by name; everything about the account and who is
 followed is on Profile, a settings-like menu with no form on it: linking somebody opens a page. Nothing is said on both.
 
+**A doctor:** the same `TabBar`, with Patients and Profile. The list has nothing about the doctor's own account on it.
+
 **A doctor's patient:** their name in the bar, how old the figures are, then Overview, Progress and Plan as
 `SegmentedPills`. Changing the plan is in `BottomActions` on all three.
 

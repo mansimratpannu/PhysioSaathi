@@ -845,6 +845,7 @@
     <string name="notif_medicine_reminders_off">Medicine reminders are turned off. Turn them on in Settings.</string>
     <string name="caregiver_loading">Loading…</string>
     <string name="caregiver_patients_title">People you follow</string>
+    <string name="doctor_tab_patients">Patients</string>
     <string name="doctor_patients_title">Your patients</string>
     <string name="caregiver_week_title">Last 7 days</string>
     <string name="caregiver_pain_title">Pain</string>

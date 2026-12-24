@@ -164,10 +164,12 @@ fun CaregiverScreen(
     // they would not find out whether it was done.
     val deleting = state.deletion?.running == true
     BackHandler(enabled = deleting) {}
-    // A family member has two places, the figures and their own profile, in a bar along the bottom.
-    val family = entryRole != LinkRole.DOCTOR && state.phase == CaregiverPhase.DASHBOARD && !deleting
+    // Two places in a bar along the bottom: a family member's figures or a doctor's patients, and
+    // their own profile.
+    val tabs = state.phase == CaregiverPhase.DASHBOARD && !deleting
+    val family = tabs && entryRole != LinkRole.DOCTOR
     var profileChosen by rememberSaveable { mutableStateOf(false) }
-    val onProfile = family && profileChosen
+    val onProfile = tabs && profileChosen
     LaunchedEffect(state.phase) {
         if (state.phase == CaregiverPhase.SIGN_IN) { profileChosen = false; adding = false }
     }
@@ -254,8 +256,8 @@ fun CaregiverScreen(
                     state.phase == CaregiverPhase.DASHBOARD && !deleting && !onProfile
                 },
                 bottomBar = {
-                    if (family) {
-                        TabBar(FAMILY_TABS, if (onProfile) 1 else 0, onSelect = { profileChosen = it == 1 })
+                    if (tabs) {
+                        TabBar(if (family) FAMILY_TABS else DOCTOR_TABS, if (onProfile) 1 else 0, onSelect = { profileChosen = it == 1 })
                     }
                 },
                 scroll = if (onProfile) profileScroll else figuresScroll,
@@ -267,7 +269,11 @@ fun CaregiverScreen(
                         if (deleting) {
                             LoadingState(stringResource(R.string.caregiver_deleting_account))
                         } else if (entryRole == LinkRole.DOCTOR) {
-                            PatientList(state, viewModel, onAddPatient = { adding = true }, onOpen = { openEmail = it })
+                            if (onProfile) {
+                                AccountSection(state, viewModel, detail = state.shareId?.let { stringResource(R.string.doctor_your_id, it) })
+                            } else {
+                                PatientList(state, onAddPatient = { adding = true }, onOpen = { openEmail = it })
+                            }
                         } else if (onProfile) {
                             FamilyProfile(state, viewModel, onChosen = { profileChosen = false }, onLink = { adding = true })
                         } else {
@@ -282,6 +288,12 @@ fun CaregiverScreen(
 /** A family member's two places. */
 private val FAMILY_TABS = listOf(
     TabItem(R.drawable.ic_set_family, R.string.family_title),
+    TabItem(R.drawable.ic_profile, R.string.caregiver_profile),
+)
+
+/** A doctor's two places. */
+private val DOCTOR_TABS = listOf(
+    TabItem(R.drawable.ic_set_family, R.string.doctor_tab_patients),
     TabItem(R.drawable.ic_profile, R.string.caregiver_profile),
 )
 
@@ -456,7 +468,6 @@ private fun SignInForm(state: CaregiverUiState, viewModel: CaregiverViewModel) {
 @Composable
 private fun PatientList(
     state: CaregiverUiState,
-    viewModel: CaregiverViewModel,
     onAddPatient: () -> Unit,
     onOpen: (patientEmail: String) -> Unit,
 ) {
@@ -488,7 +499,7 @@ private fun PatientList(
                 subtitle = if (state.requestsWaiting > 0) {
                     stringResource(R.string.doctor_requests_waiting, state.requestsWaiting)
                 } else {
-                    state.shareId?.let { stringResource(R.string.doctor_your_id, it) }
+                    null
                 },
                 onClick = onAddPatient,
             )
@@ -497,8 +508,6 @@ private fun PatientList(
             state.patients.forEach { patient -> PatientListRow(patient, onClick = { onOpen(patient.email) }) }
         }
     }
-
-    SignOutSection(state, viewModel)
 }
 
 @Composable
@@ -624,11 +633,16 @@ private fun FamilyProfile(
             MenuRow(R.drawable.ic_nav_plus, stringResource(R.string.caregiver_link_another), onLink)
         }
     }
+    AccountSection(state, viewModel)
+}
 
+/** Who is logged in, and the two ways out: one can be undone, and the other is in a card of its own. */
+@Composable
+private fun AccountSection(state: CaregiverUiState, viewModel: CaregiverViewModel, detail: String? = null) {
     SectionTitle(stringResource(R.string.auth_account))
     var leaving by rememberSaveable { mutableStateOf(false) }
     Panel(padding = 0.dp, spacing = 0.dp) {
-        PersonRow(state.email)
+        PersonRow(state.email, detail = detail)
         MenuRow(R.drawable.ic_set_logout, stringResource(R.string.auth_sign_out), { leaving = true }, opens = false)
     }
     if (leaving) {
@@ -638,7 +652,17 @@ private fun FamilyProfile(
             onStay = { leaving = false },
         )
     }
-    DeleteAccountCard(state, viewModel)
+    // In red words, as it cannot be undone.
+    Panel(Modifier.padding(top = 8.dp), padding = 0.dp) {
+        MenuRow(
+            icon = R.drawable.ic_set_clear,
+            label = stringResource(R.string.backup_delete_account),
+            onClick = viewModel::askToDeleteAccount,
+            tone = PanelTone.SAND,
+            danger = true,
+        )
+    }
+    state.deletion?.let { DeleteAccountDialog(it, viewModel) }
 }
 
 /** Somebody, with their initial. The one whose figures are shown has a tick. As wide apart as a [MenuRow]. */
@@ -698,41 +722,9 @@ private fun LogOutDialog(enabled: Boolean, onLogOut: () -> Unit, onStay: () -> U
     )
 }
 
-@Composable
-private fun SignOutSection(state: CaregiverUiState, viewModel: CaregiverViewModel) {
-    QuietButton(
-        onClick = viewModel::signOut,
-        enabled = !state.busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) {
-        Text(stringResource(R.string.auth_sign_out), style = MaterialTheme.typography.titleMedium)
-    }
-    Text(
-        stringResource(R.string.caregiver_sign_out_detail),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    DeleteAccountCard(state, viewModel)
-}
-
-/** Apart from logging out, and in red words: one can be undone and the other cannot. */
-@Composable
-private fun DeleteAccountCard(state: CaregiverUiState, viewModel: CaregiverViewModel) {
-    Panel(Modifier.padding(top = 8.dp), padding = 0.dp) {
-        MenuRow(
-            icon = R.drawable.ic_set_clear,
-            label = stringResource(R.string.backup_delete_account),
-            onClick = viewModel::askToDeleteAccount,
-            tone = PanelTone.SAND,
-            danger = true,
-        )
-    }
-    state.deletion?.let { DeleteAccountDialog(it, viewModel) }
-}
-
 /**
  * Whether to delete the account, with what is lost and what is not. What went wrong is said in
- * here too: the row that opened it is at the foot of the page, and the messages are at the top.
+ * here too, because the page behind it has no place for messages.
  */
 @Composable
 private fun DeleteAccountDialog(deletion: AccountDeletion, viewModel: CaregiverViewModel) {

@@ -1400,6 +1400,7 @@
     <string name="notif_medicine_reminders_off">दवा के रिमाइंडर बंद हैं। उन्हें सेटिंग्स में चालू करें।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_loading">लोड हो रहा है…</string> <!-- TODO: native speaker check -->
     <string name="caregiver_patients_title">जिनकी प्रगति आप देख रहे हैं</string> <!-- TODO: native speaker check -->
+    <string name="doctor_tab_patients">मरीज़</string> <!-- TODO: native speaker check -->
     <string name="doctor_patients_title">आपके मरीज़</string> <!-- TODO: native speaker check -->
     <string name="caregiver_week_title">पिछले 7 दिन</string> <!-- TODO: native speaker check -->
     <string name="caregiver_pain_title">दर्द</string> <!-- TODO: native speaker check -->

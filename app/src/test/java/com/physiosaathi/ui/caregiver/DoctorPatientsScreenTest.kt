@@ -4,9 +4,11 @@ import android.app.Application
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -46,6 +48,7 @@ class DoctorPatientsScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val server = ScriptedCaregiverServer()
+    private var signedOut = 0
 
     private fun text(@StringRes id: Int) = context.getString(id)
     private fun count(words: String) = rule.onAllNodes(hasText(words)).fetchSemanticsNodes().size
@@ -72,7 +75,7 @@ class DoctorPatientsScreenTest {
         val viewModel = CaregiverViewModel(repo, FakeGoogleAccounts(context), LinkRole.DOCTOR)
         rule.setContent {
             PhysioTheme(animationsOn = false) {
-                CaregiverScreen(onBack = null, entryRole = LinkRole.DOCTOR, onSignedOut = {}, viewModel = viewModel)
+                CaregiverScreen(onBack = null, entryRole = LinkRole.DOCTOR, onSignedOut = { signedOut++ }, viewModel = viewModel)
             }
         }
     }
@@ -95,6 +98,43 @@ class DoctorPatientsScreenTest {
         waitFor(context.getString(R.string.doctor_request_sent, "mansi@example.com"))
         assertTrue(server.calls.contains("sendRequest:${ShareId.EXAMPLE}:mansi@example.com"))
     }
+
+    @Test
+    fun `the account is on the profile and not under the patients`() {
+        patient("mother@example.com", "Asha", "PT-2222-2222")
+        server.shareIdAnswer = ApiResult.Ok("DR-2222-2222")
+        show()
+        waitFor("Asha")
+        val account = listOf("rao@example.com", context.getString(R.string.doctor_your_id, "DR-2222-2222"), text(R.string.auth_sign_out), text(R.string.backup_delete_account))
+        for (words in account) assertEquals(words, 0, count(words))
+
+        profile().performClick()
+        waitFor(text(R.string.auth_sign_out))
+        for (words in account) assertEquals(words, 1, count(words))
+        assertEquals(0, count("Asha"))
+
+        rule.onNode(hasText(text(R.string.doctor_tab_patients)) and hasClickAction()).performClick()
+        waitFor("Asha")
+        // The bar is for these two pages. A patient's own page has the plan's button there.
+        rule.onNode(hasText("Asha") and hasClickAction()).performClick()
+        waitFor(text(R.string.home_overview_title))
+        assertEquals(0, count(text(R.string.caregiver_profile)))
+    }
+
+    @Test
+    fun `logging out asks first`() {
+        show()
+        waitFor(text(R.string.caregiver_profile))
+        profile().performClick()
+        waitFor(text(R.string.auth_sign_out))
+        rule.onNode(hasText(text(R.string.auth_sign_out)) and hasClickAction()).performClick()
+        waitFor(text(R.string.caregiver_sign_out_title))
+        assertEquals(0, signedOut)
+        rule.onNode(hasText(text(R.string.auth_sign_out)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+        rule.waitUntil(10_000) { signedOut > 0 }
+    }
+
+    private fun profile() = rule.onNode(hasText(text(R.string.caregiver_profile)) and hasClickAction())
 
     @Test
     fun `the health overview is behind the patient's name`() {
