@@ -1,10 +1,10 @@
 package com.physiosaathi.ui.history
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -109,7 +108,7 @@ internal fun WeightCards(state: WeightUiState, onRecord: (Float) -> Unit) {
 private fun BodyWeightCard(profile: PatientProfile) {
     val band = profile.bmiBand
     val bmi = profile.bmi
-    Panel(tone = if (band == BmiBand.HEALTHY) PanelTone.MINT else PanelTone.WHITE) {
+    Panel(tone = if (band == BmiBand.HEALTHY) PanelTone.SAGE else PanelTone.WHITE) {
         if (band == null || bmi == null) {
             Text(stringResource(R.string.advisor_weight_unknown), style = MaterialTheme.typography.bodyLarge)
             return@Panel
@@ -124,7 +123,6 @@ private fun BodyWeightCard(profile: PatientProfile) {
                 },
             ),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = if (band == BmiBand.HEALTHY) StatusColors.good else StatusColors.caution,
         )
         Text(stringResource(R.string.advisor_weight_bmi, oneDecimal(bmi)), style = MaterialTheme.typography.bodyLarge)
@@ -140,7 +138,7 @@ private fun WeighInCard(due: Boolean, onRecord: (Float) -> Unit) {
     val value = typed.trim().replace(',', '.').toFloatOrNull()
     val usable = value != null && WeightProgress.isPlausible(value)
 
-    Panel(tone = if (due) PanelTone.PEACH else PanelTone.WHITE) {
+    Panel(tone = if (due) PanelTone.SAND else PanelTone.WHITE) {
         if (due) {
             Text(stringResource(R.string.progress_weigh_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.progress_weigh_why), style = MaterialTheme.typography.bodyMedium)
@@ -157,7 +155,7 @@ private fun WeighInCard(due: Boolean, onRecord: (Float) -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedButton(
+        QuietButton(
             onClick = { value?.let(onRecord); typed = "" },
             enabled = usable,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -180,7 +178,6 @@ private fun TrendCard(review: WeightReview) {
                 },
             ),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = when (review.trend) {
                 WeightTrend.LOSING -> StatusColors.good
                 WeightTrend.FALLING_FAST -> StatusColors.caution
