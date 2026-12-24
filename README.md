@@ -159,8 +159,8 @@ against the new one.
 Screens: **Onboarding** (language → account → goal → details → about you → your doctor → permissions; the account step is the login page and cannot be skipped), **Login** (Patient or Doctor), **Home**, **My plan**,
 **Exercise picker → Session** (instructions → camera → summary), **Medicines**, **Streak and history**,
 **Report**, **Settings**, a page for each **activity** (Walk, Run, Hike, Stairs, Cycling, Meditation), and the **family/doctor** dashboard for a linked relative or
-doctor, with the **plan editor** for the doctor. The bar along the bottom has five places: Home, Workout,
-My plan, Progress, Settings. Settings starts with what the doctor's plan needs: the **patient ID** to give
+doctor, with the **plan editor** for the doctor. The bar along the bottom has four places: Home, Workout,
+My plan, Progress. Settings opens from the top right of Home, and starts with what the doctor's plan needs: the **patient ID** to give
 out, then *Your doctor's plan* (My doctor, Next visit date, Report for doctor, Reminders), *During an
 exercise* (Sounds, Camera), *You and your records* (Account, Backup, Family, I'm a family member),
 *This phone* (Language, Look and text size, Permissions), and Clear all data on its own at the end.
@@ -401,7 +401,7 @@ pain stop. Practice sessions (exercises not in the plan) are saved but do not co
 
 **Home** shows what the doctor asked for today and nothing else: anything new from the doctor, the next
 exercise, all of today's exercises, today's medicines and the report for the next visit. The streak is
-the flame beside the bell. With no plan yet it shows the patient's ID to give to the doctor. Steps, calories and charts are
+the flame beside the level. With no plan yet it shows the patient's ID to give to the doctor. Steps, calories and charts are
 on Progress.
 
 **Streak.** A day is **complete** when every planned exercise session **and** every scheduled medicine
