@@ -1025,7 +1025,7 @@
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">आज बहुत बढ़िया</string>
     <string name="affirm_all_done_streak">आप लगातार अच्छा कर रहे हैं</string>
-    <string name="affirm_part_done">अच्छी शुरुआत — जारी रखें</string>
+    <string name="affirm_part_done">अच्छी शुरुआत, जारी रखें</string>
     <string name="affirm_walking">आज सैर अच्छी रही</string>
     <string name="affirm_streak_waiting">आपका स्वागत है</string>
     <string name="affirm_welcome">आपको देखकर अच्छा लगा</string>

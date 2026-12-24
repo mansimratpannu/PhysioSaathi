@@ -579,7 +579,7 @@
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">Great job today</string>
     <string name="affirm_all_done_streak">You are on a roll</string>
-    <string name="affirm_part_done">Good start — keep going</string>
+    <string name="affirm_part_done">Good start, keep going</string>
     <string name="affirm_walking">Nice walking today</string>
     <string name="affirm_streak_waiting">Welcome back</string>
     <string name="affirm_welcome">Good to see you</string>
