@@ -1,30 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  A capsule, lying at an angle, with the seam across the middle.
+  A medicine bottle with a capsule in front of it.
 
-  Stroked rather than filled, like the rest of the bar and tile icons, so it keeps the same
-  weight beside them. The seam is what makes it read as a medicine rather than a lozenge or a
-  button at tile size, so it is drawn even though it costs a second path.
+  Traced from the picture the user supplied. Its lines are 28 wide here and 20 there: on a list
+  row the icon is 22dp, where the thinner line turned grey.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24"
+    android:viewportWidth="520"
+    android:viewportHeight="520"
     android:tint="?attr/colorControlNormal">
     <group
-        android:pivotX="12"
-        android:pivotY="12"
-        android:rotation="-45">
+        android:translateX="4"
+        android:translateY="4">
         <path
-            android:pathData="M5.5,8.5h13a3.5,3.5 0 0 1 0,7h-13a3.5,3.5 0 0 1 0,-7z"
-            android:strokeWidth="1.9"
+            android:pathData="M86,10H266a20,20 0 0 1 20,20V76a20,20 0 0 1 -20,20H86a20,20 0 0 1 -20,-20V30a20,20 0 0 1 20,-20z"
+            android:strokeWidth="28"
             android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:pathData="M12,8.6V15.4"
-            android:strokeWidth="1.9"
+            android:pathData="M86,96V136L35,203C29,211 26,221 26,231V423a40,40 0 0 0 40,40H232"
+            android:strokeWidth="28"
             android:strokeColor="#FF000000"
-            android:strokeLineCap="round" />
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M266,96V136L317,203C323,211 326,221 326,231V334"
+            android:strokeWidth="28"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M166,136H266M126,136h0.1"
+            android:strokeWidth="28"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M26,236H326M26,403H226"
+            android:strokeWidth="28"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M176,283V363M136,323H216"
+            android:strokeWidth="28"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M260,371.4L381,301.4A70,70 0 0 1 451,422.6L330,492.6A70,70 0 0 1 260,371.4z"
+            android:strokeWidth="28"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M320.5,336.4L390.5,457.6"
+            android:strokeWidth="28"
+            android:strokeColor="#FF000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
     </group>
 </vector>
