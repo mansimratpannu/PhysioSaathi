@@ -1,5 +1,7 @@
 package com.physiosaathi.ui.components
 
+import com.physiosaathi.ui.theme.LocalPanelTone
+import androidx.compose.foundation.layout.RowScope
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,7 +65,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -73,7 +72,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import com.physiosaathi.ui.theme.LocalCardShadow
-import com.physiosaathi.ui.theme.LocalPanelTone
 import com.physiosaathi.ui.theme.PanelTheme
 import com.physiosaathi.ui.theme.PanelTone
 
@@ -492,13 +490,38 @@ fun PhysioField(
     }
 }
 
+/**
+ * Every button that is not the main one on its screen: a soft fill and strong words.
+ *
+ * An outline round grey words looked switched off. On a sage or sand card, where the usual fill
+ * would sink into the card, it turns white by itself.
+ */
+@Composable
+fun QuietButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val onTint = LocalPanelTone.current == PanelTone.SAGE || LocalPanelTone.current == PanelTone.SAND
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 52.dp),
+        enabled = enabled,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (onTint) colors.surfaceContainer else colors.primaryContainer,
+            contentColor = if (onTint) colors.onSurface else colors.onPrimaryContainer,
+        ),
+        content = content,
+    )
+}
+
 /** Something is stopping the app from helping, and this button puts it right. */
 @Composable
 fun WarningCard(text: String, action: String, onAction: () -> Unit) {
-    Panel(tone = PanelTone.PEACH, spacing = 12.dp) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onAction, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(action, textAlign = TextAlign.Center)
-        }
+    Panel(tone = PanelTone.SAND, spacing = 12.dp) {
+        Text(text, style = MaterialTheme.typography.bodyMedium)
+        QuietButton(onAction, Modifier.fillMaxWidth()) { Text(action, textAlign = TextAlign.Center) }
     }
 }
