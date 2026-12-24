@@ -749,17 +749,9 @@
 
     <!-- The breathing reminders. -->
     <!-- TODO: native speaker check -->
-    <string name="breathe_title">ਸਾਹ</string>
-    <!-- TODO: native speaker check -->
-    <string name="breathe_strengthening">ਚੁੱਕਦੇ ਜਾਂ ਧੱਕਦੇ ਵੇਲੇ ਸਾਹ ਛੱਡੋ, ਵਾਪਸ ਆਉਂਦੇ ਵੇਲੇ ਲਵੋ। ਸਾਹ ਨਾ ਰੋਕੋ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="breathe_gentle">ਸਾਰੇ ਸਮੇਂ ਹੌਲੀ ਤੇ ਇੱਕਸਾਰ ਸਾਹ ਲੈਂਦੇ ਰਹੋ। ਸਾਹ ਨਾ ਰੋਕੋ।</string>
-    <!-- TODO: native speaker check -->
     <string name="breathe_cue_strengthening">ਚੁੱਕਦੇ ਵੇਲੇ ਸਾਹ ਛੱਡੋ।</string>
     <!-- TODO: native speaker check -->
     <string name="breathe_cue_gentle">ਸਾਹ ਲੈਂਦੇ ਰਹੋ, ਹੌਲੀ ਤੇ ਇੱਕਸਾਰ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="breathe_why">ਜ਼ੋਰ ਲਾਉਂਦੇ ਵੇਲੇ ਸਾਹ ਰੋਕਣ ਨਾਲ ਖ਼ੂਨ ਦਾ ਦਬਾਅ ਵਧ ਜਾਂਦਾ ਹੈ। ਇਹ ਬਿਨਾਂ ਪਤਾ ਲੱਗੇ ਹੋ ਜਾਂਦਾ ਹੈ, ਇਸ ਲਈ ਐਪ ਯਾਦ ਕਰਾਉਂਦੀ ਹੈ।</string>
     <!-- TODO: native speaker check -->
     <string name="settings_breathing">ਸਾਹ ਦੀ ਯਾਦ</string>
     <!-- TODO: native speaker check -->

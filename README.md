@@ -769,17 +769,17 @@ down against a closed throat drives blood pressure up sharply -- which matters f
 patients this app is for: older, often on blood-pressure medicine, exercising with nobody in the
 room. A physiotherapist standing there would say "keep breathing". Nobody is standing there.
 
-The guidance is derived from the exercise's `Effort`, not written per exercise:
+The reminder is derived from the exercise's `Effort`, not written per exercise:
 
-| Effort | Guidance |
+| Effort | Reminder |
 |---|---|
-| `STRENGTHENING` | Breathe out as you lift or push, in as you come back |
-| `GENTLE_RANGE` | Breathe slowly and evenly throughout |
+| `STRENGTHENING` | Breathe out as you lift |
+| `GENTLE_RANGE` | Keep breathing, slowly and evenly |
 
 That is deliberate. "Breathe out on the effort" is the general rule for working a muscle; inventing
 a bespoke instruction per exercise would be inventing physiotherapy we are not qualified to invent.
 
-Mid-exercise the reminder is both spoken and shown, and `domain/Breathing.kt` holds the restraint,
+It comes only mid-exercise, both spoken and shown, and `domain/Breathing.kt` holds the restraint,
 with a test for each rule: nothing before rep 2, then gated on **both** reps and seconds (reps alone
 nags a fast mover, time alone nags a slow one), at most four per set, and never while a form
 correction is being spoken -- a correction is about doing the exercise safely at all, and two voices

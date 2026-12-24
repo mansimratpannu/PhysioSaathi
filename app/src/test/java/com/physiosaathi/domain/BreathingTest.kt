@@ -96,10 +96,6 @@ class BreathingTest {
         // Breathing out on the effort is the rule for working a muscle; breathing evenly is
         // the rule for moving a joint. They must not be the same sentence.
         assertNotEquals(
-            Breathing.guidance(Effort.STRENGTHENING),
-            Breathing.guidance(Effort.GENTLE_RANGE),
-        )
-        assertNotEquals(
             Breathing.cue(Effort.STRENGTHENING),
             Breathing.cue(Effort.GENTLE_RANGE),
         )

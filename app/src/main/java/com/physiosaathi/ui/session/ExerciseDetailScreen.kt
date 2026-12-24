@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -236,7 +235,7 @@ private fun StatCell(icon: Int, value: String, tint: androidx.compose.ui.graphic
 }
 
 /**
- * The steps, read out if wanted, and how to breathe. Starting goes straight into the
+ * The steps, read out if wanted. Starting goes straight into the
  * session: there is no intermediate intro screen repeating this.
  */
 @Composable
@@ -273,8 +272,6 @@ private fun PractiseTab(exercise: ExerciseDefinition?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             ListenRow(exercise, cameraHintRes, voice)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            BreathingGuidance(exercise)
         }
     }
 }

@@ -21,13 +21,6 @@ import com.physiosaathi.engine.Effort
  */
 object Breathing {
 
-    /** The line shown with the written steps, before the exercise starts. */
-    @StringRes
-    fun guidance(effort: Effort): Int = when (effort) {
-        Effort.STRENGTHENING, Effort.HIGH_ACTIVITY -> R.string.breathe_strengthening
-        Effort.GENTLE_RANGE -> R.string.breathe_gentle
-    }
-
     /** The short reminder said aloud and shown mid-exercise. */
     @StringRes
     fun cue(effort: Effort): Int = when (effort) {

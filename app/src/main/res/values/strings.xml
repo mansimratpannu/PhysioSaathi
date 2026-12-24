@@ -424,12 +424,8 @@
     <string name="walk_row_calories">About %1$d kcal</string>
 
     <!-- The breathing reminders. -->
-    <string name="breathe_title">Breathing</string>
-    <string name="breathe_strengthening">Breathe out as you lift or push, and in as you come back. Do not hold your breath.</string>
-    <string name="breathe_gentle">Breathe slowly and evenly throughout. Do not hold your breath.</string>
     <string name="breathe_cue_strengthening">Breathe out as you lift.</string>
     <string name="breathe_cue_gentle">Keep breathing, slowly and evenly.</string>
-    <string name="breathe_why">Holding your breath while you strain pushes your blood pressure up. It is easy to do without noticing, so the app reminds you.</string>
     <string name="settings_breathing">Breathing reminders</string>
     <string name="settings_breathing_detail">A reminder during an exercise not to hold your breath.</string>
 

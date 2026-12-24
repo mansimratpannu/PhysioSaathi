@@ -215,21 +215,6 @@ private fun SessionActions(viewModel: SessionViewModel, state: SessionUiState, o
     }
 }
 
-/** How to breathe through this exercise, said once before it starts. */
-@Composable
-fun BreathingGuidance(exercise: ExerciseDefinition) {
-    Panel(padding = 0.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.breathe_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(Breathing.guidance(exercise.effort)),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(stringResource(R.string.breathe_why), style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
 /**
  * "Listen to the steps", and a note when the phone cannot speak.
  *

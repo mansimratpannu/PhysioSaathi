@@ -749,17 +749,9 @@
 
     <!-- The breathing reminders. -->
     <!-- TODO: native speaker check -->
-    <string name="breathe_title">सांस</string>
-    <!-- TODO: native speaker check -->
-    <string name="breathe_strengthening">उठाते या धकेलते समय सांस छोड़ें, वापस आते समय लें। सांस न रोकें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="breathe_gentle">पूरे समय धीरे और एक सार सांस लेते रहें। सांस न रोकें।</string>
-    <!-- TODO: native speaker check -->
     <string name="breathe_cue_strengthening">उठाते समय सांस छोड़ें।</string>
     <!-- TODO: native speaker check -->
     <string name="breathe_cue_gentle">सांस लेते रहें, धीरे और एक सार।</string>
-    <!-- TODO: native speaker check -->
-    <string name="breathe_why">ज़ोर लगाते समय सांस रोकने से रक्तचाप बढ़ जाता है। यह बिना पता चले हो जाता है, इसलिए ऐप याद दिलाती है।</string>
     <!-- TODO: native speaker check -->
     <string name="settings_breathing">सांस की याद</string>
     <!-- TODO: native speaker check -->
