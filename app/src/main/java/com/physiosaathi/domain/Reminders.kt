@@ -9,9 +9,6 @@ import java.time.LocalDateTime
 /** A reminder moment: a day (epoch day) and a time (minutes after midnight). */
 data class ReminderSlot(val day: Long, val minuteOfDay: Int)
 
-/** The next dose still to take: which day, what time, and which medicines are due then. */
-data class NextDose(val day: Long, val minuteOfDay: Int, val medicines: List<MedicineEntity>)
-
 /** What to tell the patient when a reminder goes off. Null parts = nothing to say. */
 data class ReminderContent(
     /** Exercise sessions still to do today, or null if none are left (no exercise notification). */
@@ -84,25 +81,6 @@ object ReminderPlanner {
                 .map { it.medicine }
         } else emptyList()
         return ReminderContent(left, due)
-    }
-
-    /**
-     * The next dose the patient still has to take, for showing rather than scheduling:
-     * the earliest of today's doses not marked taken -- overdue ones included, because
-     * they are still the next thing owed -- or, when today is done, tomorrow's first.
-     * Null when no medicine is active today or tomorrow. This only reads the same plan
-     * [reminderTimes] schedules from; it sets nothing.
-     */
-    fun nextDose(todaySlots: List<DoseSlot>, medicines: List<MedicineEntity>, today: Long): NextDose? {
-        val untaken = todaySlots.filter { !it.taken }
-        if (untaken.isNotEmpty()) {
-            val minute = untaken.minOf { it.timeOfDay }
-            return NextDose(today, minute, untaken.filter { it.timeOfDay == minute }.map { it.medicine })
-        }
-        val tomorrow = Progress.doseSlots(today + 1, medicines, emptyList())
-        if (tomorrow.isEmpty()) return null
-        val minute = tomorrow.minOf { it.timeOfDay }
-        return NextDose(today + 1, minute, tomorrow.filter { it.timeOfDay == minute }.map { it.medicine })
     }
 }
 
