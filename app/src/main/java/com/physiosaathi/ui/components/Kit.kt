@@ -183,7 +183,7 @@ fun InitialBadge(name: String, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** A round white button with an icon in it: back, edit, search, notifications. */
+/** A round white button with an icon in it: back, edit, search, settings. */
 @Composable
 fun CircleIconButton(
     @DrawableRes icon: Int,

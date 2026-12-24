@@ -68,7 +68,7 @@ fun HomeScreen(
                 name = state.patientName,
                 affirmation = stringResource(state.affirmation),
                 onProfile = { onNavigate(Routes.PROFILE) },
-                onNotifications = { onNavigate(Routes.NOTIFICATIONS) },
+                onSettings = { onNavigate(Routes.SETTINGS) },
             )
         },
         bottomBar = { TabBarSpace() },
@@ -135,7 +135,7 @@ fun HomeScreen(
  * affirmation shows is earned, never random: see Affirmations.
  */
 @Composable
-private fun HomeHeader(name: String, affirmation: String, onProfile: () -> Unit, onNotifications: () -> Unit) {
+private fun HomeHeader(name: String, affirmation: String, onProfile: () -> Unit, onSettings: () -> Unit) {
     val profile = stringResource(R.string.nav_profile)
     Row(
         Modifier
@@ -173,7 +173,7 @@ private fun HomeHeader(name: String, affirmation: String, onProfile: () -> Unit,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        CircleIconButton(R.drawable.ic_notifications, stringResource(R.string.nav_notifications), onNotifications)
+        CircleIconButton(R.drawable.ic_settings, stringResource(R.string.nav_settings), onSettings)
     }
 }
 
