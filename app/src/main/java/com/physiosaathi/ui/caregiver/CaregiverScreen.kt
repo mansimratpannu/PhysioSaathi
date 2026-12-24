@@ -133,6 +133,8 @@ fun CaregiverScreen(
     entryRole: LinkRole = LinkRole.CAREGIVER,
     /** Where to go once nobody is signed in here. Without it, this screen asks them itself. */
     onSignedOut: (() -> Unit)? = null,
+    /** Opens the report about the patient with this email. Only a doctor's patient has a page to open it from. */
+    onOpenReport: (String) -> Unit = {},
     viewModel: CaregiverViewModel = viewModel(
         key = "caregiver-${entryRole.name}",
         factory = CaregiverViewModel.factory(entryRole),
@@ -224,7 +226,7 @@ fun CaregiverScreen(
                 )
             }
             PageKind.PATIENT -> page.patient?.let { patient ->
-                PatientPage(patient, state, closePatient, viewModel::refresh, onWritePlan = { writingFor = patient.email })
+                PatientPage(patient, state, closePatient, viewModel::refresh, { onOpenReport(patient.email) }, onWritePlan = { writingFor = patient.email })
             }
             PageKind.ADD -> CaregiverPage(
                 stringResource(if (family) R.string.caregiver_link_another else R.string.doctor_add_patient),
@@ -542,6 +544,7 @@ private fun PatientPage(
     state: CaregiverUiState,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onReport: () -> Unit,
     onWritePlan: () -> Unit,
 ) {
     // Never anybody else's figures, not even while these are on their way. Their own stay up
@@ -571,7 +574,7 @@ private fun PatientPage(
         // First, because "the plan was sent" would go unseen under all the charts.
         CaregiverMessages(state)
         if (patient != null) {
-            PatientDashboard(patient) { PlanStatusCard(plan = state.plan, loaded = state.planLoaded) }
+            PatientDashboard(patient, onReport) { PlanStatusCard(plan = state.plan, loaded = state.planLoaded) }
         } else if (loading) {
             LoadingState()
         }
@@ -815,10 +818,14 @@ private enum class PatientTab(val label: Int) {
     PLAN(R.string.doctor_tab_plan),
 }
 
-/** One patient's progress. [planStatus] is what became of the plan, for the doctor who wrote it. */
+/**
+ * One patient's progress. [planStatus] is what became of the plan, for the doctor who wrote it, and
+ * [onReport] opens the report they can make themselves.
+ */
 @Composable
 private fun PatientDashboard(
     patient: DashboardPatient,
+    onReport: (() -> Unit)? = null,
     planStatus: (@Composable () -> Unit)? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -879,6 +886,18 @@ private fun PatientDashboard(
             text = stringResource(R.string.caregiver_no_backup_yet),
         )
         return
+    }
+
+    // Above the three views, because it is about all of them.
+    if (onReport != null) {
+        Panel(padding = 0.dp) {
+            MenuRow(
+                R.drawable.ic_nav_progress,
+                stringResource(R.string.doctor_report),
+                onReport,
+                subtitle = stringResource(R.string.doctor_report_detail),
+            )
+        }
     }
 
     var tab by rememberSaveable(patient.patient.email) { mutableStateOf(PatientTab.OVERVIEW) }

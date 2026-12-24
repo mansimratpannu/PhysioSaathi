@@ -106,14 +106,4 @@ class ProgressTest {
 
     @Test fun `no plan means no streak`() =
         assertEquals(0, streakOf(day, setOf(day, day - 1), planned = false))
-
-    @Test fun `missed days ignore today and unplanned days`() {
-        val statuses = listOf(
-            DayStatus(day - 3, 0, 0),   // nothing planned
-            DayStatus(day - 2, 2, 1),   // partial → missed
-            DayStatus(day - 1, 2, 2),   // complete
-            DayStatus(day, 2, 0),       // today, not over yet
-        )
-        assertEquals(1, Progress.missedDays(statuses, today = day))
-    }
 }

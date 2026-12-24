@@ -187,7 +187,8 @@ followed is on Profile, a settings-like menu with no form on it: linking somebod
 **A doctor:** the same `TabBar`, with Patients and Profile. The list has nothing about the doctor's own account on it.
 
 **A doctor's patient:** their name in the bar, how old the figures are, then Overview, Progress and Plan as
-`SegmentedPills`. Changing the plan is in `BottomActions` on all three.
+`SegmentedPills`. Above them a `MenuRow` opens the report, the same screen as the patient's with their name in the bar.
+Changing the plan is in `BottomActions` on all three.
 
 **Loading:** say so (`LoadingState`). Never show the empty state before the answer has come.
 

@@ -53,6 +53,7 @@ class DoctorPatientsScreenTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val server = ScriptedCaregiverServer()
     private var signedOut = 0
+    private val reports = mutableListOf<String>()
 
     private fun text(@StringRes id: Int) = context.getString(id)
     private fun count(words: String) = rule.onAllNodes(hasText(words)).fetchSemanticsNodes().size
@@ -79,7 +80,7 @@ class DoctorPatientsScreenTest {
         val viewModel = CaregiverViewModel(repo, FakeGoogleAccounts(context), LinkRole.DOCTOR)
         rule.setContent {
             PhysioTheme(animationsOn = false) {
-                CaregiverScreen(onBack = null, entryRole = LinkRole.DOCTOR, onSignedOut = { signedOut++ }, viewModel = viewModel)
+                CaregiverScreen(onBack = null, entryRole = LinkRole.DOCTOR, onSignedOut = { signedOut++ }, onOpenReport = { reports += it }, viewModel = viewModel)
             }
         }
     }
@@ -164,6 +165,19 @@ class DoctorPatientsScreenTest {
         rule.onNode(hasText("Asha") and hasClickAction()).performClick()
         waitFor(text(R.string.home_overview_title))
         assertEquals(0, count("Ravi"))
+    }
+
+    @Test
+    fun `the doctor can open the report about the patient on screen`() {
+        patient("mother@example.com", "Asha", "PT-2222-2222")
+        patient("father@example.com", "Ravi", "PT-3333-3333")
+        show()
+        waitFor("Ravi")
+        assertEquals("not on the list, where it would be nobody's", 0, count(text(R.string.doctor_report)))
+        rule.onNode(hasText("Ravi") and hasClickAction()).performClick()
+        waitFor(text(R.string.doctor_report))
+        rule.onNode(hasText(text(R.string.doctor_report)) and hasClickAction()).performClick()
+        assertEquals(listOf("father@example.com"), reports)
     }
 
     @Test

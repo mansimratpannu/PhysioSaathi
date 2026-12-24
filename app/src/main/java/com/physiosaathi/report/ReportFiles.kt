@@ -17,11 +17,22 @@ import java.time.LocalDate
 object ReportFiles {
 
     /** A fresh file in the app's private cache. Older reports are deleted first (we keep only the latest). */
-    fun newReportFile(context: Context, toDay: Long): File {
+    fun newReportFile(context: Context, patientName: String, toDay: Long): File {
         val dir = reportsDir(context).apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        return File(dir, "PhysioSaathi_Report_${LocalDate.ofEpochDay(toDay)}.pdf")
+        return File(dir, fileName(patientName, toDay))
     }
+
+    /** The name the doctor sees in their chat. With the patient's in it, two patients' reports can be told apart. */
+    internal fun fileName(patientName: String, toDay: Long): String {
+        val who = patientName.trim().replace(NOT_IN_A_FILE_NAME, "_").trim('_').take(40)
+        return listOf("PhysioSaathi_Report", who, LocalDate.ofEpochDay(toDay).toString())
+            .filter { it.isNotEmpty() }
+            .joinToString("_") + ".pdf"
+    }
+
+    /** Anything but letters (with their vowel signs, for Hindi and Punjabi) and digits. */
+    private val NOT_IN_A_FILE_NAME = Regex("""[^\p{L}\p{M}\p{N}]+""")
 
     /**
      * Deletes every saved report. Used by "Clear all data": the PDF holds the patient's name and
@@ -34,15 +45,16 @@ object ReportFiles {
 
     private fun reportsDir(context: Context) = File(context.cacheDir, "reports")
 
-    /** Renders page 1 of the PDF into a picture [widthPx] wide, for the on-screen preview. */
-    fun renderPreview(file: File, widthPx: Int = 1000): Bitmap =
+    /** Renders every page of the PDF into a picture [widthPx] wide, sharp enough to read when made larger. */
+    fun renderPages(file: File, widthPx: Int = 1600): List<Bitmap> =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             PdfRenderer(fd).use { renderer ->
-                renderer.openPage(0).use { page ->
-                    val heightPx = widthPx * page.height / page.width
-                    createBitmap(widthPx, heightPx).also { bitmap ->
-                        bitmap.eraseColor(Color.WHITE)   // PDF pages are transparent by default
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                (0 until renderer.pageCount).map { index ->
+                    renderer.openPage(index).use { page ->
+                        createBitmap(widthPx, widthPx * page.height / page.width).also { bitmap ->
+                            bitmap.eraseColor(Color.WHITE)   // PDF pages are transparent by default
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        }
                     }
                 }
             }

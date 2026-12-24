@@ -6,7 +6,9 @@ import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.db.SessionEntity
 import com.physiosaathi.engine.Side
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReportBuilderTest {
@@ -83,9 +85,66 @@ class ReportBuilderTest {
         assertEquals(listOf("shoulder_abduction", "mini_squat"), r.painStops.map { it.exerciseId })
     }
 
-    @Test fun `days missed counts past incomplete days only`() {
+    @Test fun `days are told apart as all done, some done and nothing done`() {
         // Nothing done at all: 6 past days missed (today is not over yet).
-        assertEquals(6, build().daysMissed)
+        assertEquals(DayTally(complete = 0, partial = 0, missed = 6), build().days)
+
+        val dose = { day: Long -> DoseLogEntity(medicineId = 5, day = day, timeOfDay = 480, takenAtMillis = 0) }
+        val r = build(
+            // Three days ago everything (2 squats and the tablet), two days ago one squat of two.
+            sessions = listOf(session(today - 3), session(today - 3), session(today - 2)),
+            doses = listOf(dose(today - 3)),
+            exercises = listOf(squats),
+        )
+        assertEquals(DayTally(complete = 1, partial = 1, missed = 4), r.days)
+    }
+
+    @Test fun `today counts as a day done as soon as it is, and never as missed`() {
+        val r = build(
+            sessions = listOf(session(today), session(today)),
+            doses = listOf(DoseLogEntity(medicineId = 5, day = today, timeOfDay = 480, takenAtMillis = 0)),
+            exercises = listOf(squats),
+        )
+        assertEquals(DayTally(complete = 1, partial = 0, missed = 6), r.days)
+    }
+
+    @Test fun `the totals add up the plan, and extra sessions do not cover another exercise`() {
+        val r = build(
+            sessions = List(5) { session(today, exerciseId = "shoulder_abduction", side = Side.LEFT) } + session(today - 1),
+            doses = listOf(DoseLogEntity(medicineId = 5, day = today, timeOfDay = 480, takenAtMillis = 0)),
+        )
+        assertEquals(DoneOf(done = 3 + 1, planned = 14 + 3), r.sessions)   // 5 arm raises for the 3 asked count as 3
+        assertEquals(DoneOf(done = 1, planned = 7), r.doses)
+    }
+
+    @Test fun `with no exercise done, pain is unknown rather than none`() {
+        assertNull(build().painStopCount)
+        assertEquals(0, build(listOf(session(today))).painStopCount)
+        assertEquals(1, build(listOf(session(today, pain = true))).painStopCount)
+    }
+
+    private fun bare(stepsByDay: Map<Long, Int> = emptyMap(), exercises: List<PlanExerciseEntity> = emptyList()) =
+        ReportBuilder.build("A", "B", from, today, today, exercises, emptyList(), emptyList(), emptyList(), 0, stepsByDay = stepsByDay)
+
+    @Test fun `only a period with no plan and no record is empty`() {
+        assertTrue(bare().isEmpty)
+        assertNull(bare().sessions)
+        assertNull(bare().doses)
+        assertFalse("steps are something to send", bare(stepsByDay = mapOf(today to 900)).isEmpty)
+        assertFalse("a plan nobody did is news for the doctor", bare(exercises = listOf(squats)).isEmpty)
+    }
+
+    @Test fun `the periods offered start with the one the report opens on`() {
+        fun offered(lastVisit: Long?, vararg plan: Long) = ReportBuilder.periodChoices(today, lastVisit, plan.toList())
+        val week = PeriodChoice(ReportPeriod.WEEK, today - 6)
+        val month = PeriodChoice(ReportPeriod.MONTH, today - 29)
+
+        assertEquals(listOf(PeriodChoice(ReportPeriod.SINCE_VISIT, today - 20), week, month), offered(today - 20, today - 50))
+        assertEquals(listOf(PeriodChoice(ReportPeriod.SINCE_PLAN, today - 50), week, month), offered(null, today - 50))
+        assertEquals("a long plan is cut at 90 days, and not called the whole plan",
+            listOf(week, month, PeriodChoice(ReportPeriod.QUARTER, today - 89)), offered(null, today - 400))
+        assertEquals("nothing to go by", listOf(week, month), offered(null))
+        assertEquals("a plan that starts tomorrow is not a start", listOf(week, month), offered(null, today + 1))
     }
 
     @Test fun `future part of the range is ignored`() {

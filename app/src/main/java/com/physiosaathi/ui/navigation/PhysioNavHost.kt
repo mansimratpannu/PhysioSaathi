@@ -40,6 +40,7 @@ import com.physiosaathi.PhysioApp
 import com.physiosaathi.account.AccountRole
 import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.engine.Side
+import com.physiosaathi.report.ReportFiles
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.ui.account.LoginDestination
 import com.physiosaathi.ui.account.LoginScreen
@@ -71,7 +72,9 @@ import com.physiosaathi.ui.settings.SettingsScreen
 import com.physiosaathi.ui.settings.SettingsSection
 import com.physiosaathi.ui.theme.LocalAnimationsOn
 import com.physiosaathi.ui.walk.WalkScreen
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * All screens and how to move between them.
@@ -122,6 +125,8 @@ fun PhysioNavHost(
             Screens(nav, startDestination, onDoctorSignedOut = {
                 scope.launch {
                     container.accountRepository.signOut()
+                    // The last report made here is about one of their patients.
+                    withContext(Dispatchers.IO) { ReportFiles.deleteAll(container.appContext) }
                     nav.navigateClearingBackStack(Routes.LOGIN)
                 }
             })
@@ -244,6 +249,16 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
                 onBack = null,
                 entryRole = LinkRole.DOCTOR,
                 onSignedOut = onDoctorSignedOut,
+                onOpenReport = { email -> nav.navigate(Routes.patientReport(email)) },
+            )
+        }
+        composable(
+            Routes.PATIENT_REPORT,
+            arguments = listOf(navArgument(Routes.ARG_EMAIL) { type = NavType.StringType }),
+        ) { entry ->
+            ReportScreen(
+                onBack = { nav.popBackStack() },
+                patientEmail = entry.arguments?.getString(Routes.ARG_EMAIL).orEmpty(),
             )
         }
         composable(Routes.PROFILE) {

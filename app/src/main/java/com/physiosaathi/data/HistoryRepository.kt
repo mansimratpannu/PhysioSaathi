@@ -1,5 +1,6 @@
 package com.physiosaathi.data
 
+import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.db.DoseLogEntity
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.db.SessionEntity
@@ -161,18 +162,17 @@ class HistoryRepository(private val db: PhysioDatabase) {
 
     /** Collects everything for the report (see ReportBuilder for the rules). */
     suspend fun buildReport(patientName: String, doctorName: String, fromDay: Long, toDay: Long, today: Long): ReportData {
-        val exercises = planDao.getExercises()
-        val medicines = planDao.getMedicines()
         // Load a longer period so the current streak can be counted too.
-        val streakFrom = today - 400
-        val loadFrom = minOf(fromDay, streakFrom)
-        val sessions = sessionDao.getBetween(loadFrom, today)
-        val doses = doseDao.getBetween(loadFrom, today)
-        val walks = walkDao.getBetween(fromDay, toDay)
-        val steps = stepsDao.getBetween(fromDay, toDay).associate { it.day to it.steps }
-        val statuses = Progress.dayStatuses(streakFrom, today, exercises, sessions, medicines, doses)
-        val streak = Progress.streak(today) { statuses[it] }
-        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak, walks, steps)
+        val loadFrom = minOf(fromDay, today - ReportBuilder.STREAK_DAYS)
+        val records = BackupSnapshot(
+            planExercises = planDao.getExercises(),
+            medicines = planDao.getMedicines(),
+            sessions = sessionDao.getBetween(loadFrom, today),
+            doseLogs = doseDao.getBetween(loadFrom, today),
+            walks = walkDao.getBetween(fromDay, toDay),
+            daySteps = stepsDao.getBetween(fromDay, toDay),
+        )
+        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, records)
     }
 
     /** Start days of all plan items (for the default report period). */

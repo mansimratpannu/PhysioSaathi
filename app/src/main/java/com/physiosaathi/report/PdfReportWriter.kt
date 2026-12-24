@@ -11,9 +11,12 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.TextUtils
 import androidx.core.graphics.withTranslation
 import com.physiosaathi.R
+import com.physiosaathi.domain.CustomExercise
+import com.physiosaathi.domain.DoneOf
+import com.physiosaathi.domain.ExerciseReportRow
+import com.physiosaathi.domain.MedicineReportRow
 import com.physiosaathi.domain.ReportData
 import com.physiosaathi.domain.RomTrend
 import com.physiosaathi.domain.StepReport
@@ -30,12 +33,16 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Draws the one-page A4 report with Android's built-in PdfDocument.
+ * Draws the A4 report with Android's built-in PdfDocument.
  * Black and white only, so it prints and photocopies well.
  *
+ * The first thing on it is four figures a doctor can read in a few seconds; everything under them
+ * is the detail. Most patients fit on one page. When there is more, it goes on to another page:
+ * nothing is left out, because a pain stop that is not on the page did not happen, as far as the
+ * doctor can tell.
+ *
  * Coordinates are in PostScript points: an A4 page is 595 x 842 points (1 point = 1/72 inch).
- * We move a "cursor" [y] down the page as we draw. Long lists are cut short ("…and 3 more")
- * so the report always fits on ONE page.
+ * We move a "cursor" [y] down the page as we draw, and measure each piece before drawing it.
  */
 class PdfReportWriter(baseContext: Context, english: Boolean) {
 
@@ -49,15 +56,17 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
     private val pageHeight = 842
     private val margin = 40f
     private val contentWidth = pageWidth - 2 * margin
-    private val footerTop = pageHeight - 70f   // nothing but the footer below this line
+    private val footerTop = pageHeight - 66f   // nothing but the footer below this line
 
-    private val titlePaint = textPaint(20f, bold = true)
-    private val headingPaint = textPaint(13f, bold = true)
-    private val bodyPaint = textPaint(10.5f)
-    private val boldBodyPaint = textPaint(10.5f, bold = true)
+    private val namePaint = textPaint(20f, bold = true)
+    private val figurePaint = textPaint(17f, bold = true)
+    private val headingPaint = textPaint(12.5f, bold = true)
+    private val bodyPaint = textPaint(10f)
+    private val boldBodyPaint = textPaint(10f, bold = true)
     private val smallPaint = textPaint(8.5f)
     private val linePaint = Paint().apply { color = Color.BLACK; strokeWidth = 0.8f }
     private val lightLinePaint = Paint().apply { color = Color.GRAY; strokeWidth = 0.4f }
+    private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 0.8f; style = Paint.Style.STROKE }
     private val chartLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 1.2f }
     private val chartDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; style = Paint.Style.FILL }
     private val targetPaint = Paint().apply {
@@ -67,165 +76,195 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
     }
 
     private var y = 0f
-    private lateinit var canvas: Canvas
+    private lateinit var document: PdfDocument
+    private lateinit var page: PdfDocument.Page
+    private lateinit var data: ReportData
+    private var pageNumber = 0
+    private var pageCount = 0
+    private val canvas: Canvas get() = page.canvas
 
     /** Writes the report to [file] (overwriting it). */
     fun write(data: ReportData, file: File) {
-        val document = PdfDocument()
-        try {
-            val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create())
-            canvas = page.canvas
-            y = margin
-            drawContent(data)
-            drawFooter()
-            document.finishPage(page)
+        this.data = data
+        // Once to count the pages, then again to write "Page 1 of 2" on them.
+        pageCount = 0
+        pageCount = render { }
+        render { document ->
             file.parentFile?.mkdirs()
             file.outputStream().use { document.writeTo(it) }
+        }
+    }
+
+    /** Draws every page and says how many there were. */
+    private fun render(use: (PdfDocument) -> Unit): Int {
+        document = PdfDocument()
+        try {
+            pageNumber = 0
+            startPage()
+            drawContent()
+            finishPage()
+            use(document)
+            return pageNumber
         } finally {
             document.close()
         }
     }
 
-    private fun drawContent(data: ReportData) {
-        // Only exercises measured on two or more days can show a line.
-        val charts = data.romTrends.filter { it.points.size >= 2 }
-        // Measured, not guessed: a long exercise name wraps, and a wrapped line is 13pt the
-        // guard would otherwise miss, which is how a "one-page" report grows a second page.
-        val chartSpace = if (charts.isEmpty()) 0f else CHART_GAP + headingHeight(romHeading) + romChartHeight(charts.first())
+    private fun startPage() {
+        pageNumber++
+        page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
+        y = TOP
+    }
 
-        // ----- Header -----
-        text(ctx.getString(R.string.report_title), titlePaint)
-        y += 4f
-        text(ctx.getString(R.string.report_patient, data.patientName), bodyPaint)
-        text(ctx.getString(R.string.report_doctor, data.doctorName.ifBlank { "–" }), bodyPaint)
-        text(ctx.getString(R.string.report_period, date(data.fromDay), date(data.toDay)), bodyPaint)
-        y += 4f
-        canvas.drawLine(margin, y, margin + contentWidth, y, linePaint)
-        y += 10f
+    private fun finishPage() {
+        drawFooter()
+        document.finishPage(page)
+    }
 
-        // ----- Exercises -----
-        heading(ctx.getString(R.string.report_exercises))
+    /** Starts a new page unless [height] more points fit on this one. */
+    private fun makeRoom(height: Float): Boolean {
+        if (y + height <= footerTop) return false
+        finishPage()
+        startPage()
+        // Whose page this is, for when the sheets get separated.
+        text("${data.patientName}  ·  ${period()}", smallPaint)
+        y += 6f
+        return true
+    }
+
+    private fun drawContent() {
+        drawHeader()
+        drawFigures()
+        drawExercises()
+        drawPain()
+        drawMovement()
+        drawMedicines()
+        drawDays()
+    }
+
+    private fun drawHeader() {
+        text(ctx.getString(R.string.report_title), bodyPaint)
+        text(data.patientName, namePaint)
+        text(ctx.getString(R.string.report_doctor, data.doctorName.ifBlank { DASH }) + "  ·  " + period(), bodyPaint)
+        y += 6f
+    }
+
+    private class Figure(val value: String, val label: String, val detail: String)
+
+    /** The four figures to read first, side by side in one box. */
+    private fun drawFigures() {
+        val average = data.painScoreAverage
+        val highest = data.painScoreHighest
+        val figures = listOf(
+            Figure(doneOf(data.sessions), ctx.getString(R.string.report_figure_sessions), percent(data.sessions)),
+            Figure(doneOf(data.doses), ctx.getString(R.string.report_figure_doses), percent(data.doses)),
+            Figure(
+                average?.let { ctx.getString(R.string.report_out_of_ten, String.format(Locale.US, "%.1f", it)) } ?: DASH,
+                ctx.getString(R.string.report_figure_pain),
+                highest?.let { ctx.getString(R.string.report_pain_highest, it) }.orEmpty(),
+            ),
+            Figure(data.painStopCount?.toString() ?: DASH, ctx.getString(R.string.report_figure_stops), ""),
+        )
+        val cell = contentWidth / figures.size
+        val columns = figures.map { f ->
+            listOf(f.value to figurePaint, f.label to smallPaint, f.detail to smallPaint)
+                .filter { it.first.isNotEmpty() }
+                .map { (words, paint) -> layout(words, paint, cell - 16f) }
+        }
+        val height = columns.maxOf { c -> c.sumOf { it.height } } + 16f
+        canvas.drawRect(margin, y, margin + contentWidth, y + height, boxPaint)
+        columns.forEachIndexed { i, column ->
+            val x = margin + cell * i
+            if (i > 0) canvas.drawLine(x, y, x, y + height, lightLinePaint)
+            var top = y + 8f
+            column.forEach { line ->
+                canvas.withTranslation(x + 8f, top) { line.draw(this) }
+                top += line.height
+            }
+        }
+        y += height + 12f
+    }
+
+    private fun drawExercises() {
+        heading(ctx.getString(R.string.report_exercises), keepWith = 60f)
         if (data.exercises.isEmpty()) {
             text(ctx.getString(R.string.report_no_exercises), bodyPaint)
         } else {
-            val widths = floatArrayOf(0.26f, 0.13f, 0.10f, 0.13f, 0.12f, 0.26f)
-            tableRow(
-                listOf(
-                    ctx.getString(R.string.col_exercise), ctx.getString(R.string.col_sessions), ctx.getString(R.string.col_total_reps),
-                    ctx.getString(R.string.col_warning_reps), ctx.getString(R.string.col_best_angle), ctx.getString(R.string.col_common_warning),
-                ),
-                widths, boldBodyPaint, underline = true,
+            table(
+                widths = floatArrayOf(0.32f, 0.12f, 0.10f, 0.18f, 0.28f),
+                header = listOf(R.string.col_exercise, R.string.col_sessions, R.string.col_total_reps, R.string.col_angle, R.string.col_warnings),
+                rows = data.exercises.map { row ->
+                    listOf(
+                        name(row.exerciseId, row.side),
+                        ctx.getString(R.string.report_done_of, row.sessionsDone, row.sessionsPlanned),
+                        row.totalReps.toString(),
+                        angles(row),
+                        warnings(row),
+                    )
+                },
             )
-            // Keep room for: medicines (heading + 3 rows), streak and pain, pain stops (heading + 2 rows).
-            limited(data.exercises, maxRows = 8, reserveBelow = 285f) { row ->
-                val def = Exercises.byId(row.exerciseId)
-                val name = (Exercises.nameRes(row.exerciseId)?.let(ctx::getString) ?: com.physiosaathi.domain.CustomExercise.nameOf(row.exerciseId) ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
-                val warning = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: ctx.getString(R.string.report_none)
-                val best = row.bestAngle?.let { "${it.roundToInt()}\u00b0" } ?: "\u2013"
-                tableRow(
-                    listOf(name, "${row.sessionsDone} / ${row.sessionsPlanned}", row.totalReps.toString(), row.repsWithWarning.toString(), best, warning),
-                    widths, bodyPaint,
-                )
-            }
         }
-        y += 8f
+        y += SECTION_GAP
+    }
 
-        // ----- Medicines -----
-        heading(ctx.getString(R.string.report_medicines))
-        if (data.medicines.isEmpty()) {
-            text(ctx.getString(R.string.report_no_medicines), bodyPaint)
-        } else {
-            val widths = floatArrayOf(0.55f, 0.45f)
-            tableRow(listOf(ctx.getString(R.string.col_medicine), ctx.getString(R.string.col_doses)), widths, boldBodyPaint, underline = true)
-            // Keep room for: streak, pain stops (heading + 2 rows).
-            limited(data.medicines, maxRows = 8, reserveBelow = 150f) { m ->
-                val name = if (m.dose.isBlank()) m.name else "${m.name} (${m.dose})"
-                tableRow(listOf(name, "${m.taken} / ${m.scheduled}"), widths, bodyPaint)
-            }
+    private fun drawPain() {
+        heading(ctx.getString(R.string.report_pain), keepWith = 50f)
+        if (data.sessionsRecorded == 0) {
+            text(ctx.getString(R.string.report_pain_unknown), bodyPaint)
+            y += SECTION_GAP
+            return
         }
-        y += 8f
-
-        // ----- Streak and missed days -----
-        heading(ctx.getString(R.string.report_adherence))
-        text(ctx.getString(R.string.report_streak, data.currentStreak) + "     " + ctx.getString(R.string.report_days_missed, data.daysMissed), bodyPaint)
         if (data.painCounts.isNotEmpty()) {
             text(
-                ctx.getString(
-                    R.string.report_pain_summary,
-                    data.painCounts[0] ?: 0,
-                    data.painCounts[1] ?: 0,
-                    data.painCounts[2] ?: 0,
-                ),
+                ctx.getString(R.string.report_pain_summary, data.painCounts[0] ?: 0, data.painCounts[1] ?: 0, data.painCounts[2] ?: 0),
                 bodyPaint,
             )
         }
-        if (data.painScoreAverage != null && data.painScoreHighest != null) {
-            text(
-                ctx.getString(
-                    R.string.report_pain_score,
-                    String.format(java.util.Locale.US, "%.1f", data.painScoreAverage),
-                    data.painScoreHighest,
-                ),
-                bodyPaint,
-            )
-        }
-        text(stepsLine(data.steps), bodyPaint)
-        // Walking, on one line. It sits with the adherence figures rather than in a section of
-        // its own because this report has exactly one page and a heading costs more than it
-        // tells a doctor who can read the line.
-        text(walkingLine(data.walking), bodyPaint)
-        y += 8f
-
-        // ----- Pain stops -----
-        heading(ctx.getString(R.string.report_pain_stops))
         if (data.painStops.isEmpty()) {
             text(ctx.getString(R.string.report_no_pain_stops), bodyPaint)
         } else {
-            val widths = floatArrayOf(0.25f, 0.15f, 0.60f)
-            tableRow(listOf(ctx.getString(R.string.col_date), ctx.getString(R.string.col_time), ctx.getString(R.string.col_exercise)), widths, boldBodyPaint, underline = true)
-            // Leave room for one range-of-motion line below, if there is one to draw.
-            limited(data.painStops, maxRows = 20, reserveBelow = chartSpace) { p ->
-                val at = Instant.ofEpochMilli(p.startedAtMillis).atZone(ZoneId.systemDefault())
-                val def = Exercises.byId(p.exerciseId)
-                val name = (Exercises.nameRes(p.exerciseId)?.let(ctx::getString) ?: com.physiosaathi.domain.CustomExercise.nameOf(p.exerciseId) ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
-                tableRow(
-                    listOf(
-                        at.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
-                        at.toLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)),
-                        name,
-                    ),
-                    widths, bodyPaint,
-                )
-            }
+            table(
+                widths = floatArrayOf(0.30f, 0.70f),
+                header = listOf(R.string.report_figure_stops, R.string.col_exercise),
+                rows = data.painStops.map { stop ->
+                    listOf(dateAndTime(stop.startedAtMillis), name(stop.exerciseId, stop.side))
+                },
+            )
         }
-
-        // ----- How far the joint moves -----
-        // Last on the page on purpose: drawn only with the room that is genuinely left over,
-        // so a patient with a long list of pain stops still gets a complete report.
-        if (charts.isNotEmpty() && y + chartSpace <= footerTop) {
-            y += CHART_GAP
-            heading(romHeading)
-            for (trend in charts) {
-                if (y + romChartHeight(trend) > footerTop) break
-                drawRomChart(trend)
-            }
-        }
+        y += SECTION_GAP
     }
 
-    /**
-     * One range-of-motion line: the patient's own measurements, with a dashed line at the
-     * angle the exercise asks for. Black and white, like the rest of the page.
-     */
-    private fun drawRomChart(trend: RomTrend) {
-        text(chartTitle(trend), boldBodyPaint)
-        val top = y
-        val left = margin + 4f
-        val width = contentWidth - 8f
+    /** One line per exercise measured on two or more days, up to three side by side. */
+    private fun drawMovement() {
+        val charts = data.romTrends.filter { it.points.size >= 2 }
+        if (charts.isEmpty()) return
+        val columns = minOf(charts.size, 3)
+        val width = (contentWidth - CHART_GAP * (columns - 1)) / columns
+        val rows = charts.chunked(columns)
+        val help = layout(ctx.getString(R.string.report_chart_help), smallPaint, contentWidth)
+
+        fun height(row: List<RomTrend>) = row.maxOf { titleOf(it, width).height + datesOf(it, width).height } + CHART_HEIGHT + 12f
+
+        heading(ctx.getString(R.string.progress_rom_title), keepWith = help.height + 3f + height(rows.first()))
+        draw(help)
+        for (row in rows) {
+            val height = height(row)
+            makeRoom(height)
+            // The lines sit level even when one name wraps and the other does not.
+            val titles = row.maxOf { titleOf(it, width).height }
+            row.forEachIndexed { i, trend -> drawChart(trend, margin + i * (width + CHART_GAP), width, titles) }
+            y += height
+        }
+        y += SECTION_GAP - 4f
+    }
+
+    /** One range-of-motion line: the patient's own measurements, and a dashed line at the angle the exercise asks for. */
+    private fun drawChart(trend: RomTrend, left: Float, width: Float, titleHeight: Int) {
+        canvas.withTranslation(left, y) { titleOf(trend, width).draw(this) }
+        val top = y + titleHeight + 2f
         val points = trend.points
 
-        fun px(index: Int): Float =
-            if (points.size == 1) left + width / 2f else left + width * index / (points.size - 1)
-
+        fun px(index: Int): Float = left + 3f + (width - 6f) * index / (points.size - 1)
         fun py(angle: Float): Float = top + CHART_HEIGHT * (1f - trend.heightOf(angle))
 
         canvas.drawLine(left, top, left, top + CHART_HEIGHT, lightLinePaint)
@@ -235,42 +274,119 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         for (i in 1 until points.size) {
             canvas.drawLine(px(i - 1), py(points[i - 1].angle), px(i), py(points[i].angle), chartLinePaint)
         }
-        points.forEachIndexed { i, point -> canvas.drawCircle(px(i), py(point.angle), 1.8f, chartDotPaint) }
+        points.forEachIndexed { i, point -> canvas.drawCircle(px(i), py(point.angle), 1.6f, chartDotPaint) }
+        canvas.withTranslation(left, top + CHART_HEIGHT + 2f) { datesOf(trend, width).draw(this) }
+    }
 
-        y = top + CHART_HEIGHT + 2f
-        text(chartDates(trend), smallPaint)
-        y += 4f
+    private fun drawMedicines() {
+        heading(ctx.getString(R.string.report_medicines), keepWith = 40f)
+        if (data.medicines.isEmpty()) {
+            text(ctx.getString(R.string.report_no_medicines), bodyPaint)
+        } else {
+            table(
+                widths = floatArrayOf(0.62f, 0.38f),
+                header = listOf(R.string.col_medicine, R.string.col_doses),
+                rows = data.medicines.map { m ->
+                    listOf(
+                        medicine(m),
+                        ctx.getString(R.string.report_done_of, m.taken, m.scheduled),
+                    )
+                },
+            )
+        }
+        y += SECTION_GAP
+    }
+
+    /** The name and how much of it, in the words of the medicine cards (see MedicineRow). */
+    private fun medicine(m: MedicineReportRow): String = when {
+        m.dose.isBlank() -> m.name
+        m.timesADay > 1 -> m.name + "  ·  " + ctx.getString(R.string.med_total_dose_each, m.dose)
+        else -> m.name + "  ·  " + ctx.getString(R.string.med_total_dose, m.dose)
+    }
+
+    private fun drawDays() {
+        heading(ctx.getString(R.string.report_days), keepWith = 80f)   // all of it, so no page holds one last line
+        val days = data.days
+        text(
+            if (days.planned == 0) ctx.getString(R.string.report_days_none)
+            else ctx.getString(R.string.report_days_line, days.complete, days.partial, days.missed) +
+                "  " + ctx.getString(R.string.report_streak, data.currentStreak),
+            bodyPaint,
+        )
+        text(stepsLine(data.steps), bodyPaint)
+        text(walkingLine(data.walking), bodyPaint)
     }
 
     private fun drawFooter() {
         var fy = footerTop + 10f
         canvas.drawLine(margin, fy, margin + contentWidth, fy, linePaint)
-        fy += 6f
-        for (line in listOf(
-            ctx.getString(R.string.report_footer),
-            ctx.getString(R.string.report_generated_on, date(LocalDate.now().toEpochDay())),
-            ctx.getString(R.string.disclaimer_text),
-        )) {
+        fy += 5f
+        val created = ctx.getString(R.string.report_generated_on, date(LocalDate.now().toEpochDay()))
+        val pages = if (pageCount > 1) "  ·  " + ctx.getString(R.string.report_page_of, pageNumber, pageCount) else ""
+        val madeFrom = data.savedAtMillis?.let { ctx.getString(R.string.doctor_report_footer, dateAndTime(it)) }
+            ?: ctx.getString(R.string.report_footer)
+        for (line in listOf(madeFrom, ctx.getString(R.string.disclaimer_text), created + pages)) {
             val layout = layout(line, smallPaint, contentWidth)
             canvas.withTranslation(margin, fy) { layout.draw(this) }
-            fy += layout.height + 2f
+            fy += layout.height + 1f
         }
     }
 
-    // ---------- Small drawing helpers ----------
+    // ---------- The words in the cells ----------
 
-    private val romHeading: String get() = ctx.getString(R.string.progress_rom_title)
-
-    private fun chartTitle(trend: RomTrend): String {
-        val definition = Exercises.byId(trend.exerciseId)
-        val name = (definition?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(trend.exerciseId) ?: trend.exerciseId) +
-            sideSuffix(trend.side, definition?.oneSided == true)
-        return name + "   " + ctx.getString(R.string.progress_first_best, trend.first.roundToInt(), trend.best.roundToInt())
+    private fun period(): String {
+        val days = (data.toDay - data.fromDay + 1).toInt()
+        return ctx.getString(R.string.report_period, date(data.fromDay), date(data.toDay)) +
+            " (" + ctx.resources.getQuantityString(R.plurals.progress_streak_days, days, days) + ")"
     }
 
-    private fun chartDates(trend: RomTrend): String =
-        date(trend.points.first().day) + " – " + date(trend.points.last().day) +
-            "     - - " + ctx.getString(R.string.progress_degrees, trend.targetAngle.roundToInt())
+    private fun doneOf(figure: DoneOf?): String =
+        figure?.let { ctx.getString(R.string.report_done_of, it.done, it.planned) } ?: DASH
+
+    private fun percent(figure: DoneOf?): String =
+        figure?.takeIf { it.planned > 0 }?.let { "${(100f * it.done / it.planned).roundToInt()}%" }.orEmpty()
+
+    /**
+     * "143° → 121° (119°)": the first day, the last day and the best. Only the best when there was
+     * one day of it, and a dash when it was never measured. The last day is there because a joint
+     * that moves less than it did has a best that says nothing of the kind.
+     */
+    private fun angles(row: ExerciseReportRow): String {
+        val best = row.bestAngle?.roundToInt() ?: return DASH
+        val trend = data.trendOf(row)?.takeIf { it.points.size >= 2 } ?: return "($best°)"
+        return "${firstToLast(trend)} ($best°)"
+    }
+
+    private fun firstToLast(trend: RomTrend) = "${trend.first.roundToInt()}° → ${trend.latest.roundToInt()}°"
+
+    private fun warnings(row: ExerciseReportRow): String {
+        if (row.totalReps == 0) return DASH
+        if (row.repsWithWarning == 0) return ctx.getString(R.string.report_none)
+        val reps = ctx.resources.getQuantityString(R.plurals.report_warning_reps, row.repsWithWarning, row.repsWithWarning)
+        val most = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: return reps
+        return "$reps: $most"
+    }
+
+    private fun name(exerciseId: String, side: Side): String {
+        val name = Exercises.nameRes(exerciseId)?.let(ctx::getString) ?: CustomExercise.nameOf(exerciseId) ?: exerciseId
+        if (Exercises.byId(exerciseId)?.oneSided != true) return name
+        return when (side) {
+            Side.LEFT -> name + " – " + ctx.getString(R.string.side_left)
+            Side.RIGHT -> name + " – " + ctx.getString(R.string.side_right)
+            Side.EITHER -> name
+        }
+    }
+
+    private fun titleOf(trend: RomTrend, width: Float) = layout(
+        name(trend.exerciseId, trend.side) + ": " + firstToLast(trend),
+        bodyPaint, width,
+    )
+
+    private fun datesOf(trend: RomTrend, width: Float) = layout(
+        date(trend.points.first().day) + " – " + date(trend.points.last().day) + "\n" +
+            ctx.getString(R.string.report_chart_target, trend.targetAngle.roundToInt()),
+        smallPaint, width,
+    )
 
     /** Every step the phone counted, or a plain "none": see [walkingLine]. */
     private fun stepsLine(steps: StepReport?): String =
@@ -297,75 +413,67 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         if (metres >= 1000) ctx.getString(R.string.walk_km_value, metres / 1000f)
         else ctx.getString(R.string.walk_m_value, metres)
 
-    /** Exactly what [heading] will spend: the wrapped text, its 3pt gap and its own 2pt. */
-    private fun headingHeight(s: String): Float = layout(s, headingPaint, contentWidth).height + 3f + 2f
+    private fun dateAndTime(millis: Long): String {
+        val at = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        val time = at.toLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        return date(at.toLocalDate().toEpochDay()) + ", " + time
+    }
 
-    /** Exactly what [drawRomChart] will spend, wrapped lines included. */
-    private fun romChartHeight(trend: RomTrend): Float =
-        layout(chartTitle(trend), boldBodyPaint, contentWidth).height + 3f +
-            CHART_HEIGHT + 2f +
-            layout(chartDates(trend), smallPaint, contentWidth).height + 3f +
-            4f
+    private fun date(epochDay: Long): String =
+        LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 
-    private fun heading(s: String) {
-        text(s, headingPaint)
+    // ---------- Small drawing helpers ----------
+
+    /** A section heading, moved to the next page if [keepWith] points under it would not fit here. */
+    private fun heading(s: String, keepWith: Float) {
+        val layout = layout(s, headingPaint, contentWidth)
+        makeRoom(layout.height + 5f + keepWith)
+        draw(layout)
         y += 2f
     }
 
     /** Draws wrapped text across the full width and moves the cursor down. */
     private fun text(s: String, paint: TextPaint) {
         val layout = layout(s, paint, contentWidth)
+        if (y > TOP) makeRoom(layout.height.toFloat())
+        draw(layout)
+    }
+
+    private fun draw(layout: StaticLayout) {
         canvas.withTranslation(margin, y) { layout.draw(this) }
         y += layout.height + 3f
     }
 
-    /** One table row. Each cell wraps to at most 2 lines; the row is as tall as its tallest cell. */
-    private fun tableRow(cells: List<String>, widths: FloatArray, paint: TextPaint, underline: Boolean = false) {
+    /** A table that goes on to the next page when it has to, with its header again at the top. */
+    private fun table(widths: FloatArray, header: List<Int>, rows: List<List<String>>) {
+        val head = cells(header.map(ctx::getString), widths, boldBodyPaint)
+        drawRow(head, widths, linePaint)
+        for (row in rows) {
+            val cells = cells(row, widths, bodyPaint)
+            if (makeRoom(cells.maxOf { it.height } + ROW_SPACE)) drawRow(head, widths, linePaint)
+            drawRow(cells, widths, lightLinePaint)
+        }
+    }
+
+    private fun cells(words: List<String>, widths: FloatArray, paint: TextPaint): List<StaticLayout> =
+        words.mapIndexed { i, cell -> layout(cell, paint, contentWidth * widths[i] - 8f) }
+
+    /** One table row, as tall as its tallest cell, with a line under it. */
+    private fun drawRow(cells: List<StaticLayout>, widths: FloatArray, line: Paint) {
         var x = margin
-        var rowHeight = 0
         cells.forEachIndexed { i, cell ->
-            val w = contentWidth * widths[i] - 6f
-            val layout = layout(cell, paint, w, maxLines = 2)
-            canvas.withTranslation(x, y) { layout.draw(this) }
-            rowHeight = maxOf(rowHeight, layout.height)
+            canvas.withTranslation(x, y) { cell.draw(this) }
             x += contentWidth * widths[i]
         }
-        y += rowHeight + 3f
-        canvas.drawLine(margin, y - 1.5f, margin + contentWidth, y - 1.5f, if (underline) linePaint else lightLinePaint)
-        y += 2f
+        y += cells.maxOf { it.height } + 1.5f
+        canvas.drawLine(margin, y, margin + contentWidth, y, line)
+        y += ROW_SPACE - 1.5f
     }
 
-    /**
-     * Draws the items while there is room, keeping [reserveBelow] points free for the sections
-     * that come after. Stops after [maxRows] items. Anything left over becomes "…and N more".
-     */
-    private fun <T> limited(items: List<T>, maxRows: Int, reserveBelow: Float = 0f, draw: (T) -> Unit) {
-        val limitY = footerTop - reserveBelow
-        var drawn = 0
-        for (item in items) {
-            val isLast = drawn == items.size - 1
-            // Need room for this row (at most 2 lines) and, unless it is the last one, a "…more" line.
-            val needed = MAX_ROW_HEIGHT + if (isLast) 0f else MORE_LINE_HEIGHT
-            if (drawn >= maxRows || y + needed > limitY) break
-            draw(item)
-            drawn++
-        }
-        if (drawn < items.size) text(ctx.getString(R.string.report_more, items.size - drawn), bodyPaint)
-    }
-
-    private fun layout(s: String, paint: TextPaint, width: Float, maxLines: Int = Int.MAX_VALUE): StaticLayout =
+    private fun layout(s: String, paint: TextPaint, width: Float): StaticLayout =
         StaticLayout.Builder.obtain(s, 0, s.length, paint, width.toInt())
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setMaxLines(maxLines)
-            .setEllipsize(TextUtils.TruncateAt.END)
             .build()
-
-    private companion object {
-        const val MAX_ROW_HEIGHT = 32f     // a table row with 2 lines of text
-        const val MORE_LINE_HEIGHT = 16f   // the "…and N more" line
-        const val CHART_HEIGHT = 46f   // the drawn line itself; the rest is measured
-        const val CHART_GAP = 8f       // breathing room above the section
-    }
 
     private fun textPaint(size: Float, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.BLACK
@@ -373,13 +481,13 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
 
-    private fun date(epochDay: Long): String =
-        LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-
-    private fun sideSuffix(side: Side, oneSided: Boolean): String = when {
-        !oneSided -> ""
-        side == Side.LEFT -> " – " + ctx.getString(R.string.side_left)
-        side == Side.RIGHT -> " – " + ctx.getString(R.string.side_right)
-        else -> ""
+    private companion object {
+        /** Not measured. Never a zero, which would be a measurement. */
+        const val DASH = "–"
+        const val TOP = 32f
+        const val ROW_SPACE = 4.5f      // what a table row takes besides its words
+        const val SECTION_GAP = 8f
+        const val CHART_HEIGHT = 40f    // the drawn line itself; the rest is measured
+        const val CHART_GAP = 20f       // between two charts side by side
     }
 }

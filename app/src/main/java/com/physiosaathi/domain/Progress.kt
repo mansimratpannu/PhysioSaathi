@@ -114,8 +114,4 @@ object Progress {
         }
         return count
     }
-
-    /** Days in the range that had a plan but were not completed. Today is only counted once it is over. */
-    fun missedDays(statuses: Collection<DayStatus>, today: Long): Int =
-        statuses.count { s -> s.day < today && s.planned > 0 && s.kind != DayKind.COMPLETE }
 }

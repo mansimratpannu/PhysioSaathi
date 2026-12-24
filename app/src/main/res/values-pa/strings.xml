@@ -380,23 +380,56 @@
     <!-- TODO: native speaker check -->
     <string name="report_since_last_visit">ਪਿਛਲੀ ਮੁਲਾਕਾਤ ਤੋਂ</string>
     <!-- TODO: native speaker check -->
-    <string name="report_change_dates">ਤਾਰੀਖ਼ਾਂ ਬਦਲੋ</string>
-    <!-- TODO: native speaker check -->
-    <string name="report_preview">ਝਲਕ</string>
+    <string name="report_preview">ਡਾਕਟਰ ਨੂੰ ਇਹ ਮਿਲੇਗਾ</string>
     <!-- TODO: native speaker check -->
     <string name="report_creating">ਰਿਪੋਰਟ ਬਣ ਰਹੀ ਹੈ…</string>
     <!-- TODO: native speaker check -->
     <string name="report_error">ਰਿਪੋਰਟ ਨਹੀਂ ਬਣ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
     <!-- TODO: native speaker check -->
-    <string name="action_share_whatsapp">ਵਟਸਐਪ ਉੱਤੇ ਭੇਜੋ</string>
-    <!-- TODO: native speaker check -->
     <string name="report_share_title">ਰਿਪੋਰਟ ਡਾਕਟਰ ਨੂੰ ਭੇਜੋ</string>
+    <string name="report_since_plan">ਯੋਜਨਾ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ</string> <!-- TODO: native speaker check -->
+    <string name="report_last_7">ਪਿਛਲੇ 7 ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="report_last_30">ਪਿਛਲੇ 30 ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="report_last_90">ਪਿਛਲੇ 90 ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="report_other_dates">ਹੋਰ ਤਾਰੀਖ਼ਾਂ</string> <!-- TODO: native speaker check -->
+    <string name="report_first_day">ਪਹਿਲਾ ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="report_last_day">ਆਖ਼ਰੀ ਦਿਨ</string> <!-- TODO: native speaker check -->
+    <string name="report_empty">ਇਨ੍ਹਾਂ ਦਿਨਾਂ ਵਿੱਚ ਨਾ ਕੋਈ ਯੋਜਨਾ ਸੀ, ਨਾ ਕੁਝ ਦਰਜ ਹੋਇਆ। ਉੱਪਰ ਹੋਰ ਦਿਨ ਚੁਣੋ।</string> <!-- TODO: native speaker check -->
+    <string name="report_preview_hint">ਵੱਡਾ ਕਰਨ ਲਈ ਪੰਨੇ ਉੱਤੇ ਟੈਪ ਕਰੋ।</string> <!-- TODO: native speaker check -->
+    <string name="report_enlarge">ਵੱਡਾ ਕਰੋ</string> <!-- TODO: native speaker check -->
+    <string name="report_share">ਰਿਪੋਰਟ ਭੇਜੋ</string> <!-- TODO: native speaker check -->
+    <plurals name="report_pages"> <!-- TODO: native speaker check -->
+        <item quantity="one">%d ਪੰਨਾ</item>
+        <item quantity="other">%d ਪੰਨੇ</item>
+    </plurals>
+    <!-- The figures, on the screen and at the top of the PDF. -->
+    <string name="report_figure_sessions">ਕਸਰਤ ਦੇ ਸੈਸ਼ਨ ਪੂਰੇ</string> <!-- TODO: native speaker check -->
+    <string name="report_figure_doses">ਦਵਾਈ ਦੀਆਂ ਖ਼ੁਰਾਕਾਂ ਲਈਆਂ</string> <!-- TODO: native speaker check -->
+    <string name="report_figure_pain">ਕਸਰਤ ਤੋਂ ਬਾਅਦ ਔਸਤ ਦਰਦ</string> <!-- TODO: native speaker check -->
+    <string name="report_figure_stops">ਦਰਦ ਕਾਰਨ ਰੋਕਿਆ</string> <!-- TODO: native speaker check -->
+    <string name="report_figure_steps">ਰੋਜ਼ ਔਸਤ ਕਦਮ</string> <!-- TODO: native speaker check -->
+    <string name="report_figure_walks">ਦਰਜ ਸੈਰ</string> <!-- TODO: native speaker check -->
+    <string name="report_done_of">%2$d ਵਿੱਚੋਂ %1$d</string> <!-- TODO: native speaker check -->
+    <string name="report_out_of_ten">%1$s / 10</string> <!-- TODO: native speaker check -->
+    <string name="report_pain_highest">ਸਭ ਤੋਂ ਵੱਧ: %1$d</string> <!-- TODO: native speaker check -->
+    <string name="report_page_of">ਪੰਨਾ %1$d / %2$d</string> <!-- TODO: native speaker check -->
 
     <!-- ===== PDF report ===== -->
+    <string name="col_angle">ਕੋਣ: ਪਹਿਲਾ → ਆਖ਼ਰੀ (ਸਭ ਤੋਂ ਵਧੀਆ)</string> <!-- TODO: native speaker check -->
+    <string name="col_warnings">ਤਰੀਕੇ ਦੀਆਂ ਚੇਤਾਵਨੀਆਂ</string> <!-- TODO: native speaker check -->
+    <plurals name="report_warning_reps"> <!-- TODO: native speaker check -->
+        <item quantity="one">%d ਵਾਰ</item>
+        <item quantity="other">%d ਵਾਰ</item>
+    </plurals>
+    <string name="report_pain">ਦਰਦ</string> <!-- TODO: native speaker check -->
+    <string name="report_pain_unknown">ਕੋਈ ਕਸਰਤ ਦਰਜ ਨਹੀਂ ਹੋਈ, ਇਸ ਲਈ ਦਰਦ ਮਾਪਿਆ ਨਹੀਂ ਗਿਆ।</string> <!-- TODO: native speaker check -->
+    <string name="report_chart_help">ਹਰ ਬਿੰਦੂ ਇੱਕ ਦਿਨ ਹੈ। ਜਿੰਨਾ ਉੱਪਰ, ਜੋੜ ਓਨਾ ਵੱਧ ਹਿੱਲਿਆ। ਟੁੱਟੀ ਰੇਖਾ ਉਹ ਕੋਣ ਹੈ ਜਿਸ ਉੱਤੇ ਇੱਕ ਵਾਰ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="report_chart_target">ਟੁੱਟੀ ਰੇਖਾ: %1$d°</string> <!-- TODO: native speaker check -->
+    <string name="report_days">ਦਿਨ ਅਤੇ ਤੁਰਨਾ</string> <!-- TODO: native speaker check -->
+    <string name="report_days_line">ਸਭ ਕੁਝ ਪੂਰਾ: %1$d ਦਿਨ। ਕੁਝ ਪੂਰਾ: %2$d ਦਿਨ। ਕੁਝ ਨਹੀਂ ਕੀਤਾ: %3$d ਦਿਨ।</string> <!-- TODO: native speaker check -->
+    <string name="report_days_none">ਇਨ੍ਹਾਂ ਦਿਨਾਂ ਵਿੱਚ ਕੋਈ ਯੋਜਨਾ ਨਹੀਂ ਸੀ।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="report_title">ਫਿਜ਼ੀਓ ਸਾਥੀ – ਘਰੇਲੂ ਕਸਰਤ ਰਿਪੋਰਟ</string>
-    <!-- TODO: native speaker check -->
-    <string name="report_patient">ਮਰੀਜ਼: %1$s</string>
     <!-- TODO: native speaker check -->
     <string name="report_doctor">ਡਾਕਟਰ: %1$s</string>
     <!-- TODO: native speaker check -->
@@ -406,13 +439,9 @@
     <!-- TODO: native speaker check -->
     <string name="col_exercise">ਕਸਰਤ</string>
     <!-- TODO: native speaker check -->
-    <string name="col_sessions">ਸੈਸ਼ਨ ਕੀਤੇ / ਯੋਜਨਾ</string>
+    <string name="col_sessions">ਸੈਸ਼ਨ ਪੂਰੇ</string>
     <!-- TODO: native speaker check -->
     <string name="col_total_reps">ਕੁੱਲ ਵਾਰ</string>
-    <!-- TODO: native speaker check -->
-    <string name="col_warning_reps">ਚੇਤਾਵਨੀ ਵਾਲੇ ਵਾਰ</string>
-    <!-- TODO: native speaker check -->
-    <string name="col_common_warning">ਸਭ ਤੋਂ ਵੱਧ ਚੇਤਾਵਨੀ</string>
     <!-- TODO: native speaker check -->
     <string name="report_no_exercises">ਇਸ ਸਮੇਂ ਵਿੱਚ ਕੋਈ ਕਸਰਤ ਨਹੀਂ।</string>
     <!-- TODO: native speaker check -->
@@ -420,27 +449,15 @@
     <!-- TODO: native speaker check -->
     <string name="col_medicine">ਦਵਾਈ</string>
     <!-- TODO: native speaker check -->
-    <string name="col_doses">ਖ਼ੁਰਾਕਾਂ ਲਈਆਂ / ਤੈਅ</string>
+    <string name="col_doses">ਖ਼ੁਰਾਕਾਂ ਲਈਆਂ</string>
     <!-- TODO: native speaker check -->
     <string name="report_no_medicines">ਇਸ ਸਮੇਂ ਵਿੱਚ ਕੋਈ ਦਵਾਈ ਨਹੀਂ।</string>
     <!-- TODO: native speaker check -->
-    <string name="report_adherence">ਲਗਾਤਾਰ ਦਿਨ ਅਤੇ ਖੁੰਝੇ ਦਿਨ</string>
-    <!-- TODO: native speaker check -->
     <string name="report_streak">ਮੌਜੂਦਾ ਲਗਾਤਾਰ ਦਿਨ: %1$d</string>
-    <!-- TODO: native speaker check -->
-    <string name="report_days_missed">ਖੁੰਝੇ ਦਿਨ: %1$d</string>
-    <!-- TODO: native speaker check -->
-    <string name="report_pain_stops">ਦਰਦ ਕਾਰਨ ਰੋਕਿਆ</string>
-    <!-- TODO: native speaker check -->
-    <string name="col_date">ਤਾਰੀਖ਼</string>
-    <!-- TODO: native speaker check -->
-    <string name="col_time">ਸਮਾਂ</string>
     <!-- TODO: native speaker check -->
     <string name="report_no_pain_stops">ਇਸ ਸਮੇਂ ਵਿੱਚ ਦਰਦ ਕਾਰਨ ਕੋਈ ਰੁਕਾਵਟ ਨਹੀਂ।</string>
     <!-- TODO: native speaker check -->
     <string name="report_none">ਕੋਈ ਨਹੀਂ</string>
-    <!-- TODO: native speaker check -->
-    <string name="report_more">…ਅਤੇ %1$d ਹੋਰ</string>
     <!-- TODO: native speaker check -->
     <string name="report_footer">ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ ਉੱਤੇ ਫਿਜ਼ੀਓ ਸਾਥੀ ਦੁਆਰਾ ਬਣਾਈ ਗਈ। ਕੋਈ ਵੀਡੀਓ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।</string>
     <!-- TODO: native speaker check -->
@@ -460,7 +477,6 @@
     <string name="summary_pain_saved">ਸੰਭਾਲਿਆ ਗਿਆ। ਡਾਕਟਰ ਇਹ ਰਿਪੋਰਟ ਵਿੱਚ ਵੇਖਣਗੇ।</string>
     <string name="settings_sounds">ਆਵਾਜ਼</string>
     <string name="settings_sound_on">ਹਰ ਦੁਹਰਾਅ ਉੱਤੇ ਬੀਪ</string>
-    <string name="col_best_angle">ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਣ</string>
     <string name="report_pain_summary">ਸੈਸ਼ਨ ਤੋਂ ਬਾਅਦ ਦਰਦ — ਨਹੀਂ: %1$d, ਥੋੜ੍ਹਾ: %2$d, ਵੱਧ: %3$d</string>
     <string name="session_live_angle">%1$d°</string>
 
@@ -1206,8 +1222,6 @@
     <!-- TODO: native speaker check -->
     <string name="pain_worst">ਸਭ ਤੋਂ ਵੱਧ ਦਰਦ</string>
     <!-- TODO: native speaker check -->
-    <string name="report_pain_score">ਸੈਸ਼ਨਾਂ ਤੋਂ ਬਾਅਦ ਦਰਦ ਦਾ ਸਕੋਰ (0-10) — ਔਸਤ %1$s, ਸਭ ਤੋਂ ਵੱਧ %2$d</string>
-    <!-- TODO: native speaker check -->
     <string name="backup_auto">ਬਦਲਾਅ ਆਪਣੇ-ਆਪ ਸੰਭਾਲੋ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_auto_on">ਬਦਲਾਅ ਕਰਨ ਤੋਂ ਕੁਝ ਸਕਿੰਟ ਬਾਅਦ, ਜਾਂ ਫ਼ੋਨ ਦੇ ਦੁਬਾਰਾ ਆਨਲਾਈਨ ਹੋਣ ਤੇ, ਉਹ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਸੰਭਾਲੇ ਜਾਂਦੇ ਹਨ।</string> <!-- TODO: native speaker check -->
@@ -1336,6 +1350,13 @@
     <string name="doctor_share_text">ਮੈਂ ਚਾਹੁੰਦਾ/ਚਾਹੁੰਦੀ ਹਾਂ ਕਿ ਤੁਸੀਂ Physio Saathi ਵਿੱਚ ਮੇਰੇ ਡਾਕਟਰ ਬਣੋ।\n1. ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ ਲੌਗਇਨ ਪੰਨੇ ਤੇ ਸਭ ਤੋਂ ਉੱਪਰ ਡਾਕਟਰ ਚੁਣੋ।\n2. ਲੌਗ ਇਨ ਕਰੋ, ਜਾਂ ਖਾਤਾ ਬਣਾਓ।\n3. ਇਹ ਕੋਡ ਲਿਖੋ: %1$s\nਕੋਡ %2$s ਤੱਕ ਚੱਲੇਗਾ। ਤੁਸੀਂ ਮੇਰੀਆਂ ਕਸਰਤਾਂ, ਦਵਾਈਆਂ ਅਤੇ ਤਰੱਕੀ ਦੇਖ ਸਕੋਗੇ, ਅਤੇ ਮੇਰੀ ਯੋਜਨਾ ਭੇਜ ਸਕੋਗੇ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_tab_overview">ਝਲਕ</string> <!-- TODO: native speaker check -->
     <string name="doctor_tab_plan">ਯੋਜਨਾ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report">ਰਿਪੋਰਟ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report_detail">ਤਾਰੀਖਾਂ ਚੁਣੋ, ਪੜ੍ਹੋ ਅਤੇ PDF ਭੇਜੋ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report_of">%1$s: ਰਿਪੋਰਟ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report_until">ਉਨ੍ਹਾਂ ਦੇ ਫ਼ੋਨ ਨੇ %1$s ਨੂੰ ਜੋ ਰਿਕਾਰਡ ਸੰਭਾਲੇ, ਉਨ੍ਹਾਂ ਤੋਂ ਬਣੀ। ਰਿਪੋਰਟ ਉੱਥੇ ਤੱਕ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report_pages">PDF</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report_best_angle">ਸਭ ਤੋਂ ਵਧੀਆ ਕੋਣ: %1$d°</string> <!-- TODO: native speaker check -->
+    <string name="doctor_report_footer">ਡਾਕਟਰ ਦੇ ਫ਼ੋਨ ਉੱਤੇ ਫਿਜ਼ੀਓ ਸਾਥੀ ਦੁਆਰਾ, ਮਰੀਜ਼ ਦੇ ਫ਼ੋਨ ਦੇ %1$s ਨੂੰ ਸੰਭਾਲੇ ਰਿਕਾਰਡਾਂ ਤੋਂ ਬਣਾਈ ਗਈ। ਕੋਈ ਵੀਡੀਓ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_current_plan">ਮੌਜੂਦਾ ਯੋਜਨਾ</string>
     <string name="doctor_current_medicines">ਮੌਜੂਦਾ ਦਵਾਈਆਂ</string>
     <string name="doctor_no_medicines">ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਦਵਾਈ ਨਹੀਂ ਹੈ।</string>

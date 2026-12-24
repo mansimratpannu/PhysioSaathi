@@ -21,7 +21,6 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,10 +33,17 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Shows the chosen date; tapping it opens a calendar. Only today or later can be picked. */
+private const val MILLIS_PER_DAY = 86_400_000L
+
+/** Shows the chosen date; tapping it opens a calendar. Only days in [allowed] can be picked: today or later, unless told. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DateField(label: String, date: LocalDate?, onDateChange: (LocalDate?) -> Unit) {
+fun DateField(
+    label: String,
+    date: LocalDate?,
+    onDateChange: (LocalDate?) -> Unit,
+    allowed: LongRange = LocalDate.now().toEpochDay()..Long.MAX_VALUE,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     // The same white pill as a field, because to the person filling the form in it is one.
     Surface(
@@ -69,11 +75,10 @@ fun DateField(label: String, date: LocalDate?, onDateChange: (LocalDate?) -> Uni
     }
     if (open) {
         // The Material date picker works in UTC milliseconds at midnight.
-        val todayUtcMillis = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
         val state = rememberDatePickerState(
             initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayUtcMillis
+                override fun isSelectableDate(utcTimeMillis: Long) = Math.floorDiv(utcTimeMillis, MILLIS_PER_DAY) in allowed
             },
         )
         DatePickerDialog(

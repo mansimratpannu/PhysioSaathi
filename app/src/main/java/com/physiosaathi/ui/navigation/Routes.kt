@@ -42,6 +42,12 @@ object Routes {
     /** "I'm a doctor": the same screen, framed for a doctor; role comes from the invite. */
     const val DOCTOR = "doctor"
 
+    /** The report about one of the doctor's patients, made on the doctor's own phone. */
+    const val PATIENT_REPORT = "doctor/report/{email}"
+    const val ARG_EMAIL = "email"
+
+    fun patientReport(email: String) = "doctor/report/${android.net.Uri.encode(email)}"
+
     // The session screen receives which exercise to do, on which side, and how many reps.
     const val ARG_EXERCISE = "exerciseId"
     const val ARG_SIDE = "side"
