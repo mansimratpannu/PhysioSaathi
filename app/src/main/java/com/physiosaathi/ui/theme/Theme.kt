@@ -1,19 +1,22 @@
 package com.physiosaathi.ui.theme
 
-import androidx.annotation.FontRes
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
+import androidx.annotation.FontRes
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -21,9 +24,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.physiosaathi.R
 
 /**
@@ -333,62 +333,64 @@ private val PhysioShapes = Shapes(
 )
 
 /**
- * Bundled modern sans (Noto Sans, SIL OFL — see licenses/NotoSans-OFL.txt),
- * covering Latin, Devanagari (Hindi) and Gurmukhi (Punjabi) so every script
- * renders in the same clean family instead of whatever the phone ships.
- * Bundled, not downloadable: works offline and phones home to nobody.
- * The resolver falls through the list per glyph, so Hindi text uses the
- * Devanagari faces and Punjabi the Gurmukhi faces at the same weight.
+ * Plus Jakarta Sans for English, Anek for Hindi and Punjabi. Both SIL OFL, see licenses/.
+ *
+ * One family per language and not one list of them all: Compose picks a font by weight and does
+ * not look through a family for the one that has the letter. Both Aneks have Latin letters too, so
+ * a name or a dose written in English matches the Hindi around it. Bundled, not downloadable: it
+ * works offline and phones home to nobody. Each file holds every weight.
  */
-private val PhysioFontFamily = FontFamily(
-    Font(R.font.noto_sans_regular, FontWeight.Normal),
-    Font(R.font.noto_sans_medium, FontWeight.Medium),
-    Font(R.font.noto_sans_semibold, FontWeight.SemiBold),
-    Font(R.font.noto_sans_bold, FontWeight.Bold),
-    Font(R.font.noto_sans_devanagari_regular, FontWeight.Normal),
-    Font(R.font.noto_sans_devanagari_medium, FontWeight.Medium),
-    Font(R.font.noto_sans_devanagari_semibold, FontWeight.SemiBold),
-    Font(R.font.noto_sans_devanagari_bold, FontWeight.Bold),
-    Font(R.font.noto_sans_gurmukhi_regular, FontWeight.Normal),
-    Font(R.font.noto_sans_gurmukhi_medium, FontWeight.Medium),
-    Font(R.font.noto_sans_gurmukhi_semibold, FontWeight.SemiBold),
-    Font(R.font.noto_sans_gurmukhi_bold, FontWeight.Bold),
+@OptIn(ExperimentalTextApi::class)
+private fun family(@FontRes file: Int) = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(file, weight, variationSettings = FontVariation.Settings(weight, FontStyle.Normal))
+    },
 )
 
-// Slightly larger body text than the default: many of our users are older patients.
-private val BaseTypography = Typography()
-private fun androidx.compose.ui.text.TextStyle.physio() = copy(fontFamily = PhysioFontFamily)
-private val PhysioTypography = Typography(
-    displayLarge = BaseTypography.displayLarge.physio().copy(fontWeight = FontWeight.Bold),
-    displayMedium = BaseTypography.displayMedium.physio().copy(fontWeight = FontWeight.Bold),
-    displaySmall = BaseTypography.displaySmall.physio().copy(fontWeight = FontWeight.SemiBold),
-    headlineLarge = BaseTypography.headlineLarge.physio().copy(fontWeight = FontWeight.Bold),
-    headlineMedium = BaseTypography.headlineMedium.physio().copy(fontWeight = FontWeight.SemiBold),
-    headlineSmall = BaseTypography.headlineSmall.physio().copy(fontWeight = FontWeight.SemiBold),
-    titleLarge = BaseTypography.titleLarge.physio().copy(fontWeight = FontWeight.SemiBold),
-    titleMedium = BaseTypography.titleMedium.physio().copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = BaseTypography.titleSmall.physio().copy(fontWeight = FontWeight.Medium),
-    bodyLarge = BaseTypography.bodyLarge.physio().copy(fontSize = 18.sp, lineHeight = 26.sp),
-    bodyMedium = BaseTypography.bodyMedium.physio().copy(fontSize = 16.sp, lineHeight = 22.sp),
-    bodySmall = BaseTypography.bodySmall.physio(),
-    labelLarge = BaseTypography.labelLarge.physio().copy(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-    labelMedium = BaseTypography.labelMedium.physio().copy(fontWeight = FontWeight.Medium),
-    labelSmall = BaseTypography.labelSmall.physio().copy(fontWeight = FontWeight.Medium),
-)
+private val English = family(R.font.plus_jakarta_sans)
+private val Hindi = family(R.font.anek_devanagari)
+private val Punjabi = family(R.font.anek_gurmukhi)
 
 /**
- * Large headings a touch closer together, as in the design. English only: the letters of
- * Hindi and Punjabi hang from a joined top line, and tightening them breaks it.
+ * The sizes. Few of them, and far enough apart that a page has an obvious order to be read in.
+ *
+ * Large headings are drawn a touch closer together in English only: the letters of Hindi and
+ * Punjabi hang from a joined top line, and tightening them breaks it. Material spreads its body
+ * text apart, which looks loose in every one of these fonts, so nothing here does.
  */
-private fun Typography.tightened(): Typography = copy(
-    displayLarge = displayLarge.copy(letterSpacing = (-1).sp),
-    displayMedium = displayMedium.copy(letterSpacing = (-1).sp),
-    displaySmall = displaySmall.copy(letterSpacing = (-0.8).sp),
-    headlineLarge = headlineLarge.copy(letterSpacing = (-0.8).sp),
-    headlineMedium = headlineMedium.copy(letterSpacing = (-0.5).sp),
-    headlineSmall = headlineSmall.copy(letterSpacing = (-0.4).sp),
-    titleLarge = titleLarge.copy(letterSpacing = (-0.3).sp),
-)
+private fun typography(language: String): Typography {
+    val font = when (language) {
+        "hi" -> Hindi
+        "pa" -> Punjabi
+        else -> English
+    }
+    val english = font === English
+    fun style(size: Int, line: Int, weight: FontWeight, tighten: Double = 0.0) = TextStyle(
+        fontFamily = font,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = line.sp,
+        letterSpacing = if (english) tighten.sp else 0.sp,
+    )
+    val strong = FontWeight.SemiBold
+    return Typography(
+        displayLarge = style(56, 62, strong, -1.5),
+        displayMedium = style(44, 50, strong, -1.0),
+        displaySmall = style(34, 40, strong, -0.6),
+        headlineLarge = style(29, 36, strong, -0.4),
+        headlineMedium = style(25, 32, strong, -0.3),
+        headlineSmall = style(22, 28, strong, -0.2),
+        titleLarge = style(20, 26, strong, -0.1),
+        titleMedium = style(17, 23, strong),
+        titleSmall = style(15, 20, strong),
+        bodyLarge = style(17, 25, FontWeight.Normal),
+        bodyMedium = style(15, 21, FontWeight.Normal),
+        bodySmall = style(13, 18, FontWeight.Normal),
+        labelLarge = style(16, 22, strong),
+        labelMedium = style(13, 18, FontWeight.Medium),
+        labelSmall = style(12, 16, FontWeight.Medium),
+    )
+}
 
 /**
  * How large the words are (Settings → Theme).
@@ -401,7 +403,7 @@ enum class TextSize(val scale: Float) { NORMAL(1f), LARGE(1.15f), EXTRA_LARGE(1.
 
 private fun Typography.scaled(scale: Float): Typography {
     if (scale == 1f) return this
-    fun androidx.compose.ui.text.TextStyle.s() =
+    fun TextStyle.s() =
         copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
     return copy(
         displayLarge = displayLarge.s(), displayMedium = displayMedium.s(),
@@ -428,17 +430,16 @@ fun PhysioTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = choice.isDark()
-    val english = LocalConfiguration.current.locales[0].language == "en"
+    val language = LocalConfiguration.current.locales[0].language
     CompositionLocalProvider(
         LocalStatusPalette provides if (dark) DarkStatus else LightStatus,
         LocalAnimationsOn provides animationsOn,
+        LocalCardShadow provides !dark,
     ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,
             shapes = PhysioShapes,
-            typography = PhysioTypography
-                .let { if (english) it.tightened() else it }
-                .scaled(textSize.scale),
+            typography = remember(language, textSize) { typography(language).scaled(textSize.scale) },
             content = content,
         )
     }
