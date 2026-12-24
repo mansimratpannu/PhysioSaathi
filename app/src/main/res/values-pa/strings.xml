@@ -263,7 +263,6 @@
     <!-- TODO: native speaker check -->
     <string name="history_no_sessions">ਇਸ ਦਿਨ ਕੋਈ ਕਸਰਤ ਨਹੀਂ ਕੀਤੀ।</string>
     <!-- TODO: native speaker check -->
-    <string name="history_session_line">%1$s: %3$d ਵਿੱਚੋਂ %2$d ਵਾਰ</string>
     <!-- TODO: native speaker check -->
     <string name="history_pain_stop">ਦਰਦ ਕਾਰਨ ਰੋਕਿਆ</string>
     <!-- TODO: native speaker check -->

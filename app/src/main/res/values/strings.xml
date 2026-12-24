@@ -158,7 +158,6 @@
     <string name="history_legend_partial">Some done</string>
     <string name="history_legend_missed">Missed</string>
     <string name="history_no_sessions">No exercise sessions on this day.</string>
-    <string name="history_session_line">%1$s: %2$d of %3$d reps</string>
     <string name="history_pain_stop">Stopped for pain</string>
     <string name="history_warnings">Reps with a form warning: %1$d</string>
     <string name="history_day_title">Details for %1$s</string>

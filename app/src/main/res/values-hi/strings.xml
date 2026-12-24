@@ -263,7 +263,6 @@
     <!-- TODO: native speaker check -->
     <string name="history_no_sessions">इस दिन कोई कसरत नहीं की।</string>
     <!-- TODO: native speaker check -->
-    <string name="history_session_line">%1$s: %3$d में से %2$d बार</string>
     <!-- TODO: native speaker check -->
     <string name="history_pain_stop">दर्द की वजह से रोका</string>
     <!-- TODO: native speaker check -->
