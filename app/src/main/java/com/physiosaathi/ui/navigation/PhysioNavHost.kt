@@ -56,7 +56,6 @@ import com.physiosaathi.ui.components.tabExit
 import com.physiosaathi.ui.history.AwardsScreen
 import com.physiosaathi.ui.history.ProgressScreen
 import com.physiosaathi.ui.home.HomeScreen
-import com.physiosaathi.ui.home.NotificationsScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
 import com.physiosaathi.ui.plan.MyExercisesScreen
@@ -310,12 +309,6 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
             MyExercisesScreen(
                 onBack = { nav.popBackStack() },
                 onOpenExercise = { nav.navigate(Routes.exerciseDetail(it)) },
-            )
-        }
-        composable(Routes.NOTIFICATIONS) {
-            NotificationsScreen(
-                onBack = { nav.popBackStack() },
-                onOpenPlan = { nav.switchTab(Routes.PLAN) },
             )
         }
         composable(Routes.AWARDS) {

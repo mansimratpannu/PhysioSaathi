@@ -19,8 +19,6 @@ object Routes {
     /** Everything earned so far, opened from the profile. */
     const val AWARDS = "awards"
 
-    const val NOTIFICATIONS = "notifications"
-
     /** The page of one activity, e.g. walk/CYCLE. */
     const val WALK_ACTIVITY = "walk/{activity}"
     const val ARG_ACTIVITY = "activity"

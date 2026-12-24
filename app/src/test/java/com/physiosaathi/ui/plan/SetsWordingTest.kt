@@ -19,7 +19,6 @@ class SetsWordingTest {
 
     private fun plan(sets: Int) = resources.getQuantityString(R.plurals.plan_item_summary, sets, sets, 5, 2)
     private fun next(sets: Int) = resources.getQuantityString(R.plurals.home_next_detail, sets, sets, 5)
-    private fun left(count: Int) = resources.getQuantityString(R.plurals.notif_exercises_left, count, count)
 
     @Test
     @Config(qualifiers = "en")
@@ -28,8 +27,6 @@ class SetsWordingTest {
         assertEquals("3 sets of 5 · 2× a day", plan(3))
         assertEquals("1 set of 5", next(1))
         assertEquals("3 sets of 5", next(3))
-        assertEquals("1 exercise left in today's plan", left(1))
-        assertEquals("4 exercises left in today's plan", left(4))
     }
 
     @Test
@@ -37,8 +34,6 @@ class SetsWordingTest {
     fun hindiKeepsRepsBeforeSets() {
         assertEquals("5 के 1 सेट · दिन में 2 बार", plan(1))
         assertEquals("5 के 3 सेट · दिन में 2 बार", plan(3))
-        assertEquals("आज के प्लान में 1 कसरत बाकी है", left(1))
-        assertEquals("आज के प्लान में 4 कसरतें बाकी हैं", left(4))
     }
 
     @Test
@@ -46,7 +41,5 @@ class SetsWordingTest {
     fun punjabiKeepsRepsBeforeSets() {
         assertEquals("5 ਦੇ 1 ਸੈੱਟ · ਦਿਨ ਵਿੱਚ 2 ਵਾਰ", plan(1))
         assertEquals("5 ਦੇ 3 ਸੈੱਟ · ਦਿਨ ਵਿੱਚ 2 ਵਾਰ", plan(3))
-        assertEquals("ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ 1 ਕਸਰਤ ਬਾਕੀ ਹੈ", left(1))
-        assertEquals("ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ 4 ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ", left(4))
     }
 }

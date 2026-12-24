@@ -1120,14 +1120,6 @@
         <item quantity="one">%1$d ਦਿਨ ਦੀ ਲੜੀ</item>
         <item quantity="other">%1$d ਦਿਨਾਂ ਦੀ ਲੜੀ</item>
     </plurals>
-    <string name="nav_notifications">ਸੂਚਨਾਵਾਂ</string> <!-- TODO: native speaker check -->
-    <string name="notif_reminder_title">ਕਸਰਤ ਦੀ ਯਾਦ</string> <!-- TODO: native speaker check -->
-    <string name="notif_reminder_at">ਹਰ ਰੋਜ਼ %1$02d:%2$02d ਵਜੇ</string> <!-- TODO: native speaker check -->
-    <string name="notif_exercises_left_title">ਅੱਜ ਅਜੇ ਕਰਨੀਆਂ ਹਨ</string> <!-- TODO: native speaker check -->
-    <plurals name="notif_exercises_left"> <!-- TODO: native speaker check -->
-        <item quantity="one">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤ ਬਾਕੀ ਹੈ</item>
-        <item quantity="other">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</item>
-    </plurals>
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
     <string name="home_accuracy_spoken">ਪਿਛਲੇ %2$d ਦਿਨਾਂ ਵਿੱਚ %1$d%% ਵਾਰ ਸਹੀ ਕੀਤੇ ਗਏ</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_practise">ਅਭਿਆਸ</string> <!-- TODO: native speaker check -->
@@ -1352,7 +1344,6 @@
     <string name="family_pending_family">ਪਰਿਵਾਰ ਦਾ ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="family_pending_doctor">ਡਾਕਟਰ ਦਾ ਇੱਕ ਸੱਦਾ ਵਰਤੇ ਜਾਣ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ। ਇਹ %1$s ਨੂੰ ਖਤਮ ਹੋ ਜਾਂਦਾ ਹੈ। ਜੇ ਕੋਡ ਗੁੰਮ ਹੋ ਗਿਆ ਹੈ, ਤਾਂ ਇਸ ਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਬਣਾਓ।</string>
     <string name="doctor_no_plan">ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਕਸਰਤ ਨਹੀਂ ਹੈ।</string>
-    <string name="notif_medicine_reminders_off">ਦਵਾਈ ਦੀ ਯਾਦ ਬੰਦ ਹੈ। ਇਸ ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_loading">ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
     <string name="caregiver_patients_title">ਜਿਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਤੁਸੀਂ ਦੇਖ ਰਹੇ ਹੋ</string> <!-- TODO: native speaker check -->
     <string name="doctor_tab_patients">ਮਰੀਜ਼</string> <!-- TODO: native speaker check -->

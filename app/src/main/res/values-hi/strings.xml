@@ -1120,14 +1120,6 @@
         <item quantity="one">%1$d दिन की लड़ी</item>
         <item quantity="other">%1$d दिन की लड़ी</item>
     </plurals>
-    <string name="nav_notifications">सूचनाएं</string> <!-- TODO: native speaker check -->
-    <string name="notif_reminder_title">कसरत की याद</string> <!-- TODO: native speaker check -->
-    <string name="notif_reminder_at">हर दिन %1$02d:%2$02d बजे</string> <!-- TODO: native speaker check -->
-    <string name="notif_exercises_left_title">आज अभी बाकी है</string> <!-- TODO: native speaker check -->
-    <plurals name="notif_exercises_left"> <!-- TODO: native speaker check -->
-        <item quantity="one">आज के प्लान में %1$d कसरत बाकी है</item>
-        <item quantity="other">आज के प्लान में %1$d कसरतें बाकी हैं</item>
-    </plurals>
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
     <string name="home_accuracy_spoken">पिछले %2$d दिनों में %1$d%% बार सही किए गए</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_practise">अभ्यास</string> <!-- TODO: native speaker check -->
@@ -1352,7 +1344,6 @@
     <string name="family_pending_family">परिवार का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
     <string name="family_pending_doctor">डॉक्टर का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
     <string name="doctor_no_plan">योजना में कोई व्यायाम नहीं है।</string>
-    <string name="notif_medicine_reminders_off">दवा के रिमाइंडर बंद हैं। उन्हें सेटिंग्स में चालू करें।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_loading">लोड हो रहा है…</string> <!-- TODO: native speaker check -->
     <string name="caregiver_patients_title">जिनकी प्रगति आप देख रहे हैं</string> <!-- TODO: native speaker check -->
     <string name="doctor_tab_patients">मरीज़</string> <!-- TODO: native speaker check -->
