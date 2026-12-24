@@ -226,7 +226,10 @@
     <!-- TODO: native speaker check -->
     <string name="plan_times_per_day">ਦਿਨ ਵਿੱਚ ਕਿੰਨੀ ਵਾਰ</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_item_summary">%2$d ਦੇ %1$d ਸੈੱਟ · ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</string>
+    <plurals name="plan_item_summary">
+        <item quantity="one">%2$d ਦੇ %1$d ਸੈੱਟ · ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</item>
+        <item quantity="other">%2$d ਦੇ %1$d ਸੈੱਟ · ਦਿਨ ਵਿੱਚ %3$d ਵਾਰ</item>
+    </plurals>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="plan_hold_seconds">ਰੁਕਣ ਦਾ ਸਮਾਂ (ਸਕਿੰਟ)</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1127,7 +1130,10 @@
     <string name="home_accuracy_hint">ਪਿਛਲੇ %1$d ਦਿਨਾਂ ਵਿੱਚ ਸਹੀ ਵਾਰ</string> <!-- TODO: native speaker check -->
     <string name="home_accuracy_value">%1$d%%</string> <!-- TODO: native speaker check -->
     <string name="home_next_exercise">ਅਗਲੀ</string> <!-- TODO: native speaker check -->
-    <string name="home_next_detail">%2$d ਦੇ %1$d ਸੈਟ</string> <!-- TODO: native speaker check -->
+    <plurals name="home_next_detail"> <!-- TODO: native speaker check -->
+        <item quantity="one">%2$d ਦੇ %1$d ਸੈਟ</item>
+        <item quantity="other">%2$d ਦੇ %1$d ਸੈਟ</item>
+    </plurals>
     <string name="action_resume_workout">ਕਸਰਤ ਜਾਰੀ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
     <string name="action_start_workout">ਕਸਰਤ ਸ਼ੁਰੂ ਕਰੋ</string> <!-- TODO: native speaker check -->
     <string name="session_pause">ਰੋਕੋ</string> <!-- TODO: native speaker check -->
@@ -1146,7 +1152,10 @@
     <string name="notif_reminder_title">ਕਸਰਤ ਦੀ ਯਾਦ</string> <!-- TODO: native speaker check -->
     <string name="notif_reminder_at">ਹਰ ਰੋਜ਼ %1$02d:%2$02d ਵਜੇ</string> <!-- TODO: native speaker check -->
     <string name="notif_exercises_left_title">ਅੱਜ ਅਜੇ ਕਰਨੀਆਂ ਹਨ</string> <!-- TODO: native speaker check -->
-    <string name="notif_exercises_left">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</string> <!-- TODO: native speaker check -->
+    <plurals name="notif_exercises_left"> <!-- TODO: native speaker check -->
+        <item quantity="one">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤ ਬਾਕੀ ਹੈ</item>
+        <item quantity="other">ਅੱਜ ਦੀ ਯੋਜਨਾ ਵਿਚ %1$d ਕਸਰਤਾਂ ਬਾਕੀ ਹਨ</item>
+    </plurals>
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
     <string name="home_accuracy_spoken">ਪਿਛਲੇ %2$d ਦਿਨਾਂ ਵਿੱਚ %1$d%% ਵਾਰ ਸਹੀ ਕੀਤੇ ਗਏ</string> <!-- TODO: native speaker check -->
     <string name="detail_tab_practise">ਅਭਿਆਸ</string> <!-- TODO: native speaker check -->
@@ -1332,7 +1341,7 @@
     <string name="caregiver_not_yet">ਅਜੇ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
     <string name="caregiver_not_known">ਅਜੇ ਪਤਾ ਨਹੀਂ</string> <!-- TODO: native speaker check -->
     <string name="caregiver_taken">ਲੈ ਲਈ</string> <!-- TODO: native speaker check -->
-    <string name="caregiver_not_live">ਇਹ ਲਾਈਵ ਨਹੀਂ ਹੈ: ਜਦੋਂ ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੈਕਅੱਪ ਕਰਦਾ ਹੈ ਉਦੋਂ ਇਹ ਬਦਲਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
+    <string name="caregiver_not_live">ਜਦੋਂ ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਬੈਕਅੱਪ ਕਰਦਾ ਹੈ ਉਦੋਂ ਇਹ ਬਦਲਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="caregiver_profile">ਪ੍ਰੋਫ਼ਾਈਲ</string> <!-- TODO: native speaker check -->
     <string name="caregiver_create_action">ਖਾਤਾ ਬਣਾਓ ਅਤੇ ਜਾਰੀ ਰੱਖੋ</string>
     <string name="caregiver_new_here">ਮੈਂ ਇੱਥੇ ਨਵਾਂ ਹਾਂ — ਮੇਰਾ ਖਾਤਾ ਬਣਾਓ</string>
@@ -1359,8 +1368,9 @@
     <string name="caregiver_link_action">ਕੋਡ ਨਾਲ ਜੁੜੋ</string>
     <string name="caregiver_linked_ok">ਜੁੜ ਗਏ। ਹੁਣ ਤੁਸੀਂ %1$s ਨੂੰ ਦੇਖ ਸਕਦੇ ਹੋ।</string>
     <string name="caregiver_no_patients">ਤੁਸੀਂ ਅਜੇ ਕਿਸੇ ਨਾਲ ਜੁੜੇ ਨਹੀਂ ਹੋ। ਉਹ ਸੱਦਾ ਕੋਡ ਲਿਖੋ ਜੋ ਉਨ੍ਹਾਂ ਨੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝਾ ਕੀਤਾ ਸੀ।</string>
+    <string name="caregiver_sign_out_title">ਲੌਗ ਆਉਟ ਕਰਨਾ ਹੈ?</string> <!-- TODO: native speaker check -->
     <string name="caregiver_sign_out_detail">ਲੌਗ ਆਉਟ ਕਰਨ ਨਾਲ ਉਨ੍ਹਾਂ ਦੀ ਤਰੱਕੀ ਦੀਆਂ ਸੰਭਾਲੀਆਂ ਕਾਪੀਆਂ ਇਸ ਫ਼ੋਨ ਤੋਂ ਹਟ ਜਾਂਦੀਆਂ ਹਨ। ਲਿੰਕ ਆਪ ਰਹਿੰਦਾ ਹੈ — ਇਸ ਨੂੰ ਦੇਖਣ ਲਈ ਫਿਰ ਲੌਗ ਇਨ ਕਰੋ।</string> <!-- TODO: native speaker check -->
-    <string name="caregiver_read_only">ਸਿਰਫ਼ ਦੇਖਣ ਲਈ: ਤੁਸੀਂ ਦੇਖ ਸਕਦੇ ਹੋ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕਦੇ।</string>
+    <string name="caregiver_read_only">ਤੁਸੀਂ ਦੇਖ ਸਕਦੇ ਹੋ, ਪਰ ਕੁਝ ਬਦਲ ਨਹੀਂ ਸਕਦੇ।</string>
     <string name="err_invite_invalid">ਉਹ ਸੱਦਾ ਕੋਡ ਕੰਮ ਨਹੀਂ ਕੀਤਾ। ਇਹ ਖਤਮ ਹੋ ਗਿਆ ਹੋਵੇਗਾ ਜਾਂ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਚੁੱਕਾ ਹੋਵੇਗਾ। ਨਵਾਂ ਕੋਡ ਮੰਗੋ ਅਤੇ ਜੋ ਲਿਖਿਆ ਹੈ ਉਸ ਨੂੰ ਜਾਂਚੋ।</string>
     <string name="err_already_linked">ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਇਸ ਵਿਅਕਤੀ ਨਾਲ ਜੁੜੇ ਹੋ।</string>
     <string name="err_account_exists_server">ਇਸ ਈਮੇਲ ਨਾਲ ਖਾਤਾ ਪਹਿਲਾਂ ਤੋਂ ਹੈ। ਉਸਦੇ ਪਾਸਵਰਡ ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ।</string>

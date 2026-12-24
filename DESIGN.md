@@ -141,7 +141,7 @@ Use these before writing a new one. They live in `ui/components/`; most are in `
 | Icon in a circle | `IconBadge` | 44dp, starts most list rows. |
 | A person | `InitialBadge` | Their initial on sage. No stock photos. |
 | Heading between cards | `SectionHeading` | Ink. Optional short text on the right. |
-| Row that opens something | `MenuRow` inside a `Panel` | Badge, words, chevron. |
+| Row that opens something | `MenuRow` inside a `Panel` | Badge, words, chevron. `opens = false` leaves the chevron out, for a row that ends in a question. |
 | 2–3 views of one thing | `SegmentedPills` | A white capsule with an ink pill that slides to the chosen one. |
 | Pick one or several | `ChoicePill` | Replaces `FilterChip`. |
 | Pick one, with long words | `RadioOptions` inside a `Panel` | |
@@ -181,7 +181,7 @@ deep card with the next exercise, and today's list.
 the main fact; white cards below; main action full width in `BottomActions`.
 
 **A family member:** a `TabBar` with Family and Profile. Family has today by name; everything about the account and who is
-followed is on Profile. Nothing is said on both.
+followed is on Profile, a settings-like menu with no form on it: linking somebody opens a page. Nothing is said on both.
 
 **A doctor's patient:** their name in the bar, how old the figures are, then Overview, Progress and Plan as
 `SegmentedPills`. Changing the plan is in `BottomActions` on all three.

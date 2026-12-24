@@ -137,10 +137,16 @@ fun CaregiverScreen(
     ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // A doctor adds a patient on a page of its own, away from the figures of the ones they have.
+    // Adding somebody is on a page of its own, away from the figures of the ones they have.
     var adding by rememberSaveable { mutableStateOf(false) }
     val addingNow = adding && state.phase == CaregiverPhase.DASHBOARD
-    BackHandler(enabled = addingNow) { adding = false }
+    val closeAdding = {
+        adding = false
+        // A family member's code stays in its box, but what was wrong with it is not said on the
+        // page behind this one.
+        if (entryRole != LinkRole.DOCTOR) viewModel.setLinkCode(state.linkCode)
+    }
+    BackHandler(enabled = addingNow, onBack = closeAdding)
     // A doctor picks a patient from a list, and everything about that patient is on a page of its
     // own with their name in the bar, so no figure can be read as somebody else's.
     var openEmail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -162,11 +168,16 @@ fun CaregiverScreen(
     val family = entryRole != LinkRole.DOCTOR && state.phase == CaregiverPhase.DASHBOARD && !deleting
     var profileChosen by rememberSaveable { mutableStateOf(false) }
     val onProfile = family && profileChosen
-    LaunchedEffect(state.phase) { if (state.phase == CaregiverPhase.SIGN_IN) profileChosen = false }
-    BackHandler(enabled = onProfile) { profileChosen = false }
-    // Somebody new has just been linked: show them.
-    LaunchedEffect(state.notice, state.noticeEmail) {
-        if (state.notice == R.string.caregiver_linked_ok) profileChosen = false
+    LaunchedEffect(state.phase) {
+        if (state.phase == CaregiverPhase.SIGN_IN) { profileChosen = false; adding = false }
+    }
+    BackHandler(enabled = onProfile && !addingNow) { profileChosen = false }
+    // Somebody new has just been linked: show them. Once, and not again when the phone is turned.
+    val linkedEmail = state.noticeEmail.takeIf { family && state.notice == R.string.caregiver_linked_ok }
+    var shownEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(linkedEmail) {
+        if (linkedEmail != null && linkedEmail != shownEmail) { profileChosen = false; adding = false }
+        shownEmail = linkedEmail
     }
     val figuresScroll = rememberScrollState()
     val profileScroll = rememberScrollState()
@@ -212,11 +223,19 @@ fun CaregiverScreen(
                 PatientPage(patient, state, closePatient, viewModel::refresh, onWritePlan = { writingFor = patient.email })
             }
             PageKind.ADD -> CaregiverPage(
-                stringResource(R.string.doctor_add_patient),
+                stringResource(if (family) R.string.caregiver_link_another else R.string.doctor_add_patient),
                 state,
-                onBack = { adding = false },
+                onBack = closeAdding,
                 onRefresh = viewModel::refresh.takeIf { state.requests.isNotEmpty() },
-            ) { AddPatientPage(state, viewModel) }
+            ) {
+                if (family) {
+                    LinkWithCode(state, viewModel)
+                    // Under the button that brings it about, where they are looking.
+                    CaregiverMessages(state.copy(notice = null))
+                } else {
+                    AddPatientPage(state, viewModel)
+                }
+            }
             PageKind.FIRST -> CaregiverPage(
                 when {
                     onProfile -> stringResource(R.string.caregiver_profile)
@@ -229,7 +248,8 @@ fun CaregiverScreen(
                     else -> stringResource(R.string.doctor_patients_title)
                 },
                 state,
-                onBack = if (onProfile) ({ profileChosen = false }) else onBack.takeUnless { deleting },
+                // The profile is a tab: the bar leads away from it, as from the patient's own tabs.
+                onBack = onBack.takeUnless { deleting || onProfile },
                 onRefresh = viewModel::refresh.takeIf {
                     state.phase == CaregiverPhase.DASHBOARD && !deleting && !onProfile
                 },
@@ -249,7 +269,7 @@ fun CaregiverScreen(
                         } else if (entryRole == LinkRole.DOCTOR) {
                             PatientList(state, viewModel, onAddPatient = { adding = true }, onOpen = { openEmail = it })
                         } else if (onProfile) {
-                            FamilyProfile(state, viewModel, onChosen = { profileChosen = false })
+                            FamilyProfile(state, viewModel, onChosen = { profileChosen = false }, onLink = { adding = true })
                         } else {
                             Dashboard(state, viewModel)
                         }
@@ -565,79 +585,117 @@ private fun Dashboard(state: CaregiverUiState, viewModel: CaregiverViewModel) {
 }
 
 /**
- * A family member's own page: who is logged in, whom they follow, and everything that is done to
- * the account and not to the figures. What stands here is not said again beside the figures.
+ * A family member's own page, laid out as Settings is: whom they follow, then the account they do
+ * it with. What stands here is not said again beside the figures.
  */
 @Composable
-private fun FamilyProfile(state: CaregiverUiState, viewModel: CaregiverViewModel, onChosen: () -> Unit) {
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            InitialBadge(state.email, size = 52.dp)
-            Text(state.email, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+private fun FamilyProfile(
+    state: CaregiverUiState,
+    viewModel: CaregiverViewModel,
+    onChosen: () -> Unit,
+    onLink: () -> Unit,
+) {
+    // With nobody to follow yet, the first page is where to begin, and it has the box for the code.
+    if (state.patients.isNotEmpty()) {
+        val note = stringResource(R.string.caregiver_read_only) + " " + stringResource(R.string.caregiver_not_live)
+        SectionTitle(stringResource(R.string.caregiver_patients_title))
+        Panel(padding = 0.dp, spacing = 0.dp) {
+            if (state.patients.size == 1) {
+                PersonRow(state.nameOf(state.patients.first()), detail = note)
+            } else {
+                state.patients.forEach { patient ->
+                    val selected = patient.email == state.selectedEmail
+                    PersonRow(
+                        state.nameOf(patient),
+                        Modifier.selectable(selected = selected, enabled = !state.busy, role = Role.RadioButton) {
+                            viewModel.selectPatient(patient.email)
+                            onChosen()
+                        },
+                        ticked = selected,
+                    )
+                }
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+            MenuRow(R.drawable.ic_nav_plus, stringResource(R.string.caregiver_link_another), onLink)
         }
     }
 
-    if (state.patients.isNotEmpty()) {
-        SectionTitle(stringResource(R.string.caregiver_patients_title))
-        if (state.patients.size == 1) {
-            Panel { PatientName(state.nameOf(state.patients.first()), selected = false) }
-        } else {
-            state.patients.forEach { patient ->
-                val selected = patient.email == state.selectedEmail
-                Panel(
-                    Modifier.selectable(selected = selected, enabled = !state.busy, role = Role.RadioButton) {
-                        viewModel.selectPatient(patient.email)
-                        onChosen()
-                    },
-                    outlined = selected,
-                ) { PatientName(state.nameOf(patient), selected) }
-            }
-        }
-        Text(
-            stringResource(R.string.caregiver_read_only) + " " + stringResource(R.string.caregiver_not_live),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    SectionTitle(stringResource(R.string.auth_account))
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    Panel(padding = 0.dp, spacing = 0.dp) {
+        PersonRow(state.email)
+        MenuRow(R.drawable.ic_set_logout, stringResource(R.string.auth_sign_out), { leaving = true }, opens = false)
+    }
+    if (leaving) {
+        LogOutDialog(
+            enabled = !state.busy,
+            onLogOut = { leaving = false; viewModel.signOut() },
+            onStay = { leaving = false },
         )
     }
-
-    LinkWithCode(state, viewModel)
-    // Under the button that brings it about, where they are looking. Good news is on the first page.
-    CaregiverMessages(state.copy(notice = null))
-    Spacer(Modifier.height(8.dp))
-    SignOutSection(state, viewModel)
+    DeleteAccountCard(state, viewModel)
 }
 
-/** Somebody who is followed. The one whose figures are shown has a tick. */
+/** Somebody, with their initial. The one whose figures are shown has a tick. As wide apart as a [MenuRow]. */
 @Composable
-private fun PatientName(name: String, selected: Boolean) {
+private fun PersonRow(name: String, modifier: Modifier = Modifier, detail: String? = null, ticked: Boolean = false) {
     Row(
-        Modifier.heightIn(min = 48.dp),
+        modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         InitialBadge(name, size = 44.dp)
-        Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            if (detail != null) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (ticked) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
     }
 }
 
 /** Following one more person, with the code they sent. */
 @Composable
 private fun LinkWithCode(state: CaregiverUiState, viewModel: CaregiverViewModel) {
-    if (state.patients.isNotEmpty()) SectionTitle(stringResource(R.string.caregiver_link_another))
     InviteCodeField(
         value = state.linkCode,
         onChange = viewModel::setLinkCode,
         detail = stringResource(R.string.caregiver_code_another_detail),
         formatError = state.codeFormatError,
     )
-    QuietButton(
+    Button(
         onClick = viewModel::linkWithCode,
         enabled = !state.busy && state.linkCode.isNotBlank(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         Text(stringResource(R.string.caregiver_link_action), style = MaterialTheme.typography.titleMedium)
     }
+}
+
+/** A row is easily touched by accident, and coming back takes the password. So it asks, and says what goes. */
+@Composable
+private fun LogOutDialog(enabled: Boolean, onLogOut: () -> Unit, onStay: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(stringResource(R.string.caregiver_sign_out_title)) },
+        text = {
+            Text(stringResource(R.string.caregiver_sign_out_detail), Modifier.verticalScroll(rememberScrollState()))
+        },
+        confirmButton = {
+            TextButton(onClick = onLogOut, enabled = enabled) { Text(stringResource(R.string.auth_sign_out)) }
+        },
+        dismissButton = { TextButton(onClick = onStay) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable
@@ -654,7 +712,12 @@ private fun SignOutSection(state: CaregiverUiState, viewModel: CaregiverViewMode
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    // Apart from logging out, and in red words: one can be undone and the other cannot.
+    DeleteAccountCard(state, viewModel)
+}
+
+/** Apart from logging out, and in red words: one can be undone and the other cannot. */
+@Composable
+private fun DeleteAccountCard(state: CaregiverUiState, viewModel: CaregiverViewModel) {
     Panel(Modifier.padding(top = 8.dp), padding = 0.dp) {
         MenuRow(
             icon = R.drawable.ic_set_clear,
@@ -877,7 +940,7 @@ private fun TodayByName(patient: DashboardPatient, summary: CaregiverSummary) {
             TodayRow(
                 name = exerciseName(item.exerciseId),
                 detail = side + withHoldTime(
-                    stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
+                    pluralStringResource(R.plurals.plan_item_summary, item.sets, item.sets, item.repsPerSet, item.timesPerDay),
                     item.exerciseId,
                     item.holdSeconds,
                 ),
@@ -1175,7 +1238,7 @@ private fun PlanCard(patient: DashboardPatient) {
                     val side = if (definition?.oneSided == true) stringResource(sideLabel(item.side)) + " · " else ""
                     Text(
                         side + withHoldTime(
-                            stringResource(R.string.plan_item_summary, item.sets, item.repsPerSet, item.timesPerDay),
+                            pluralStringResource(R.plurals.plan_item_summary, item.sets, item.sets, item.repsPerSet, item.timesPerDay),
                             item.exerciseId,
                             item.holdSeconds,
                         ),

@@ -199,7 +199,7 @@ internal fun ExerciseCard(
                 val side = if (definition?.oneSided == true) stringResource(sideLabel(item.side)) + " · " else ""
                 Text(
                     side + withHoldTime(
-                        stringResource(R.string.home_next_detail, item.sets, item.repsPerSet),
+                        pluralStringResource(R.plurals.home_next_detail, item.sets, item.sets, item.repsPerSet),
                         item.exerciseId,
                         item.holdSeconds,
                     ),

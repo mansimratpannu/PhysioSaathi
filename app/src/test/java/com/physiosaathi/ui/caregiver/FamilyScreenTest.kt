@@ -3,9 +3,12 @@ package com.physiosaathi.ui.caregiver
 import android.app.Application
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -156,8 +159,7 @@ class FamilyScreenTest {
     @Test
     fun `linking somebody from the profile shows them`() {
         open("Mother")
-        button(R.string.caregiver_profile).performClick()
-        waitFor(text(R.string.auth_sign_out))
+        openLinking()
         rule.onNode(hasSetTextAction()).performScrollTo().performTextInput("Type this invite code: ABCD-EFGH-JKLM-NPQR-STUV-WXYZ-23")
         button(R.string.caregiver_link_action).performScrollTo().performClick()
         waitFor("Calcium")
@@ -166,8 +168,54 @@ class FamilyScreenTest {
     }
 
     @Test
-    fun `with nobody linked the code can be typed on the first page`() {
+    fun `linking has a page of its own, and what was wrong with a code is not said outside it`() {
+        open("Mother")
+        openLinking()
+        assertEquals("the profile is not under the box", 0, count(text(R.string.auth_sign_out)))
+        rule.onNode(hasSetTextAction()).performTextInput("ABCD")
+        button(R.string.caregiver_link_action).performClick()
+        val problem = text(R.string.err_code_length, 26, 4)
+        waitFor(problem)
+        rule.onNode(hasContentDescription(text(R.string.cd_navigate_back)) and hasClickAction()).performClick()
+        waitFor(text(R.string.auth_sign_out))
+        assertEquals(0, count(problem))
+        openLinking()
+        assertEquals("the code is still in the box", 1, count("ABCD"))
+        assertEquals(0, count(problem))
+    }
+
+    @Test
+    fun `logging out asks first, and says what goes`() {
+        open("Mother")
+        button(R.string.caregiver_profile).performClick()
+        waitFor(text(R.string.auth_sign_out))
+        button(R.string.auth_sign_out).performClick()
+        waitFor(text(R.string.caregiver_sign_out_title))
+        assertEquals(1, count(text(R.string.caregiver_sign_out_detail)))
+        button(R.string.action_cancel).performClick()
+        rule.waitUntil(10_000) { count(text(R.string.caregiver_sign_out_title)) == 0 }
+        assertEquals("still logged in", 1, count("daughter@example.com"))
+
+        button(R.string.auth_sign_out).performClick()
+        waitFor(text(R.string.caregiver_sign_out_title))
+        rule.onNode(hasText(text(R.string.auth_sign_out)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+        waitFor(text(R.string.caregiver_intro))
+    }
+
+    @Test
+    fun `with nobody linked the code can be typed on the first page, and not again on the profile`() {
         open()
         assertEquals(1, count(text(R.string.caregiver_link_action)))
+        button(R.string.caregiver_profile).performClick()
+        waitFor(text(R.string.auth_sign_out))
+        assertEquals(0, count(text(R.string.caregiver_link_another)))
+        assertEquals(0, count(text(R.string.caregiver_patients_title)))
+    }
+
+    private fun openLinking() {
+        if (count(text(R.string.auth_sign_out)) == 0) button(R.string.caregiver_profile).performClick()
+        waitFor(text(R.string.auth_sign_out))
+        button(R.string.caregiver_link_another).performClick()
+        waitFor(text(R.string.caregiver_link_action))
     }
 }

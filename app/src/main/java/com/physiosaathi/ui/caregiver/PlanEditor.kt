@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -361,7 +362,7 @@ private fun ExerciseEditorCard(
                 val side = if (definition?.oneSided == true) stringResource(sideLabel(exercise.side)) + " · " else ""
                 Text(
                     side + withHoldTime(
-                        stringResource(R.string.plan_item_summary, exercise.sets, exercise.reps, exercise.timesPerDay),
+                        pluralStringResource(R.plurals.plan_item_summary, exercise.sets, exercise.sets, exercise.reps, exercise.timesPerDay),
                         exercise.exerciseId,
                         exercise.holdSeconds,
                     ),
@@ -550,7 +551,7 @@ private fun ConfirmPlanDialog(
                     )
                 }
                 state.plan.exercises.forEach {
-                    val numbers = stringResource(R.string.plan_item_summary, it.sets, it.reps, it.timesPerDay)
+                    val numbers = pluralStringResource(R.plurals.plan_item_summary, it.sets, it.sets, it.reps, it.timesPerDay)
                     Text("• " + exerciseLabel(it) + ": " + withHoldTime(numbers, it.exerciseId, it.holdSeconds))
                 }
                 state.plan.medicines.forEach { Text("• " + it.name + ": " + medicineLine(it)) }

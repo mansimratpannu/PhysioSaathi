@@ -724,7 +724,7 @@ on screen, unless it did so in the last minute. A doctor starts from a list of
 patients; a tap opens that patient's own page, with their name in the bar, and no figures are shown until
 then. Overview, Progress and Plan are three views of that page. A family member has two pages in a bar
 along the bottom: Family, where today's exercises and medicines are listed by name with whether each was done, and Profile,
-with the people they follow, linking another one, logging out and deleting the account. The doctor's page adds the current
+laid out as Settings is: the people they follow with a row that opens the page for linking another one, then the account, with logging out (which asks first) and deleting it. The doctor's page adds the current
 plan and medicines, session counts, and a range-of-motion trend per exercise (latest best angle
 against the earlier average). A doctor also writes the plan (section 7); family
 only look. The snapshot is parsed in memory and cached in a directory of its own for
@@ -873,7 +873,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **783 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **788 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|

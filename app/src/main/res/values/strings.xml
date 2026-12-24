@@ -139,7 +139,10 @@
     <string name="plan_sets">Sets</string>
     <string name="plan_reps">Reps per set</string>
     <string name="plan_times_per_day">Times per day</string>
-    <string name="plan_item_summary">%1$d sets of %2$d · %3$d× a day</string>
+    <plurals name="plan_item_summary">
+        <item quantity="one">%1$d set of %2$d · %3$d× a day</item>
+        <item quantity="other">%1$d sets of %2$d · %3$d× a day</item>
+    </plurals>
     <string name="plan_hold_seconds">Hold time (seconds)</string>
     <string name="plan_item_hold">Hold: %1$d s</string>
     <string name="plan_remove_confirm">Remove \"%1$s\" from the plan? Your past history is kept.</string>
@@ -695,7 +698,10 @@
     <string name="home_accuracy_hint">Clean reps, last %1$d days</string>
     <string name="home_accuracy_value">%1$d%%</string>
     <string name="home_next_exercise">Next up</string>
-    <string name="home_next_detail">%1$d sets of %2$d</string>
+    <plurals name="home_next_detail">
+        <item quantity="one">%1$d set of %2$d</item>
+        <item quantity="other">%1$d sets of %2$d</item>
+    </plurals>
     <string name="action_resume_workout">Resume workout</string>
     <string name="action_start_workout">Start workout</string>
     <string name="session_pause">Pause</string>
@@ -714,7 +720,10 @@
     <string name="notif_reminder_title">Exercise reminder</string>
     <string name="notif_reminder_at">Every day at %1$02d:%2$02d</string>
     <string name="notif_exercises_left_title">Still to do today</string>
-    <string name="notif_exercises_left">%1$d exercises left in today\'s plan</string>
+    <plurals name="notif_exercises_left">
+        <item quantity="one">%1$d exercise left in today\'s plan</item>
+        <item quantity="other">%1$d exercises left in today\'s plan</item>
+    </plurals>
     <!-- The affirmation, then the name: "Welcome back, Mansimrat". -->
     <string name="home_accuracy_spoken">%1$d%% of reps done cleanly, last %2$d days</string>
     <string name="detail_tab_practise">Practise</string>
@@ -778,7 +787,7 @@
     <string name="caregiver_not_yet">Not yet</string>
     <string name="caregiver_not_known">Not known yet</string>
     <string name="caregiver_taken">Taken</string>
-    <string name="caregiver_not_live">What you see is not live: it updates when their phone backs up.</string>
+    <string name="caregiver_not_live">It updates when their phone backs up.</string>
     <string name="caregiver_profile">Profile</string>
     <string name="caregiver_create_action">Create account and continue</string>
     <string name="caregiver_new_here">I am new here — create my account</string>
@@ -805,8 +814,9 @@
     <string name="caregiver_link_action">Link with code</string>
     <string name="caregiver_linked_ok">Linked. You can now follow %1$s.</string>
     <string name="caregiver_no_patients">You are not linked to anyone yet. Type the invite code they shared with you.</string>
+    <string name="caregiver_sign_out_title">Log out?</string>
     <string name="caregiver_sign_out_detail">Logging out removes the saved copies of their progress from this phone. The link itself stays — log in again to see it.</string>
-    <string name="caregiver_read_only">Read-only: you can look, but not change anything.</string>
+    <string name="caregiver_read_only">You can look, but not change anything.</string>
     <string name="err_invite_invalid">That invite code did not work. It may have expired or already been used. Ask for a new code and check what you typed.</string>
     <string name="err_already_linked">You are already linked to this person.</string>
     <string name="err_account_exists_server">An account with this email already exists. Sign in with its password instead.</string>

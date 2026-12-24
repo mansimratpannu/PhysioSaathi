@@ -240,6 +240,8 @@ fun MenuRow(
     subtitle: String? = null,
     tone: PanelTone = PanelTone.SAGE,
     danger: Boolean = false,
+    /** Only a row that opens a page has the arrow. One that ends in a question has none. */
+    opens: Boolean = !danger,
 ) {
     val ink = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val mark = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -263,8 +265,7 @@ fun MenuRow(
                 )
             }
         }
-        // Only a row that opens a page has the arrow; the red one ends in a question instead.
-        if (!danger) {
+        if (opens) {
             Icon(
                 painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,

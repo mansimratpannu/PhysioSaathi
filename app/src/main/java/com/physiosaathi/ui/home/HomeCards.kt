@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -263,7 +264,7 @@ fun NextExerciseCard(next: ExerciseProgress, done: Int, planned: Int, onStart: (
                 Text(exerciseName(next.item.exerciseId), style = MaterialTheme.typography.headlineSmall)
                 Text(
                     withHoldTime(
-                        stringResource(R.string.home_next_detail, next.item.sets, next.item.repsPerSet),
+                        pluralStringResource(R.plurals.home_next_detail, next.item.sets, next.item.sets, next.item.repsPerSet),
                         next.item.exerciseId,
                         next.item.holdSeconds,
                     ),

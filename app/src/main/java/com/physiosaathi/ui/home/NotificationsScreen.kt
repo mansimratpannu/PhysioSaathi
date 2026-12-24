@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -131,7 +132,7 @@ fun NotificationsScreen(
                 item {
                     NoticeCard(
                         title = stringResource(R.string.notif_exercises_left_title),
-                        detail = stringResource(R.string.notif_exercises_left, state.exercisesLeft),
+                        detail = pluralStringResource(R.plurals.notif_exercises_left, state.exercisesLeft, state.exercisesLeft),
                         icon = R.drawable.ic_nav_exercises,
                         tone = PanelTone.SAGE,
                     )
