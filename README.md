@@ -9,7 +9,7 @@ Built by polytechnic diploma students for the **Punjab Polytechnics Innovation C
 | | What it does |
 |---|---|
 | **Guide** | Shows each of the 28 built-in exercises step by step, with a moving stick figure (animated thumbnails in the plan too), in English, Punjabi (Gurmukhi) or Hindi. |
-| **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); times a hold (balance, plank) only while the patient is in position; or counts by tapping, or by a plain timer, when the camera cannot be used (no form or range-of-motion claim then). |
+| **Check** | Uses the phone camera to track the body, count reps and warn about wrong form ("Knee too far forward"); times a hold (balance, plank) only while the patient is in position. Nothing is counted without the camera. |
 | **Speak** | Counts the reps and says the corrections out loud, using the voice already on the phone. |
 | **Plan** | The patient's plan comes from their doctor, through the app: exercises, medicines with dose and times, and a note. It starts on the patient's phone by itself and a card on Home says what changed. The patient reads it and follows it; only the doctor changes it. |
 | **Remind** | Alarms for exercises and medicines (with snooze), a medicine tracker with tablet-stock warnings, and a missed-dose prompt that never advises taking a dose late. |
@@ -260,8 +260,6 @@ timer. The doctor sets how long, from 5 to 120 seconds, in the plan; it is 10 se
   for a flicker of the pose model: the number on the screen waits, then catches up.
 - A hold kept for the full time is one rep. The patient must leave the position before the next one can start.
 - A hold has no accuracy figure and no range of motion: only good holds count, so there is nothing to compare.
-- Without the camera the patient presses **Start timer** for each hold, and the summary says that the
-  position was not checked.
 
 **Adding a new exercise** needs no new engine code: add an `ExerciseDefinition` to
 `ExerciseDefinitions.kt`, add its name, steps and any warnings to the three `strings.xml` files, and add a
@@ -384,7 +382,7 @@ the same from the front as heel to toe. In single-leg balance either foot may be
 side the plan names. The hold limits, and those for the band row and the glute bridge, have been tested on
 drawn figures only, never on filmed people.
 
-Most exercises are standing or sitting because one phone camera sees them well; the lying-down exercises are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Exercises the doctor writes in by name have no camera counting and no demo figure — tap-to-count only, because the app must not invent thresholds for a movement it does not know.
+Most exercises are standing or sitting because one phone camera sees them well; the lying-down exercises are included for patients who cannot stand yet, and their thresholds are placeholders like the rest. Doctors choose from this list only. A plan made before December 2026 may still hold an exercise written in by name: it can be read but not started, because the camera cannot count a movement the app does not know, so a day with one in it is never complete until the doctor takes it out.
 The leg raise is measured against the **trunk**, not the floor. Because of that, leaning the body cannot "fake" a rep (this is tested).
 
 ## 6. Plan, streak, voice, charts, reminders and report
@@ -410,7 +408,7 @@ on Progress.
 dose was done. The streak counts complete days in a row up to today. If today is not finished yet, it
 counts up to yesterday, so the streak does not "break" in the morning.
 
-**A session.** Start with camera, or count by tapping (for a hold: use the timer alone) when the camera cannot be used (permission refused, poor light, no room to stand back; such sessions claim no form check and no range of motion) → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks for a pain score from 0 to 10.
+**A session.** Start with camera, the only way to do one: without camera permission nothing is counted → a five-second countdown while the patient walks back and gets into position, during which nothing is counted → repetitions counted, with a beep on each one and a different note at the end of a set → a 45-second rest between sets → the summary, which asks for a pain score from 0 to 10.
 
 Throughout, the app records the **furthest the joint moved**: the smallest angle for a bending exercise, the largest for a raising one. That is the patient's range of motion, and it is the number that says whether the treatment is *working*, where the repetition count only says whether the exercises were *done*. It goes on the report beside the counts.
 

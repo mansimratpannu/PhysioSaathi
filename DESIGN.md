@@ -206,7 +206,7 @@ words underneath, main button last.
 **Dialog:** for confirming or a short form only. Name the action on the button ("Remove", not
 "Yes").
 
-**Session** (camera or tapping): function over style. STOP – PAIN stays full width, solid red and
+**Session** (camera): function over style. STOP – PAIN stays full width, solid red and
 in the same place in every phase. The count and the countdown are on deep green, large enough to read from across a room. Text over the camera is white on a dark scrim or a status fill.
 
 ---
