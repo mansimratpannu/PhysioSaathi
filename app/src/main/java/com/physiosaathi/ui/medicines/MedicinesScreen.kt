@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.medicines
 
+import com.physiosaathi.ui.components.MedicineRow
 import com.physiosaathi.ui.components.QuietButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -140,7 +141,7 @@ fun MedicinesScreen(
     }
 }
 
-/** A big tappable row with a check box. Taken doses turn green. */
+/** One dose to tick, by tapping anywhere on it. Taken doses turn green. */
 @Composable
 fun DoseRow(
     slot: DoseSlot,
@@ -152,22 +153,22 @@ fun DoseRow(
                 if (slot.taken) PanelTone.SAGE.container else MaterialTheme.colorScheme.surfaceVariant,
                 fadeSpec(), label = "dose",
             ).value,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ),
         shape = MaterialTheme.shapes.small,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
+        MedicineRow(
+            slot.medicine.name,
+            slot.medicine.dose,
+            listOf(slot.timeOfDay),
             Modifier
                 .toggleable(value = slot.taken, role = Role.Checkbox, onValueChange = { onToggle() })
                 .heightIn(min = 56.dp)
                 .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            badge = if (slot.taken) PanelTone.WHITE else PanelTone.SAGE,
         ) {
-            Checkbox(checked = slot.taken, onCheckedChange = null)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("${formatTimeOfDay(slot.timeOfDay)} · ${slot.medicine.name}", style = MaterialTheme.typography.titleMedium)
-                Text(slot.medicine.dose, style = MaterialTheme.typography.bodyMedium)
-            }
+            Checkbox(checked = slot.taken, onCheckedChange = null, modifier = Modifier.padding(4.dp))
         }
     }
 }

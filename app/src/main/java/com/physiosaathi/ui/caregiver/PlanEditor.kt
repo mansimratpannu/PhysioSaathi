@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.caregiver
 
+import com.physiosaathi.ui.components.MedicineRow
 import com.physiosaathi.ui.components.QuietButton
 import android.app.Application
 import androidx.activity.compose.BackHandler
@@ -79,6 +80,7 @@ import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.Stepper
+import com.physiosaathi.ui.components.doseWords
 import com.physiosaathi.ui.components.fadeSpec
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.components.moveSpec
@@ -422,16 +424,7 @@ private fun ExerciseEditorCard(
 @Composable
 private fun MedicineEditorCard(medicine: PlanMedicine, onEdit: () -> Unit, onRemove: () -> Unit) {
     Panel {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(medicine.name, style = MaterialTheme.typography.titleMedium)
-                Text(medicineLine(medicine), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
+        MedicineRow(medicine.name, medicine.dose, medicine.times)
         Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             RemoveButton(onRemove)
             TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -448,10 +441,12 @@ private fun RemoveButton(onClick: () -> Unit) {
     }
 }
 
+/** "8:00 AM, 8:00 PM · Total dose: 1 tablet each time" */
 @Composable
-private fun medicineLine(medicine: PlanMedicine): String =
-    (listOf(medicine.dose).filter { it.isNotBlank() } + medicine.times.map { formatTimeOfDay(it) }.joinToString(", "))
-        .joinToString(" · ")
+private fun medicineLine(medicine: PlanMedicine): String = listOfNotNull(
+    medicine.times.map { formatTimeOfDay(it) }.joinToString(", "),
+    doseWords(medicine.dose, medicine.times.size),
+).joinToString(" · ")
 
 /** The app's exercises, searched by name. Only these: the camera has to be able to count it. */
 @Composable

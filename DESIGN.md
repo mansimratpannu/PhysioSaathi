@@ -140,6 +140,7 @@ Use these before writing a new one. They live in `ui/components/`; most are in `
 | Round icon button | `CircleIconButton` | White circle, 48dp. Always give it a label for screen readers. |
 | Icon in a circle | `IconBadge` | 44dp, starts most list rows. |
 | A person | `InitialBadge` | Their initial on sage. No stock photos. |
+| A medicine | `MedicineRow` | Name, time, then "Total dose: 1" under it. The box to tick, or whether it was taken, on the right. |
 | Heading between cards | `SectionHeading` | Ink. Optional short text on the right. |
 | Row that opens something | `MenuRow` inside a `Panel` | Badge, words, chevron. `opens = false` leaves the chevron out, for a row that ends in a question. |
 | 2–3 views of one thing | `SegmentedPills` | A white capsule with an ink pill that slides to the chosen one. |

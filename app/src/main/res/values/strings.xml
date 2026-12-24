@@ -194,6 +194,8 @@
     <string name="med_missed_title">Earlier dose not marked yet</string>
     <string name="med_missed_detail">If you already took it, tap it below to mark it. This app cannot say whether to take a missed dose late — follow your prescription, or ask your doctor or pharmacist.</string>
     <string name="med_tap_hint">Tap a dose when you have taken it.</string>
+    <string name="med_total_dose">Total dose: %1$s</string>
+    <string name="med_total_dose_each">Total dose: %1$s each time</string>
     <string name="med_empty">No medicines in your doctor\'s plan.</string>
     <string name="med_history">Last 14 days</string>
     <string name="med_history_line">%1$d of %2$d doses taken</string>

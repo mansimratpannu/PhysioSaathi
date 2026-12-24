@@ -50,6 +50,7 @@ import com.physiosaathi.ui.components.ProgressBar
 import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.TabBarSpace
+import com.physiosaathi.ui.components.doseWords
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.components.moveSpec
@@ -257,8 +258,8 @@ private fun DayDetailsCard(date: LocalDate, details: DayDetails, weight: Float?,
         details.doses.forEach { d ->
             DayRow(
                 R.drawable.ic_medicine,
-                listOf(d.medicine.name, d.medicine.dose).filter { it.isNotBlank() }.joinToString(" · "),
-                listOf(formatTimeOfDay(d.timeOfDay)),
+                d.medicine.name,
+                listOfNotNull(formatTimeOfDay(d.timeOfDay), doseWords(d.medicine.dose, timesADay = 1)),
                 mark = if (d.taken) "✓" else if (past) "✗" else "○",
                 done = d.taken,
             )

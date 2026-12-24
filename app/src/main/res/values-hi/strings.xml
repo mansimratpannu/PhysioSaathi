@@ -305,6 +305,8 @@
     <string name="med_today">आज की खुराकें</string>
     <!-- TODO: native speaker check -->
     <string name="med_tap_hint">दवा लेने के बाद उसे छुएँ।</string>
+    <string name="med_total_dose">कुल खुराक: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="med_total_dose_each">कुल खुराक: हर बार %1$s</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="med_empty">आपके डॉक्टर की योजना में कोई दवा नहीं है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->

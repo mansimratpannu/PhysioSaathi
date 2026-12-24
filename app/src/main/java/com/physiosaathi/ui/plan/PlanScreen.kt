@@ -33,13 +33,13 @@ import com.physiosaathi.sync.DoctorPlanSync
 import com.physiosaathi.ui.caregiver.ShareIdCard
 import com.physiosaathi.ui.caregiver.exerciseName
 import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.MedicineRow
 import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
 import com.physiosaathi.ui.components.ScreenColumn
 import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.TabBarSpace
 import com.physiosaathi.ui.components.formatDate
-import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.components.withHoldTime
 import com.physiosaathi.ui.session.DemoThumbnail
 import com.physiosaathi.ui.session.sideLabel
@@ -226,21 +226,7 @@ internal fun ExerciseCard(
 @Composable
 private fun MedicineCard(item: MedicineEntity, onRemove: (() -> Unit)?) {
     Panel {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE, size = 52.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(item.name, style = MaterialTheme.typography.titleMedium)
-                if (item.dose.isNotBlank()) Text(item.dose, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    item.timesOfDay.map { formatTimeOfDay(it) }.joinToString(", "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        MedicineRow(item.name, item.dose, item.timesOfDay)
         onRemove?.let { RemoveButton(it) }
     }
 }

@@ -2,6 +2,7 @@ package com.physiosaathi.ui.caregiver
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import com.physiosaathi.ui.components.MedicineRow
 import com.physiosaathi.ui.components.QuietButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,7 +95,6 @@ import com.physiosaathi.ui.components.SegmentedPills
 import com.physiosaathi.ui.components.TabBar
 import com.physiosaathi.ui.components.TabItem
 import com.physiosaathi.ui.components.formatDate
-import com.physiosaathi.ui.components.formatTimeOfDay
 import com.physiosaathi.ui.components.stepTransition
 import com.physiosaathi.ui.components.withHoldTime
 import com.physiosaathi.ui.history.ProgressSection
@@ -950,12 +952,22 @@ private fun TodayByName(patient: DashboardPatient, summary: CaregiverSummary) {
     }
     TodayCard(R.string.caregiver_today_medicines, summary.medicinesTodayTaken, summary.medicinesTodayPlanned) {
         patient.dosesToday.forEach { slot ->
-            TodayRow(
-                name = slot.medicine.name,
-                detail = listOf(slot.medicine.dose, formatTimeOfDay(slot.timeOfDay)).filter { it.isNotBlank() }.joinToString(" · "),
-                status = if (slot.taken) stringResource(R.string.caregiver_taken) else waiting,
-                done = slot.taken,
-            ) { IconBadge(R.drawable.ic_medicine) }
+            MedicineRow(
+                slot.medicine.name,
+                slot.medicine.dose,
+                listOf(slot.timeOfDay),
+                Modifier.semantics(mergeDescendants = true) {},
+            ) {
+                Column(Modifier.widthIn(max = 112.dp), horizontalAlignment = Alignment.End) {
+                    if (slot.taken) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = StatusColors.good)
+                    Text(
+                        if (slot.taken) stringResource(R.string.caregiver_taken) else waiting,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (slot.taken) StatusColors.good else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
         }
     }
 }
@@ -972,7 +984,7 @@ private fun TodayCard(@StringRes title: Int, done: Int, planned: Int, rows: @Com
     }
 }
 
-/** One exercise or dose: what it is, and in words whether it was done. */
+/** One exercise: what it is, and in words whether it was done. */
 @Composable
 private fun TodayRow(name: String, detail: String, status: String, done: Boolean, picture: @Composable () -> Unit) {
     Row(
@@ -1258,32 +1270,7 @@ private fun MedicinesCard(patient: DashboardPatient) {
         ) {
             patient.medicines.forEachIndexed { index, medicine ->
                 if (index > 0) HorizontalDivider()
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconBadge(R.drawable.ic_medicine, tone = PanelTone.SAGE)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            medicine.name,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        val detail = listOf(
-                            medicine.dose.takeIf { it.isNotBlank() },
-                            medicine.timesOfDay
-                                .map { formatTimeOfDay(it) }
-                                .joinToString(", ")
-                                .takeIf { it.isNotBlank() },
-                        ).filterNotNull().joinToString(" · ")
-                        if (detail.isNotBlank()) {
-                            Text(
-                                detail,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+                MedicineRow(medicine.name, medicine.dose, medicine.timesOfDay)
             }
         }
     }

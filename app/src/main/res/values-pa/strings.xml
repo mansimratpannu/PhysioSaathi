@@ -305,6 +305,8 @@
     <string name="med_today">ਅੱਜ ਦੀਆਂ ਖ਼ੁਰਾਕਾਂ</string>
     <!-- TODO: native speaker check -->
     <string name="med_tap_hint">ਦਵਾਈ ਲੈਣ ਤੋਂ ਬਾਅਦ ਉਸ ਨੂੰ ਛੂਹੋ।</string>
+    <string name="med_total_dose">ਕੁੱਲ ਖ਼ੁਰਾਕ: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="med_total_dose_each">ਕੁੱਲ ਖ਼ੁਰਾਕ: ਹਰ ਵਾਰ %1$s</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="med_empty">ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਵਿੱਚ ਕੋਈ ਦਵਾਈ ਨਹੀਂ ਹੈ।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
