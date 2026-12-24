@@ -171,8 +171,8 @@ the other activities open from the lower half of **Workout**.
 
 ### Colours
 
-A pale grey page, white rounded cards, soft pastel panels (lavender, mint, peach, blush) and
-near-black "ink" buttons. **Light is the default**; Settings -> Theme also offers dark, or
+A pale green-grey page, white rounded cards, deep green buttons and one deep green card for what
+matters most on a screen. **Light is the default**; Settings -> Theme also offers dark, or
 following the phone. It does not use Android's "dynamic colour", so the same theme looks the
 same on every phone. All of it lives in `ui/theme/Theme.kt`, and the shared cards, pills and
 fields are in `ui/components/Kit.kt`.
