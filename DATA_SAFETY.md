@@ -177,7 +177,10 @@ patient's own Firestore account. It is health information, already covered by th
 goes only between the patient and the doctor they accepted. The doctor can see whether the patient's
 phone has received it.
 
-## YouTube links
+## YouTube videos
 
-- **YouTube demonstration links:** tapping opens YouTube (Google) outside
-  the app. No data is sent by the app itself beyond the video URL.
+- **Demonstration videos:** opening an exercise's Video tab loads YouTube's (Google) embedded
+  player inside the app, from `youtube-nocookie.com`. The app sends the video's id and the app's
+  own id. YouTube also sees what any web page sees, such as the IP address, and may set its own
+  storage in the player once a video is played. Check the form's answers against this before
+  submitting: the player runs inside the app.

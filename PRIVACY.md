@@ -184,9 +184,10 @@ It does **not** send:
 
 ## Demonstration videos
 
-Each exercise has a **Watch on YouTube** button. Tapping it opens
-YouTube (Google) in your browser or the YouTube app, which has its own
-privacy policy and tracking. Nothing is fetched from YouTube until you tap.
+Each exercise has a **Video** tab, which plays a video from YouTube (Google) inside the app.
+Opening the tab connects your phone to YouTube, which has its own privacy policy and
+tracking. We use YouTube's privacy-enhanced player. Nothing is fetched from YouTube until you
+open the tab.
 
 ## Sharing with family and your doctor
 

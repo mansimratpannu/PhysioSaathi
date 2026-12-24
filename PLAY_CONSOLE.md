@@ -253,6 +253,6 @@ read these aloud before pasting them in.
 
 ## YouTube demonstrations
 
-- Exercise Video tabs open YouTube demonstration videos in the YouTube app or
-  browser; nothing is fetched until the patient taps. No data is shared by
-  the app itself for this, but YouTube's own policies apply once opened.
+- Exercise Video tabs play YouTube demonstration videos inside the app, in YouTube's
+  embedded player. Nothing is fetched until the patient opens the tab. YouTube's own
+  policies apply to the player.
