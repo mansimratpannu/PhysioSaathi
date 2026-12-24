@@ -15,7 +15,6 @@ import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
 import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.domain.RecoveryStage
-import com.physiosaathi.domain.Walking
 import com.physiosaathi.domain.Gait
 import com.physiosaathi.domain.StrideSource
 import com.physiosaathi.engine.BodyPart
@@ -86,19 +85,17 @@ object BackupJson {
         .put("doctorName", doctorName)
         .putOrNull("nextVisitEpochDay", nextVisitEpochDay)
         .putOrNull("lastVisitEpochDay", lastVisitEpochDay)
-        .put("stepGoal", stepGoal)
-        .putOrNull("strideCm", strideCm?.toDouble())
         .putOrNull("goal", profile.goal?.name)
         .putOrNull("ageYears", profile.ageYears)
         .putOrNull("heightCm", profile.heightCm)
         .putOrNull("weightKg", profile.weightKg?.toDouble())
-        .put("affectedAreas", JSONArray().also { a -> profile.affectedAreas.forEach { a.put(it.name) } })
+        .put("affectedAreas", JSONArray().also { a -> profile.affectedAreas.sorted().forEach { a.put(it.name) } })
         .put("affectedSide", profile.affectedSide.name)
         .put("painAtRest", profile.painAtRest.name)
         .put("stage", profile.stage.name)
         .put("mobility", profile.mobility.name)
         .put("unsteady", profile.unsteady)
-        .put("earnedAwards", JSONArray().also { a -> earnedAwards.forEach { a.put(it) } })
+        .put("earnedAwards", JSONArray().also { a -> earnedAwards.sorted().forEach { a.put(it) } })
 
     private fun JSONObject.toProfile(): BackupProfile {
         val areas = optJSONArray("affectedAreas")
@@ -107,8 +104,6 @@ object BackupJson {
             doctorName = optString("doctorName"),
             nextVisitEpochDay = longOrNull("nextVisitEpochDay"),
             lastVisitEpochDay = longOrNull("lastVisitEpochDay"),
-            stepGoal = optInt("stepGoal", Walking.DEFAULT_STEP_GOAL),
-            strideCm = if (isNull("strideCm")) null else optDouble("strideCm").toFloat(),
             earnedAwards = buildSet {
                 val arr = optJSONArray("earnedAwards")
                 for (i in 0 until (arr?.length() ?: 0)) add(arr!!.optString(i))

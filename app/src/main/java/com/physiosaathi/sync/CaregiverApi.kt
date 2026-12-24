@@ -1,7 +1,7 @@
 package com.physiosaathi.sync
 
-import com.physiosaathi.domain.DoctorProposal
-import com.physiosaathi.domain.StoredProposal
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.StoredPlan
 import org.json.JSONObject
 
 /**
@@ -9,9 +9,8 @@ import org.json.JSONObject
  *
  * A patient who already backs up can invite a family member or a doctor. They sign in
  * with their OWN Firebase account, redeem the invite code once, and can then read the
- * patient's backup. A family member is read-only. A doctor is read-only too, with one
- * addition: they may send plan-change proposals, which change nothing until the
- * patient accepts them on their own phone (see domain/DoctorProposal.kt).
+ * patient's backup. A family member can only read. A doctor also writes the patient's plan,
+ * which the patient's phone picks up and follows by itself (see DoctorPlanSync).
  *
  * There is no server of ours any more: the data lives in Firestore and
  * `firestore.rules` in the repository root is the whole authorisation story. The
@@ -21,6 +20,10 @@ import org.json.JSONObject
  *
  * One active invite per patient per role: inviting a doctor does not disturb a waiting
  * family invite, and the other way round.
+ *
+ * A doctor can also start it. They type the patient's [ShareId] and send a [LinkRequest],
+ * which shows them nothing; the patient accepts or declines, and accepting makes the same
+ * link an invite code does.
  */
 
 /** What a linked person is to the patient. Decided by the invite, never by the redeemer. */
@@ -47,6 +50,9 @@ data class LinkedViewer(
     val email: String,
     val linkedAtMillis: Long,
     val role: LinkRole = LinkRole.CAREGIVER,
+    /** Known for a doctor linked by request. An invite code records only the email. */
+    val name: String? = null,
+    val shareId: String? = null,
 )
 
 /** An invite still waiting to be used. The code itself is not kept by the server. */
@@ -68,7 +74,30 @@ data class LinkedPatient(
     /** When their backup was last written, or null if they have never backed up. */
     val backupUpdatedAtMillis: Long? = null,
     val role: LinkRole = LinkRole.CAREGIVER,
+    /** Known for a patient who accepted a request. An invite code records only the email. */
+    val name: String? = null,
+    val shareId: String? = null,
 )
+
+/**
+ * A doctor asking a patient to be linked, as either of them sees it.
+ *
+ * It holds nothing about the patient but the ID the doctor typed. There is no "accepted":
+ * accepting replaces the request with the link itself.
+ */
+data class LinkRequest(
+    val doctorUid: String,
+    val doctorShareId: String,
+    val doctorName: String,
+    val doctorEmail: String,
+    val patientUid: String,
+    val patientShareId: String,
+    val sentAtMillis: Long,
+    /** When the patient said no, or null while it waits for an answer. */
+    val declinedAtMillis: Long? = null,
+) {
+    val isPending: Boolean get() = declinedAtMillis == null
+}
 
 /** What redeeming an invite code did. */
 data class RedeemResult(
@@ -94,20 +123,43 @@ interface CaregiverServer : BackupServer {
     suspend fun caregiverLinks(token: String): ApiResult<CaregiverLinks>
     suspend fun revokeCaregiver(token: String, email: String): ApiResult<Unit>
 
-    /** Doctor: send a plan-change proposal to a linked patient. Returns its id. */
-    suspend fun sendProposal(token: String, patientEmail: String, proposal: DoctorProposal): ApiResult<String>
+    /** Doctor: ask the patient with this [ShareId] to be linked. */
+    suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit>
 
-    /** Doctor: proposals this doctor sent to one patient, with their status. */
-    suspend fun sentProposals(token: String, patientEmail: String): ApiResult<List<StoredProposal>>
+    /** Doctor: requests not accepted yet, declined ones included, newest first. */
+    suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>>
 
-    /** Patient: proposals waiting for their decision. */
-    suspend fun pendingProposals(token: String): ApiResult<List<StoredProposal>>
+    /** Doctor: take back a request the patient has not answered. */
+    suspend fun withdrawRequest(token: String, patientUid: String): ApiResult<Unit>
 
-    /** Patient: accept a proposal. The plan change itself is made on the patient's phone. */
-    suspend fun acceptProposal(token: String, proposalId: String): ApiResult<Unit>
+    /** Patient: doctors waiting for an answer. */
+    suspend fun waitingRequests(token: String): ApiResult<List<LinkRequest>>
 
-    /** Patient: decline a proposal. Nothing changes. */
-    suspend fun declineProposal(token: String, proposalId: String): ApiResult<Unit>
+    /** Patient: link that doctor, who can read the backup from then on. */
+    suspend fun acceptRequest(token: String, doctorUid: String): ApiResult<Unit>
+
+    /** Patient: say no. The doctor may ask again after a day. */
+    suspend fun declineRequest(token: String, doctorUid: String): ApiResult<Unit>
+
+    /** Doctor: the plan a linked patient has, or null if no doctor has sent one yet. */
+    suspend fun patientPlan(token: String, patientEmail: String): ApiResult<StoredPlan?>
+
+    /**
+     * Doctor: puts [plan] in the place of version [afterRev], the one it was written from (0 for
+     * the first). [SyncErrorKind.PLAN_CHANGED] if there is a newer one by now.
+     */
+    suspend fun sendPlan(
+        token: String,
+        patientEmail: String,
+        plan: DoctorPlan,
+        afterRev: Int,
+    ): ApiResult<StoredPlan>
+
+    /** Patient: the plan their doctor gave them, or null if there is none. */
+    suspend fun ownPlan(token: String): ApiResult<StoredPlan?>
+
+    /** Patient: tells the doctor that this phone now follows version [rev]. */
+    suspend fun confirmPlan(token: String, rev: Int): ApiResult<Unit>
 }
 
 /**

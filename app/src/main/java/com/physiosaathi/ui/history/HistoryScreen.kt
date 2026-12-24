@@ -1,44 +1,45 @@
 package com.physiosaathi.ui.history
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,19 +52,20 @@ import com.physiosaathi.domain.AwardTier
 import com.physiosaathi.domain.Level
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
-
-internal val PartialColor = Color(0xFFF9A825)
-internal val MissedColor = Color(0xFFE57373)
 
 /** Calendar of completed days, the streak, and details of the selected day. */
 /**
@@ -125,14 +127,16 @@ fun ProgressContent(
                 MonthHeader(month, onPrevious = viewModel::previousMonth, onNext = viewModel::nextMonth, canGoNext = month < YearMonth.now())
 
                 // The two figures, side by side above the grid.
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Headline(
                         label = stringResource(R.string.progress_your_streak),
                         value = pluralStringResource(R.plurals.progress_streak_days, streak, streak),
+                        modifier = Modifier.weight(1f),
                     )
                     Headline(
                         label = stringResource(R.string.progress_activities),
                         value = activityCount.toString(),
+                        modifier = Modifier.weight(1f),
                     )
                 }
 
@@ -150,19 +154,22 @@ fun ProgressContent(
             }
         }
 
-        androidx.compose.material3.Button(
+        Button(
             onClick = { onOpenDay(selected) },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(
                 stringResource(R.string.progress_day_details_button) +
                     " · " + formatDate(LocalDate.ofEpochDay(selected)),
                 style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
             )
         }
 
         details?.let { DayDetailsCard(LocalDate.ofEpochDay(selected), it) }
         ProgressSection(trends, showJointRange = showJointRange)
+        ActivitySection()
+        WeightSection()
         // The awards used to end this screen. They live on the profile now: this page is
         // about the last few weeks, and what somebody has earned altogether belongs with who
         // they are rather than with the current month's calendar.
@@ -175,21 +182,29 @@ private fun MonthHeader(month: YearMonth, onPrevious: () -> Unit, onNext: () -> 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val prevLabel = stringResource(R.string.cd_previous_month)
         val nextLabel = stringResource(R.string.cd_next_month)
-        TextButton(onClick = onPrevious, modifier = Modifier.semantics { contentDescription = prevLabel }) { Text("◀") }
+        MonthButton(prevLabel, onPrevious, turned = 180f)
         Text(
             DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onNext, enabled = canGoNext, modifier = Modifier.semantics { contentDescription = nextLabel }) { Text("▶") }
+        MonthButton(nextLabel, onNext, enabled = canGoNext)
+    }
+}
+
+/** A round grey button with an arrow. Grey rather than white because it sits on a white card. */
+@Composable
+private fun MonthButton(label: String, onClick: () -> Unit, enabled: Boolean = true, turned: Float = 0f) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = label, modifier = Modifier.rotate(turned))
     }
 }
 
 /** One figure with its label above it, as on the mock-up. */
 @Composable
-private fun Headline(label: String, value: String) {
-    Column {
+private fun Headline(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     }
@@ -197,10 +212,13 @@ private fun Headline(label: String, value: String) {
 
 @Composable
 private fun Legend() {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         LegendItem(StatusColors.goodFill, stringResource(R.string.history_legend_complete))
-        LegendItem(PartialColor, stringResource(R.string.history_legend_partial))
-        LegendItem(MissedColor, stringResource(R.string.history_legend_missed))
+        LegendItem(StatusColors.partialFill, stringResource(R.string.history_legend_partial))
+        LegendItem(StatusColors.missedFill, stringResource(R.string.history_legend_missed))
     }
 }
 
@@ -293,14 +311,12 @@ fun AwardsScreen(
 
 @Composable
 fun AwardsSection(state: AwardsState) {
-    Text(stringResource(R.string.awards_title), style = MaterialTheme.typography.titleLarge)
-
     if (state.earned.isEmpty()) {
         Text(stringResource(R.string.awards_none_yet), style = MaterialTheme.typography.bodyMedium)
     }
 
     if (state.newlyEarned.isNotEmpty()) {
-        Card(Modifier.fillMaxWidth()) {
+        Panel(tone = PanelTone.MINT, padding = 0.dp) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.awards_new),
@@ -320,11 +336,7 @@ fun AwardsSection(state: AwardsState) {
 
     val rest = Award.entries.filterNot { it in state.earned }
     if (rest.isNotEmpty()) {
-        Text(
-            stringResource(R.string.awards_working_towards),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        SectionHeading(stringResource(R.string.awards_working_towards))
         rest.forEach { award ->
             AwardCard(award = award, earned = false, progress = award.progress(state.stats))
         }
@@ -339,11 +351,11 @@ private fun AwardCard(award: Award, earned: Boolean, progress: Pair<Int, Int>?) 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(
-                painterResource(R.drawable.ic_award),
-                contentDescription = null,
-                tint = if (earned) StatusColors.streak else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp),
+            IconBadge(
+                R.drawable.ic_award,
+                size = 48.dp,
+                container = if (earned) PanelTone.PEACH.container else MaterialTheme.colorScheme.surfaceVariant,
+                tint = if (earned) StatusColors.caution else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -356,7 +368,11 @@ private fun AwardCard(award: Award, earned: Boolean, progress: Pair<Int, Int>?) 
                     ),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(stringResource(awardDetail(award)), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(awardDetail(award)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 // Only on the ones not yet won. On an earned award the count would keep
                 // climbing, which turns a finished thing back into a target.
                 if (!earned && progress != null) {
@@ -388,9 +404,6 @@ fun awardTitle(award: Award): Int = when (award) {
     Award.MONTH_OF_EXERCISE -> R.string.award_month
     Award.FIFTY_SESSIONS -> R.string.award_fifty
     Award.FIRST_ACTIVITY -> R.string.award_first_activity
-    Award.FIRST_STEP_GOAL -> R.string.award_first_steps
-    Award.SEVEN_STEP_GOALS -> R.string.award_seven_steps
-    Award.THIRTY_STEP_GOALS -> R.string.award_thirty_steps
     Award.FORTNIGHT -> R.string.award_fortnight
     Award.SIXTY_DAYS -> R.string.award_sixty_days
     Award.NINETY_DAYS -> R.string.award_ninety_days
@@ -401,7 +414,6 @@ fun awardTitle(award: Award): Int = when (award) {
     Award.FOUR_PERFECT_WEEKS -> R.string.award_perfect_weeks
     Award.MEDICINE_WEEK -> R.string.award_medicine_week
     Award.MEDICINE_MONTH -> R.string.award_medicine_month
-    Award.SIXTY_STEP_GOALS -> R.string.award_sixty_steps
     Award.ROM_PERSONAL_BEST -> R.string.award_rom_best
     Award.ROM_MASTER -> R.string.award_rom_master
     Award.PAIN_EASING -> R.string.award_pain_easing
@@ -420,9 +432,6 @@ private fun awardDetail(award: Award): Int = when (award) {
     Award.MONTH_OF_EXERCISE -> R.string.award_month_detail
     Award.FIFTY_SESSIONS -> R.string.award_fifty_detail
     Award.FIRST_ACTIVITY -> R.string.award_first_activity_detail
-    Award.FIRST_STEP_GOAL -> R.string.award_first_steps_detail
-    Award.SEVEN_STEP_GOALS -> R.string.award_seven_steps_detail
-    Award.THIRTY_STEP_GOALS -> R.string.award_thirty_steps_detail
     Award.FORTNIGHT -> R.string.award_fortnight_detail
     Award.SIXTY_DAYS -> R.string.award_sixty_days_detail
     Award.NINETY_DAYS -> R.string.award_ninety_days_detail
@@ -433,7 +442,6 @@ private fun awardDetail(award: Award): Int = when (award) {
     Award.FOUR_PERFECT_WEEKS -> R.string.award_perfect_weeks_detail
     Award.MEDICINE_WEEK -> R.string.award_medicine_week_detail
     Award.MEDICINE_MONTH -> R.string.award_medicine_month_detail
-    Award.SIXTY_STEP_GOALS -> R.string.award_sixty_steps_detail
     Award.ROM_PERSONAL_BEST -> R.string.award_rom_best_detail
     Award.ROM_MASTER -> R.string.award_rom_master_detail
     Award.PAIN_EASING -> R.string.award_pain_easing_detail
@@ -464,7 +472,7 @@ fun LevelCard(earnedCount: Int, modifier: Modifier = Modifier) {
         ((earnedCount - level.awardsNeeded).toFloat() / span).coerceIn(0f, 1f)
     }
 
-    Card(modifier.fillMaxWidth()) {
+    Panel(modifier, tone = PanelTone.LAVENDER, padding = 0.dp) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(R.string.level_heading),
@@ -486,7 +494,8 @@ fun LevelCard(earnedCount: Int, modifier: Modifier = Modifier) {
             }
             LinearProgressIndicator(
                 progress = { fraction },
-                modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
+                trackColor = PanelTone.WHITE.container,
+                modifier = Modifier.fillMaxWidth().height(12.dp).clip(CircleShape),
             )
             Text(
                 if (toNext == null || next == null) {
@@ -511,7 +520,7 @@ fun LevelCard(earnedCount: Int, modifier: Modifier = Modifier) {
 @Composable
 fun AwardBadgeRow(state: AwardsState, onOpenAwards: () -> Unit, modifier: Modifier = Modifier) {
     val earned = state.earned.toSet()
-    Card(modifier.fillMaxWidth().clickable(onClick = onOpenAwards)) {
+    Panel(modifier, onClick = onOpenAwards, padding = 0.dp) {
         Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),
@@ -552,7 +561,7 @@ private fun AwardBadge(award: Award, earned: Boolean) {
                 .size(58.dp)
                 .clip(CircleShape)
                 .background(
-                    if (earned) MaterialTheme.colorScheme.primary
+                    if (earned) PanelTone.PEACH.container
                     else MaterialTheme.colorScheme.surfaceVariant
                 ),
             contentAlignment = Alignment.Center,
@@ -560,7 +569,7 @@ private fun AwardBadge(award: Award, earned: Boolean) {
             Icon(
                 painterResource(R.drawable.ic_award),
                 contentDescription = null,
-                tint = if (earned) MaterialTheme.colorScheme.onPrimary
+                tint = if (earned) StatusColors.caution
                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                 modifier = Modifier.size(28.dp),
             )
@@ -611,28 +620,32 @@ fun DayDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(formatDate(date), style = MaterialTheme.typography.titleLarge)
+            SectionHeading(formatDate(date))
             val d = details
             if (d == null || (d.sessions.isEmpty() && d.doses.isEmpty() && d.walks.isEmpty())) {
                 Text(stringResource(R.string.day_detail_empty), style = MaterialTheme.typography.bodyLarge)
             }
             d?.let { DayDetailsCard(date, it) }
-            d?.sessions?.filter { it.painScore != null }?.forEach { s ->
-                val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
-                Text(name + " · " + stringResource(R.string.day_detail_pain, s.painScore!!))
-            }
-            d?.let {
-                if (it.walkTotals.steps > 0) {
-                    Text(stringResource(R.string.day_detail_steps, it.walkTotals.steps))
+            // The figures that have no line of their own above: pain, steps and weight.
+            val facts = buildList {
+                d?.sessions?.filter { it.painScore != null }?.forEach { s ->
+                    val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
+                    add(name + " · " + stringResource(R.string.day_detail_pain, s.painScore!!))
+                }
+                d?.let {
+                    if (it.walkTotals.steps > 0) add(stringResource(R.string.day_detail_steps, it.walkTotals.steps))
+                }
+                weighings.firstOrNull { it.day == day }?.let { w ->
+                    add(stringResource(R.string.day_detail_weight, "%.1f".format(w.kilograms)))
                 }
             }
-            weighings.firstOrNull { it.day == day }?.let { w ->
-                Text(stringResource(R.string.day_detail_weight, "%.1f".format(w.kilograms)))
-            }
+            if (facts.isNotEmpty()) Panel { facts.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) } }
             if (dayAwards.isNotEmpty()) {
-                Text(stringResource(R.string.day_detail_awards), style = MaterialTheme.typography.titleMedium)
-                dayAwards.forEach { award ->
-                    Text("✓ " + stringResource(awardTitle(award)), style = MaterialTheme.typography.bodyLarge)
+                Panel(tone = PanelTone.PEACH) {
+                    Text(stringResource(R.string.day_detail_awards), style = MaterialTheme.typography.titleMedium)
+                    dayAwards.forEach { award ->
+                        Text("✓ " + stringResource(awardTitle(award)), style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
         }

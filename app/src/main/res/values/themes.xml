@@ -3,9 +3,9 @@
     <!-- Window theme only. All real colours come from the Compose theme (ui/theme/Theme.kt).
          It must be an AppCompat theme because MainActivity extends AppCompatActivity
          (needed for the in-app language picker). -->
-    <!-- Not DayNight: the app is always dark, so the window and anything AppCompat draws
-         must be dark too, whatever the phone's own setting says. -->
-    <style name="Theme.PhysioSaathi" parent="Theme.AppCompat.NoActionBar">
+    <!-- Not DayNight: light or dark is the patient's choice inside the app, and light is the
+         default, whatever the phone's own setting says. -->
+    <style name="Theme.PhysioSaathi" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 </resources>

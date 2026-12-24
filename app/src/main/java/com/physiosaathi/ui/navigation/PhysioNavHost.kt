@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -18,10 +19,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.domain.ActivityType
+import com.physiosaathi.sync.LinkRole
+import com.physiosaathi.ui.account.LoginDestination
 import com.physiosaathi.ui.account.LoginScreen
 import com.physiosaathi.ui.caregiver.CaregiverScreen
-import com.physiosaathi.ui.advisor.AdvisorScreen
+import com.physiosaathi.ui.components.BottomTab
 import com.physiosaathi.ui.history.AwardsScreen
 import com.physiosaathi.ui.history.ProgressScreen
 import com.physiosaathi.ui.home.HomeScreen
@@ -41,10 +45,13 @@ import com.physiosaathi.ui.settings.SettingsDetailScreen
 import com.physiosaathi.ui.settings.SettingsScreen
 import com.physiosaathi.ui.settings.SettingsSection
 import com.physiosaathi.ui.walk.WalkScreen
+import kotlinx.coroutines.launch
 
 /**
  * All screens and how to move between them.
- * The first screen is Onboarding until the patient has finished it, then Home.
+ *
+ * Nobody gets past the login page without an account. Who is signed in decides the first
+ * screen: a doctor's patients, or a patient's Home (or setup, if they never finished it).
  */
 @Composable
 fun PhysioNavHost() {
@@ -57,24 +64,21 @@ fun PhysioNavHost() {
         return
     }
     // Whether somebody is signed in has to be known before the first screen is chosen, or the
-    // app would flash Home and then throw them out to the sign-in screen.
-    val signedIn by container.accountRepository.signedIn.collectAsStateWithLifecycle(initialValue = null)
-    var hasAccount by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(Unit) { hasAccount = container.accountRepository.hasAccount() }
-    val accountKnown = signedIn ?: return
-    val accountExists = hasAccount ?: return
-
-    // remember: decide the start screen only once (later changes navigate explicitly).
-    val startDestination = remember {
-        when {
-            !loaded.onboardingDone -> Routes.ONBOARDING
-            // An app upgraded from before accounts existed has no account and is not locked
-            // out by one: somebody mid-treatment does not lose their plan to a new feature.
-            !accountExists -> Routes.HOME
-            accountKnown -> Routes.HOME
-            else -> Routes.LOGIN
+    // app would flash Home and then throw them out to the login page.
+    val scope = rememberCoroutineScope()
+    var startRoute by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val accounts = container.accountRepository
+        startRoute = when (accounts.session()) {
+            AccountRole.DOCTOR -> Routes.DOCTOR
+            AccountRole.PATIENT -> if (loaded.onboardingDone) Routes.HOME else Routes.ONBOARDING
+            // A first launch starts with the language, and the login page is the next step.
+            // Everybody else has been here before and goes straight to logging in.
+            else -> if (loaded.onboardingDone || accounts.hasAccount()) Routes.LOGIN else Routes.ONBOARDING
         }
     }
+    // Decided once: later changes navigate explicitly.
+    val startDestination = startRoute ?: return
     val nav = rememberNavController()
 
     NavHost(navController = nav, startDestination = startDestination) {
@@ -82,21 +86,27 @@ fun PhysioNavHost() {
             OnboardingScreen(
                 onFinished = { nav.navigateClearingBackStack(Routes.HOME) },
                 onFamilyMember = { nav.navigate(Routes.CAREGIVER) },
-                onDoctor = { nav.navigate(Routes.DOCTOR) },
+                onDoctor = { nav.navigateClearingBackStack(Routes.DOCTOR) },
             )
         }
         composable(Routes.LOGIN) {
             LoginScreen(
-                onSignedIn = { nav.navigateClearingBackStack(Routes.HOME) },
-                onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
+                onSignedIn = { destination ->
+                    nav.navigateClearingBackStack(
+                        when (destination) {
+                            LoginDestination.HOME -> Routes.HOME
+                            LoginDestination.SETUP -> Routes.ONBOARDING
+                            LoginDestination.DOCTOR -> Routes.DOCTOR
+                        },
+                    )
+                },
                 onFamilyMember = { nav.navigate(Routes.CAREGIVER) },
-                onDoctor = { nav.navigate(Routes.DOCTOR) },
             )
         }
         composable(Routes.HOME) {
             HomeScreen(
                 onNavigate = { route ->
-                    // The four tabs switch; everything else is an ordinary push with a way back.
+                    // The tabs switch; everything else is an ordinary push with a way back.
                     if (route in TAB_ROUTES) nav.switchTab(route) else nav.navigate(route)
                 },
             )
@@ -107,7 +117,7 @@ fun PhysioNavHost() {
                 onTab = { route -> nav.switchTab(route) },
                 onOpen = { section -> nav.navigate(Routes.settingsSection(section.name)) },
                 onOpenCaregiver = { nav.navigate(Routes.CAREGIVER) },
-                onOpenDoctor = { nav.navigate(Routes.DOCTOR) },
+                onOpenReport = { nav.navigate(Routes.REPORT) },
                 onDataCleared = { nav.navigateClearingBackStack(Routes.ONBOARDING) },
             )
         }
@@ -134,8 +144,14 @@ fun PhysioNavHost() {
         }
         composable(Routes.DOCTOR) {
             CaregiverScreen(
-                onBack = { nav.popBackStack() },
-                entryRole = com.physiosaathi.sync.LinkRole.DOCTOR,
+                onBack = null,
+                entryRole = LinkRole.DOCTOR,
+                onSignedOut = {
+                    scope.launch {
+                        container.accountRepository.signOut()
+                        nav.navigateClearingBackStack(Routes.LOGIN)
+                    }
+                },
             )
         }
         composable(Routes.PROFILE) {
@@ -188,35 +204,21 @@ fun PhysioNavHost() {
                 repsPerSet = reps,
                 sets = sets,
                 onStart = { mode -> nav.navigate(Routes.session(exerciseId, side, reps, sets, planItemId, mode)) },
-                onEditPlan = { nav.navigate(Routes.PLAN) },
                 onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.PLAN) {
             PlanScreen(
-                onBack = { nav.popBackStack() },
                 onTab = { route -> nav.switchTab(route) },
-                onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
                 onOpenExercise = { item ->
                     nav.navigate(Routes.exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id))
                 },
-            )
-        }
-        composable(Routes.PLAN_ADD_MEDICINE) {
-            PlanScreen(
-                onBack = { nav.popBackStack() },
-                onTab = { route -> nav.switchTab(route) },
-                onOpenAdvisor = { nav.navigate(Routes.ADVISOR) },
-                onOpenExercise = { item ->
-                    nav.navigate(Routes.exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id))
-                },
-                openMedicineEditor = true,
             )
         }
         composable(Routes.NOTIFICATIONS) {
             NotificationsScreen(
                 onBack = { nav.popBackStack() },
-                onManageMedicines = { nav.navigate(Routes.PLAN) },
+                onOpenPlan = { nav.switchTab(Routes.PLAN) },
             )
         }
         composable(Routes.DAY_DETAIL) { entry ->
@@ -230,7 +232,7 @@ fun PhysioNavHost() {
             ExerciseListScreen(
                 onBack = { nav.popBackStack() },
                 onStart = { route -> nav.navigate(route) },
-                onSetUpPlan = { nav.navigate(Routes.PLAN) },
+                onOpenPlan = { nav.switchTab(Routes.PLAN) },
             )
         }
         composable(
@@ -245,11 +247,8 @@ fun PhysioNavHost() {
                 startWith = ActivityType.entries.firstOrNull { it.name == name },
             )
         }
-        composable(Routes.ADVISOR) {
-            AdvisorScreen(onBack = { nav.popBackStack() })
-        }
         composable(Routes.MEDICINES) {
-            MedicinesScreen(onBack = { nav.popBackStack() }, onManage = { nav.navigate(Routes.PLAN) })
+            MedicinesScreen(onBack = { nav.popBackStack() }, onOpenPlan = { nav.switchTab(Routes.PLAN) })
         }
         composable(Routes.HISTORY) {
             ProgressScreen(onTab = { route -> nav.switchTab(route) }, onOpenDay = { nav.navigate(Routes.dayDetail(it)) })
@@ -262,14 +261,14 @@ fun PhysioNavHost() {
 
 /** Go to [route] and forget every earlier screen (so Back closes the app instead of returning). */
 /**
- * Moves between the four tabs.
+ * Moves between the tabs.
  *
  * `launchSingleTop` plus popping back to the start means the back stack never fills with a
  * trail of tabs. Without it, somebody tapping Home, Plan, Home, Plan would have to press Back
  * four times to leave, which is how an app earns a reputation for being stuck.
  */
-/** The four destinations the bottom bar switches between. */
-private val TAB_ROUTES = setOf(Routes.HOME, Routes.EXERCISE_PICKER, Routes.HISTORY, Routes.SETTINGS)
+/** The destinations the bottom bar switches between. */
+private val TAB_ROUTES = BottomTab.entries.map { it.route }.toSet()
 
 private fun NavHostController.switchTab(route: String) {
     navigate(route) {

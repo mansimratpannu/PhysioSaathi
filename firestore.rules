@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// PhysioSaathi cloud backup and family/doctor sharing.
+// PhysioSaathi accounts, patients' saved records, and family/doctor sharing.
 //
 // There is no server of ours: these rules are the whole authorisation story.
 // The app is written as if they will refuse anything it should not do, because
@@ -9,20 +9,43 @@ rules_version = '2';
 // See FIREBASE_SETUP.md.
 //
 // Shape:
-//   users/{uid}                            {email, updatedAt}
-//   users/{uid}/backup/current             {updatedAt, formatVersion, encoding,
-//                                           chunkCount, plainBytes}
-//   users/{uid}/backup/current/chunks/{n}  {data: bytes}  gzipped snapshot
-//   users/{uid}/members/{memberUid}        {role, inviteHash, memberEmail, createdAt}
-//   users/{uid}/patients/{patientUid}      {role, inviteHash, patientEmail, createdAt}
-//   users/{uid}/proposals/{id}             {doctorUid, doctorEmail, patientUid,
-//                                           patientEmail, proposalJson, status,
-//                                           createdAt, decidedAt}
+//   users/{uid}                            {email, name, role, shareId, createdAt, updatedAt}
+//   shareIds/{PT-XXXX-XXXX | DR-XXXX-XXXX} {uid, role, createdAt}: whose ID that is
+//   users/{uid}/records/{id}               profile, plan and day_yyyy-MM-dd: what the
+//                                           app calls the patient's records
+//   users/{uid}/backup/current             {updatedAt, formatVersion, encoding, hashes}
+//                                           which records there are, and their versions
+//   users/{uid}/backup/current/chunks/{n}  {data: bytes}  gzipped snapshot, the layout
+//                                           older versions of the app wrote
+//   users/{uid}/members/{memberUid}        {role, inviteHash, memberEmail, createdAt}, or
+//                                           from an accepted request {role, memberEmail,
+//                                           memberName, memberShareId, createdAt}
+//   users/{uid}/patients/{patientUid}      {role, inviteHash, patientEmail, createdAt}, or
+//                                           from an accepted request {role, patientEmail,
+//                                           patientName, patientShareId, createdAt}
+//   users/{uid}/requests/{doctorUid}       {doctorUid, doctorShareId, doctorName,
+//                                           doctorEmail, patientUid, patientShareId,
+//                                           status, createdAt, decidedAt}
+//   users/{uid}/plan/current               {rev, planJson, doctorUid, doctorName,
+//                                           updatedAt, receivedRev, receivedAt}
+//                                           the plan this patient's doctor gave them
+//   users/{uid}/proposals/{id}             what older versions of the app sent instead of
+//                                           a plan: can only be read and deleted now
 //   users/{uid}/throttle/{kind}            {at}
 //   invites/{sha256(code)}                 {patientUid, patientEmail, role,
 //                                           createdAt, expiresAt, usedBy, usedAt}
 //
-// Sharing (invites, links, proposals, reading somebody else's backup) needs a
+// The role in users/{uid} is what the person chose on the login page. It decides
+// which half of the app opens and nothing else: anybody can call themselves a
+// doctor, so no rule below lets a role read anything. Only the patient does that,
+// with an invite code or by accepting a doctor's request.
+//
+// A share ID is a name, not a key. Knowing a patient's lets a doctor ask to be
+// linked and shows them nothing; the patient's own account has to say yes. Each
+// patient and doctor has one for good: its document can only be created, so two
+// people can never hold the same one, and users/{uid}.shareId never changes.
+//
+// Sharing (invites, links, plans, reading somebody else's backup) needs a
 // verified email address: an address nobody proved they own must not become a
 // door into a patient's records. A patient's own backup does not, so backing up
 // works from the first minute, before the verification email is opened.
@@ -35,8 +58,18 @@ rules_version = '2';
 // randomness (see InviteCode.kt) because rules cannot rate-limit guessing:
 // knowing the hash is the credential, so it must be unguessable.
 //
+// Accepting a request is also one batch of three writes: delete the request,
+// create the member document, create the mirror. Here the patient makes both
+// links, so what is checked is that the doctor really had asked.
+//
+// The plan is the one thing in a patient's account that somebody else writes, and
+// the patient's phone puts it to use without asking again: they agreed to that by
+// accepting the doctor. So only an account that is their doctor at that moment may
+// write it, and removing the doctor ends that at once. Rules cannot look inside
+// planJson, so both phones check it as well (see domain/DoctorPlan.kt).
+//
 // Throttle documents cap how often one account can create invites, send
-// proposals or upload backups. They cannot stop many-account abuse or read
+// requests or plans, or upload backups. They cannot stop many-account abuse or read
 // flooding from exhausting the project's daily quota; that availability risk
 // is accepted and documented in FIREBASE_SETUP.md.
 
@@ -85,6 +118,44 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/users/$(patientUid)/members/$(request.auth.uid));
     }
 
+    // The request [doctorUid] sent [patientUid], as it was before this write.
+    function requestBefore(patientUid, doctorUid) {
+      return get(/databases/$(database)/documents/users/$(patientUid)/requests/$(doctorUid)).data;
+    }
+
+    // The patient saying yes: the doctor's request was waiting, and this batch
+    // uses it up.
+    function accepting(patientUid, doctorUid) {
+      return requestBefore(patientUid, doctorUid).status == 'PENDING'
+        && !existsAfter(/databases/$(database)/documents/users/$(patientUid)/requests/$(doctorUid));
+    }
+
+    function ownsShareId(id, uid, role) {
+      let owner = get(/databases/$(database)/documents/shareIds/$(id)).data;
+      return owner.uid == uid && owner.role == role;
+    }
+
+    match /shareIds/{id} {
+      // Get only, never list: an ID has to be told to you by its owner.
+      allow get: if verified();
+      // No update rule, so an ID that is taken stays its owner's. Pointing back
+      // from users/{uid}, where it can never change, keeps it to one each.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'role', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.role in ['PATIENT', 'DOCTOR']
+        && id.matches(request.resource.data.role == 'DOCTOR'
+             ? '^DR-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$'
+             : '^PT-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$')
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.shareId == id
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+             == request.resource.data.role;
+      // Only along with the account itself, or somebody could swap IDs at will.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     match /invites/{hash} {
       // Knowing the hash is the credential. Get only, never list for others:
       // the patient may list their own, to see and cancel waiting invites.
@@ -120,28 +191,80 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.patientUid == request.auth.uid;
     }
 
+    function validEntry(entry) {
+      return entry.keys().hasOnly(['email', 'name', 'role', 'shareId', 'createdAt', 'updatedAt'])
+        && entry.email == request.auth.token.email
+        && entry.updatedAt == request.time
+        && entry.get('name', '') is string
+        && entry.get('name', '').size() <= 100
+        && entry.get('role', 'PATIENT') in ['PATIENT', 'DOCTOR', 'FAMILY'];
+    }
+
+    // Unchanged, or given for the first time together with its shareIds document.
+    function keepsShareId(before, after) {
+      return after.get('shareId', '') == before.get('shareId', '')
+        || (before.get('shareId', '') == ''
+            && getAfter(/databases/$(database)/documents/shareIds/$(after.shareId)).data.uid
+                 == request.auth.uid);
+    }
+
     match /users/{uid} {
       allow get: if signedIn() && uid == request.auth.uid;
-      allow create, update: if signedIn() && uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['email', 'updatedAt'])
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.updatedAt == request.time;
+      allow create: if signedIn() && uid == request.auth.uid
+        && validEntry(request.resource.data)
+        && !('shareId' in request.resource.data)
+        && (!('createdAt' in request.resource.data)
+            || request.resource.data.createdAt == request.time);
+      // A patient's account stays a patient's and a doctor's a doctor's. Only an
+      // account that has not chosen, or that follows somebody as family, can
+      // still become one of the two.
+      allow update: if signedIn() && uid == request.auth.uid
+        && validEntry(request.resource.data)
+        && keepsShareId(resource.data, request.resource.data)
+        && (resource.data.get('role', 'FAMILY') == 'FAMILY'
+            || request.resource.data.get('role', '') == resource.data.role)
+        && ('createdAt' in resource.data
+            ? request.resource.data.get('createdAt', null) == resource.data.createdAt
+            : request.resource.data.get('createdAt', request.time) == request.time);
       allow delete: if signedIn() && uid == request.auth.uid;
+
+      // What the app calls a patient's records. Read by them, and by the family
+      // members and doctors they invited. Not throttled one by one: a commit may
+      // look up only 20 documents, and a first upload writes hundreds of these.
+      // The index that makes them count, backup/current below, is throttled.
+      match /records/{id} {
+        allow get, list: if signedIn()
+          && (uid == request.auth.uid || (verified() && isMember(uid)));
+        allow create, update: if signedIn() && uid == request.auth.uid
+          && id.matches('^(profile|plan|day_[0-9]{4}-[0-9]{2}-[0-9]{2})$');
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+
+      function listsRecords(meta) {
+        return meta.keys().hasOnly(['updatedAt', 'formatVersion', 'encoding', 'hashes'])
+          && meta.encoding == 'records-v1'
+          && meta.hashes is map;
+      }
+
+      function countsChunks(meta) {
+        return meta.keys().hasOnly(
+               ['updatedAt', 'formatVersion', 'encoding', 'chunkCount', 'plainBytes'])
+          && meta.encoding is string
+          && meta.encoding != 'records-v1'
+          && meta.chunkCount is int
+          && meta.chunkCount >= 1
+          && meta.chunkCount <= 500
+          && meta.plainBytes is int
+          && meta.plainBytes >= 0;
+      }
 
       match /backup/{doc} {
         allow get: if signedIn() && doc == 'current'
           && (uid == request.auth.uid || (verified() && isMember(uid)));
         allow create, update: if signedIn() && uid == request.auth.uid && doc == 'current'
-          && request.resource.data.keys().hasOnly(
-               ['updatedAt', 'formatVersion', 'encoding', 'chunkCount', 'plainBytes'])
+          && (listsRecords(request.resource.data) || countsChunks(request.resource.data))
           && request.resource.data.updatedAt == request.time
           && request.resource.data.formatVersion is int
-          && request.resource.data.encoding is string
-          && request.resource.data.chunkCount is int
-          && request.resource.data.chunkCount >= 1
-          && request.resource.data.chunkCount <= 500
-          && request.resource.data.plainBytes is int
-          && request.resource.data.plainBytes >= 0
           && throttled(uid, 'backup');
         allow delete: if signedIn() && uid == request.auth.uid;
 
@@ -168,6 +291,18 @@ service cloud.firestore {
           && request.resource.data.memberEmail == request.auth.token.email
           && request.resource.data.createdAt == request.time
           && redeeming(request.resource.data.inviteHash, uid, request.resource.data.role);
+        // Or by the patient, for a doctor whose request they are accepting. The
+        // details are the ones the patient was shown, not new ones.
+        allow create: if verified() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(
+               ['role', 'memberEmail', 'memberName', 'memberShareId', 'createdAt'])
+          && request.resource.data.role == 'DOCTOR'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.memberEmail == requestBefore(uid, member).doctorEmail
+          && request.resource.data.memberName == requestBefore(uid, member).doctorName
+          && request.resource.data.memberShareId == requestBefore(uid, member).doctorShareId
+          && accepting(uid, member)
+          && existsAfter(/databases/$(database)/documents/users/$(member)/patients/$(uid));
         allow delete: if signedIn() && (uid == request.auth.uid || member == request.auth.uid);
       }
 
@@ -176,43 +311,129 @@ service cloud.firestore {
       // left by a partial delete grants nothing.
       match /patients/{patient} {
         allow get, list: if signedIn() && uid == request.auth.uid;
-        allow create: if verified()
+        // uid == request.auth.uid: without it the mirror may be written into
+        // anybody's account, because redeeming() only proves the caller
+        // consumed the invite, not whose shelf the row lands on. A valid
+        // redeemer could otherwise put the patient's email in a stranger's app.
+        allow create: if verified() && uid == request.auth.uid
           && request.resource.data.keys().hasOnly(
                ['role', 'inviteHash', 'patientEmail', 'createdAt'])
           && request.resource.data.createdAt == request.time
           && request.resource.data.patientEmail == inviteBefore(request.resource.data.inviteHash).patientEmail
           && redeeming(request.resource.data.inviteHash, patient, request.resource.data.role);
+        // Or by a patient accepting this doctor's request: the one way to write
+        // into somebody else's account, and only because they asked for it.
+        allow create: if verified() && patient == request.auth.uid
+          && request.resource.data.keys().hasOnly(
+               ['role', 'patientEmail', 'patientName', 'patientShareId', 'createdAt'])
+          && request.resource.data.role == 'DOCTOR'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.patientEmail == request.auth.token.email
+          && request.resource.data.patientName is string
+          && request.resource.data.patientName.size() <= 100
+          && request.resource.data.patientShareId == requestBefore(patient, uid).patientShareId
+          && accepting(patient, uid)
+          && existsAfter(/databases/$(database)/documents/users/$(patient)/members/$(uid));
         allow delete: if signedIn() && (uid == request.auth.uid || patient == request.auth.uid);
       }
 
+      // Doctors asking this patient to link. One each, under the doctor's own
+      // uid, so nobody can fill a patient's screen with copies.
+      match /requests/{doctor} {
+        function asking(ask) {
+          return verified() && doctor == request.auth.uid && uid != request.auth.uid
+            && ask.keys().hasOnly(
+                 ['doctorUid', 'doctorShareId', 'doctorName', 'doctorEmail', 'patientUid',
+                  'patientShareId', 'status', 'createdAt', 'decidedAt'])
+            && ask.doctorUid == request.auth.uid
+            && ask.doctorEmail == request.auth.token.email
+            && ask.doctorName is string
+            && ask.doctorName.size() >= 1
+            && ask.doctorName.size() <= 100
+            && ask.patientUid == uid
+            && ask.status == 'PENDING'
+            && ask.createdAt == request.time
+            && ask.decidedAt == null
+            && ownsShareId(ask.doctorShareId, request.auth.uid, 'DOCTOR')
+            && ownsShareId(ask.patientShareId, uid, 'PATIENT')
+            && !exists(/databases/$(database)/documents/users/$(uid)/members/$(request.auth.uid))
+            && throttled(request.auth.uid, 'request');
+        }
+
+        function declinedADayAgo() {
+          return resource.data.status == 'DECLINED'
+            && resource.data.decidedAt < request.time - duration.value(1, 'd');
+        }
+
+        allow get: if signedIn() && (uid == request.auth.uid || doctor == request.auth.uid);
+        allow list: if signedIn() && uid == request.auth.uid;
+        allow create: if asking(request.resource.data);
+        // A "no" stands for a day before the same doctor may ask again.
+        allow update: if declinedADayAgo() && asking(request.resource.data);
+        // The patient saying no. Saying yes deletes the request: see accepting().
+        allow update: if signedIn() && uid == request.auth.uid
+          && resource.data.status == 'PENDING'
+          && request.resource.data.status == 'DECLINED'
+          && request.resource.data.decidedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'decidedAt']);
+        // The doctor may take back a request, but not delete a fresh "no" and so
+        // skip the wait. Deleting their whole account takes everything with it.
+        allow delete: if signedIn()
+          && (uid == request.auth.uid
+              || (doctor == request.auth.uid
+                  && (resource.data.status == 'PENDING'
+                      || declinedADayAgo()
+                      || !existsAfter(/databases/$(database)/documents/users/$(doctor)))));
+      }
+
+      // The plan the patient's doctor gave them: one document, always the whole plan.
+      match /plan/{doc} {
+        function isDoctor() {
+          return verified()
+            && get(/databases/$(database)/documents/users/$(uid)/members/$(request.auth.uid)).data.role == 'DOCTOR';
+        }
+
+        function doctorsPlan(plan) {
+          return doc == 'current' && isDoctor()
+            && plan.keys().hasOnly(['rev', 'planJson', 'doctorUid', 'doctorName',
+                 'updatedAt', 'receivedRev', 'receivedAt'])
+            && plan.rev is int
+            && plan.planJson is string
+            && plan.planJson.size() <= 32768
+            && plan.doctorUid == request.auth.uid
+            && plan.doctorName ==
+                 get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('name', '')
+            && plan.updatedAt == request.time
+            && throttled(request.auth.uid, 'plan');
+        }
+
+        allow get: if signedIn() && (uid == request.auth.uid || isDoctor());
+        allow create: if doctorsPlan(request.resource.data)
+          && request.resource.data.rev == 1
+          && request.resource.data.receivedRev == 0
+          && request.resource.data.receivedAt == null;
+        // Each version follows the one the doctor was looking at. A doctor who has
+        // not seen the latest plan is refused, rather than undoing it unawares.
+        allow update: if doctorsPlan(request.resource.data)
+          && request.resource.data.rev == resource.data.rev + 1
+          && request.resource.data.receivedRev == resource.data.receivedRev
+          && request.resource.data.receivedAt == resource.data.receivedAt;
+        // The patient's phone says which version it has, and changes nothing else.
+        allow update: if signedIn() && uid == request.auth.uid
+          && request.resource.data.receivedRev == resource.data.rev
+          && request.resource.data.receivedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['receivedRev', 'receivedAt']);
+        allow delete: if signedIn() && uid == request.auth.uid;
+      }
+
+      // Left over from before there were plans. Read and deleted along with the
+      // account they belong to; no new ones, and nobody can act on an old one.
       match /proposals/{id} {
         allow get: if signedIn()
           && (uid == request.auth.uid || resource.data.doctorUid == request.auth.uid);
         allow list: if signedIn() && uid == request.auth.uid;
-        allow create: if verified()
-          && request.resource.data.keys().hasOnly(
-               ['doctorUid', 'doctorEmail', 'patientUid', 'patientEmail',
-                'proposalJson', 'status', 'createdAt', 'decidedAt'])
-          && request.resource.data.doctorUid == request.auth.uid
-          && request.resource.data.doctorEmail == request.auth.token.email
-          && request.resource.data.patientUid == uid
-          && request.resource.data.patientEmail == get(/databases/$(database)/documents/users/$(uid)).data.email
-          && request.resource.data.status == 'PENDING'
-          && request.resource.data.proposalJson is string
-          && request.resource.data.proposalJson.size() <= 32768
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.decidedAt == null
-          && get(/databases/$(database)/documents/users/$(uid)/members/$(request.auth.uid)).data.role == 'DOCTOR'
-          && throttled(request.auth.uid, 'proposal');
-        // The patient decides, and only while the doctor is still linked: a
-        // proposal from a removed doctor can never be accepted into the plan.
-        allow update: if signedIn() && uid == request.auth.uid
-          && resource.data.status == 'PENDING'
-          && request.resource.data.status in ['ACCEPTED', 'DECLINED']
-          && request.resource.data.decidedAt == request.time
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['status', 'decidedAt'])
-          && get(/databases/$(database)/documents/users/$(uid)/members/$(resource.data.doctorUid)).data.role == 'DOCTOR';
         allow delete: if signedIn()
           && (uid == request.auth.uid || resource.data.doctorUid == request.auth.uid);
       }
@@ -220,21 +441,36 @@ service cloud.firestore {
       match /throttle/{kind} {
         allow get, list: if signedIn() && uid == request.auth.uid;
         allow create: if signedIn() && uid == request.auth.uid
-          && kind in ['backup', 'invite', 'proposal']
+          && kind in ['backup', 'invite', 'plan', 'request']
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time;
         allow update: if signedIn() && uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time
           && resource.data.at < request.time - duration.value(
-               kind == 'proposal' ? 30 : kind == 'backup' ? 20 : 10, 's');
-        allow delete: if signedIn() && uid == request.auth.uid;
+               kind == 'backup' ? 20 : 10, 's');
+        // Only as part of deleting the account itself. These documents ARE the
+        // rate limit, and `create` cannot impose an interval because a fresh
+        // create has no earlier `at` to compare against -- so a freely
+        // deletable throttle document is no throttle at all: delete, create,
+        // and the clock is back to zero. FirebaseServer.deleteAllData puts
+        // these in the same final batch as the user document, which is what
+        // makes existsAfter false here.
+        allow delete: if signedIn() && uid == request.auth.uid
+          && !existsAfter(/databases/$(database)/documents/users/$(uid));
       }
     }
 
-    // A doctor listing the proposals they sent, across patients.
+    // A doctor listing the old proposals they sent, across patients. Not verified():
+    // deleting an account lists these first, and somebody who never opened the
+    // verification email must be able to delete theirs too.
     match /{path=**}/proposals/{id} {
-      allow list: if verified() && resource.data.doctorUid == request.auth.uid;
+      allow list: if signedIn() && resource.data.doctorUid == request.auth.uid;
+    }
+
+    // The same for the requests they sent.
+    match /{path=**}/requests/{id} {
+      allow list: if signedIn() && resource.data.doctorUid == request.auth.uid;
     }
 
     match /{document=**} {

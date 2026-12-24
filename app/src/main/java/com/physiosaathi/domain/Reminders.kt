@@ -113,13 +113,27 @@ object ReminderPlanner {
  * that quickly trains people to ignore the prompt. This only ever asks whether the
  * dose was taken -- it never says to take it late, because that depends on the
  * medicine and only the prescription or a pharmacist can say.
+ *
+ * The grace hour is cut short at the end of the day, because [nowMinuteOfDay] cannot
+ * go past 23:59. Without that, a bedtime dose at 23:00 would need minute 1440 to
+ * arrive and so could never be asked about at all -- the dose people are most likely
+ * to forget would be the one the app stayed quiet about. A late-evening dose
+ * therefore gets less than the full hour: being asked at 23:59 beats never.
+ *
+ * Still same-day only: these are today's slots, and at midnight they are replaced by
+ * tomorrow's, so a dose nobody answered for is not carried over.
  */
 object MissedDoses {
     const val GRACE_MINUTES = 60
 
+    /** 23:59, the largest value `hour * 60 + minute` can take. */
+    const val LAST_MINUTE_OF_DAY = 24 * 60 - 1
+
     fun missed(slots: List<DoseSlot>, nowMinuteOfDay: Int): List<DoseSlot> =
-        slots.filter { !it.taken && it.timeOfDay + GRACE_MINUTES <= nowMinuteOfDay }
-            .sortedBy { it.timeOfDay }
+        slots.filter {
+            !it.taken &&
+                minOf(it.timeOfDay + GRACE_MINUTES, LAST_MINUTE_OF_DAY) <= nowMinuteOfDay
+        }.sortedBy { it.timeOfDay }
 }
 
 /** How long a counted strip of tablets lasts, and when to warn about refilling. */

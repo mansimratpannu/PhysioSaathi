@@ -19,11 +19,8 @@ enum class CredentialProblem {
 object Credentials {
 
     /**
-     * Eight, not twelve.
-     *
-     * This is a phone held by one person, with no network and no way to guess at it remotely.
-     * The realistic threat is somebody picking the phone up, not a cracking rig. A rule long
-     * enough to force a written-down password would make things worse, not better.
+     * Eight, not twelve. Firebase slows down and then refuses repeated guesses, and a rule
+     * long enough to force a written-down password would make things worse, not better.
      */
     const val MIN_PASSWORD = 8
 

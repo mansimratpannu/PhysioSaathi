@@ -19,7 +19,7 @@ class SyncErrorsTest {
     @Test
     fun `neither credential prints its secret`() {
         val password = ServerCredential.Password("a@b.c", "hunter2hunter2").toString()
-        val google = ServerCredential.Google("eyJ.secret.token", accountPassword = "hunter2hunter2").toString()
+        val google = ServerCredential.Google("eyJ.secret.token").toString()
         assertFalse(password.contains("hunter2"))
         assertFalse(google.contains("secret") || google.contains("hunter2"))
     }

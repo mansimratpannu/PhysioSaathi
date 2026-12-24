@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
+import com.physiosaathi.account.AccountEntry
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.account.GoogleAccounts
 import com.physiosaathi.account.GoogleIdentity
 import com.physiosaathi.account.GoogleSignInResult
@@ -30,8 +32,8 @@ import org.junit.runner.Description
  * Stand-ins shared by the ViewModel and screen tests.
  *
  * The rule throughout: fake only what cannot run on a PC (the Google sheet, the network), and
- * use the real thing for the rest -- the real repositories, the real Room database (in memory),
- * the real password hashing. A test that passes against a fake of the code it is meant to
+ * use the real thing for the rest -- the real repositories, the real Room database (in memory).
+ * A test that passes against a fake of the code it is meant to
  * check proves nothing about a patient's phone.
  */
 
@@ -76,16 +78,16 @@ class MemoryAccountDao(initial: AccountEntity? = null) : AccountDao {
     override suspend fun clear() { row.value = null }
 }
 
-/** An account row as the app writes it, with hashes that are not checked by these tests. */
+/** The note of whose records are on this phone, as the app writes it. */
 fun accountRow(email: String = "mansi@example.com", googleSubject: String? = null) = AccountEntity(
     email = email,
     displayName = "Mansi",
-    passwordHash = "not-checked",
-    passwordSalt = "not-checked",
-    passwordIterations = 1,
-    securityQuestion = "first_school",
-    securityAnswerHash = "not-checked",
-    securityAnswerSalt = "not-checked",
+    passwordHash = "",
+    passwordSalt = "",
+    passwordIterations = 0,
+    securityQuestion = "",
+    securityAnswerHash = "",
+    securityAnswerSalt = "",
     createdAtMillis = 1_700_000_000_000,
     googleSubject = googleSubject,
 )
@@ -117,62 +119,112 @@ fun googleIdentity(subject: String = "g-mansi", email: String = "mansi@example.c
     GoogleIdentity(idToken = "id-token-$subject", subject = subject, email = email, displayName = "Mansi")
 
 /**
- * The backup server, answering from a script.
+ * Firebase, as far as the repositories can tell: who is signed in, the `users/{uid}` entries,
+ * and one patient's saved records.
  *
  * Every call is written to [calls] in a short form, passwords included, so a test can check
  * exactly what would have left the phone. Answers not scripted default to "it worked".
  */
-class FakeBackupServer : BackupServer {
+class FakeBackupServer(var session: String? = null) : BackupServer {
     val calls = mutableListOf<String>()
     val googleAnswers = ArrayDeque<ApiResult<String>>()
     var passwordAnswer: ApiResult<String> = ApiResult.Ok("server-token")
     var registerAnswer: ApiResult<String> = ApiResult.Ok("server-token")
+    var changePasswordAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    val entries = mutableMapOf<String, AccountEntry>()
+    var entryAnswer: ApiResult<AccountEntry?>? = null
+    var saveEntryAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
     var serverUpdatedAt: Long? = null
+    var metaAnswer: ApiResult<Long?>? = null
     var uploadedAt = 5_000L
     val uploads = mutableListOf<JSONObject>()
 
+    /** What a download brings back; an upload replaces it. */
+    var stored: JSONObject? = null
+
+    override fun liveSession(): String? = session
+
+    private fun ApiResult<String>.opensSession(): ApiResult<String> =
+        also { if (it is ApiResult.Ok) session = it.value }
+
     override suspend fun register(email: String, password: String): ApiResult<String> {
         calls += "register:$email:$password"
-        return registerAnswer
+        return registerAnswer.opensSession()
     }
 
     override suspend fun signIn(email: String, password: String): ApiResult<String> {
         calls += "signin:$email:$password"
-        return passwordAnswer
+        return passwordAnswer.opensSession()
     }
 
-    override suspend fun signInWithGoogle(
-        idToken: String,
-        accountPassword: String?,
-        replaceExisting: Boolean,
-    ): ApiResult<String> {
-        calls += "google:$idToken:$accountPassword:$replaceExisting"
-        return googleAnswers.removeFirstOrNull() ?: ApiResult.Ok("server-token")
+    override suspend fun signInWithGoogle(idToken: String): ApiResult<String> {
+        calls += "google:$idToken"
+        return (googleAnswers.removeFirstOrNull() ?: ApiResult.Ok("server-token")).opensSession()
+    }
+
+    override suspend fun accountEntry(token: String): ApiResult<AccountEntry?> =
+        entryAnswer ?: ApiResult.Ok(entries[token])
+
+    override suspend fun saveAccountEntry(token: String, role: AccountRole, name: String): ApiResult<Unit> {
+        calls += "entry:$token:$role:$name"
+        if (saveEntryAnswer is ApiResult.Ok) entries[token] = AccountEntry(role, name)
+        return saveEntryAnswer
+    }
+
+    var shareIdAnswer: ApiResult<String?> = ApiResult.Ok(null)
+    val shareIdAsks = mutableListOf<String>()
+
+    override suspend fun shareId(token: String): ApiResult<String?> {
+        shareIdAsks += token
+        return shareIdAnswer
+    }
+
+    override suspend fun sendPasswordReset(email: String): ApiResult<Unit> {
+        calls += "reset:$email"
+        return ApiResult.Ok(Unit)
+    }
+
+    override suspend fun changePassword(token: String, current: String, new: String): ApiResult<Unit> {
+        calls += "password:$current:$new"
+        return changePasswordAnswer
+    }
+
+    override suspend fun logout(token: String): ApiResult<Unit> {
+        calls += "logout:$token"
+        if (session == token) session = null
+        return ApiResult.Ok(Unit)
     }
 
     override suspend fun backupUpdatedAt(token: String): ApiResult<Long?> {
         calls += "meta"
-        return ApiResult.Ok(serverUpdatedAt)
+        return metaAnswer ?: ApiResult.Ok(serverUpdatedAt)
     }
 
     override suspend fun upload(token: String, snapshot: JSONObject): ApiResult<Long> {
         calls += "upload"
         uploads += snapshot
+        stored = snapshot
+        serverUpdatedAt = uploadedAt
         return ApiResult.Ok(uploadedAt)
     }
 
     override suspend fun download(token: String): ApiResult<JSONObject> {
         calls += "download"
-        return ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
+        return stored?.let { ApiResult.Ok(it) } ?: ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
     }
 
     override suspend fun deleteBackup(token: String): ApiResult<Unit> {
         calls += "deleteBackup"
+        stored = null
+        serverUpdatedAt = null
         return ApiResult.Ok(Unit)
     }
 
     override suspend fun deleteAccount(token: String): ApiResult<Unit> {
         calls += "deleteAccount"
+        entries -= token
+        session = null
         return ApiResult.Ok(Unit)
     }
 

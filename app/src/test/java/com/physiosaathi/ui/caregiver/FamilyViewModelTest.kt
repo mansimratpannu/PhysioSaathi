@@ -10,17 +10,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.R
 import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.GoogleSignInResult
-import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.db.PhysioDatabase
-import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.settings.SettingsRepository
-import com.physiosaathi.domain.DoctorProposal
-import com.physiosaathi.domain.ProposalAction
-import com.physiosaathi.domain.ProposalExercise
-import com.physiosaathi.domain.StoredProposal
-import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.ApiResult
-import com.physiosaathi.sync.CaregiverInvite
 import com.physiosaathi.sync.CaregiverLinks
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.LinkRole
@@ -51,8 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The patient's Family screen: proving who they are, inviting, removing, and deciding
- * on a doctor's proposal. Real database, real plan repository, scripted cloud.
+ * The patient's Family screen: proving who they are, inviting and removing. Scripted cloud.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
@@ -65,8 +56,8 @@ class FamilyViewModelTest {
     private val database: PhysioDatabase = inMemoryDatabase(context)
     private val settings = SettingsRepository(MemoryPreferences())
     private val dao = MemoryAccountDao()
-    private val accounts = AccountRepository(dao, settings)
     private val server = ScriptedCaregiverServer()
+    private val accounts = AccountRepository(dao, settings, cloud = { server })
     private val caregiver = CaregiverRepository(
         settings = settings,
         cache = ScriptedCaregiverCache(),
@@ -74,7 +65,6 @@ class FamilyViewModelTest {
         encryptToken = { "enc:$it" },
         decryptToken = { it.removePrefix("enc:").takeIf { plain -> plain != it } },
     )
-    private val plan = PlanRepository(database)
     private val made = mutableListOf<FamilyViewModel>()
     private val today = todayEpochDay()
 
@@ -86,7 +76,7 @@ class FamilyViewModelTest {
 
     private fun TestScope.viewModel(
         google: FakeGoogleAccounts = FakeGoogleAccounts(context),
-    ): FamilyViewModel = FamilyViewModel(caregiver, accounts, google, plan).also {
+    ): FamilyViewModel = FamilyViewModel(caregiver, accounts, google).also {
         made += it
         advanceUntilIdle()
     }
@@ -95,14 +85,8 @@ class FamilyViewModelTest {
     private suspend fun connectedPatient(googleSubject: String? = null, withToken: Boolean = true) {
         dao.put(accountRow(googleSubject = googleSubject))
         settings.setCloudConnected(true)
-        if (withToken) settings.setStoredBackupToken("enc:stored-token")
+        if (withToken) server.session = "stored-token"
     }
-
-    private fun proposal(id: String = "p1", vararg exercises: ProposalExercise) = StoredProposal(
-        id = id,
-        doctorEmail = "doctor@example.com",
-        proposal = DoctorProposal(note = "from your doctor", exercises = exercises.toList()),
-    )
 
     // ----- arriving ---------------------------------------------------------------------
 
@@ -133,24 +117,17 @@ class FamilyViewModelTest {
     }
 
     @Test
-    fun `a held token shows links and pending proposals straight away, no password asked`() =
+    fun `a held token shows links straight away, no password asked`() =
         runTest(main.dispatcher.scheduler) {
             connectedPatient()
             server.linksAnswer = ApiResult.Ok(
                 CaregiverLinks(links = listOf(LinkedViewer("daughter@example.com", 1_000))),
-            )
-            server.pendingAnswer = ApiResult.Ok(
-                listOf(
-                    proposal("pending"),
-                    proposal("done").copy(status = StoredProposal.STATUS_ACCEPTED),
-                ),
             )
             val vm = viewModel()
             val s = vm.state.value
             assertFalse(s.needsSignIn)
             assertTrue(s.ready)
             assertEquals(listOf("daughter@example.com"), s.links?.links?.map { it.email })
-            assertEquals(listOf("pending"), s.proposals.map { it.id })
             assertTrue(server.calls.none { it.startsWith("signin") })
         }
 
@@ -179,15 +156,13 @@ class FamilyViewModelTest {
     fun `a refused password keeps the sign-in prompt and says why`() = runTest(main.dispatcher.scheduler) {
         connectedPatient(withToken = false)
         server.signInAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        // Registering (the patient-side fallback) is refused too: the email is taken.
-        server.registerAnswer = ApiResult.Failed(SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER)
         val vm = viewModel()
         vm.setPassword("wrong-password")
         vm.showLinks(context)
         advanceUntilIdle()
 
         val s = vm.state.value
-        assertEquals(SyncErrorKind.ACCOUNT_EXISTS_ON_SERVER, s.error)
+        assertEquals(SyncErrorKind.SIGN_IN_REFUSED, s.error)
         assertTrue(s.needsSignIn)
         assertNull(s.links)
         assertFalse(s.busy)
@@ -326,144 +301,6 @@ class FamilyViewModelTest {
         assertEquals(SyncErrorKind.SERVER_PROBLEM, vm.state.value.error)
         assertFalse(vm.state.value.busy)
     }
-
-    // ----- doctor proposals ---------------------------------------------------------------------
-
-    private suspend fun seedPlan() {
-        database.planDao().insertExercise(
-            PlanExerciseEntity(exerciseId = "mini_squat", side = Side.EITHER, sets = 2, repsPerSet = 10, timesPerDay = 2, startDay = today - 10),
-        )
-        database.planDao().insertExercise(
-            PlanExerciseEntity(exerciseId = "ankle_pump", side = Side.EITHER, sets = 1, repsPerSet = 10, timesPerDay = 1, startDay = today - 10),
-        )
-    }
-
-    @Test
-    fun `accepting a proposal asks the server first, then changes the plan keeping history`() =
-        runTest(main.dispatcher.scheduler) {
-            connectedPatient()
-            seedPlan()
-            val stored = proposal(
-                exercises = arrayOf(
-                    ProposalExercise("mini_squat", ProposalAction.CHANGE, sets = 3, reps = 15, timesPerDay = 2),
-                    ProposalExercise("ankle_pump", ProposalAction.REMOVE),
-                    ProposalExercise("heel_slide", ProposalAction.ADD, sets = 2, reps = 8, timesPerDay = 1),
-                ),
-            )
-            server.pendingAnswer = ApiResult.Ok(listOf(stored))
-            val vm = viewModel()
-            assertEquals(1, vm.state.value.proposals.size)
-
-            vm.acceptProposal(context, stored)
-            vm.state.first { !it.busy && it.notice != null }
-            assertTrue("calls=" + server.calls, server.calls.contains("accept:p1"))
-            val s = vm.state.value
-            assertTrue(s.proposals.isEmpty())
-            assertEquals(R.string.proposal_applied, s.notice)
-            assertEquals(0, s.noticeCount)
-
-            val current = plan.exercises.first().filter { it.activeOn(today) }
-            assertEquals(setOf("mini_squat", "heel_slide"), current.map { it.exerciseId }.toSet())
-            val squat = current.first { it.exerciseId == "mini_squat" }
-            assertEquals(3, squat.sets)
-            assertEquals(15, squat.repsPerSet)
-            // The old versions are kept as history, ended yesterday.
-            val all = database.planDao().getExercises()
-            assertTrue(all.any { it.exerciseId == "mini_squat" && it.endDay == today - 1 && it.repsPerSet == 10 })
-            assertTrue(all.any { it.exerciseId == "ankle_pump" && it.endDay == today - 1 })
-        }
-
-    @Test
-    fun `a proposal the server says is gone is taken off the screen and never applied`() =
-        runTest(main.dispatcher.scheduler) {
-            connectedPatient()
-            seedPlan()
-            val stored = proposal(
-                exercises = arrayOf(ProposalExercise("heel_slide", ProposalAction.ADD)),
-            )
-            server.pendingAnswer = ApiResult.Ok(listOf(stored))
-            server.acceptAnswer = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
-            val vm = viewModel()
-
-            vm.acceptProposal(context, stored)
-            advanceUntilIdle()
-            val s = vm.state.value
-            assertTrue(s.proposals.isEmpty())
-            assertEquals(R.string.proposal_no_longer_available, s.notice)
-            assertNull(s.error)
-            assertTrue(plan.exercises.first().none { it.exerciseId == "heel_slide" })
-        }
-
-    @Test
-    fun `a proposal that fails for another reason is taken off the screen with the error`() =
-        runTest(main.dispatcher.scheduler) {
-            connectedPatient()
-            val stored = proposal(exercises = arrayOf(ProposalExercise("heel_slide", ProposalAction.ADD)))
-            server.pendingAnswer = ApiResult.Ok(listOf(stored))
-            server.acceptAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
-            val vm = viewModel()
-
-            vm.acceptProposal(context, stored)
-            vm.state.first { !it.busy && it.error != null }
-            assertTrue(vm.state.value.proposals.isEmpty())
-            assertEquals(SyncErrorKind.OFFLINE, vm.state.value.error)
-            assertTrue(plan.exercises.first().isEmpty())
-        }
-
-    @Test
-    fun `changes that cannot be applied are counted and the rest still happen`() =
-        runTest(main.dispatcher.scheduler) {
-            connectedPatient()
-            seedPlan()
-            val stored = proposal(
-                exercises = arrayOf(
-                    ProposalExercise("heel_slide", ProposalAction.ADD, sets = 2, reps = 8, timesPerDay = 1),
-                    ProposalExercise("not_a_real_exercise", ProposalAction.ADD),
-                ),
-            )
-            server.pendingAnswer = ApiResult.Ok(listOf(stored))
-            val vm = viewModel()
-
-            vm.acceptProposal(context, stored)
-            vm.state.first { !it.busy && it.notice != null }
-            val s = vm.state.value
-            assertEquals(R.string.proposal_applied_some_skipped, s.notice)
-            assertEquals(1, s.noticeCount)
-            assertTrue(plan.exercises.first().any { it.exerciseId == "heel_slide" && it.activeOn(today) })
-        }
-
-    @Test
-    fun `declining removes the proposal and changes nothing on this phone`() =
-        runTest(main.dispatcher.scheduler) {
-            connectedPatient()
-            seedPlan()
-            val stored = proposal(exercises = arrayOf(ProposalExercise("heel_slide", ProposalAction.ADD)))
-            server.pendingAnswer = ApiResult.Ok(listOf(stored))
-            val vm = viewModel()
-
-            vm.declineProposal(context, stored)
-            advanceUntilIdle()
-            assertTrue(server.calls.contains("decline:p1"))
-            assertTrue(vm.state.value.proposals.isEmpty())
-            assertEquals(R.string.proposal_declined, vm.state.value.notice)
-            assertEquals(2, plan.exercises.first().count { it.activeOn(today) })
-        }
-
-    @Test
-    fun `declining a proposal that is already gone says so without an error`() =
-        runTest(main.dispatcher.scheduler) {
-            connectedPatient()
-            val stored = proposal()
-            server.pendingAnswer = ApiResult.Ok(listOf(stored))
-            server.declineAnswer = ApiResult.Failed(SyncErrorKind.NO_BACKUP_THERE)
-            val vm = viewModel()
-
-            vm.declineProposal(context, stored)
-            advanceUntilIdle()
-            assertTrue(vm.state.value.proposals.isEmpty())
-            assertEquals(R.string.proposal_no_longer_available, vm.state.value.notice)
-            assertNull(vm.state.value.error)
-        }
 
     @Test
     fun `readiness needs an account, a cloud connection, and proof or a held token`() {

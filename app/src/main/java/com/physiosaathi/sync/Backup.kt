@@ -1,6 +1,5 @@
 package com.physiosaathi.sync
 
-import com.physiosaathi.domain.Walking
 
 import com.physiosaathi.domain.PatientProfile
 
@@ -52,14 +51,6 @@ object Backup {
     }
 }
 
-/** What the app knows about the state of the backup. */
-data class SyncStatus(
-    val enabled: Boolean = false,
-    val lastSyncedAtMillis: Long? = null,
-    val lastErrorKind: SyncErrorKind? = null,
-    val inProgress: Boolean = false,
-)
-
 /**
  * Why a sync did not work, as a kind rather than a message.
  *
@@ -83,6 +74,12 @@ enum class SyncErrorKind {
      */
     TOO_MANY_TRIES,
 
+    /** Nobody is signed in to the cloud any more, so they have to log in again. */
+    SIGNED_OUT,
+
+    /** Saved a moment ago: the rules allow one upload every 20 seconds. */
+    TOO_SOON,
+
     /** Something went wrong in the cloud. Nothing was changed. */
     SERVER_PROBLEM,
 
@@ -103,8 +100,32 @@ enum class SyncErrorKind {
      */
     EMAIL_NOT_VERIFIED,
 
+    /** As [EMAIL_NOT_VERIFIED], and Firebase would not send another email just now. */
+    VERIFY_EMAIL_NOT_SENT,
+
     /** The family/doctor link this action needed no longer exists. */
     LINK_GONE,
+
+    /** No patient has the ID the doctor typed. */
+    SHARE_ID_NOT_FOUND,
+
+    /** This doctor has already asked this patient, who has not answered yet. */
+    REQUEST_WAITING,
+
+    /** The patient said no less than a day ago, and the rules hold the doctor to it that long. */
+    REQUEST_DECLINED,
+
+    /** The doctor sent another request a few seconds ago. */
+    REQUEST_TOO_SOON,
+
+    /** The patient has a newer plan than the one this doctor was changing. */
+    PLAN_CHANGED,
+
+    /** The doctor sent a plan a few seconds ago. */
+    PLAN_TOO_SOON,
+
+    /** The doctor's request was taken back, or already answered on another phone. */
+    REQUEST_GONE,
 
     /**
      * The sign-in worked and there is no backup under that email.
@@ -117,10 +138,8 @@ enum class SyncErrorKind {
     NO_BACKUP_THERE,
 
     /**
-     * Signing in with Google found a cloud account under the same email that was made with a
-     * password. The two are not joined on the email alone, because registering never proved
-     * the address belonged to whoever registered it. The patient chooses: type that
-     * account's password to join it (its backup is kept), or start fresh (its backup is deleted).
+     * Signing in with Google found an account under the same email that was made with a
+     * password, and Firebase would not join the two. They log in with that password instead.
      */
     PASSWORD_ACCOUNT_EXISTS,
 
@@ -216,9 +235,6 @@ data class BackupProfile(
     val nextVisitEpochDay: Long? = null,
     val lastVisitEpochDay: Long? = null,
     val profile: PatientProfile = PatientProfile(),
-    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
-    /** A stride the patient measured themselves, which beats the one estimated from height. */
-    val strideCm: Float? = null,
     /** Awards ever earned, by name, so a new phone keeps them. */
     val earnedAwards: Set<String> = emptySet(),
 )

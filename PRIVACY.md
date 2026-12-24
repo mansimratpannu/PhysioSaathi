@@ -34,18 +34,20 @@
 
 ## The short version
 
-Physio Saathi is a rehabilitation app. It keeps your exercise plan, your progress and the
-details you enter **on your own phone**. It works completely without an internet connection.
+Physio Saathi is a rehabilitation app. You log in with an account, and your exercise plan, your
+progress and the details you enter are kept **on your phone and in your account online**, so that a
+lost or broken phone does not take them with it.
 
-Nothing about your health is sent anywhere unless you set up a backup yourself. Once backup is
-connected it runs automatically about once a day unless you turn that off in Settings. There is no advertising, no analytics about how you use the app, and nothing is sold or
-shared with anybody for marketing.
+You can stop the online copy at any time in Settings → Backup, and delete it there. Only you, and
+family or a doctor you invite yourself, can read it. There is no advertising, no analytics about how
+you use the app, and nothing is sold or shared with anybody for marketing.
 
 The rest of this explains it properly.
 
 ## What the app keeps on your phone
 
-All of this is stored only on your device unless you turn on backup:
+All of this is stored on your device. The section on your online records says what is also saved to
+your account:
 
 **About you**
 - Your name, and your doctor's name if you enter it
@@ -64,15 +66,15 @@ All of this is stored only on your device unless you turn on backup:
 - Your medicines, their doses and times, and which doses you marked as taken
 - Walks and other activities you recorded, with steps, distance, duration and estimated energy
 - Your daily step totals
-- Your settings, including language, sound and voice, reminders and your step goal
+- Your settings, including language, sound and voice, and reminders
 
 Some of this is **health information about you**. That is the point of the app, and it is why
-it stays on your phone by default.
+only you and the people you invite or accept can read it.
 
 ### Android's own backup is switched off
 
 The app sets `allowBackup="false"`. Android will not copy Physio Saathi's data into your Google
-account or onto a new phone. The only way data leaves your phone is the backup described below,
+account or onto a new phone. Your records leave your phone only as described below,
 which you set up yourself.
 
 ## The camera
@@ -113,29 +115,36 @@ counter and your height, as it always was, and for a bicycle you can type the di
 
 ## Your account and your password
 
-The app asks you to make an account so that somebody who picks up your phone cannot read your
-health records.
+Everybody who uses the app logs in: patients, doctors, and family members. The login is run by
+**Firebase Authentication**, a Google service, and needs an internet connection. After that the app
+opens without one.
 
-**Your password is never stored.** What is stored is a scrambled form of it (a PBKDF2-HMAC-SHA256
-hash with a random salt), from which the password cannot be read back. The same is true of the
-answer to your security question.
+When you make an account we keep your **email address**, your **name**, and whether you said you are a
+**patient**, a **doctor** or a **family member**. Saying you are a doctor does not let you see
+anybody: only a patient does, by giving them an invite code or accepting their request.
 
-Signing in needs no internet connection. It is checked against what is on your phone.
+Every patient and doctor also gets an **ID**, such as PT-7K4M-2QXX. Give yours to your doctor so they
+can ask to add you. It does not contain your name, and somebody who has it can ask, but sees nothing
+about you unless you accept.
 
-**Signing in with Google instead.** If you choose *Sign in with Google*, Google's own account
-screen confirms who you are and gives the app your email address, your name and Google's id
-for your account. The name is kept on your phone to greet you. If you also use backup, the
-Firebase (Google) receives your email address and Google account id so it can find your backup again. A Google account has no password with Physio Saathi; Google handles that.
+**We never see or store your password.** It goes over an encrypted connection to Firebase
+Authentication, which keeps it in a scrambled form. It is not kept on your phone. If you forget it,
+Firebase sends a link to your email address to set a new one.
 
-## Backup — the only time anything leaves your phone
+**Logging in with Google instead.** If you choose Google, Google's own account screen confirms who you
+are and gives the app your email address, your name and Google's id for your account. There is then no
+password with Physio Saathi; Google handles that.
 
-Backup does nothing until you connect it and sign in to Firebase. Once connected, it
-runs **automatically about once a day** unless you turn "Back up automatically every day" off in
-Settings → Backup, and also whenever you press **Back up now**. Data is sent at
-no other time.
+## Your records online
 
-When it runs, the app sends **your email address** (so Firebase knows whose backup it
-is) and **one copy of**:
+If you are a patient, your records are saved to your account in **Cloud Firestore**, a Google
+database. This happens when you log in, a few seconds after something changes, about once a day as a
+check, and when you press **Back up now**. If there is no connection it waits until there is one.
+
+You can turn off **Save changes automatically**, or turn off **Back up my records**, in
+Settings → Backup. With the second one off, nothing new is sent at all.
+
+What is saved is:
 
 - your name, and your doctor's name if you entered it
 - your appointment dates, if you entered them
@@ -147,65 +156,64 @@ is) and **one copy of**:
   pain you reported
 - your medicines, their doses and times, and which doses you marked as taken
 - your walks and recorded activities
-- your daily step totals, and your step goal
+- your weight measurements
+- your daily step totals and the awards you have earned
 
 **This includes health information about you, and your name alongside it.** That is what makes a
-restore work: without your height the app cannot turn steps into a distance, and without your age,
-weight and condition it cannot suggest exercises. If you would rather none of it left the phone,
-do not set up backup — everything in the app works without it.
+new phone work: without your height the app cannot turn steps into a distance, and without your
+weight it cannot estimate calories. If you would rather your
+records did not leave the phone, turn off **Back up my records** — the exercises, reminders and
+progress charts all work without it.
 
 It does **not** send:
 
-- your password, its scrambled form, or the answer to your security question
 - anything from the camera
 - anything about this phone rather than about you: your language, sound and voice settings,
   which camera you use, or your reminder times
 
-In other words, what is sent is you and what you have done; what lets somebody sign in as you,
-and the settings belonging to this handset, are not.
+**Where it goes:** to Firebase Authentication and Cloud Firestore, run by Google as our service provider. The Firestore database is created in Mumbai, India (`asia-south1`); Firebase Authentication account data is handled by Google and is not pinned to that region. Only the current version of your records is kept, until you delete it. [CONFIRM PROJECT, REGION AND CONTACT DETAILS BEFORE PUBLISHING.]
 
-**Where it goes:** to Firebase Authentication and Cloud Firestore, run by Google as our service provider. The Firestore database is created in Mumbai, India (`asia-south1`); Firebase Authentication account data is handled by Google and is not pinned to that region. Only the latest backup is kept, until you delete it. [CONFIRM PROJECT, REGION AND CONTACT DETAILS BEFORE PUBLISHING.]
+**The connection is encrypted.** Firebase connections use TLS. Access is controlled by Firestore security rules: only you can write or delete your records, and only family/doctor accounts you invite or accept (verified email) can read it.
 
-**The connection is encrypted.** Firebase connections use TLS. Access is controlled by Firestore security rules: only you can write or delete your backup, and only family/doctor accounts you invite (verified email) can read it.
+**What Firebase keeps:** your email address, name, role and ID, Firebase account id, a scrambled form of your password if you made one (or Google account id), when you made the account and last logged in, family/doctor links and requests, the plan your doctor sent, and your records. We do not use Firebase Analytics or Crashlytics.
 
-**What Firebase keeps:** your email address, Firebase account id, a scrambled form of your password if you made one (or Google account id), family/doctor links and proposals, and your most recent backup. Each new backup replaces the one before it. We do not use Firebase Analytics or Crashlytics.
+## Demonstration videos
 
-## Optional AI suggestions and demonstration videos
-
-The exercise advisor works on your phone. If you tap **Ask AI** and agree
-to the dialog, the app sends only your age, height, weight, goal, affected
-area, pain and recent progress numbers to Google's Gemini AI (via Firebase
-AI Logic) to rank exercises. No name, email or phone number is sent.
-This uses Google's free tier, and Google may use free-tier content to
-improve its products. Suggestions are checked by the app's own safety
-rules, and nothing is added to your plan unless you tap Add. If you never
-tap Ask AI, nothing is sent for this feature.
-
-Each exercise also has a **Watch on YouTube** button. Tapping it opens
+Each exercise has a **Watch on YouTube** button. Tapping it opens
 YouTube (Google) in your browser or the YouTube app, which has its own
 privacy policy and tracking. Nothing is fetched from YouTube until you tap.
 
 ## Sharing with family and your doctor
 
-If you use **Settings → Family & doctor**, you can invite a family member or your doctor to
+In **Settings → My doctor** and **Settings → Family**, you can invite a family member or your doctor to
 see how you are doing. They sign in on their own phone with their own account and a one-time
-code you share with them, and they can then read the backup described above: your exercises,
-medicines and progress. They cannot change anything themselves. A doctor can suggest changes
-to your exercise plan, which you see in plain language and can accept or decline; nothing
-changes unless you accept, and medicine changes are never made automatically. This only works
-while backup is connected, because what they see is your backup, as of the last time your
-phone backed up -- it is not live.
+code you share with them, and they can then read the online records described above: your exercises,
+medicines and progress. Family can only look.
+
+**Your doctor also writes your plan:** your exercises, your medicines with their doses and times, and a
+note. A plan they send starts on your phone by itself, takes the place of the one before it, and the app
+tells you what changed. You agree to that when you accept or invite them as your doctor. The plan is kept
+in your account with the doctor's name and account number, when it was sent, and whether your phone has
+received it, which the doctor can see. Seeing how you are doing only works
+while your records are being saved online, because what they see is that copy, as of the last time
+your phone saved it.
+
+A doctor can also ask to add you, using your ID. You then see their name, email and ID, and can
+accept or decline. If you accept, they can see the same things as a doctor you invited, and your name
+and email address. If you decline, they see only that you declined. Anybody can sign up as a doctor
+and choose the name shown, so accept only somebody you know, whose ID matches the one they told you.
+A doctor's name, email and ID are shown to the patients they ask.
 
 You can cancel an unused invite, or remove a family member or doctor, at any time in
-Settings → Family & doctor, and removing them stops their access straight away, including
-any suggestions they have already sent. A copy of your progress is kept on their phone so
+Settings → My doctor or Settings → Family, and removing them stops their access straight away: they can
+no longer see your records or send a plan. The plan already on your phone stays. A copy of your progress is kept on their phone so
 they can look while offline; signing out on their phone deletes that copy, but only removing
-them from your phone ends the link itself. Nobody is linked unless you create a code and
+them from your phone ends the link itself. Nobody is linked unless you accept their request, or create a code and
 share it, and the code stops working once it is used or expires.
 
 ## Sharing a report with your doctor
 
-The app can make a PDF report of your progress and let you send it to somebody — by email, a
+The app can make a PDF report of your progress, including how many steps your phone counted, and let you send it to somebody — by email, a
 messaging app, or whatever you choose.
 
 That is entirely your decision, made each time. Once you send it, the report is in the hands of
@@ -219,7 +227,7 @@ That work happens on your phone.
 
 **Honest disclosure:** MediaPipe includes a Google component that can send usage statistics about
 the pose-detection feature to Google. Earlier versions of this app had no internet permission at
-all, so it could not. Now that the app can go online for backup, it can. We do not control what
+all, so it could not. Now that the app can go online, it can. We do not control what
 that component sends and we receive none of it.
 
 [REMOVE THIS PARAGRAPH IF YOU LATER SUCCEED IN STRIPPING THAT COMPONENT OUT. THE ATTEMPT AND WHY
@@ -244,26 +252,28 @@ Nothing else in the app contacts any other company.
 Uninstalling the app also removes all of it, and because Android's own backup is switched off
 there is no copy left behind.
 
-**In Firebase:** until you delete it, which you can do from inside the app. Settings →
-Backup has two buttons, and both need your password, because the server will not take
-instructions from somebody who cannot sign in:
+**In Firebase:** until you delete it, which a patient can do from inside the app. Settings →
+Backup has two buttons:
 
-- **Delete the backup** removes the copy on the server and keeps your account, so you can back up
-  again later.
-- **Delete the account** removes the account and its backup from the server altogether.
+- **Delete the backup** removes your saved records and keeps your account. Automatic saving is turned
+  off with it, so they are not put straight back.
+- **Delete the account** removes the account, its records, and its family and doctor links
+  altogether. It asks for your password, or for Google, again.
 
-Both are immediate and cannot be undone. Neither touches anything on your phone: your plan, your
-history and your sign-in on this phone are left exactly as they are. **Clearing your data in the
-app is the other way round** — it clears the phone and does not reach the server, so if you want
-both gone, do both.
+Both are immediate and cannot be undone. Neither deletes anything on your phone. **Clearing your data
+in the app is the other way round** — it clears the phone, signs you out, and leaves your account
+online as it is, so if you want both gone, do both.
 
-[IF YOU RUN A SERVER FOR YOUR USERS, ALSO PUT A WEB ADDRESS HERE WHERE SOMEBODY CAN ASK YOU TO
+If you use the app as a doctor or a family member, write to [YOUR CONTACT EMAIL] to have your account
+deleted.
+
+[ALSO PUT A WEB ADDRESS HERE WHERE SOMEBODY CAN ASK YOU TO
 DELETE THEIR ACCOUNT WITHOUT INSTALLING THE APP. GOOGLE PLAY REQUIRES ONE.]
 
 ## Your rights
 
 Depending on where you live, you may have the right to see a copy of your information, correct
-it, delete it, or object to how it is used. Because almost everything is on your own phone, you
+it, delete it, or object to how it is used. You
 can do most of this directly in the app, without asking anybody.
 
 For anything held in Firebase, write to [YOUR CONTACT EMAIL] and we will [SAY WHAT YOU
@@ -282,8 +292,8 @@ CHILDREN'S DATA SEPARATELY.]
 
 ## Medical disclaimer
 
-Physio Saathi does not prescribe, diagnose or replace a physiotherapist. The exercises, angles
-and suggestions in it are general information. Your doctor or physiotherapist knows your case.
+Physio Saathi does not prescribe, diagnose or replace a physiotherapist. The exercises and
+angles in it are general information. Your doctor or physiotherapist knows your case.
 Stop if an exercise hurts, and ask them.
 
 ## Changes to this policy

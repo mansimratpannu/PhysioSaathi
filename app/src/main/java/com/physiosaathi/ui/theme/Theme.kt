@@ -1,6 +1,8 @@
 package com.physiosaathi.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -16,105 +20,118 @@ import androidx.compose.ui.text.font.FontWeight
 import com.physiosaathi.R
 
 /**
- * The app's colours, taken from the icon: a red figure on black.
+ * The app's colours, shapes and type. DESIGN.md explains how to use them.
  *
- * Dark is the default and the design the app was drawn for. A patient may now choose light,
- * or to follow the phone, because a bright ward or sunlight outdoors beats any palette we
- * pick for them. What does NOT change with the choice is meaning: a green block means done
- * and a solid red block means stop, in both themes, so a photograph of a problem still means
- * the same thing on anyone's phone.
+ * White cards and soft pastel panels on a pale grey page, with near-black ink for words and
+ * buttons. Light is the default; dark is a full second theme a patient can choose. What does
+ * NOT change with the choice is meaning: a green block means done and a solid red block means
+ * stop, in both, so a photograph of a problem means the same thing on anyone's phone.
  *
  * ONE RULE GOVERNS THIS FILE: a large block of solid red means STOP. The patient must be able
  * to find the pain button without reading, so no ordinary button is allowed to be red. The
- * brand red is used for headings, accents and thin marks; filled buttons are light on dark,
- * which is also the strongest contrast available to an older patient.
+ * brand red is for the logo and nothing else.
  */
 private val BrandRed = Color(0xFFE53935)
 
-private val DarkColors = darkColorScheme(
-    // Buttons: warm off-white on near-black. Deliberately NOT red -- see the rule above.
-    primary = Color(0xFFEFE3E1),
-    onPrimary = Color(0xFF2A1B1A),
-    primaryContainer = Color(0xFF53302D),
-    onPrimaryContainer = Color(0xFFFFDAD6),
-
-    secondary = Color(0xFFE5BDB9),
-    onSecondary = Color(0xFF442B28),
-    secondaryContainer = Color(0xFF5D3C39),
-    onSecondaryContainer = Color(0xFFFFDAD6),
-
-    tertiary = BrandRed,
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFF5C1A18),
-    onTertiaryContainer = Color(0xFFFFDAD6),
-
-    background = Color(0xFF121212),
-    onBackground = Color(0xFFEDE0DE),
-    surface = Color(0xFF121212),
-    onSurface = Color(0xFFEDE0DE),
-    // Cards sit just above the background rather than being outlined.
-    surfaceVariant = Color(0xFF241E1D),
-    onSurfaceVariant = Color(0xFFD5C3C1),
-    surfaceContainer = Color(0xFF1E1A19),
-    surfaceContainerHigh = Color(0xFF292322),
-
-    outline = Color(0xFF9E8C8A),
-    outlineVariant = Color(0xFF4C4342),
-
-    // Errors are light enough to read as words on black; the solid red fills live in
-    // StatusColors below.
-    error = Color(0xFFFF8A80),
-    onError = Color(0xFF5C1A18),
-    errorContainer = Color(0xFF7A2420),
-    onErrorContainer = Color(0xFFFFDAD6),
-)
-
-/**
- * The light scheme, derived from the dark one rather than invented beside it.
- *
- * The rule at the top of this file still holds here, and it is harder to keep on white: on
- * black almost nothing else is red, so red reads as stop by itself. On white, red is just the
- * loudest colour on the screen. So buttons here are a deep warm brown-grey, not a tint of the
- * brand red, and the only large red block is still the pain button.
- */
-private val LightColors = lightColorScheme(
-    // Buttons: dark on warm white. As with the dark scheme, deliberately NOT red.
-    primary = Color(0xFF4A2C2A),
+internal val LightColors = lightColorScheme(
+    // Ink. Buttons, selected tabs, the patient's own line on a chart.
+    primary = Color(0xFF393939),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFDAD6),
-    onPrimaryContainer = Color(0xFF3B0908),
+    // Lavender: the one thing to do next, and whatever is chosen.
+    primaryContainer = Color(0xFFEEECFF),
+    onPrimaryContainer = Color(0xFF1F1F1F),
 
-    secondary = Color(0xFF775653),
+    // The soft grey button.
+    secondary = Color(0xFF57575E),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFDAD6),
-    onSecondaryContainer = Color(0xFF2C1513),
+    secondaryContainer = Color(0xFFE8E8EC),
+    onSecondaryContainer = Color(0xFF1F1F1F),
 
-    tertiary = Color(0xFFB3302C),
+    tertiary = Color(0xFF5A54B8),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDAD6),
-    onTertiaryContainer = Color(0xFF410002),
+    // Peach: reminders and gentle warnings.
+    tertiaryContainer = Color(0xFFFFEBDE),
+    onTertiaryContainer = Color(0xFF1F1F1F),
 
-    background = Color(0xFFFFF8F7),
-    onBackground = Color(0xFF231918),
-    surface = Color(0xFFFFF8F7),
-    onSurface = Color(0xFF231918),
-    // Cards sit just below the background rather than being outlined, mirroring the dark scheme.
-    surfaceVariant = Color(0xFFF5DDDA),
-    onSurfaceVariant = Color(0xFF534341),
-    surfaceContainer = Color(0xFFFCEAE7),
-    surfaceContainerHigh = Color(0xFFF6E4E1),
+    background = Color(0xFFF2F2F2),
+    onBackground = Color(0xFF1F1F1F),
+    surface = Color(0xFFF2F2F2),
+    onSurface = Color(0xFF1F1F1F),
+    // A quiet fill INSIDE a white card. On the page itself it would all but vanish.
+    surfaceVariant = Color(0xFFEDEDF0),
+    onSurfaceVariant = Color(0xFF57575E),
+    // Everything that sits on the page is white: cards, sheets, dialogs, fields. Material
+    // spreads those over five roles, and leaving any out lets its default lilac through.
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE8E8EC),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFFFFFFF),
+    surfaceContainerHighest = Color(0xFFFFFFFF),
+    surfaceTint = Color(0xFF393939),
 
-    outline = Color(0xFF857370),
-    outlineVariant = Color(0xFFD8C2BF),
+    outline = Color(0xFF7C7C84),
+    outlineVariant = Color(0xFFDEDEE3),
 
     error = Color(0xFFB3261E),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFF9DEDC),
+    errorContainer = Color(0xFFFFE8E8),
     onErrorContainer = Color(0xFF410E0B),
+)
+
+/** The same roles on near-black. The pastels become deep tints, so the ink on them is light. */
+internal val DarkColors = darkColorScheme(
+    primary = Color(0xFFF2F2F2),
+    onPrimary = Color(0xFF1F1F1F),
+    primaryContainer = Color(0xFF34314A),
+    onPrimaryContainer = Color(0xFFF2F2F2),
+
+    secondary = Color(0xFFC4C4CA),
+    onSecondary = Color(0xFF1F1F1F),
+    secondaryContainer = Color(0xFF3A3A3D),
+    onSecondaryContainer = Color(0xFFF2F2F2),
+
+    tertiary = Color(0xFFB9B5F5),
+    onTertiary = Color(0xFF1F1F1F),
+    tertiaryContainer = Color(0xFF48342A),
+    onTertiaryContainer = Color(0xFFF2F2F2),
+
+    background = Color(0xFF141414),
+    onBackground = Color(0xFFF2F2F2),
+    surface = Color(0xFF141414),
+    onSurface = Color(0xFFF2F2F2),
+    surfaceVariant = Color(0xFF303033),
+    onSurfaceVariant = Color(0xFFC4C4CA),
+    surfaceBright = Color(0xFF303033),
+    surfaceDim = Color(0xFF141414),
+    surfaceContainerLowest = Color(0xFF232323),
+    surfaceContainerLow = Color(0xFF232323),
+    surfaceContainer = Color(0xFF232323),
+    surfaceContainerHigh = Color(0xFF232323),
+    surfaceContainerHighest = Color(0xFF232323),
+    surfaceTint = Color(0xFFF2F2F2),
+
+    outline = Color(0xFF96969D),
+    outlineVariant = Color(0xFF434347),
+
+    // Light enough to read as words on black; the solid red fills live in StatusColors below.
+    error = Color(0xFFFF8A80),
+    onError = Color(0xFF5C1A18),
+    errorContainer = Color(0xFF5A2B29),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
 
 /** Which colours a patient has asked for. Stored; see SettingsRepository. */
 enum class ThemeChoice { SYSTEM, LIGHT, DARK }
+
+/** Whether this choice means dark right now, which for SYSTEM is up to the phone. */
+@Composable
+fun ThemeChoice.isDark(): Boolean = when (this) {
+    ThemeChoice.DARK -> true
+    ThemeChoice.LIGHT -> false
+    ThemeChoice.SYSTEM -> isSystemInDarkTheme()
+}
 
 /**
  * The meaning-carrying colours for one theme.
@@ -127,7 +144,12 @@ data class StatusPalette(
     val goodFill: Color,
     val stopFill: Color,
     val infoFill: Color,
-    val stepsCard: Color,
+    val partialFill: Color,
+    val onPartialFill: Color,
+    val missedFill: Color,
+    val onMissedFill: Color,
+    val mint: Color,
+    val blush: Color,
     val good: Color,
     val warning: Color,
     val caution: Color,
@@ -137,53 +159,61 @@ data class StatusPalette(
 )
 
 /**
- * Fills are identical in both themes and the text colours are not, which is the whole point
- * of the two kinds. A fill is a solid block carrying WHITE text, so it must stay dark on any
- * background. A text colour is drawn straight onto the background, so it has to inverted:
+ * The fills carrying WHITE text are identical in both themes and the text colours are not,
+ * which is the whole point of the two kinds. A fill is a solid block, so it must stay dark on
+ * any background. A text colour is drawn straight onto the background, so it has to invert:
  * light green on black is as unreadable on white as dark green on black is.
  */
-private val DarkStatus = StatusPalette(
+internal val LightStatus = StatusPalette(
     brand = BrandRed,
     goodFill = Color(0xFF2E7D32),
     stopFill = Color(0xFFC62828),
     infoFill = Color(0xFF455A64),
-    stepsCard = Color(0xFFD9593F),
-    good = Color(0xFF7FD28A),
-    warning = Color(0xFFFF8A80),
-    caution = Color(0xFFFFBA73),
-    info = Color(0xFFB0BEC5),
+    partialFill = Color(0xFFFFC46B),
+    onPartialFill = Color(0xFF1F1F1F),
+    // Pale, not red: a day that was missed is not an emergency.
+    missedFill = Color(0xFFFFD3D1),
+    onMissedFill = Color(0xFF1F1F1F),
+    mint = Color(0xFFD9F4F2),
+    blush = Color(0xFFFFE8E8),
+    good = Color(0xFF1B5E20),
+    warning = Color(0xFFB3261E),
+    caution = Color(0xFF8A4B00),
+    info = Color(0xFF37474F),
     streak = Color(0xFFFF7043),
     onStreak = Color(0xFF3E1A0A),
 )
 
-private val LightStatus = DarkStatus.copy(
-    // Same fills, deliberately: a green block with white text works on either background,
-    // and the pain button must not change colour between themes.
-    good = Color(0xFF1B5E20),
-    warning = Color(0xFFB3261E),
-    caution = Color(0xFF8A5000),
-    info = Color(0xFF37474F),
+internal val DarkStatus = LightStatus.copy(
+    missedFill = Color(0xFF6B4341),
+    onMissedFill = Color(0xFFF2F2F2),
+    mint = Color(0xFF1F3D3A),
+    blush = Color(0xFF47302F),
+    good = Color(0xFF7FD28A),
+    warning = Color(0xFFFF9E95),
+    caution = Color(0xFFFFBA73),
+    info = Color(0xFFB0BEC5),
 )
 
-private val LocalStatusPalette = staticCompositionLocalOf { DarkStatus }
+private val LocalStatusPalette = staticCompositionLocalOf { LightStatus }
 
 /**
  * Colours that carry a meaning rather than a style.
  *
  * They come in two kinds, and mixing them up makes text unreadable:
  *
- *  - **Fills** are a solid block with WHITE text on top, so they must stay dark.
- *  - The rest are for TEXT, icons and thin chart marks drawn straight onto the near-black
- *    background, so they must stay light.
+ *  - **Fills** are a solid block with words on top. Each has its own partner for the words:
+ *    white for good, stop and info, and the matching `on...` colour for partial and missed.
+ *  - The rest are for TEXT, icons and thin chart marks drawn straight onto a card or the page.
  *
  * The same colour cannot do both: dark green on black is unreadable as words, and white on
  * light green is unreadable as a label.
  */
 object StatusColors {
-    /** The icon's red. Headings and accents only, never a button. */
+    /** The logo's red, for the logo only. Headings are ink. */
     val brand: Color @Composable get() = LocalStatusPalette.current.brand
 
-    // ----- Fills: solid blocks carrying white text -----
+    // ----- Fills: solid blocks carrying words -----
 
     val goodFill: Color @Composable get() = LocalStatusPalette.current.goodFill
 
@@ -192,8 +222,12 @@ object StatusColors {
 
     val infoFill: Color @Composable get() = LocalStatusPalette.current.infoFill
 
-    /** The steps card. A warm block the big white figure sits on. */
-    val stepsCard: Color @Composable get() = LocalStatusPalette.current.stepsCard
+    /** Some of the plan was done, or some pain was reported. */
+    val partialFill: Color @Composable get() = LocalStatusPalette.current.partialFill
+    val onPartialFill: Color @Composable get() = LocalStatusPalette.current.onPartialFill
+
+    val missedFill: Color @Composable get() = LocalStatusPalette.current.missedFill
+    val onMissedFill: Color @Composable get() = LocalStatusPalette.current.onMissedFill
 
     // ----- Text, icons and chart marks drawn on the background -----
 
@@ -216,6 +250,39 @@ object StatusColors {
     val streak: Color @Composable get() = LocalStatusPalette.current.streak
     val onStreak: Color @Composable get() = LocalStatusPalette.current.onStreak
 }
+
+/**
+ * The colour of a card: white, or one of the four pastels. DESIGN.md says what each is for.
+ *
+ * The words on every one of them are the ordinary ink, so a panel can change tone without
+ * anything inside it changing.
+ */
+enum class PanelTone {
+    WHITE, LAVENDER, MINT, PEACH, BLUSH;
+
+    val container: Color
+        @Composable get() = when (this) {
+            WHITE -> MaterialTheme.colorScheme.surfaceContainer
+            LAVENDER -> MaterialTheme.colorScheme.primaryContainer
+            MINT -> LocalStatusPalette.current.mint
+            PEACH -> MaterialTheme.colorScheme.tertiaryContainer
+            BLUSH -> LocalStatusPalette.current.blush
+        }
+}
+
+/**
+ * Everything is rounded. Buttons are full pills already; these are the rest.
+ *
+ * Material hands these out by role: chips and menus take the small ones, cards take medium,
+ * dialogs and sheets take extra large.
+ */
+private val PhysioShapes = Shapes(
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
 
 /**
  * Bundled modern sans (Noto Sans, SIL OFL — see licenses/NotoSans-OFL.txt),
@@ -256,9 +323,23 @@ private val PhysioTypography = Typography(
     bodyLarge = BaseTypography.bodyLarge.physio().copy(fontSize = 18.sp, lineHeight = 26.sp),
     bodyMedium = BaseTypography.bodyMedium.physio().copy(fontSize = 16.sp, lineHeight = 22.sp),
     bodySmall = BaseTypography.bodySmall.physio(),
-    labelLarge = BaseTypography.labelLarge.physio().copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = BaseTypography.labelLarge.physio().copy(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
     labelMedium = BaseTypography.labelMedium.physio().copy(fontWeight = FontWeight.Medium),
     labelSmall = BaseTypography.labelSmall.physio().copy(fontWeight = FontWeight.Medium),
+)
+
+/**
+ * Large headings a touch closer together, as in the design. English only: the letters of
+ * Hindi and Punjabi hang from a joined top line, and tightening them breaks it.
+ */
+private fun Typography.tightened(): Typography = copy(
+    displayLarge = displayLarge.copy(letterSpacing = (-1).sp),
+    displayMedium = displayMedium.copy(letterSpacing = (-1).sp),
+    displaySmall = displaySmall.copy(letterSpacing = (-0.8).sp),
+    headlineLarge = headlineLarge.copy(letterSpacing = (-0.8).sp),
+    headlineMedium = headlineMedium.copy(letterSpacing = (-0.5).sp),
+    headlineSmall = headlineSmall.copy(letterSpacing = (-0.4).sp),
+    titleLarge = titleLarge.copy(letterSpacing = (-0.3).sp),
 )
 
 /**
@@ -293,23 +374,23 @@ val LocalAnimationsOn = staticCompositionLocalOf { true }
 
 @Composable
 fun PhysioTheme(
-    choice: ThemeChoice = ThemeChoice.DARK,
+    choice: ThemeChoice = ThemeChoice.LIGHT,
     animationsOn: Boolean = true,
     textSize: TextSize = TextSize.NORMAL,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (choice) {
-        ThemeChoice.DARK -> true
-        ThemeChoice.LIGHT -> false
-        ThemeChoice.SYSTEM -> isSystemInDarkTheme()
-    }
+    val dark = choice.isDark()
+    val english = LocalConfiguration.current.locales[0].language == "en"
     CompositionLocalProvider(
         LocalStatusPalette provides if (dark) DarkStatus else LightStatus,
         LocalAnimationsOn provides animationsOn,
     ) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,
-            typography = PhysioTypography.scaled(textSize.scale),
+            shapes = PhysioShapes,
+            typography = PhysioTypography
+                .let { if (english) it.tightened() else it }
+                .scaled(textSize.scale),
             content = content,
         )
     }

@@ -24,7 +24,7 @@ class OnboardingStepOrderTest {
         assertTrue(account < OnboardingStep.GOAL.ordinal)
         assertTrue(account < OnboardingStep.DETAILS.ordinal)
         assertTrue(account < OnboardingStep.ABOUT_YOU.ordinal)
-        assertTrue(account < OnboardingStep.PLAN.ordinal)
+        assertTrue(account < OnboardingStep.DOCTOR.ordinal)
     }
 
     @Test
@@ -33,8 +33,8 @@ class OnboardingStepOrderTest {
     }
 
     @Test
-    fun `the plan is built after the questions it is built from`() {
-        assertTrue(OnboardingStep.PLAN.ordinal > OnboardingStep.ABOUT_YOU.ordinal)
-        assertTrue(OnboardingStep.PLAN.ordinal > OnboardingStep.GOAL.ordinal)
+    fun `the ID for the doctor comes after the account it belongs to and before the last page`() {
+        assertTrue(OnboardingStep.DOCTOR.ordinal > OnboardingStep.ACCOUNT.ordinal)
+        assertEquals(OnboardingStep.PERMISSIONS, OnboardingStep.entries.last())
     }
 }

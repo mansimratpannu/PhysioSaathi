@@ -98,6 +98,15 @@ android {
     }
 
     signingConfigs {
+        // Every debug build, here and on GitHub, is signed with the one throwaway key in the repo.
+        // It is the key Firebase has a Google sign-in client for, and builds from either place
+        // install over each other. See .github/ci/README.md.
+        getByName("debug") {
+            storeFile = rootProject.file(".github/ci/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = rootProject.file(releaseSigning.getValue("releaseStoreFile / PHYSIO_RELEASE_STORE_FILE")!!)
@@ -196,7 +205,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.ai)
 
     // Pin kotlinx-serialization for the whole app.
     //

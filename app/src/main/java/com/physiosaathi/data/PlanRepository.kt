@@ -4,11 +4,13 @@ import androidx.room.withTransaction
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.db.PlanExerciseEntity
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.PlanChanges
 import com.physiosaathi.engine.Side
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The patient's plan: exercises and medicines copied from the doctor's sheet.
+ * The patient's plan: the exercises and medicines their doctor gave them.
  * Edits keep history (see Entities.kt): changes apply from today onwards.
  */
 class PlanRepository(private val db: PhysioDatabase) {
@@ -16,6 +18,30 @@ class PlanRepository(private val db: PhysioDatabase) {
 
     val exercises: Flow<List<PlanExerciseEntity>> = dao.observeExercises()
     val medicines: Flow<List<MedicineEntity>> = dao.observeMedicines()
+
+    /**
+     * Makes the plan on this phone the same as [wanted], all of it or none of it, and says what
+     * that changed. Doing it again changes nothing.
+     */
+    suspend fun follow(wanted: DoctorPlan, today: Long, knownExerciseIds: Set<String>): PlanChanges =
+        db.withTransaction {
+            val changes = PlanChanges.between(
+                dao.getExercises(), dao.getMedicines(), wanted, today, knownExerciseIds,
+            )
+            changes.endExercises.forEach { removeExercise(it, today) }
+            changes.changeExercises.forEach { (old, new) ->
+                editExercise(old, new.side, new.sets, new.reps, new.timesPerDay, today)
+            }
+            changes.addExercises.forEach {
+                addExercise(it.exerciseId, it.side, it.sets, it.reps, it.timesPerDay, today)
+            }
+            changes.endMedicines.forEach { removeMedicine(it, today) }
+            changes.changeMedicines.forEach { (old, new) ->
+                editMedicine(old, new.name, new.dose, new.times, today)
+            }
+            changes.addMedicines.forEach { addMedicine(it.name, it.dose, it.times, today) }
+            changes
+        }
 
     suspend fun addExercise(exerciseId: String, side: Side, sets: Int, repsPerSet: Int, timesPerDay: Int, today: Long) {
         dao.insertExercise(PlanExerciseEntity(exerciseId = exerciseId, side = side, sets = sets, repsPerSet = repsPerSet, timesPerDay = timesPerDay, startDay = today))

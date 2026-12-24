@@ -2,29 +2,25 @@ package com.physiosaathi.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.data.HistoryRepository
@@ -32,12 +28,15 @@ import com.physiosaathi.data.PlanRepository
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.NextDose
 import com.physiosaathi.domain.ReminderPlanner
+import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PhysioTopBar
+import com.physiosaathi.ui.components.WarningCard
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.formatTimeOfDay
-import com.physiosaathi.ui.physioViewModelFactory
-import com.physiosaathi.ui.settings.WarningCard
 import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.physioViewModelFactory
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.util.todayEpochDay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -105,7 +104,7 @@ class NotificationsViewModel(
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
-    onManageMedicines: () -> Unit,
+    onOpenPlan: () -> Unit,
     viewModel: NotificationsViewModel = viewModel(factory = NotificationsViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -135,6 +134,7 @@ fun NotificationsScreen(
                         title = stringResource(R.string.notif_exercises_left_title),
                         detail = stringResource(R.string.notif_exercises_left, state.exercisesLeft),
                         icon = R.drawable.ic_nav_exercises,
+                        tone = PanelTone.LAVENDER,
                     )
                 }
             }
@@ -145,6 +145,7 @@ fun NotificationsScreen(
                         title = stringResource(R.string.notif_reminder_title),
                         detail = stringResource(R.string.notif_reminder_at, minute / 60, minute % 60),
                         icon = R.drawable.ic_notifications,
+                        tone = PanelTone.PEACH,
                     )
                 }
             }
@@ -179,8 +180,9 @@ fun NotificationsScreen(
                             }
                         },
                         icon = R.drawable.ic_medicine,
-                        actionLabel = stringResource(R.string.action_manage_medicines),
-                        onAction = onManageMedicines,
+                        tone = PanelTone.BLUSH,
+                        actionLabel = stringResource(R.string.action_see_plan),
+                        onAction = onOpenPlan,
                     )
                 }
             }
@@ -193,20 +195,13 @@ private fun NoticeCard(
     title: String,
     detail: String,
     icon: Int,
+    tone: PanelTone,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Card(Modifier.fillMaxWidth()) {
-        androidx.compose.foundation.layout.Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon, tone = tone)
             Column(Modifier.padding(start = 14.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
@@ -215,7 +210,7 @@ private fun NoticeCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (actionLabel != null && onAction != null) {
-                    TextButton(onClick = onAction) { Text(actionLabel) }
+                    FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
                 }
             }
         }

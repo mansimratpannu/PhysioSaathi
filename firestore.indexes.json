@@ -1,8 +1,8 @@
 {
-  "fieldOverrides": [],
   "indexes": [
     {
       "collectionGroup": "invites",
+      "queryScope": "COLLECTION",
       "fields": [
         {
           "fieldPath": "patientUid",
@@ -12,28 +12,58 @@
           "fieldPath": "usedBy",
           "order": "ASCENDING"
         }
-      ],
-      "queryScope": "COLLECTION"
-    },
-    {
-      "collectionGroup": "members",
-      "fields": [
-        {
-          "fieldPath": "memberEmail",
-          "order": "ASCENDING"
-        }
-      ],
-      "queryScope": "COLLECTION_GROUP"
-    },
+      ]
+    }
+  ],
+  "fieldOverrides": [
     {
       "collectionGroup": "proposals",
-      "fields": [
+      "fieldPath": "doctorUid",
+      "indexes": [
         {
-          "fieldPath": "doctorUid",
-          "order": "ASCENDING"
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
         }
-      ],
-      "queryScope": "COLLECTION_GROUP"
+      ]
+    },
+    {
+      "collectionGroup": "requests",
+      "fieldPath": "doctorUid",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "backup",
+      "fieldPath": "hashes",
+      "indexes": []
     }
   ]
 }

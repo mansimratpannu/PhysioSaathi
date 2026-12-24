@@ -1,12 +1,12 @@
 package com.physiosaathi.sync
 
 /**
- * The rules for automatic daily backup, kept pure so they can be tested without a phone.
+ * The rules for saving to the cloud without being asked, kept pure so they can be tested
+ * without a phone.
  *
- * Automatic backup only ever runs when a backup connection already exists: the
- * patient connected cloud backup themselves (password or Google) at least once.
- * It is on by default once that connection exists, and the switch in Settings
- * turns it off -- which also forgets the stored session marker.
+ * Changes are saved a few seconds after they are made (see PhysioApp). The alarm these
+ * times are for is the safety net: about once a day it picks up whatever a phone with no
+ * signal could not send at the time. The switch in Settings turns both off.
  */
 object AutoBackup {
 
@@ -18,12 +18,8 @@ object AutoBackup {
     const val INTERVAL_MILLIS: Long = 20L * 60 * 60 * 1000
 
     /** Whether an automatic backup may run right now. */
-    fun shouldRun(
-        enabled: Boolean,
-        backupAllowed: Boolean,
-        cloudConnected: Boolean,
-        hasStoredToken: Boolean,
-    ): Boolean = enabled && backupAllowed && cloudConnected && hasStoredToken
+    fun shouldRun(enabled: Boolean, backupAllowed: Boolean, signedIn: Boolean): Boolean =
+        enabled && backupAllowed && signedIn
 
     /** When to set the next alarm for, given when the last attempt finished. */
     fun nextRunAt(lastAttemptAtMillis: Long?): Long =
@@ -35,20 +31,9 @@ object AutoBackup {
         return (nextRunAt(lastAttemptAtMillis) - nowMillis).coerceIn(0L, INTERVAL_MILLIS)
     }
 
-    /**
-     * Whether to offer bringing a cloud backup down onto this phone.
-     *
-     * Only when a backup actually exists, and never silently: the caller shows the
-     * prompt and the patient chooses. [localDataExists] does not suppress the prompt,
-     * it changes its wording -- restoring replaces what is on the phone, and that has
-     * to be said out loud when there is something to lose.
-     */
-    fun shouldPromptRestore(backupUpdatedAtMillis: Long?, alreadyPromptedForMillis: Long?): Boolean =
-        backupUpdatedAtMillis != null && backupUpdatedAtMillis != alreadyPromptedForMillis
-
     /** True when an automatic outcome counts as success for the Settings status line. */
     fun isSuccess(outcome: SyncOutcome): Boolean = when (outcome) {
-        is SyncOutcome.UploadedAt, SyncOutcome.AlreadyUpToDate -> true
+        is SyncOutcome.UploadedAt, SyncOutcome.AlreadyUpToDate, SyncOutcome.Restored -> true
         else -> false
     }
 }

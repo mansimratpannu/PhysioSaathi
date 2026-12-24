@@ -33,10 +33,10 @@ repository is not accepted.]
 ### App access
 The app opens on an account screen, so reviewers need to know how to get in.
 
-> **All or some functionality is restricted.** On first launch, tap *Create account* and make
-> one with any name and password: the account lives on the phone and needs no internet. Backup
-> (Settings → Backup) needs Firebase set up; it is optional and everything else works without
-> it. [IF YOU RUN A SERVER, GIVE ITS ADDRESS AND A TEST ACCOUNT HERE.]
+> **All or some functionality is restricted.** The app opens on a login page and cannot be used
+> without an account. Logging in needs the internet. Choose *Patient* or *Doctor* at the top.
+> Patient: [TEST PATIENT EMAIL AND PASSWORD]. Doctor: [TEST DOCTOR EMAIL AND PASSWORD], already
+> linked to the test patient.
 
 ### Ads
 **No, my app does not contain ads.** Checked: no ads library in `gradle/libs.versions.toml`.
@@ -101,8 +101,9 @@ See [DATA_SAFETY.md](DATA_SAFETY.md). Updated on 2026-12-20 for Google sign-in, 
 Google's account id for the person to the server — so **User IDs** is now declared.
 
 ### Account deletion
-Play asks for two things, because the app lets people create a server account:
-- **In-app deletion:** done — Settings → Backup → Delete the account.
+Play asks for two things, because everybody creates an account:
+- **In-app deletion:** done for patients — Settings → Backup → Delete the account. **Not yet for doctor
+  and family accounts**, which Play's rule also covers.
 - **A web link** where somebody can ask for deletion without installing the app:
   [URL OF A PAGE WITH YOUR EMAIL ADDRESS OR A FORM — IT HAS TO EXIST AND YOU HAVE TO ANSWER IT]
 
@@ -137,7 +138,7 @@ No separate declaration is normally needed; if the Console asks, give that sente
 ### Other permissions — no declaration needed
 `CAMERA` (pose detection, frames never stored), `ACTIVITY_RECOGNITION` (step counter),
 `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (re-arming reminders after a restart),
-`INTERNET` and `ACCESS_NETWORK_STATE` (backup only).
+`INTERNET` and `ACCESS_NETWORK_STATE` (login, saved records).
 
 ---
 
@@ -167,8 +168,12 @@ Limits: name 30 characters, short description 80, full description 4000.
 > common form mistakes, such as a knee going too far forward. Everything happens on your phone:
 > no video is saved or sent anywhere.
 >
+> **Your plan, from your doctor**
+> Give your doctor your ID. The exercises and medicines they choose appear in the app by themselves,
+> and it tells you when something changes.
+>
 > **Reminders for exercises and medicines**
-> Set the times, and the app reminds you. Mark each dose as taken and see what you missed.
+> The app reminds you when it is time. Mark each dose as taken and see what you missed.
 >
 > **Walks and rides**
 > Count your daily steps, and record a walk or a bicycle ride to see how far you went.
@@ -182,8 +187,9 @@ Limits: name 30 characters, short description 80, full description 4000.
 > visit.
 >
 > **Private by design**
-> The app works without internet. Your records stay on your phone unless you choose to back
-> them up or share them with family or your doctor. No ads, and no analytics about how you
+> You log in once; after that the exercises and reminders work without internet. Your records are
+> saved to your own account, so a new phone brings them back. Only you, and family or a doctor you
+> invite, can read them, and you can turn the online copy off. No ads, and no analytics about how you
 > use the app. (The camera pose-detection library includes a Google component that can send
 > usage statistics about that feature to Google; see the privacy policy.)
 >
@@ -211,7 +217,7 @@ read these aloud before pasting them in.
 > • ਕਸਰਤਾਂ ਅਤੇ ਦਵਾਈਆਂ ਲਈ ਯਾਦ-ਦਹਾਨੀਆਂ।
 > • ਰੋਜ਼ਾਨਾ ਕਦਮ, ਸੈਰ ਅਤੇ ਸਾਈਕਲ ਦੀ ਦੂਰੀ।
 > • ਤੁਹਾਡੀ ਤਰੱਕੀ ਦੇ ਚਾਰਟ, ਅਤੇ ਡਾਕਟਰ ਲਈ ਇੱਕ ਸਫ਼ੇ ਦੀ PDF ਰਿਪੋਰਟ, ਜੋ WhatsApp 'ਤੇ ਭੇਜੀ ਜਾ ਸਕਦੀ ਹੈ।
-> • ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦਾ ਹੈ। ਤੁਹਾਡਾ ਡਾਟਾ ਤੁਹਾਡੇ ਫ਼ੋਨ 'ਤੇ ਰਹਿੰਦਾ ਹੈ, ਜਦ ਤੱਕ ਤੁਸੀਂ ਖ਼ੁਦ ਬੈਕਅੱਪ ਜਾਂ ਪਰਿਵਾਰ/ਡਾਕਟਰ ਨਾਲ ਸਾਂਝਾ ਨਾ ਕਰੋ। ਕੋਈ ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ। <!-- TODO native-speaker check: backup/sharing caveat added -->
+> • ਇੱਕ ਵਾਰ ਲੌਗ ਇਨ ਕਰਨ ਤੋਂ ਬਾਅਦ ਕਸਰਤਾਂ ਅਤੇ ਯਾਦ-ਦਹਾਨੀਆਂ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦੀਆਂ ਹਨ। ਤੁਹਾਡਾ ਰਿਕਾਰਡ ਤੁਹਾਡੇ ਆਪਣੇ ਖਾਤੇ ਵਿੱਚ ਸੰਭਾਲਿਆ ਜਾਂਦਾ ਹੈ। ਇਸਨੂੰ ਸਿਰਫ਼ ਤੁਸੀਂ, ਅਤੇ ਤੁਹਾਡੇ ਸੱਦੇ ਪਰਿਵਾਰ ਜਾਂ ਡਾਕਟਰ, ਪੜ੍ਹ ਸਕਦੇ ਹਨ। ਕੋਈ ਇਸ਼ਤਿਹਾਰ ਨਹੀਂ। <!-- TODO native-speaker check: login and online records -->
 >
 > ਜ਼ਰੂਰੀ: ਫਿਜ਼ੀਓ ਸਾਥੀ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਮੰਨਣ ਵਿੱਚ ਮਦਦ ਕਰਦਾ ਹੈ। ਇਹ ਡਾਕਟਰ ਜਾਂ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ।
 > ਜੇ ਕੋਈ ਕਸਰਤ ਕਰਦਿਆਂ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ ਅਤੇ ਉਹਨਾਂ ਨੂੰ ਪੁੱਛੋ।
@@ -232,7 +238,7 @@ read these aloud before pasting them in.
 > • एक्सरसाइज़ और दवाइयों के लिए रिमाइंडर।
 > • रोज़ के कदम, सैर और साइकिल की दूरी।
 > • आपकी प्रगति के चार्ट, और डॉक्टर के लिए एक पन्ने की PDF रिपोर्ट, जिसे WhatsApp पर भेजा जा सकता है।
-> • बिना इंटरनेट के चलता है। आपका डेटा आपके फ़ोन पर रहता है, जब तक आप खुद बैकअप या परिवार/डॉक्टर के साथ साझा न करें। कोई विज्ञापन नहीं। <!-- TODO native-speaker check: backup/sharing caveat added -->
+> • एक बार लॉग इन करने के बाद एक्सरसाइज़ और रिमाइंडर बिना इंटरनेट के चलते हैं। आपका रिकॉर्ड आपके अपने खाते में सेव होता है। इसे सिर्फ़ आप, और आपके बुलाए परिवार या डॉक्टर, पढ़ सकते हैं। कोई विज्ञापन नहीं। <!-- TODO native-speaker check: login and online records -->
 >
 > ज़रूरी: फ़िज़ियो साथी आपके डॉक्टर की योजना का पालन करने में मदद करता है। यह डॉक्टर या फ़िज़ियोथेरेपिस्ट की जगह नहीं लेता।
 > अगर किसी एक्सरसाइज़ में दर्द हो तो रुक जाएँ और उनसे पूछें।
@@ -245,13 +251,8 @@ read these aloud before pasting them in.
   them on a real phone: the exercise screen with the camera on, the plan, reminders, progress
   charts, the PDF report. One screenshot per language is worth the effort for this audience.
 
-## AI recommendations and YouTube demonstrations (added 2026-12-22)
+## YouTube demonstrations
 
-- Optional "Ask AI" in the exercise advisor sends only age/height/weight/goal/
-  area/pain/progress numbers (no name, email or phone) to Google Gemini via
-  Firebase AI Logic, only after a consent dialog. Declare this data sharing
-  (Google as processor) in Data Safety; free-tier content may be used by
-  Google to improve its products, which the consent dialog states.
 - Exercise Video tabs open YouTube demonstration videos in the YouTube app or
   browser; nothing is fetched until the patient taps. No data is shared by
   the app itself for this, but YouTube's own policies apply once opened.

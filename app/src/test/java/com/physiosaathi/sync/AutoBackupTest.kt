@@ -8,12 +8,11 @@ import org.junit.Test
 class AutoBackupTest {
 
     @Test
-    fun `runs only with a connection and a stored token`() {
-        assertTrue(AutoBackup.shouldRun(true, true, true, true))
-        assertFalse(AutoBackup.shouldRun(false, true, true, true))
-        assertFalse(AutoBackup.shouldRun(true, false, true, true))
-        assertFalse(AutoBackup.shouldRun(true, true, false, true))
-        assertFalse(AutoBackup.shouldRun(true, true, true, false))
+    fun `runs only when it is on, allowed, and somebody is signed in`() {
+        assertTrue(AutoBackup.shouldRun(enabled = true, backupAllowed = true, signedIn = true))
+        assertFalse(AutoBackup.shouldRun(enabled = false, backupAllowed = true, signedIn = true))
+        assertFalse(AutoBackup.shouldRun(enabled = true, backupAllowed = false, signedIn = true))
+        assertFalse(AutoBackup.shouldRun(enabled = true, backupAllowed = true, signedIn = false))
     }
 
     @Test
@@ -34,17 +33,10 @@ class AutoBackupTest {
     }
 
     @Test
-    fun `restore is offered only when a backup exists and not twice for the same one`() {
-        assertTrue(AutoBackup.shouldPromptRestore(2_000, null))
-        assertFalse(AutoBackup.shouldPromptRestore(null, null))
-        assertFalse(AutoBackup.shouldPromptRestore(2_000, 2_000))
-        assertTrue(AutoBackup.shouldPromptRestore(3_000, 2_000))
-    }
-
-    @Test
-    fun `only uploaded and up-to-date count as automatic success`() {
+    fun `sent, fetched and up-to-date count as automatic success`() {
         assertTrue(AutoBackup.isSuccess(SyncOutcome.UploadedAt(1)))
         assertTrue(AutoBackup.isSuccess(SyncOutcome.AlreadyUpToDate))
+        assertTrue(AutoBackup.isSuccess(SyncOutcome.Restored))
         assertFalse(AutoBackup.isSuccess(SyncOutcome.BothChanged(2, 1)))
         assertFalse(AutoBackup.isSuccess(SyncOutcome.Failed(SyncErrorKind.OFFLINE)))
         assertFalse(AutoBackup.isSuccess(SyncOutcome.NotAllowed))

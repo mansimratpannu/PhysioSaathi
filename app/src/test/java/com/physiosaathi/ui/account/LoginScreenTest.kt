@@ -2,9 +2,9 @@ package com.physiosaathi.ui.account
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -12,17 +12,25 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.R
+import com.physiosaathi.account.AccountEntry
 import com.physiosaathi.account.AccountRepository
-import com.physiosaathi.account.AuthResult
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.sync.ApiResult
+import com.physiosaathi.sync.CaregiverRepository
+import com.physiosaathi.sync.SyncErrorKind
+import com.physiosaathi.sync.SyncRepository
+import com.physiosaathi.testing.FakeBackupServer
 import com.physiosaathi.testing.FakeGoogleAccounts
 import com.physiosaathi.testing.MemoryAccountDao
 import com.physiosaathi.testing.MemoryPreferences
-import kotlinx.coroutines.runBlocking
+import com.physiosaathi.testing.inMemoryDatabase
+import com.physiosaathi.ui.caregiver.ScriptedCaregiverCache
+import com.physiosaathi.ui.caregiver.ScriptedCaregiverServer
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,12 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/**
- * The sign-in screen itself, drawn by Compose on Robolectric: what a patient sees and can press.
- *
- * The ViewModel is real, over the real account code, so a press here goes all the way to the
- * password check.
- */
+/** The login page itself, drawn by Compose on Robolectric: what somebody sees and can press. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h891dp")
 class LoginScreenTest {
@@ -44,32 +47,49 @@ class LoginScreenTest {
     val compose = createComposeRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val database = inMemoryDatabase(context)
     private val settings = SettingsRepository(MemoryPreferences())
-    private val accounts = AccountRepository(MemoryAccountDao(), settings)
+    private val patients = FakeBackupServer()
+    private val doctors = FakeBackupServer()
+    private val accounts = AccountRepository(
+        MemoryAccountDao(), settings, cloud = { if (it == AccountRole.PATIENT) patients else doctors },
+    )
+    private var arrivedAt: LoginDestination? = null
 
-    private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
+    @After
+    fun tearDown() = database.close()
 
-    /** A patient with a password account on this phone, signed out. */
-    private fun withAccount() = runBlocking {
-        assertEquals(
-            AuthResult.Ok,
-            accounts.signUp("Mansi", "mansi@example.com", "chardikala7", "chardikala7", "first_school", "govt school"),
+    private fun text(id: Int) = context.getString(id)
+
+    private fun show(googleConfigured: Boolean = false, onFamilyMember: (() -> Unit)? = null): LoginViewModel {
+        val caregiver = CaregiverRepository(
+            settings, ScriptedCaregiverCache(), apiFactory = { ScriptedCaregiverServer() },
+            encryptToken = { "enc:$it" }, decryptToken = { it.removePrefix("enc:") },
         )
-        accounts.signOut()
-    }
-
-    private fun show(
-        google: FakeGoogleAccounts = FakeGoogleAccounts(context, configured = false),
-        onSignedIn: () -> Unit = {},
-    ): LoginViewModel {
-        val vm = LoginViewModel(accounts, google)
-        compose.setContent { LoginScreen(onSignedIn = onSignedIn, viewModel = vm) }
+        val vm = LoginViewModel(
+            accounts, SyncRepository(database.backupDao(), settings, apiFactory = { patients }), caregiver,
+            FakeGoogleAccounts(context, configured = googleConfigured), settings,
+        )
+        compose.setContent { LoginScreen({ arrivedAt = it }, onFamilyMember, vm) }
         compose.waitForIdle()
         return vm
     }
 
+    private fun button(id: Int): SemanticsNodeInteraction =
+        compose.onNode(hasText(text(id), substring = true) and hasClickAction() and !hasSetTextAction())
+
+    private fun press(id: Int) {
+        button(id).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun type(id: Int, value: String) =
+        compose.onNode(hasSetTextAction() and hasText(text(id))).performScrollTo().performTextInput(value)
+
+    private fun shown(id: Int) = compose.onAllNodes(hasText(text(id))).fetchSemanticsNodes().isNotEmpty()
+
     /**
-     * Waits, in real time, for work the ViewModel does off the main thread (the password hash).
+     * Waits, in real time, for work done off the main thread.
      *
      * Not compose.waitUntil with a plain condition: that does not let Robolectric's main thread
      * run, so the ViewModel's result, which is handed back on that thread, would never arrive.
@@ -84,76 +104,75 @@ class LoginScreenTest {
         }
     }
 
-    private fun signInButton() = compose.onNode(hasText(text(R.string.auth_sign_in)) and hasClickAction())
-
-    private fun passwordBox() = compose.onNode(hasSetTextAction() and hasText(text(R.string.auth_password)))
-
     @Test
-    fun the_right_password_signs_in() {
-        withAccount()
-        var signedIn = false
-        val vm = show(onSignedIn = { signedIn = true })
+    fun the_page_opens_on_who_you_are_and_the_ways_in_with_no_way_past_it() {
+        show(googleConfigured = true)
 
-        compose.onNode(hasSetTextAction() and hasText(text(R.string.auth_email))).performTextReplacement("mansi@example.com")
-        passwordBox().performTextInput("chardikala7")
-        signInButton().performClick()
-
-        eventually { vm.state.value.let { it.signedIn || it.wrongField != null } }
-        assertTrue("the screen ended in ${vm.state.value}", vm.state.value.signedIn)
-        eventually { signedIn }
+        button(R.string.auth_role_patient).assertIsDisplayed()
+        button(R.string.auth_role_doctor).assertIsDisplayed()
+        button(R.string.auth_login_with_email).performScrollTo().assertIsEnabled()
+        button(R.string.auth_login_with_google).performScrollTo().assertIsEnabled()
+        button(R.string.auth_sign_up).performScrollTo().assertIsEnabled()
+        // No boxes until somebody has said they want to type.
+        assertTrue(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
     }
 
     @Test
-    fun a_wrong_password_shows_the_message_and_does_not_sign_in() {
-        withAccount()
-        var signedIn = false
-        show(onSignedIn = { signedIn = true })
-
-        passwordBox().performTextInput("not-my-password")
-        signInButton().performClick()
-
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText(text(R.string.err_wrong_password))).fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNode(hasText(text(R.string.err_wrong_password))).performScrollTo().assertIsDisplayed()
-        assertTrue(!signedIn)
-    }
-
-    @Test
-    fun while_locked_out_the_button_is_off_and_the_wait_is_shown() {
-        withAccount()
-        runBlocking { settings.setFailedSignIns(AccountRepository.TRIES_BEFORE_LOCKOUT, System.currentTimeMillis()) }
+    fun a_patient_logs_in() {
+        patients.entries["server-token"] = AccountEntry(AccountRole.PATIENT, "Mansi")
         show()
+        press(R.string.auth_login_with_email)
+        type(R.string.auth_email, "mansi@example.com")
+        type(R.string.auth_password, "chardikala7")
+        press(R.string.auth_log_in)
 
-        // "Too many tries. Please wait 60 seconds." -- the number may already have ticked down.
-        val lockedMessage = text(R.string.err_locked_out, 0).substringBefore("0")
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText(lockedMessage, substring = true)).fetchSemanticsNodes().isNotEmpty()
-        }
-        signInButton().assertIsNotEnabled()
+        eventually { arrivedAt != null }
+        assertEquals(LoginDestination.SETUP, arrivedAt)
+        assertEquals(listOf("signin:mansi@example.com:chardikala7"), patients.signIns)
+    }
+
+    @Test
+    fun a_doctor_signs_up() {
+        show()
+        press(R.string.auth_role_doctor)
+        press(R.string.auth_sign_up)
+        type(R.string.auth_name, "Dr Singh")
+        type(R.string.auth_email, "doctor@example.com")
+        type(R.string.auth_password, "chardikala7")
+        type(R.string.auth_password_repeat, "chardikala7")
+        press(R.string.auth_sign_up)
+
+        eventually { arrivedAt != null }
+        assertEquals(LoginDestination.DOCTOR, arrivedAt)
+        assertEquals(AccountEntry(AccountRole.DOCTOR, "Dr Singh"), doctors.entries["server-token"])
+        assertTrue(patients.calls.isEmpty())
+    }
+
+    @Test
+    fun a_refused_password_shows_the_message_and_stays_on_the_page() {
+        patients.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        show()
+        press(R.string.auth_login_with_email)
+        type(R.string.auth_email, "mansi@example.com")
+        type(R.string.auth_password, "not-my-password")
+        press(R.string.auth_log_in)
+
+        eventually { shown(R.string.auth_login_refused) }
+        compose.onNode(hasText(text(R.string.auth_login_refused))).performScrollTo().assertIsDisplayed()
+        assertEquals(null, arrivedAt)
     }
 
     @Test
     fun the_google_button_is_shown_only_when_this_build_can_use_it() {
-        withAccount()
-        show(FakeGoogleAccounts(context, configured = false))
-        compose.onAllNodes(hasText(text(R.string.auth_google))).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        show(googleConfigured = false)
+        assertTrue(!shown(R.string.auth_login_with_google))
     }
 
     @Test
-    fun the_google_button_is_there_and_usable_when_configured() {
-        withAccount()
-        show(FakeGoogleAccounts(context, configured = true))
-        compose.onNode(hasText(text(R.string.auth_google)) and hasClickAction()).performScrollTo().assertIsEnabled()
-        signInButton().assertIsEnabled()
-    }
-
-    @Test
-    fun forgotten_password_switches_to_the_security_question() {
-        withAccount()
-        show()
-        compose.onNode(hasText(text(R.string.auth_forgot)) and hasClickAction()).performScrollTo().performClick()
-        compose.onNode(hasText(text(R.string.auth_forgot_title))).assertIsDisplayed()
-        compose.onNode(hasText(text(R.string.auth_reset)) and hasClickAction()).performScrollTo().assertIsEnabled()
+    fun a_family_member_has_their_own_way_in() {
+        var asked = false
+        show(onFamilyMember = { asked = true })
+        press(R.string.caregiver_entry)
+        assertTrue(asked)
     }
 }

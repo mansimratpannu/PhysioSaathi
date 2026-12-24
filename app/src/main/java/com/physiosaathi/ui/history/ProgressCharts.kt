@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -44,14 +42,13 @@ import com.physiosaathi.domain.RomTrend
 import com.physiosaathi.domain.StepWeek
 import com.physiosaathi.domain.WeekBar
 import com.physiosaathi.engine.Exercises
+import com.physiosaathi.ui.components.ChoicePill
+import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.session.sideLabel
 import com.physiosaathi.ui.theme.StatusColors
 import java.time.LocalDate
 import kotlin.math.roundToInt
-
-/** Amber: some of the plan was done, or some pain was reported. */
-private val SomeColor = Color(0xFFF9A825)
 
 /**
  * The two charts on the history screen.
@@ -68,11 +65,7 @@ fun ProgressSection(
     showJointRange: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(R.string.progress_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = StatusColors.brand,
-        )
+        SectionHeading(stringResource(R.string.progress_title))
         if (data == null) return@Column
         val anyWalking = data.stepWeeks.any { it.steps > 0 }
         // Somebody who is not here about a joint is not shown an empty-handed message about
@@ -123,7 +116,7 @@ private fun RangeOfMotionCard(trends: List<RomTrend>) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     trends.forEachIndexed { index, t ->
-                        FilterChip(
+                        ChoicePill(
                             selected = index == selected,
                             onClick = { selected = index },
                             label = { Text(exerciseLabel(t)) },
@@ -181,6 +174,7 @@ private fun RomChart(trend: RomTrend) {
     // Read here, not inside the Canvas: a draw block is not composable, and these colours now
     // come from the theme rather than being constants.
     val painColor = StatusColors.warning
+    val somePainColor = StatusColors.partialFill
     val targetColor = MaterialTheme.colorScheme.outline
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val label = stringResource(R.string.cd_rom_chart)
@@ -239,7 +233,7 @@ private fun RomChart(trend: RomTrend) {
                 // Pain is marked on the day it happened, so a dip has its explanation beside it.
                 when (point.painLevel) {
                     2 -> drawCircle(painColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
-                    1 -> drawCircle(SomeColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
+                    1 -> drawCircle(somePainColor, radius = 9.dp.toPx(), center = centre, style = Stroke(width = 3.dp.toPx()))
                 }
             }
         }
@@ -259,7 +253,7 @@ private fun RomChart(trend: RomTrend) {
         Text(
             "- - " + stringResource(R.string.progress_degrees, trend.targetAngle.roundToInt()),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (trend.points.any { it.painLevel != null && it.painLevel > 0 }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -317,7 +311,7 @@ private fun WeeklyCard(weeks: List<WeekBar>, modifier: Modifier = Modifier, comp
  * Steps each week.
  *
  * Scaled to the patient's own best week rather than to a goal: the point of this chart is
- * whether they are walking more than they were, which is readable whatever the target is.
+ * whether they are walking more than they were, and nobody has set them a target.
  */
 @Composable
 private fun StepsCard(weeks: List<StepWeek>, modifier: Modifier = Modifier, compact: Boolean = false) {
@@ -379,7 +373,7 @@ private fun StepColumn(week: StepWeek, best: Int, modifier: Modifier = Modifier,
                     .fillMaxHeight(filled)
                     .background(
                         if (week.steps == 0) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(4.dp),
+                        RoundedCornerShape(8.dp),
                     ),
             )
         }
@@ -394,9 +388,9 @@ private fun thousands(steps: Int): String =
 private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     val color = when {
         week.planned == 0 -> MaterialTheme.colorScheme.outlineVariant
-        week.complete -> StatusColors.good
-        week.done > 0 -> SomeColor
-        else -> MaterialTheme.colorScheme.errorContainer
+        week.complete -> StatusColors.goodFill
+        week.done > 0 -> StatusColors.partialFill
+        else -> StatusColors.missedFill
     }
     Column(modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
         if (showLabel) Text(
@@ -413,7 +407,7 @@ private fun WeekColumn(week: WeekBar, modifier: Modifier = Modifier, showLabel: 
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(filled)
-                    .background(color, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
+                    .background(color, RoundedCornerShape(8.dp)),
             )
         }
         Text(

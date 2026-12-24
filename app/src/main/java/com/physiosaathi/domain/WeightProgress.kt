@@ -35,9 +35,8 @@ enum class WeightTrend {
  * hidden under noise. Calling that failure and piling on repetitions would punish somebody who
  * was doing fine.
  *
- * **This never changes anybody's plan.** It produces a suggestion for the patient to accept or
- * ignore. The app does not prescribe, and a plan a doctor wrote is not ours to edit -- a rule
- * that matters most exactly when the app is confident.
+ * **This never changes anybody's plan**, and never offers to. The plan is the doctor's; the most
+ * this does is say that it may be worth asking them.
  */
 object WeightProgress {
 
@@ -120,45 +119,15 @@ object WeightProgress {
     }
 
     /**
-     * What to offer, given the trend and what the patient can safely manage.
-     *
-     * The safety gates are not politeness. Somebody with bad pain at rest, a fresh injury, or who
-     * stands only with support must not be told to do more because a number on a scale did not
-     * move -- the scale knows nothing about their knee.
+     * What to say about the trend. Never more exercise: how much somebody does is the doctor's
+     * to decide, and a scale knows nothing about their knee.
      */
-    fun suggestion(trend: WeightTrend, profile: PatientProfile): ProgressSuggestion = when (trend) {
+    fun suggestion(trend: WeightTrend): ProgressSuggestion = when (trend) {
         WeightTrend.TOO_SOON -> ProgressSuggestion.KEEP_GOING
         WeightTrend.LOSING -> ProgressSuggestion.NO_CHANGE
+        WeightTrend.BARELY_MOVING, WeightTrend.STUCK -> ProgressSuggestion.ASK_THE_DOCTOR
         WeightTrend.FALLING_FAST -> ProgressSuggestion.SEE_SOMEBODY
-        WeightTrend.BARELY_MOVING, WeightTrend.STUCK -> when {
-            !safeToDoMore(profile) -> ProgressSuggestion.NO_CHANGE_NOT_SAFE
-            else -> ProgressSuggestion.DO_MORE
-        }
     }
-
-    /** Whether it is safe to propose more work at all. */
-    fun safeToDoMore(profile: PatientProfile): Boolean = when {
-        profile.painAtRest == PainAtRest.BAD -> false
-        profile.stage == RecoveryStage.FRESH -> false
-        profile.mobility == Mobility.SITTING_ONLY -> false
-        else -> true
-    }
-
-    /**
-     * How many more repetitions per set to offer.
-     *
-     * One. Not a percentage, not a recalculation: the smallest increase a person will actually
-     * notice and still finish. A plan that jumps from ten to fifteen is a plan abandoned by
-     * Thursday, and an abandoned plan loses more weight than no plan never did.
-     */
-    const val EXTRA_REPS_PER_SET = 1
-
-    /** How many more steps a day to offer. Half a kilometre, near enough. */
-    const val EXTRA_STEPS = 500
-
-    /** The step goal to offer, kept inside what [StepGoalAdvice] considers sane. */
-    fun raisedStepGoal(current: Int): Int =
-        (current + EXTRA_STEPS).coerceAtMost(StepGoalAdvice.HIGHEST)
 
     /** True when the weighing is plausible for a person rather than a typo. */
     fun isPlausible(kilograms: Float): Boolean = kilograms in 20f..300f
@@ -167,7 +136,7 @@ object WeightProgress {
     fun sameReading(a: Float, b: Float): Boolean = abs(a - b) < 0.05f
 }
 
-/** What the app offers once it has looked at the trend. Never what it does. */
+/** What the app says once it has looked at the trend. */
 enum class ProgressSuggestion {
     /** Not enough yet. Encourage, suggest nothing. */
     KEEP_GOING,
@@ -175,11 +144,8 @@ enum class ProgressSuggestion {
     /** It is working. Explicitly leave the plan alone. */
     NO_CHANGE,
 
-    /** Stalled, and more work would be safe: offer more reps and more steps. */
-    DO_MORE,
-
-    /** Stalled, but more work would not be safe for this person. */
-    NO_CHANGE_NOT_SAFE,
+    /** Stalled: worth asking the doctor whether the plan should change. */
+    ASK_THE_DOCTOR,
 
     /** Going down fast enough to be worth a conversation with a doctor. */
     SEE_SOMEBODY,

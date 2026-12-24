@@ -16,6 +16,7 @@ import androidx.core.graphics.withTranslation
 import com.physiosaathi.R
 import com.physiosaathi.domain.ReportData
 import com.physiosaathi.domain.RomTrend
+import com.physiosaathi.domain.StepReport
 import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
@@ -116,7 +117,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
                 widths, boldBodyPaint, underline = true,
             )
             // Keep room for: medicines (heading + 3 rows), streak and pain, pain stops (heading + 2 rows).
-            limited(data.exercises, maxRows = 8, reserveBelow = 255f) { row ->
+            limited(data.exercises, maxRows = 8, reserveBelow = 285f) { row ->
                 val def = Exercises.byId(row.exerciseId)
                 val name = (def?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(row.exerciseId) ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
                 val warning = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: ctx.getString(R.string.report_none)
@@ -137,7 +138,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
             val widths = floatArrayOf(0.55f, 0.45f)
             tableRow(listOf(ctx.getString(R.string.col_medicine), ctx.getString(R.string.col_doses)), widths, boldBodyPaint, underline = true)
             // Keep room for: streak, pain stops (heading + 2 rows).
-            limited(data.medicines, maxRows = 8, reserveBelow = 120f) { m ->
+            limited(data.medicines, maxRows = 8, reserveBelow = 150f) { m ->
                 val name = if (m.dose.isBlank()) m.name else "${m.name} (${m.dose})"
                 tableRow(listOf(name, "${m.taken} / ${m.scheduled}"), widths, bodyPaint)
             }
@@ -168,6 +169,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
                 bodyPaint,
             )
         }
+        text(stepsLine(data.steps), bodyPaint)
         // Walking, on one line. It sits with the adherence figures rather than in a section of
         // its own because this report has exactly one page and a heading costs more than it
         // tells a doctor who can read the line.
@@ -270,7 +272,14 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         date(trend.points.first().day) + " – " + date(trend.points.last().day) +
             "     - - " + ctx.getString(R.string.progress_degrees, trend.targetAngle.roundToInt())
 
-    /** Exactly what [heading] will spend: the wrapped text, its 3pt gap and its own 2pt. */
+    /** Every step the phone counted, or a plain "none": see [walkingLine]. */
+    private fun stepsLine(steps: StepReport?): String =
+        if (steps == null) ctx.getString(R.string.report_steps_none)
+        else ctx.getString(
+            R.string.report_steps_line,
+            steps.total, steps.perDay, steps.daysCounted, steps.mostInADay, date(steps.mostOnDay),
+        )
+
     /** Walking over the period, or a plain "none" so its absence is on the record too. */
     private fun walkingLine(totals: WalkTotals): String = when {
         totals.isEmpty -> ctx.getString(R.string.report_walk_none)
@@ -288,6 +297,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
         if (metres >= 1000) ctx.getString(R.string.walk_km_value, metres / 1000f)
         else ctx.getString(R.string.walk_m_value, metres)
 
+    /** Exactly what [heading] will spend: the wrapped text, its 3pt gap and its own 2pt. */
     private fun headingHeight(s: String): Float = layout(s, headingPaint, contentWidth).height + 3f + 2f
 
     /** Exactly what [drawRomChart] will spend, wrapped lines included. */

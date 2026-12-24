@@ -75,13 +75,4 @@ class CredentialsTest {
     fun `capital letters do not make a different account`() {
         assertEquals("mansi@example.com", Credentials.normalise("  Mansi@Example.COM "))
     }
-
-    @Test
-    fun `every security question has its own stable id`() {
-        val ids = SecurityQuestions.ALL.map { it.id }
-        assertEquals(ids.size, ids.toSet().size)
-        // The id is what gets stored, so changing one would lock somebody out of their account.
-        assertTrue(ids.containsAll(listOf("birth_village", "first_school")))
-        assertNull(SecurityQuestions.textRes("something_else_entirely"))
-    }
 }

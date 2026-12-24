@@ -7,16 +7,16 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.physiosaathi.account.AccountEntry
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.R
 import com.physiosaathi.account.GoogleSignInResult
 import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.db.MedicineEntity
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.settings.SettingsRepository
-import com.physiosaathi.domain.DoctorProposal
-import com.physiosaathi.domain.ProposalAction
-import com.physiosaathi.domain.ProposalProblem
-import com.physiosaathi.domain.StoredProposal
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.ApiResult
 import com.physiosaathi.sync.BackupJson
@@ -27,6 +27,7 @@ import com.physiosaathi.sync.CaregiverInvite
 import com.physiosaathi.sync.CaregiverLinks
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverServer
+import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedPatient
 import com.physiosaathi.sync.RedeemResult
@@ -80,6 +81,7 @@ class CaregiverViewModelTest {
     )
     private val made = mutableListOf<CaregiverViewModel>()
     private val today = todayEpochDay()
+    private var now = 1_000L
 
     @After
     fun tearDown() = made.forEach { it.viewModelScope.cancel() }
@@ -87,7 +89,7 @@ class CaregiverViewModelTest {
     private fun TestScope.viewModel(
         google: FakeGoogleAccounts = FakeGoogleAccounts(context),
         role: LinkRole = LinkRole.CAREGIVER,
-    ): CaregiverViewModel = CaregiverViewModel(repo, google, role).also {
+    ): CaregiverViewModel = CaregiverViewModel(repo, google, role, clock = { now }).also {
         made += it
         advanceUntilIdle()
     }
@@ -316,6 +318,63 @@ class CaregiverViewModelTest {
     }
 
     @Test
+    fun `coming back to the page tries the cloud again after a load that failed`() =
+        runTest(main.dispatcher.scheduler) {
+            signInSession()
+            cache.savePatients(listOf(LinkedPatient("mother@example.com", 1_000, null)))
+            cache.saveBackup("mother@example.com", snapshotJson().toString())
+            // Opened while the phone was locked, with no connection.
+            server.patientsAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+            val vm = viewModel()
+            assertTrue(vm.state.value.offline)
+
+            server.patientsAnswer = ApiResult.Ok(listOf(LinkedPatient("mother@example.com", 1_000, null)))
+            server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson())
+            vm.backOnScreen()
+            advanceUntilIdle()
+            assertFalse(vm.state.value.offline)
+            assertNull("no longer labelled as a saved copy", vm.state.value.patient?.fetchedAtMillis)
+        }
+
+    @Test
+    fun `coming back clears the failed load's own error and nobody else's`() =
+        runTest(main.dispatcher.scheduler) {
+            signInSession()
+            server.patientsAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+            val vm = viewModel()
+            assertEquals(SyncErrorKind.OFFLINE, vm.state.value.error)
+            server.patientsAnswer = ApiResult.Ok(emptyList())
+            vm.backOnScreen()
+            advanceUntilIdle()
+            assertNull(vm.state.value.error)
+
+            vm.setLinkCode("nonsense")
+            vm.linkWithCode()
+            advanceUntilIdle()
+            assertEquals(SyncErrorKind.INVITE_INVALID, vm.state.value.error)
+            now += CaregiverViewModel.FRESH_MILLIS
+            vm.backOnScreen()
+            advanceUntilIdle()
+            assertEquals(SyncErrorKind.INVITE_INVALID, vm.state.value.error)
+        }
+
+    @Test
+    fun `coming back soon after a good load does not ask the cloud again`() = runTest(main.dispatcher.scheduler) {
+        signInSession()
+        val vm = viewModel()
+        fun asked() = server.calls.count { it.startsWith("patients:") }
+        assertEquals(1, asked())
+        now += CaregiverViewModel.FRESH_MILLIS - 1
+        vm.backOnScreen()
+        advanceUntilIdle()
+        assertEquals(1, asked())
+        now += 1
+        vm.backOnScreen()
+        advanceUntilIdle()
+        assertEquals("the patient's phone may have sent something since", 2, asked())
+    }
+
+    @Test
     fun `offline with nothing saved says so instead of showing an empty family`() =
         runTest(main.dispatcher.scheduler) {
             signInSession()
@@ -365,7 +424,7 @@ class CaregiverViewModelTest {
         }
 
     @Test
-    fun `selecting another patient clears the draft written for the first`() =
+    fun `selecting another patient shows their plan, not the first one's`() =
         runTest(main.dispatcher.scheduler) {
             signInSession()
             server.patientsAnswer = ApiResult.Ok(
@@ -376,24 +435,57 @@ class CaregiverViewModelTest {
             )
             server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson("Mother"))
             server.backupAnswers["father@example.com"] = ApiResult.Ok(snapshotJson("Father"))
-            server.sentAnswer = ApiResult.Ok(
-                listOf(StoredProposal("p1", proposal = DoctorProposal(note = "keep going"))),
-            )
+            server.plans["mother@example.com"] = StoredPlan(4, DoctorPlan(note = "keep going"))
             val vm = viewModel(role = LinkRole.DOCTOR)
-            assertEquals("Mother", vm.state.value.patient?.name)
-            assertEquals(1, vm.state.value.sentProposals.size)
+            assertNull("nobody is picked for the doctor", vm.state.value.selectedEmail)
+            assertTrue(server.calls.none { it.startsWith("patientBackup") })
 
-            vm.setProposalNote("for mother only")
-            vm.addDraftExercise("ankle_pump")
-            assertEquals(1, vm.state.value.draftExercises.size)
+            vm.selectPatient("mother@example.com")
+            advanceUntilIdle()
+            assertEquals("Mother", vm.state.value.patient?.name)
+            assertEquals(4, vm.state.value.plan?.rev)
 
             vm.selectPatient("father@example.com")
+            assertNull("her figures must not stand under his name", vm.state.value.patient)
             advanceUntilIdle()
             val s = vm.state.value
             assertEquals("Father", s.patient?.name)
-            assertEquals("", s.proposalNote)
-            assertTrue(s.draftExercises.isEmpty())
+            assertNull(s.plan)
+            assertTrue("known to have none, which is not the same as not known", s.planLoaded)
             assertFalse(s.busy)
+        }
+
+    @Test
+    fun `going back to the list drops what was still on its way`() = runTest(main.dispatcher.scheduler) {
+        signInSession()
+        server.patientsAnswer =
+            ApiResult.Ok(listOf(LinkedPatient("mother@example.com", 1_000, null, LinkRole.DOCTOR)))
+        server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson("Mother"))
+        val vm = viewModel(role = LinkRole.DOCTOR)
+        vm.selectPatient("mother@example.com")
+        vm.closePatient()
+        advanceUntilIdle()
+        val s = vm.state.value
+        assertNull(s.patient)
+        assertNull(s.selectedEmail)
+        assertFalse(s.busy)
+    }
+
+    @Test
+    fun `a doctor without a connection is told so, above the patients saved on the phone`() =
+        runTest(main.dispatcher.scheduler) {
+            signInSession()
+            cache.savePatients(listOf(LinkedPatient("mother@example.com", 1_000, null, LinkRole.DOCTOR)))
+            server.patientsAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+            val vm = viewModel(role = LinkRole.DOCTOR)
+            assertEquals(1, vm.state.value.patients.size)
+            assertEquals(SyncErrorKind.OFFLINE, vm.state.value.error)
+
+            server.patientsAnswer =
+                ApiResult.Ok(listOf(LinkedPatient("mother@example.com", 1_000, null, LinkRole.DOCTOR)))
+            vm.backOnScreen()
+            advanceUntilIdle()
+            assertNull(vm.state.value.error)
         }
 
     @Test
@@ -495,90 +587,55 @@ class CaregiverViewModelTest {
         assertTrue(server.calls.contains("google"))
     }
 
-    // ----- doctor proposals -------------------------------------------------------------------
+    // ----- the doctor's plan ------------------------------------------------------------------
 
     private suspend fun TestScope.doctorVm(): CaregiverViewModel {
         signInSession()
         server.patientsAnswer = ApiResult.Ok(
-            listOf(LinkedPatient("mother@example.com", 1_000, null, LinkRole.DOCTOR)),
+            listOf(LinkedPatient("mother@example.com", 1_000, null, LinkRole.DOCTOR, "Mother")),
         )
         server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson())
-        return viewModel(role = LinkRole.DOCTOR)
-    }
-
-    @Test
-    fun `a draft exercise starts from the plan when present and from gentle defaults when new`() =
-        runTest(main.dispatcher.scheduler) {
-            val vm = doctorVm()
-            vm.addDraftExercise("mini_squat")
-            vm.addDraftExercise("ankle_pump")
-            vm.addDraftExercise("mini_squat") // already drafted: not twice
-
-            val draft = vm.state.value.draftExercises
-            assertEquals(2, draft.size)
-            val change = draft.first { it.exerciseId == "mini_squat" }
-            assertEquals(ProposalAction.CHANGE, change.action)
-            assertEquals(3, change.sets)
-            assertEquals(12, change.reps)
-            assertEquals(2, change.timesPerDay)
-            assertEquals(Side.LEFT, change.side)
-            val add = draft.first { it.exerciseId == "ankle_pump" }
-            assertEquals(ProposalAction.ADD, add.action)
-
-            vm.updateDraftExercise(1, add.copy(sets = 2, reps = 15))
-            assertEquals(15, vm.state.value.draftExercises[1].reps)
-            vm.removeDraftExercise(0)
-            assertEquals(listOf("ankle_pump"), vm.state.value.draftExercises.map { it.exerciseId })
+        return viewModel(role = LinkRole.DOCTOR).also {
+            it.selectPatient("mother@example.com")
+            advanceUntilIdle()
         }
-
-    @Test
-    fun `an empty proposal is refused on the phone with the reason`() = runTest(main.dispatcher.scheduler) {
-        val vm = doctorVm()
-        vm.sendProposal()
-        advanceUntilIdle()
-        assertEquals(ProposalProblem.EMPTY, vm.state.value.proposalProblem)
-        assertTrue(server.calls.none { it.startsWith("sendProposal") })
-
-        vm.setProposalNote("  ")
-        vm.addDraftExercise("not_a_real_exercise")
-        vm.sendProposal()
-        advanceUntilIdle()
-        assertEquals(ProposalProblem.UNKNOWN_EXERCISE, vm.state.value.proposalProblem)
-        assertTrue(server.calls.none { it.startsWith("sendProposal") })
     }
 
     @Test
-    fun `sending a proposal clears the draft and reloads what was sent`() = runTest(main.dispatcher.scheduler) {
+    fun `a sent plan is on the patient's card at once, and said by name`() = runTest(main.dispatcher.scheduler) {
         val vm = doctorVm()
-        server.sentAnswer = ApiResult.Ok(
-            listOf(StoredProposal("p9", proposal = DoctorProposal(note = "more reps"))),
-        )
-        vm.setProposalNote("  more reps  ")
-        vm.addDraftExercise("mini_squat")
-        vm.sendProposal()
-        advanceUntilIdle()
+        assertTrue(vm.state.value.planLoaded)
+        assertNull(vm.state.value.plan)
 
-        val s = vm.state.value
-        assertTrue(server.calls.contains("sendProposal:mother@example.com:1"))
-        assertEquals(R.string.doctor_proposal_sent, s.notice)
-        assertEquals("", s.proposalNote)
-        assertTrue(s.draftExercises.isEmpty())
-        assertEquals(listOf("p9"), s.sentProposals.map { it.id })
-        assertFalse(s.busy)
+        val sent = StoredPlan(1, DoctorPlan(note = "Slowly"))
+        vm.planSent(sent, vm.state.value.patients.single())
+
+        assertEquals(sent, vm.state.value.plan)
+        assertEquals(R.string.doctor_plan_sent, vm.state.value.notice)
+        assertEquals("Mother", vm.state.value.noticeEmail)
     }
 
     @Test
-    fun `a proposal the cloud refuses keeps the draft for another try`() = runTest(main.dispatcher.scheduler) {
+    fun `a plan sent to somebody else does not land on the card being shown`() = runTest(main.dispatcher.scheduler) {
         val vm = doctorVm()
-        server.proposalAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
-        vm.setProposalNote("more reps")
-        vm.sendProposal()
-        advanceUntilIdle()
+        vm.planSent(StoredPlan(1, DoctorPlan(note = "x")), LinkedPatient("father@example.com", 1))
+        assertNull(vm.state.value.plan)
+        assertEquals("father@example.com", vm.state.value.noticeEmail)
+    }
 
-        val s = vm.state.value
-        assertEquals(SyncErrorKind.OFFLINE, s.error)
-        assertEquals("more reps", s.proposalNote)
-        assertFalse(s.busy)
+    @Test
+    fun `a plan that could not be looked up is not shown as no plan`() = runTest(main.dispatcher.scheduler) {
+        server.planError = SyncErrorKind.OFFLINE
+        assertFalse(doctorVm().state.value.planLoaded)
+    }
+
+    @Test
+    fun `a family member is never asked about plans`() = runTest(main.dispatcher.scheduler) {
+        signInSession()
+        server.patientsAnswer = ApiResult.Ok(listOf(LinkedPatient("mother@example.com", 1_000)))
+        server.backupAnswers["mother@example.com"] = ApiResult.Ok(snapshotJson())
+        viewModel()
+        assertTrue(server.calls.none { it.startsWith("patientPlan") })
     }
 
     @Test
@@ -595,6 +652,12 @@ class CaregiverViewModelTest {
 /** The cloud, answering from a script. Unscripted answers default to "it worked". */
 class ScriptedCaregiverServer : CaregiverServer {
     val calls = mutableListOf<String>()
+
+    /** The Firebase sign-in being held, which is what the patient side goes by. */
+    var session: String? = null
+    override fun liveSession(): String? = session
+
+    var entry: AccountEntry? = null
     var gate: CompletableDeferred<Unit>? = null
     var signInAnswer: ApiResult<String> = ApiResult.Ok("server-token")
     var registerAnswer: ApiResult<String> = ApiResult.Ok("server-token")
@@ -606,24 +669,32 @@ class ScriptedCaregiverServer : CaregiverServer {
     var inviteAnswer: ApiResult<CaregiverInvite>? = null
     var cancelAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
     var revokeAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
-    var proposalAnswer: ApiResult<String> = ApiResult.Ok("proposal-1")
-    var sentAnswer: ApiResult<List<StoredProposal>> = ApiResult.Ok(emptyList())
-    var pendingAnswer: ApiResult<List<StoredProposal>> = ApiResult.Ok(emptyList())
-    var acceptAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
-    var declineAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    /** Each patient's plan, by email; the patient's own phone reads [ownPlanAnswer]. */
+    val plans = mutableMapOf<String, StoredPlan>()
+    var planError: SyncErrorKind? = null
+    var sendPlanError: SyncErrorKind? = null
+    var ownPlanAnswer: ApiResult<StoredPlan?> = ApiResult.Ok(null)
+    var confirmAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
 
     override suspend fun register(email: String, password: String): ApiResult<String> {
         calls += "register:$email"; return registerAnswer
     }
 
     override suspend fun signIn(email: String, password: String): ApiResult<String> {
-        calls += "signin:$email:$password"; gate?.await(); return signInAnswer
+        calls += "signin:$email:$password"; gate?.await(); return signInAnswer.also { if (it is ApiResult.Ok) session = it.value }
     }
 
-    override suspend fun signInWithGoogle(
-        idToken: String, accountPassword: String?, replaceExisting: Boolean,
-    ): ApiResult<String> {
-        calls += "google"; return ApiResult.Ok("server-token")
+    override suspend fun accountEntry(token: String): ApiResult<AccountEntry?> = ApiResult.Ok(entry)
+    override suspend fun saveAccountEntry(token: String, role: AccountRole, name: String): ApiResult<Unit> {
+        entry = AccountEntry(role, name)
+        return ApiResult.Ok(Unit)
+    }
+    override suspend fun sendPasswordReset(email: String): ApiResult<Unit> = ApiResult.Ok(Unit)
+    override suspend fun changePassword(token: String, current: String, new: String): ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    override suspend fun signInWithGoogle(idToken: String): ApiResult<String> {
+        calls += "google"; session = "server-token"; return ApiResult.Ok("server-token")
     }
 
     override suspend fun refreshToken(token: String): ApiResult<String> {
@@ -671,26 +742,61 @@ class ScriptedCaregiverServer : CaregiverServer {
         calls += "revoke:$email"; return revokeAnswer
     }
 
-    override suspend fun sendProposal(
-        token: String, patientEmail: String, proposal: DoctorProposal,
-    ): ApiResult<String> {
-        calls += "sendProposal:$patientEmail:${proposal.exercises.size}"; return proposalAnswer
+    override suspend fun patientPlan(token: String, patientEmail: String): ApiResult<StoredPlan?> {
+        calls += "patientPlan:$patientEmail"
+        return planError?.let { ApiResult.Failed(it) } ?: ApiResult.Ok(plans[patientEmail])
     }
 
-    override suspend fun sentProposals(token: String, patientEmail: String): ApiResult<List<StoredProposal>> {
-        calls += "sentProposals:$patientEmail"; return sentAnswer
+    override suspend fun sendPlan(
+        token: String, patientEmail: String, plan: DoctorPlan, afterRev: Int,
+    ): ApiResult<StoredPlan> {
+        calls += "sendPlan:$patientEmail:$afterRev"
+        sendPlanError?.let { return ApiResult.Failed(it) }
+        return ApiResult.Ok(StoredPlan(afterRev + 1, plan).also { plans[patientEmail] = it })
     }
 
-    override suspend fun pendingProposals(token: String): ApiResult<List<StoredProposal>> {
-        calls += "pendingProposals:$token"; return pendingAnswer
+    override suspend fun ownPlan(token: String): ApiResult<StoredPlan?> {
+        calls += "ownPlan"; return ownPlanAnswer
     }
 
-    override suspend fun acceptProposal(token: String, proposalId: String): ApiResult<Unit> {
-        calls += "accept:$proposalId"; return acceptAnswer
+    override suspend fun confirmPlan(token: String, rev: Int): ApiResult<Unit> {
+        calls += "confirmPlan:$rev"; return confirmAnswer
     }
 
-    override suspend fun declineProposal(token: String, proposalId: String): ApiResult<Unit> {
-        calls += "decline:$proposalId"; return declineAnswer
+    var shareIdAnswer: ApiResult<String?> = ApiResult.Ok(null)
+    var sendAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var sentRequestsAnswer: ApiResult<List<LinkRequest>> = ApiResult.Ok(emptyList())
+    var withdrawAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var waitingAnswer: ApiResult<List<LinkRequest>> = ApiResult.Ok(emptyList())
+    var acceptRequestAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+    var declineRequestAnswer: ApiResult<Unit> = ApiResult.Ok(Unit)
+
+    override suspend fun shareId(token: String): ApiResult<String?> {
+        calls += "shareId:$token"; return shareIdAnswer
+    }
+
+    override suspend fun sendRequest(token: String, patientShareId: String): ApiResult<Unit> {
+        calls += "sendRequest:$patientShareId"; return sendAnswer
+    }
+
+    override suspend fun sentRequests(token: String): ApiResult<List<LinkRequest>> {
+        calls += "sentRequests:$token"; return sentRequestsAnswer
+    }
+
+    override suspend fun withdrawRequest(token: String, patientUid: String): ApiResult<Unit> {
+        calls += "withdraw:$patientUid"; return withdrawAnswer
+    }
+
+    override suspend fun waitingRequests(token: String): ApiResult<List<LinkRequest>> {
+        calls += "waitingRequests:$token"; return waitingAnswer
+    }
+
+    override suspend fun acceptRequest(token: String, doctorUid: String): ApiResult<Unit> {
+        calls += "acceptRequest:$doctorUid"; return acceptRequestAnswer
+    }
+
+    override suspend fun declineRequest(token: String, doctorUid: String): ApiResult<Unit> {
+        calls += "declineRequest:$doctorUid"; return declineRequestAnswer
     }
 }
 

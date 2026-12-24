@@ -19,21 +19,7 @@ class WalkingTest {
     // ----- Stride -----
 
     @Test
-    fun `a measured stride beats everything else`() {
-        val stride = Walking.stride(heightCm = 170, gait = Gait.WALK, measuredStrideCm = 78f)
-        assertEquals(StrideSource.MEASURED, stride.source)
-        assertEquals(78f, stride.centimetres, 0.01f)
-    }
-
-    @Test
-    fun `an impossible measured stride is ignored, not used`() {
-        // 5 cm is a typing slip, not a step. We fall back rather than report a 50 m walk as 3 m.
-        val stride = Walking.stride(heightCm = 170, gait = Gait.WALK, measuredStrideCm = 5f)
-        assertEquals(StrideSource.HEIGHT, stride.source)
-    }
-
-    @Test
-    fun `stride comes from height when there is no measurement`() {
+    fun `stride comes from height`() {
         val stride = Walking.stride(heightCm = 170, gait = Gait.WALK)
         assertEquals(StrideSource.HEIGHT, stride.source)
         assertEquals(70.4f, stride.centimetres, 0.5f)
@@ -87,7 +73,7 @@ class WalkingTest {
 
     @Test
     fun `a thousand steps at a 70 cm stride is seven hundred metres`() {
-        val result = Walking.summarise(steps = 1_000, durationMs = 600_000, measuredStrideCm = 70f)
+        val result = Walking.summarise(steps = 1_000, durationMs = 600_000, heightCm = 169)
         assertEquals(700, result.metres)
         assertEquals(0.7f, result.kilometres, 0.001f)
     }
@@ -134,15 +120,15 @@ class WalkingTest {
 
     @Test
     fun `pace is withheld over a distance too short to mean anything`() {
-        val tiny = Walking.summarise(steps = 20, durationMs = 20_000, measuredStrideCm = 70f)
+        val tiny = Walking.summarise(steps = 20, durationMs = 20_000, heightCm = 169)
         assertNull(tiny.paceMinPerKm)
-        val real = Walking.summarise(steps = 1_500, durationMs = 900_000, measuredStrideCm = 70f)
+        val real = Walking.summarise(steps = 1_500, durationMs = 900_000, heightCm = 169)
         assertNotNull(real.paceMinPerKm)
     }
 
     @Test
     fun `a kilometre in ten minutes is a ten minute pace`() {
-        val result = Walking.summarise(steps = 1_000, durationMs = 600_000, measuredStrideCm = 100f)
+        val result = Walking.summarise(steps = 1_000, durationMs = 600_000, measuredMetres = 1_000)
         assertEquals(1_000, result.metres)
         assertEquals(10f, result.paceMinPerKm!!, 0.05f)
     }
@@ -256,15 +242,6 @@ class WalkingTest {
         assertNull(Walks.total(listOf(walk(10, 1_000, 700, null))).kilocalories)
     }
 
-    @Test
-    fun `the goal bar is never over full and never negative`() {
-        val totals = Walks.total(listOf(walk(10, 9_000, 6_300, 300)))
-        assertEquals(1f, totals.goalFraction(3_000), 0.001f)
-        assertTrue(totals.goalMet(3_000))
-        assertEquals(0f, totals.goalFraction(0), 0.001f)
-        assertTrue("a goal of zero is not an achievement", !totals.goalMet(0))
-    }
-
     // ----- Weekly bars -----
 
     @Test
@@ -290,25 +267,7 @@ class WalkingTest {
     }
 
     @Test
-    fun `a part week is judged against the days it actually had`() {
-        // Three days of a week, with a 1000-step daily goal, is a 3000-step week and not 7000:
-        // the first week of a report must not look like a failure for being short.
-        val monday = java.time.LocalDate.of(2025, 1, 6).toEpochDay()
-        val weeks = Trends.stepWeeks(monday, monday + 2, emptyList(), DayOfWeek.MONDAY, dailyGoal = 1_000)
-        assertEquals(1, weeks.size)
-        assertEquals(3_000, weeks[0].goalForWeek)
-    }
-
-    @Test
     fun `a backwards range gives no weeks rather than looping forever`() {
         assertTrue(Trends.stepWeeks(100, 50, emptyList(), DayOfWeek.MONDAY).isEmpty())
-    }
-
-    @Test
-    fun `with no goal set a week claims nothing about success`() {
-        val monday = java.time.LocalDate.of(2025, 1, 6).toEpochDay()
-        val weeks = Trends.stepWeeks(monday, monday + 6, listOf(walk(monday, 500, 350, 20)), DayOfWeek.MONDAY)
-        assertEquals(0f, weeks[0].fraction, 0.001f)
-        assertTrue(!weeks[0].complete)
     }
 }

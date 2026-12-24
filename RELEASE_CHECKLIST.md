@@ -229,10 +229,11 @@ The app refuses plain `http`, so a server without a valid certificate will simpl
 
 So the list above is not mistaken for the whole picture:
 
-- Accounts, with PBKDF2 hashing, lockout, and recovery by security question
+- Accounts with Firebase Authentication, for patients, doctors and family
 - Backup, restore, conflict handling that asks rather than guesses, and deletion of both backup
   and account
-- 283 unit tests, 24 server tests and 27 instrumented tests passing; lint clean with 0 errors
+- The unit tests and the Firestore rules tests passing; lint clean with 0 errors. The instrumented tests
+  were last run before the doctor's plan was built
 - Database at v5, with the 3→5 upgrade proven on a real phone against a real old database
 - A privacy policy and a Data Safety sheet, both written from the code rather than from memory
 
@@ -244,8 +245,10 @@ last claim on this page resting on reading rather than running.
 
 ### ☐ Firebase release checks
 
-- [ ] Firebase project created; Auth Email/Password + Google enabled; Firestore `asia-south1`; rules/indexes deployed.
+- [ ] Firebase project created; Auth Email/Password + Google enabled; Firestore `asia-south1`; rules/indexes deployed **before** the build that needs them.
 - [ ] `app/google-services.json` in release build (committed or CI-injected fail-if-missing); SHA-1 fingerprints registered.
 - [ ] Manual rules checklist in `FIREBASE_SETUP.md` passed with patient/family/doctor accounts, including revoke/delete.
+- [ ] Every login tried on a real phone: patient and doctor, sign-up and log-in, email and Google, wrong side of the selector, forgotten password, second phone.
+- [ ] In-app account deletion for doctor and family accounts (patients have it).
 - [ ] App Check Play Integrity tested/enforced, or decision not to recorded.
 - [ ] Spark quota/billing decision recorded; privacy/Data Safety name Google Firebase and Mumbai region.

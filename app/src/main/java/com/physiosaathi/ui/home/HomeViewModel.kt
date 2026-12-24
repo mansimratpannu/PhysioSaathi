@@ -7,17 +7,14 @@ import com.physiosaathi.data.WalkRepository
 import com.physiosaathi.data.settings.SettingsRepository
 import com.physiosaathi.domain.DayKind
 import com.physiosaathi.domain.DayStatus
-import com.physiosaathi.domain.Accuracy
 import com.physiosaathi.domain.DoseSlot
 import com.physiosaathi.domain.ExerciseProgress
-import com.physiosaathi.domain.Exercising
-import com.physiosaathi.domain.WalkTotals
 import com.physiosaathi.domain.Affirmations
-import com.physiosaathi.domain.Walking
+import com.physiosaathi.domain.StoredPlan
 import com.physiosaathi.domain.BarBadges
 import com.physiosaathi.domain.Level
-import com.physiosaathi.engine.Exercises
 import com.physiosaathi.steps.DailyStepRecorder
+import com.physiosaathi.sync.storedDoctorPlan
 import com.physiosaathi.ui.history.observeAwards
 import com.physiosaathi.ui.physioViewModelFactory
 import com.physiosaathi.util.VisitStatus
@@ -47,24 +44,14 @@ data class HomeUiState(
     val exercises: List<ExerciseProgress> = emptyList(),
     val doses: List<DoseSlot> = emptyList(),
     val allDone: Boolean = false,
-    val walkToday: WalkTotals = WalkTotals.NONE,
-    /** Everything the phone counted today, recorded activities and ordinary walking alike. */
+    /** Only for the line across the top; the figures themselves are on Progress. */
     val stepsToday: Int = 0,
-    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
-    /**
-     * Energy used today across everything recorded, or null when it cannot be worked out.
-     *
-     * Null means no body weight has been given: every calorie figure in the app comes from a
-     * MET value times weight times time, so without a weight there is no number to show. The
-     * tile prints a dash in that case instead of guessing an average body.
-     */
-    val caloriesToday: Int? = null,
-    /** The last fortnight of daily step counts, oldest first, for the little chart. */
-    val recentSteps: List<Int> = emptyList(),
     /** The last seven days ending today, oldest first, for the streak row. */
     val week: List<DayStatus> = emptyList(),
-    /** Share of camera-watched reps done without a form warning. Null = never measured. */
-    val accuracy: Int? = null,
+    /** A doctor has sent a plan, even one with nothing to do in it today. */
+    val hasDoctorPlan: Boolean = false,
+    /** For a doctor to add this patient by, while there is no plan. */
+    val shareId: String? = null,
     /**
      * How many awards have been earned, counted the same way as on the progress screens, so
      * the badge in the bar and the level card there always agree.
@@ -93,7 +80,6 @@ data class HomeUiState(
             done = doneToday,
             planned = plannedToday,
             steps = stepsToday,
-            stepGoal = stepGoal,
             streakDays = streakDays,
         )
 }
@@ -105,18 +91,6 @@ class HomeViewModel(
     private val walks: WalkRepository,
     private val dailySteps: DailyStepRecorder,
 ) : ViewModel() {
-
-    /**
-     * The last fortnight of steps, filled in for days the phone recorded nothing.
-     *
-     * A missing day is a real zero in the chart rather than a gap: the bars are dated, and
-     * silently closing up a gap would move every other bar to a day it does not belong to.
-     */
-    private fun recentSteps(today: Long) = dailySteps.observeBetween(today - CHART_DAYS + 1, today)
-        .map { rows ->
-            val byDay = rows.associate { it.day to it.steps }
-            ((today - CHART_DAYS + 1)..today).map { byDay[it] ?: 0 }
-        }
 
     /** How many awards are earned, for the level badge in the bar. */
     private fun awardsEarned(today: Long) = observeAwards(history, walks, settings, today)
@@ -131,26 +105,21 @@ class HomeViewModel(
         settings.settings,
         history.observeDay(today),
         history.observeStreak(today),
-        walks.observeDayTotals(today),
         dailySteps.observe(today),
-        recentSteps(today),
         history.observeStatuses(today - 6, today),
-        history.observeSessions(today - Accuracy.WINDOW_DAYS + 1, today),
+        settings.storedDoctorPlan,
+        settings.shareId,
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val s = values[0] as com.physiosaathi.data.settings.UserSettings
         @Suppress("UNCHECKED_CAST")
         val day = values[1] as com.physiosaathi.data.DayDetails
         val streak = values[2] as Int
+        val stepsToday = values[3] as Int
         @Suppress("UNCHECKED_CAST")
-        val walked = values[3] as com.physiosaathi.domain.WalkTotals
-        val stepsToday = values[4] as Int
-        @Suppress("UNCHECKED_CAST")
-        val recent = values[5] as List<Int>
-        @Suppress("UNCHECKED_CAST")
-        val statuses = values[6] as Map<Long, DayStatus>
-        @Suppress("UNCHECKED_CAST")
-        val sessions = values[7] as List<com.physiosaathi.data.db.SessionEntity>
+        val statuses = values[4] as Map<Long, DayStatus>
+        val doctorPlan = values[5] as StoredPlan?
+        val shareId = values[6] as String?
         HomeUiState(
             loading = false,
             patientName = s.patientName,
@@ -158,15 +127,12 @@ class HomeViewModel(
             nextVisit = s.nextVisit,
             streakDays = streak,
             week = ((today - 6)..today).map { statuses[it] ?: DayStatus(it, 0, 0) },
-            accuracy = Accuracy.percent(sessions),
+            hasDoctorPlan = doctorPlan != null,
+            shareId = shareId,
             exercises = day.exercises,
             doses = day.doses,
             allDone = day.status.kind == DayKind.COMPLETE,
-            walkToday = walked,
-            stepGoal = s.stepGoal,
             stepsToday = stepsToday,
-            caloriesToday = caloriesToday(sessions, walked, stepsToday, s.profile, today),
-            recentSteps = recent,
         )
         }.combine(awardsEarned(today)) { home, awards -> home.copy(awardsEarned = awards) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
@@ -177,53 +143,8 @@ class HomeViewModel(
     }
 
     companion object {
-        /** How many days of steps the little chart shows. A fortnight fits across a phone. */
-        const val CHART_DAYS = 14L
-
         val Factory = physioViewModelFactory {
             HomeViewModel(it.settingsRepository, it.historyRepository, it.walkRepository, it.dailySteps)
         }
     }
-}
-
-/**
- * Today's calories: the recorded walks plus the watched exercise sessions.
- *
- * [sessions] arrives as a wider window than today (the accuracy figure needs several weeks of
- * it), so it is filtered here rather than fetched twice.
- *
- * Returns null without a body weight, and only then. A day with a weight but no activity is a
- * real zero and says so.
- */
-private fun caloriesToday(
-    sessions: List<com.physiosaathi.data.db.SessionEntity>,
-    walked: WalkTotals,
-    stepsToday: Int,
-    profile: com.physiosaathi.domain.PatientProfile,
-    today: Long,
-): Int? {
-    val weightKg = profile.weightKg
-    if (weightKg == null || weightKg <= 0f) return null
-
-    // [sessions] arrives as a wider window than today -- the accuracy figure needs several
-    // weeks of it -- so it is filtered here rather than fetched a second time.
-    val fromExercise = sessions
-        .filter { it.day == today }
-        .sumOf { session ->
-            val effort = Exercises.byId(session.exerciseId)?.effort ?: return@sumOf 0
-            Exercising.kilocalories(effort, weightKg, session.durationMs)
-        }
-
-    // Walking is counted in two parts on purpose. A recorded walk has a real distance and a
-    // real duration, so it gets the proper figure. Everything else the phone counted today --
-    // the steps around a house, to a shop, between rooms -- has no duration at all, and is
-    // estimated at an everyday pace instead.
-    //
-    // The subtraction is what keeps a recorded walk from being counted twice: its steps are
-    // already inside the day's total, because the counter does not know or care that a walk
-    // was being recorded while they were taken.
-    val ambientSteps = (stepsToday - walked.steps).coerceAtLeast(0)
-    val fromAmbient = Walking.kilocaloriesFromSteps(ambientSteps, weightKg, profile.heightCm)
-
-    return fromExercise + (walked.kilocalories ?: 0) + fromAmbient
 }

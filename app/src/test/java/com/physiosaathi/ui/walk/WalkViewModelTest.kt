@@ -159,7 +159,6 @@ class WalkViewModelTest {
             val ui = vm.ui.first { it.todayWalks.isNotEmpty() }
             assertEquals(4_000, ui.today.steps)
             assertEquals(2_600, ui.today.metres)
-            assertTrue(ui.stepGoal > 0)
 
             vm.deleteWalk(id).join()
             vm.ui.first { it.todayWalks.isEmpty() }

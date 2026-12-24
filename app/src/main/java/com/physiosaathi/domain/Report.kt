@@ -31,6 +31,29 @@ data class MedicineReportRow(val name: String, val dose: String, val taken: Int,
 /** One "Stop – Pain" press. */
 data class PainStop(val startedAtMillis: Long, val exerciseId: String, val side: Side)
 
+/**
+ * Every step the phone counted over the period, whether or not a walk was being recorded.
+ * Only a count: there is no target it is compared with.
+ */
+data class StepReport(
+    val total: Int,
+    /** Days with any steps. A day the phone lay on the table says nothing about the patient. */
+    val daysCounted: Int,
+    val mostInADay: Int,
+    val mostOnDay: Long,
+) {
+    val perDay: Int get() = total / daysCounted
+
+    companion object {
+        /** [stepsByDay] summed up, or null when nothing was counted. */
+        fun of(stepsByDay: Map<Long, Int>): StepReport? {
+            val counted = stepsByDay.filterValues { it > 0 }
+            val most = counted.entries.sortedBy { it.key }.maxByOrNull { it.value } ?: return null
+            return StepReport(counted.values.sum(), counted.size, most.value, most.key)
+        }
+    }
+}
+
 /** Everything printed on the one-page report. */
 data class ReportData(
     val patientName: String,
@@ -60,6 +83,8 @@ data class ReportData(
      * one walking two kilometres a day.
      */
     val walking: WalkTotals = WalkTotals.NONE,
+    /** Null when the phone counted no steps at all in the period. */
+    val steps: StepReport? = null,
 )
 
 /**
@@ -80,6 +105,7 @@ object ReportBuilder {
         doses: List<DoseLogEntity>,
         currentStreak: Int,
         walks: List<WalkStats> = emptyList(),
+        stepsByDay: Map<Long, Int> = emptyMap(),
     ): ReportData {
         val lastDay = minOf(toDay, today)
         val days = if (lastDay >= fromDay) fromDay..lastDay else LongRange.EMPTY
@@ -154,6 +180,7 @@ object ReportBuilder {
             romTrends = Trends.rom(inRange),
             // Same window as everything else above, so the figures agree with each other.
             walking = Walks.total(walks.filter { it.day in days }),
+            steps = StepReport.of(stepsByDay.filterKeys { it in days }),
         )
     }
 

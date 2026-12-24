@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches the Compose background exactly. The app is always dark now, so there is no
-         values-night variant: with one, a phone in light mode would flash a pale window for an
-         instant before Compose drew the first dark screen. -->
-    <color name="window_background">#FF121212</color>
+    <!-- Matches the light Compose background exactly, so the first screen does not flash. There
+         is no values-night variant: the theme is chosen in the app, not by the phone. -->
+    <color name="window_background">#FFF2F2F2</color>
     <!-- The icon's own background, black, as in the supplied artwork. -->
     <color name="ic_launcher_background">#FF000000</color>
 </resources>

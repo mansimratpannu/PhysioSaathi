@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Mobility
 import com.physiosaathi.domain.PainAtRest
@@ -19,7 +20,6 @@ import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.ui.theme.TextSize
 import com.physiosaathi.ui.theme.ThemeChoice
 import com.physiosaathi.domain.RecoveryStage
-import com.physiosaathi.domain.Walking
 import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 import kotlinx.coroutines.flow.Flow
@@ -61,11 +61,11 @@ data class UserSettings(
     /** How large the words are, on top of the phone's own font size. */
     val textSize: TextSize = TextSize.NORMAL,
     /**
-     * Which colours to show. Dark by default: it is the scheme the app was drawn for and the
-     * one the icon comes from. A patient can choose otherwise -- a bright ward or sunlight
-     * outdoors beats any palette chosen for them.
+     * Which colours to show. Light by default: it is the scheme the app is drawn for (see
+     * DESIGN.md) and the easier one to read in a bright ward or outdoors. Anyone who has ever
+     * picked a theme keeps the one they picked.
      */
-    val theme: ThemeChoice = ThemeChoice.DARK,
+    val theme: ThemeChoice = ThemeChoice.LIGHT,
     /** Whether a copy of these records may leave the phone. Defaults to allowed, which is
      *  what it was before the switch existed -- nothing starts backing itself up because of
      *  this default, since a backup still only happens when somebody asks for one. */
@@ -85,17 +85,10 @@ data class UserSettings(
     /** Exercise reminder times, minutes after midnight. Default 9:00 and 18:00. */
     val exerciseReminderTimes: List<Int> = DEFAULT_EXERCISE_TIMES,
     /**
-     * Height, weight and the rest of what the exercise advisor reads. Stays on the phone
+     * Height, weight and the rest of what the patient told us about themselves. Stays on the phone
      * like everything else; it is never put in the shared report.
      */
     val profile: PatientProfile = PatientProfile(),
-    /** Steps a day to aim for. A physiotherapist should set this; the default is deliberately low. */
-    val stepGoal: Int = Walking.DEFAULT_STEP_GOAL,
-    /**
-     * The patient's own measured step length in centimetres, if they paced one out. Null means
-     * "work it out from my height", which is what nearly everyone will do.
-     */
-    val strideCm: Float? = null,
 ) {
     companion object {
         val DEFAULT_EXERCISE_TIMES = listOf(9 * 60, 18 * 60)
@@ -135,8 +128,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
         /** Whether somebody is signed in. Here, not in memory, so it survives a restart. */
         val SIGNED_IN = booleanPreferencesKey("signed_in")
-        val FAILED_SIGN_INS = intPreferencesKey("failed_sign_ins")
-        val LAST_FAILED_SIGN_IN = longPreferencesKey("last_failed_sign_in")
+
+        /** Which half of the app they use, as an AccountRole name. See account/AccountRepository. */
+        val ACCOUNT_ROLE = stringPreferencesKey("account_role")
+
+        /** The Firebase user whose plan and history this phone holds. Outlives a sign-out. */
+        val OWNER_UID = stringPreferencesKey("owner_uid")
+
+        /** That person's own ID (sync/ShareId), kept so it can be read out with no connection. */
+        val SHARE_ID = stringPreferencesKey("share_id")
 
         /**
          * Whether this phone has connected cloud backup (Firebase) at least once.
@@ -146,11 +146,12 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
          */
         val CLOUD_CONNECTED = booleanPreferencesKey("cloud_connected")
         val LAST_SYNCED_AT = longPreferencesKey("last_synced_at")
+
+        /** A fingerprint of the records as they were then, which is how a change is noticed. */
+        val LAST_SYNCED_CONTENT = stringPreferencesKey("last_synced_content")
         val AUTO_BACKUP_ON = booleanPreferencesKey("auto_backup_on")
         val LAST_AUTO_BACKUP_AT = longPreferencesKey("last_auto_backup_at")
         val LAST_AUTO_BACKUP_OK = booleanPreferencesKey("last_auto_backup_ok")
-        /** The server token for automatic backup, Keystore-encrypted. See sync/TokenCipher. */
-        val BACKUP_TOKEN = stringPreferencesKey("backup_token_encrypted")
 
         /**
          * The family-member (caregiver) sign-in on this phone: as whom, and the
@@ -163,6 +164,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
          */
         val CAREGIVER_EMAIL = stringPreferencesKey("caregiver_email")
         val CAREGIVER_TOKEN = stringPreferencesKey("caregiver_token_encrypted")
+
+        /** The same as [SHARE_ID], for a doctor signed in with that session. */
+        val CAREGIVER_SHARE_ID = stringPreferencesKey("caregiver_share_id")
+
+        /** The doctor's plan as last fetched, what it changed, and when we last looked. See sync/DoctorPlanSync. */
+        val DOCTOR_PLAN = stringPreferencesKey("doctor_plan")
+        val PLAN_NEWS = stringPreferencesKey("plan_news")
+        val PLAN_CHECKED_AT = longPreferencesKey("plan_checked_at")
         val REPORT_IN_ENGLISH = booleanPreferencesKey("report_in_english")
         val EXERCISE_REMINDERS_ON = booleanPreferencesKey("exercise_reminders_on")
         val MEDICINE_REMINDERS_ON = booleanPreferencesKey("medicine_reminders_on")
@@ -177,8 +186,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val PROFILE_STAGE = stringPreferencesKey("profile_stage")
         val PROFILE_MOBILITY = stringPreferencesKey("profile_mobility")
         val PROFILE_UNSTEADY = booleanPreferencesKey("profile_unsteady")
-        val STEP_GOAL = intPreferencesKey("step_goal")
-        val STRIDE_CM = floatPreferencesKey("stride_cm")
 
         /**
          * The phone's own running step total as of the last sample. Not a setting the person
@@ -197,10 +204,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             nextVisit = p[Keys.NEXT_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             lastVisit = p[Keys.LAST_VISIT_EPOCH_DAY]?.let(LocalDate::ofEpochDay),
             useFrontCamera = p[Keys.USE_FRONT_CAMERA] ?: true,
-            // Unknown or missing falls back to dark rather than throwing: a preferences file
+            // Unknown or missing falls back to light rather than throwing: a preferences file
             // written by a newer build, or hand-edited, must not stop the app from opening.
             theme = p[Keys.THEME]?.let { name -> ThemeChoice.entries.firstOrNull { it.name == name } }
-                ?: ThemeChoice.DARK,
+                ?: ThemeChoice.LIGHT,
             backupAllowed = p[Keys.BACKUP_ALLOWED] ?: true,
             autoBackupOn = p[Keys.AUTO_BACKUP_ON] ?: true,
             lastAutoBackupAt = p[Keys.LAST_AUTO_BACKUP_AT],
@@ -233,8 +240,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 mobility = p[Keys.PROFILE_MOBILITY].toEnum(Mobility.STANDS_FREELY) { Mobility.entries },
                 unsteady = p[Keys.PROFILE_UNSTEADY] ?: false,
             ),
-            stepGoal = p[Keys.STEP_GOAL] ?: Walking.DEFAULT_STEP_GOAL,
-            strideCm = p[Keys.STRIDE_CM],
         )
     }
 
@@ -248,21 +253,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     /** The profile as it stands, for code that needs it once rather than watching it. */
     suspend fun currentProfile(): PatientProfile = settings.first().profile
 
-    /** The step goal as it stands. */
-    suspend fun currentStepGoal(): Int = settings.first().stepGoal
-
-    suspend fun setStepGoal(steps: Int) {
-        dataStore.edit { it[Keys.STEP_GOAL] = steps.coerceIn(Walking.MIN_STEP_GOAL, Walking.MAX_STEP_GOAL) }
-    }
-
-    /** Null clears the measured stride, so distances go back to being worked out from height. */
-    suspend fun setStrideCm(stride: Float?) {
-        dataStore.edit { p -> p.put(Keys.STRIDE_CM, stride?.coerceIn(Walking.MIN_STRIDE_CM, Walking.MAX_STRIDE_CM)) }
-    }
-
     /**
-     * Saves the advisor answers. A blank age, height or weight is REMOVED rather than stored
-     * as zero: the advisor is built to say less when it knows less, and a stored 0 would
+     * Saves the patient's answers. A blank age, height or weight is REMOVED rather than stored
+     * as zero: the app is built to say less when it knows less, and a stored 0 would
      * make it think it knows.
      */
     suspend fun setProfile(profile: PatientProfile) {
@@ -353,16 +346,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun cloudConnected(): Boolean = dataStore.data.first()[Keys.CLOUD_CONNECTED] ?: false
 
     /**
-     * Connected means the flag OR a live session / stored token. Heals the
-     * flag when the session proves it wrong, so a restore that replaced
-     * settings can never strand Family & doctor behind "connect backup
-     * first" while backup is in fact on.
+     * Connected means the flag OR a live session. Heals the flag when the session
+     * proves it wrong, so a restore that replaced settings can never strand
+     * Family & doctor behind "connect backup first" while backup is in fact on.
      */
     suspend fun cloudConnectedEffective(hasLiveSession: Boolean): Boolean {
         if (cloudConnected()) return true
-        val connected = hasLiveSession || storedBackupToken() != null
-        if (connected) setCloudConnected(true)
-        return connected
+        if (hasLiveSession) setCloudConnected(true)
+        return hasLiveSession
     }
 
     suspend fun setCloudConnected(connected: Boolean) {
@@ -376,6 +367,17 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.LAST_SYNCED_AT] = millis }
     }
 
+    /** What the records looked like when the two last agreed, as SyncRepository wrote it. */
+    suspend fun lastSyncedContent(): String? = dataStore.data.first()[Keys.LAST_SYNCED_CONTENT]
+
+    /** The two halves of "we agree", written together so neither can be true alone. */
+    suspend fun setSynced(atMillis: Long, content: String) {
+        dataStore.edit {
+            it[Keys.LAST_SYNCED_AT] = atMillis
+            it[Keys.LAST_SYNCED_CONTENT] = content
+        }
+    }
+
     /**
      * Forgets when the last backup happened, because there is no longer one to have happened.
      *
@@ -383,7 +385,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      * stored 0 is a real time, so the screen would read "Last backed up: 1 January 1970".
      */
     suspend fun clearLastSyncedAt() {
-        dataStore.edit { it.remove(Keys.LAST_SYNCED_AT) }
+        dataStore.edit {
+            it.remove(Keys.LAST_SYNCED_AT)
+            it.remove(Keys.LAST_SYNCED_CONTENT)
+        }
     }
 
     suspend fun autoBackupOn(): Boolean = dataStore.data.first()[Keys.AUTO_BACKUP_ON] ?: true
@@ -402,15 +407,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** The encrypted cloud session marker kept for automatic backup, or null if none. */
-    suspend fun storedBackupToken(): String? = dataStore.data.first()[Keys.BACKUP_TOKEN]
-
-    suspend fun setStoredBackupToken(encrypted: String?) {
-        dataStore.edit { p ->
-            if (encrypted == null) p.remove(Keys.BACKUP_TOKEN) else p[Keys.BACKUP_TOKEN] = encrypted
-        }
-    }
-
     /** The family member's own email, or null if nobody is signed in as one on this phone. */
     suspend fun caregiverEmail(): String? = dataStore.data.first()[Keys.CAREGIVER_EMAIL]
 
@@ -419,6 +415,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setCaregiverSession(email: String, encryptedToken: String?) {
         dataStore.edit { p ->
+            if (p[Keys.CAREGIVER_EMAIL] != email) p.remove(Keys.CAREGIVER_SHARE_ID)
             p[Keys.CAREGIVER_EMAIL] = email
             if (encryptedToken == null) p.remove(Keys.CAREGIVER_TOKEN)
             else p[Keys.CAREGIVER_TOKEN] = encryptedToken
@@ -437,7 +434,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { p ->
             p.remove(Keys.CAREGIVER_EMAIL)
             p.remove(Keys.CAREGIVER_TOKEN)
+            p.remove(Keys.CAREGIVER_SHARE_ID)
         }
+    }
+
+    suspend fun caregiverShareId(): String? = dataStore.data.first()[Keys.CAREGIVER_SHARE_ID]
+
+    suspend fun setCaregiverShareId(id: String) {
+        dataStore.edit { it[Keys.CAREGIVER_SHARE_ID] = id }
     }
 
     val lastSyncedAtFlow: Flow<Long?> = dataStore.data.map { it[Keys.LAST_SYNCED_AT] }
@@ -450,15 +454,57 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.SIGNED_IN] = value }
     }
 
-    suspend fun failedSignIns(): Int = dataStore.data.first()[Keys.FAILED_SIGN_INS] ?: 0
+    /** The role of whoever logged in last, or null on a phone from before roles. */
+    suspend fun accountRole(): AccountRole? = AccountRole.fromWire(dataStore.data.first()[Keys.ACCOUNT_ROLE])
 
-    suspend fun lastFailedSignInAt(): Long = dataStore.data.first()[Keys.LAST_FAILED_SIGN_IN] ?: 0L
-
-    suspend fun setFailedSignIns(count: Int, atMillis: Long) {
+    /** Signed in as [role], or with null, not signed in. */
+    suspend fun setSession(role: AccountRole?) {
         dataStore.edit {
-            it[Keys.FAILED_SIGN_INS] = count
-            it[Keys.LAST_FAILED_SIGN_IN] = atMillis
+            it[Keys.SIGNED_IN] = role != null
+            if (role == null) it.remove(Keys.ACCOUNT_ROLE) else it[Keys.ACCOUNT_ROLE] = role.name
         }
+    }
+
+    suspend fun ownerUid(): String? = dataStore.data.first()[Keys.OWNER_UID]
+
+    suspend fun setOwnerUid(uid: String?) {
+        dataStore.edit {
+            if (it[Keys.OWNER_UID] != uid) {
+                it.remove(Keys.SHARE_ID)
+                it.remove(Keys.DOCTOR_PLAN)
+                it.remove(Keys.PLAN_NEWS)
+                it.remove(Keys.PLAN_CHECKED_AT)
+            }
+            if (uid == null) it.remove(Keys.OWNER_UID) else it[Keys.OWNER_UID] = uid
+        }
+    }
+
+    /** The patient's own ID, or null until it has been fetched once. */
+    val shareId: Flow<String?> = dataStore.data.map { it[Keys.SHARE_ID] }
+
+    suspend fun setShareId(id: String) {
+        dataStore.edit { it[Keys.SHARE_ID] = id }
+    }
+
+    // ----- the doctor's plan, as JSON written by sync/PlanJson ----------------------------------
+
+    val doctorPlan: Flow<String?> = dataStore.data.map { it[Keys.DOCTOR_PLAN] }
+    val planNews: Flow<String?> = dataStore.data.map { it[Keys.PLAN_NEWS] }
+
+    suspend fun currentDoctorPlan(): String? = doctorPlan.first()
+    suspend fun currentPlanNews(): String? = planNews.first()
+    suspend fun planCheckedAt(): Long? = dataStore.data.first()[Keys.PLAN_CHECKED_AT]
+
+    suspend fun setDoctorPlan(json: String) {
+        dataStore.edit { it[Keys.DOCTOR_PLAN] = json }
+    }
+
+    suspend fun setPlanNews(json: String?) {
+        dataStore.edit { it.put(Keys.PLAN_NEWS, json) }
+    }
+
+    suspend fun setPlanCheckedAt(millis: Long) {
+        dataStore.edit { it[Keys.PLAN_CHECKED_AT] = millis }
     }
 
     /**
@@ -489,8 +535,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         nextVisitEpochDay: Long?,
         lastVisitEpochDay: Long?,
         profile: PatientProfile,
-        stepGoal: Int,
-        strideCm: Float?,
     ) {
         dataStore.edit { p ->
             p[Keys.PATIENT_NAME] = patientName
@@ -499,8 +543,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             else p[Keys.NEXT_VISIT_EPOCH_DAY] = nextVisitEpochDay
             if (lastVisitEpochDay == null) p.remove(Keys.LAST_VISIT_EPOCH_DAY)
             else p[Keys.LAST_VISIT_EPOCH_DAY] = lastVisitEpochDay
-            p[Keys.STEP_GOAL] = stepGoal
-            if (strideCm == null) p.remove(Keys.STRIDE_CM) else p[Keys.STRIDE_CM] = strideCm
             writeProfile(p, profile)
         }
     }

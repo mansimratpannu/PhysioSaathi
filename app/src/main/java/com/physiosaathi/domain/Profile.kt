@@ -4,15 +4,8 @@ import com.physiosaathi.engine.BodyPart
 import com.physiosaathi.engine.Side
 
 /*
- * ┌──────────────────────────────────────────────────────────────────────────────┐
- * │  THE ADVISOR IS A SUGGESTION AID, NOT A PRESCRIPTION.                        │
- * │  Every rule in Recommender.kt was written by students from general           │
- * │  physiotherapy teaching and MUST be reviewed by a physiotherapist before     │
- * │  real use. The plan a doctor writes always wins.                             │
- * └──────────────────────────────────────────────────────────────────────────────┘
- *
- * This file holds only the ANSWERS the patient gives. The rules that read them
- * live in Recommender.kt, so a physiotherapist can be shown one short file.
+ * The answers the patient gives about themselves. They set the starting step goal, the calorie
+ * figures and the weight card. None of them chooses an exercise: the plan is the doctor's.
  */
 
 /**
@@ -21,14 +14,10 @@ import com.physiosaathi.engine.Side
  * The app began as a rehabilitation tool and assumed everyone using it was recovering from
  * something. They are not: somebody may be here to lose weight or simply to stay active, and
  * asking them which knee hurts is both useless and faintly alarming. The goal is the FIRST
- * thing onboarding asks, and it decides three separate things:
+ * thing onboarding asks, and it decides two separate things:
  *
  *  - which questions onboarding goes on to ask (see [asksAboutInjury]),
- *  - which permissions are worth asking for up front (see [needsCamera]),
- *  - how the advisor orders the exercises (see Recommender.kt).
- *
- * The safety rules do NOT bend to it. Somebody who says they are here to lose weight is still
- * warned off standing on one leg if they told us they feel unsteady.
+ *  - which permissions are worth asking for up front (see [needsCamera]).
  */
 enum class Goal {
     /** Recovering from an injury or an operation. The app's original purpose. */
@@ -137,7 +126,7 @@ enum class Mobility {
 enum class BmiBand { UNDERWEIGHT, HEALTHY, OVERWEIGHT, HIGH }
 
 /**
- * What the patient told us about themselves. Everything is optional: the advisor says less
+ * What the patient told us about themselves. Everything is optional: the app says less
  * when it knows less, rather than guessing.
  *
  * Heights and weights are the ones a patient can actually read off a clinic card:
@@ -178,19 +167,6 @@ data class PatientProfile(
             else -> BmiBand.HIGH
         }
     }
-
-    /**
-     * True once we know enough for the advice to mean anything.
-     *
-     * The goal alone counts. Before it existed this needed an affected body part, an age or
-     * both height and weight, so somebody who answered nothing was shown an empty advisor
-     * screen with no explanation -- which is exactly what happened to the first person who
-     * tried it.
-     */
-    val isAnswered: Boolean = goal != null || affectedAreas.isNotEmpty() || bmi != null || ageYears != null
-
-    /** Extra weight presses hardest on the joints that carry it. */
-    val carriesExtraWeight: Boolean = bmiBand == BmiBand.OVERWEIGHT || bmiBand == BmiBand.HIGH
 
     /** Older patients fall more easily, so anything done on one leg needs a warning. */
     val olderAdult: Boolean = (ageYears ?: 0) >= OLDER_ADULT_AGE

@@ -2,11 +2,6 @@
 <!-- Hindi translations. Machine-drafted: every string marked TODO must be checked by a native speaker. -->
 <resources>
     <string name="auth_name">नाम</string>
-    <string name="auth_continue">जारी रखें</string>
-    <string name="auth_setup_recovery">पासवर्ड रिकवरी सेट करें (वैकल्पिक)</string>
-    <string name="auth_skip_recovery">रिकवरी प्रश्न हटाएँ</string>
-    <string name="auth_cannot_recover">कोई रिकवरी प्रश्न सेट नहीं किया गया था, इसलिए इस तरीके से खाता वापस नहीं पाया जा सकता।</string>
-    <!-- ===== App ===== -->
 
     <!-- ===== Common buttons ===== -->
     <!-- TODO: native speaker check -->
@@ -58,15 +53,11 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="home_today_medicines">आज की दवाइयाँ</string>
-    <!-- TODO: native speaker check -->
-    <string name="home_no_plan">अभी कोई योजना नहीं है। डॉक्टर की पर्ची से कसरतें और दवाइयाँ भरें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_set_up_plan">योजना बनाएँ</string>
-    <!-- TODO: native speaker check -->
 
     <!-- ===== Screen titles ===== -->
     <!-- TODO: native speaker check -->
     <string name="nav_plan">मेरी योजना</string>
+    <string name="nav_plan_tab">योजना</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="nav_medicines">दवाइयाँ</string>
     <!-- TODO: native speaker check -->
@@ -95,11 +86,9 @@
     <!-- TODO: native speaker check -->
     <string name="settings_clear_confirm_title">क्या सारा डेटा मिटाना है?</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_clear_confirm_text">इससे इस फ़ोन से योजना, रिकॉर्ड और सेटिंग्स मिट जाएँगी। इसे वापस नहीं किया जा सकता।</string>
+    <string name="settings_clear_confirm_text">इससे आप साइन आउट हो जाएँगे और इस फ़ोन से योजना, रिकॉर्ड और सेटिंग्स मिट जाएँगी। जो ऑनलाइन सहेजा है वह आपके खाते में रहेगा; बाकी खो जाएगा।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="action_clear">मिटाएँ</string>
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
 
     <!-- ===== Exercise session: camera ===== -->
     <!-- TODO: native speaker check -->
@@ -233,15 +222,11 @@
     <!-- TODO: native speaker check -->
     <string name="plan_add_exercise">कसरत जोड़ें</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_edit_exercise">कसरत बदलें</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_empty_exercises">अभी कोई कसरत नहीं। डॉक्टर की पर्ची पर लिखी कसरतें जोड़ें।</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_doctor_note">सिर्फ़ वही भरें जो आपके डॉक्टर या फिज़ियोथेरेपिस्ट ने लिखा है।</string>
     <!-- TODO: native speaker check -->
     <string name="plan_exercise">कसरत</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_side">हिस्सा</string>
     <!-- TODO: native speaker check -->
     <string name="plan_sets">सेट</string>
     <!-- TODO: native speaker check -->
@@ -253,7 +238,6 @@
     <!-- TODO: native speaker check -->
     <string name="plan_remove_confirm">क्या \"%1$s\" को योजना से हटाना है? पुराना रिकॉर्ड रहेगा।</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_already_added">यह कसरत उस हिस्से के लिए पहले से योजना में है।</string>
     <!-- TODO: native speaker check -->
     <string name="action_add">जोड़ें</string>
     <!-- TODO: native speaker check -->
@@ -299,7 +283,7 @@
     <!-- TODO: native speaker check -->
     <string name="cd_next_month">अगला महीना</string>
     <!-- TODO: native speaker check -->
-    <string name="history_empty">योजना बनाकर कसरत शुरू करने के बाद आपकी प्रगति यहाँ दिखेगी।</string>
+    <string name="history_empty">डॉक्टर की योजना पर काम शुरू करने के बाद आपकी प्रगति यहाँ दिखेगी।</string> <!-- TODO: native speaker check -->
 
     <!-- ===== Notifications ===== -->
     <!-- TODO: native speaker check -->
@@ -324,9 +308,8 @@
     <!-- TODO: native speaker check -->
     <string name="med_tap_hint">दवा लेने के बाद उसे छुएँ।</string>
     <!-- TODO: native speaker check -->
-    <string name="med_empty">योजना में कोई दवा नहीं। डॉक्टर की पर्ची से जोड़ें।</string>
+    <string name="med_empty">आपके डॉक्टर की योजना में कोई दवा नहीं है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="action_manage_medicines">दवाइयाँ जोड़ें या बदलें</string>
     <!-- TODO: native speaker check -->
     <string name="med_history">पिछले 14 दिन</string>
     <!-- TODO: native speaker check -->
@@ -344,7 +327,6 @@
     <!-- TODO: native speaker check -->
     <string name="plan_edit_medicine">दवा बदलें</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_empty_medicines">अभी कोई दवा नहीं।</string>
     <!-- TODO: native speaker check -->
     <string name="plan_medicine_name">दवा का नाम</string>
     <!-- TODO: native speaker check -->
@@ -358,7 +340,7 @@
     <!-- TODO: native speaker check -->
     <string name="plan_medicine_needs_time">कम से कम एक समय जोड़ें।</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_medicine_name_hint">सूची से चुनें या खुद लिखें। खुराक वही लें जो डॉक्टर ने लिखी है।</string>
+    <string name="plan_medicine_name_hint">सूची से चुनें या खुद लिखें।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="plan_medicine_suggestions">आम नाम</string>
     <!-- TODO: native speaker check -->
@@ -379,11 +361,10 @@
     <!-- TODO: native speaker check -->
     <string name="settings_exercise_reminders">कसरत के रिमाइंडर</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_exercise_times">कसरत रिमाइंडर के समय</string>
     <!-- TODO: native speaker check -->
     <string name="settings_medicine_reminders">दवा के रिमाइंडर</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_medicine_reminders_hint">हर दवा के समय \"मेरी योजना\" में भरे जाते हैं।</string>
+    <string name="settings_medicine_reminders_hint">दवा के समय आपके डॉक्टर की योजना से आते हैं।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="settings_notifications_off">नोटिफ़िकेशन बंद हैं, इसलिए रिमाइंडर नहीं दिख सकते।</string>
     <!-- TODO: native speaker check -->
@@ -543,11 +524,8 @@
 
     <!-- ===== Exercise advisor ===== -->
     <!-- TODO: native speaker check -->
-    <string name="nav_advisor">मेरे लिए कौन से व्यायाम ठीक हैं?</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_title">व्यायाम सलाहकार</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_about_you">आपके बारे में</string>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="label_age">उम्र (साल)</string>
@@ -568,22 +546,16 @@
     <!-- TODO: native speaker check -->
     <string name="advisor_unsteady">मुझे चक्कर आते हैं या पैर डोलते हैं</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_empty">ऊपर उस अंग पर निशान लगाएँ जिसका इलाज हो रहा है, और सुझाव यहाँ आ जाएँगे। उमर, ऊँचाई और वज़न इन्हें और सही बनाते हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="advisor_bad_number">यह संख्या दोबारा देखें।</string>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="advisor_dose">सुझाई शुरुआत: %2$d के %1$d सेट, दिन में %3$d बार</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_add">मेरी योजना में जोड़ें</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_in_plan">पहले से आपकी योजना में है (%1$d)</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_why">यह क्यों</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_care">ध्यान रखें</string>
     <!-- TODO: native speaker check -->
     <string name="stage_unknown">पुरानी तकलीफ़, या मुझे पता नहीं</string>
     <!-- TODO: native speaker check -->
@@ -608,54 +580,6 @@
     <string name="rec_part_shoulder">कंधा</string>
     <!-- TODO: native speaker check -->
     <string name="rec_part_neck">गर्दन</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_bmi_underweight">स्वस्थ वज़न से कम</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_bmi_healthy">स्वस्थ वज़न</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_bmi_overweight">स्वस्थ वज़न से ज़्यादा</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_bmi_high">स्वस्थ वज़न से काफ़ी ज़्यादा</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_area">%1$s पर काम करता है, वही हिस्सा जिसका इलाज चल रहा है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_gentle_now">धीमी हलचल, जो इन पहले सप्ताहों में चाहिए।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_build_now">पहले सप्ताह बीत गए हैं, इसलिए यह ताक़त बना सकता है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_no_weight">इसमें आपके शरीर का भार जोड़ पर नहीं पड़ता।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_everyday">यह कुर्सी से उठना है: वह हरकत जो आपको अपने पैरों पर रखती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_can_sit">आप इसे खड़े हुए बिना कर सकते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_general">धीमी हलचल, जो डॉक्टर की पर्ची मिलने तक शुरू करने के लिए सुरक्षित है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_caution_weight">यहाँ आपका भार जोड़ पर पड़ता है। सहारा पकड़ें, और दर्द बढ़े तो रुक जाएँ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_caution_balance">इसमें आप एक पैर पर संतुलन बनाते हैं। कुर्सी अपने पास रखें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_caution_pain">आपका दर्द अभी शांत नहीं हुआ, इसलिए धीरे करें और बढ़े तो रुक जाएँ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_block_standing">इसके चरण खड़े होने को कहते हैं, और आपने कहा है कि आप अभी खड़े नहीं हो सकते।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_block_balance">इसके लिए एक पैर पर संतुलन बनाना पड़ता है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_block_weight_pain">जब तक दर्द तेज़ है, भार उठाने वाले व्यायाम छोड़ दें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_block_weight_fresh">चोट के बाद जोड़ पर भार डालने के लिए अभी बहुत जल्दी है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_disclaimer">ये सुझाव हैं, जिन्हें अपने फ़िज़ियोथेरेपिस्ट को दिखाना है। डॉक्टर की लिखी योजना सबसे पहले है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_bmi">बॉडी मास इंडेक्स %1$s: %2$s। यह केवल मोटा अंदाज़ा है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_underweight">दोहराव कम रखें, और व्यायाम से पहले कुछ खा लें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_no_area">हमें बताएँ कि किस हिस्से का इलाज चल रहा है, तो यह सूची आपके लिए सही क्रम में आ जाएगी।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_nothing">इस ऐप की सूची में से कोई भी व्यायाम आज आपके लिए ठीक नहीं बैठता। अपने फ़िज़ियोथेरेपिस्ट से बैठकर या लेटकर करने वाले व्यायाम पूछें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_review">इस ऐप में कोण और गिनतियाँ अभी अस्थायी हैं और फ़िज़ियोथेरेपिस्ट की जाँच की प्रतीक्षा कर रही हैं।</string>
 
     <!-- ===== Walking and running ===== -->
     <!-- TODO: native speaker check -->
@@ -693,9 +617,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_today_list">आज की सैरें</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_goal_progress">%2$d में से %1$d कदम</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_goal_met">आज का कदमों का लक्ष्य पूरा हो गया।</string>
     <!-- TODO: native speaker check -->
     <string name="walk_km_value">%1$.2f कि.मी.</string>
     <!-- TODO: native speaker check -->
@@ -709,9 +631,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_no_weight_short">वज़न भरें</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_no_weight">व्यायाम सलाहकार में अपना वज़न बताएँ, तो हम कैलोरी का अनुमान लगा सकते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="walk_stride_measured">दूरी आपके मापे गए कदम से (%1$d सें.मी.)।</string>
+    <string name="walk_no_weight">मेरी जानकारी में अपना वज़न लिखें, फिर हम कैलोरी का अंदाज़ा लगा सकेंगे।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_stride_height">दूरी आपकी ऊँचाई से अनुमानित (लगभग %1$d सें.मी. प्रति कदम)।</string>
     <!-- TODO: native speaker check -->
@@ -725,27 +645,21 @@
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="settings_walking">टहलना और दौड़ना</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_step_goal">रोज़ाना कदमों का लक्ष्य</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_step_goal_value">%1$d कदम</string>
     <!-- TODO: native speaker check -->
-    <string name="settings_step_goal_hint">अपने फ़िज़ियोथेरेपिस्ट से पूछें कि कितना रखना है। शुरुआती आँकड़ा जान-बूझकर कम रखा गया है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="settings_stride">मेरे कदम की लंबाई (सें.मी.)</string>
-    <!-- TODO: native speaker check -->
-    <string name="settings_stride_hint">वैकल्पिक। किसी मापी हुई लंबाई पर दस कदम चलें, दस से भाग दें, और दूरी अधिक सही हो जाएगी। खाली छोड़ें तो ऊँचाई का उपयोग होगा।</string>
     <!-- TODO: native speaker check -->
     <string name="history_walks">टहलना</string>
     <!-- TODO: native speaker check -->
     <string name="history_walk_line">%1$d कदम, %2$s</string>
     <!-- TODO: native speaker check -->
-    <string name="report_walk_line">सैर: %1$d बार, %2$d कदम, %3$s, लगभग %4$d कैलोरी</string>
+    <string name="report_walk_line">दर्ज सैर: %1$d बार, %2$d कदम, %3$s, लगभग %4$d कैलोरी</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="report_walk_line_no_calories">सैर: %1$d बार, %2$d कदम, %3$s</string>
+    <string name="report_walk_line_no_calories">दर्ज सैर: %1$d बार, %2$d कदम, %3$s</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="report_walk_none">सैर: कोई दर्ज नहीं</string>
+    <string name="report_walk_none">दर्ज सैर: कोई नहीं</string> <!-- TODO: native speaker check -->
+    <string name="report_steps_none">फ़ोन के गिने कदम: कोई नहीं</string> <!-- TODO: native speaker check -->
+    <string name="report_steps_line">फ़ोन के गिने कदम: कुल %1$,d, रोज़ लगभग %2$,d (गिने गए दिन: %3$d)। एक दिन में सबसे ज़्यादा: %4$,d (%5$s)</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="progress_steps_title">हर हफ़्ते के कदम</string>
     <!-- TODO: native speaker check -->
@@ -757,7 +671,7 @@
     <!-- TODO: native speaker check -->
     <string name="goal_title">आप यहाँ क्यों आए हैं?</string>
     <!-- TODO: native speaker check -->
-    <string name="goal_subtitle">इससे तय होता है कि हम आगे क्या पूछेंगे और कौन से व्यायाम सुझाएँगे। आप इसे बाद में सेटिंग्स में बदल सकते हैं।</string>
+    <string name="goal_subtitle">इससे तय होता है कि हम आगे क्या पूछेंगे। आप इसे बाद में सेटिंग्स में बदल सकते हैं।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="goal_recover">चोट या ऑपरेशन से ठीक होना</string>
     <!-- TODO: native speaker check -->
@@ -781,11 +695,11 @@
     <!-- TODO: native speaker check -->
     <string name="about_you_title">आपके बारे में</string>
     <!-- TODO: native speaker check -->
-    <string name="about_you_why_general">यह सब स्वेच्छा से है। इससे सुझाव आप पर बेहतर बैठते हैं, और कुछ भी कहीं नहीं भेजा जाता।</string>
+    <string name="about_you_why_general">यह सब वैकल्पिक है। इससे दूरी और कैलोरी का अंदाज़ा लगता है, और यह आपके रिकॉर्ड के साथ सहेजा जाता है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="about_you_why_weight">कैलरी का अनुमान लगाने के लिए वज़न चाहिए, और ऊँचाई से कदम की लंबाई तय होती है। स्वेच्छा से, और कुछ भी कहीं नहीं भेजा जाता।</string>
+    <string name="about_you_why_weight">कैलोरी का अंदाज़ा लगाने के लिए वज़न चाहिए, और लंबाई से कदम की दूरी तय होती है। यह वैकल्पिक है और आपके रिकॉर्ड के साथ सहेजा जाता है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="about_you_why_recover">इससे हम वे व्यायाम सुझा सकते हैं जो आपके इलाज से मेल खाते हैं। सब स्वेच्छा से, और कुछ भी कहीं नहीं भेजा जाता।</string>
+    <string name="about_you_why_recover">यह सब वैकल्पिक है। इससे दूरी और कैलोरी का अंदाज़ा लगता है, और यह आपके रिकॉर्ड के साथ सहेजा जाता है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="permissions_title">कुछ अनुमतियाँ</string>
     <!-- TODO: native speaker check -->
@@ -808,54 +722,6 @@
     <string name="permission_allow">अनुमति दें</string>
     <!-- TODO: native speaker check -->
     <string name="permission_allowed">अनुमति मिली</string>
-
-    <!-- Advisor: why an exercise matches the goal the person chose. -->
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_goal_weight">बड़ी हरकत है, इसलिए ज़्यादा ऊर्जा लगती है — जो आप चाहते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_goal_stronger">मांसपेशी पर काम करती है, जो आप चाहते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_goal_healthy">रोज़मर्रा की हरकत, जो आपको चलता रखती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_reason_goal_condition">स्थिर, रोज़मर्रा की हरकत, जो महीनों में सबसे ज़्यादा लाभ करती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="rec_note_walking">इसके लिए टहलना इस सूची के किसी भी व्यायाम से ज़्यादा करता है। टहलना या दौड़ना देखें।</string>
-
-    <!-- The starter plan offered at the end of onboarding. -->
-    <!-- TODO: native speaker check -->
-    <string name="plan_note_starting_point">यह शुरुआत है, नुस्ख़ा नहीं। इसमें कुछ भी बदलें, और आपके डॉक्टर का अपना प्लान हमेशा ऊपर रहता है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="plan_note_nothing">आपके उत्तरों से हम कुछ भी सुरक्षित नहीं सुझा सके। कृपया अपने फ़िज़ियोथेरेपिस्ट से पूछें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="plan_note_small_start">दर्द और हाल की चोट के कारण इसे छोटा रखा है। आप बाद में और जोड़ सकते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="plan_note_cautions">इनमें से कुछ के साथ ध्यान रखने की बात है। पढ़ने के लिए व्यायाम खोलें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="plan_note_some_left_out">कुछ व्यायाम अभी छोड़ दिए हैं। कारण \'मेरे लिए कौन से व्यायाम ठीक हैं?\' में देखें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="plan_note_busy">एक दिन के लिए यह काफ़ी ज़्यादा है। पूरा न हो तो एक घटा लें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_title">शुरू करने के लिए एक प्लान</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_subtitle">आपके अभी दिए उत्तरों से बनाया गया। कुछ भी बदलें, जो नहीं चाहिए हटाएँ, या अपना बनाएँ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_use">यह प्लान इस्तेमाल करें</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_own">मैं अपना बनाऊँगा</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_own_explain">आपका प्लान ख़ाली शुरू होगा और आप ख़ुद व्यायाम जोड़ेंगे, \'मेरा प्लान\' या सलाहकार से।</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_remove">हटाएँ</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_empty">कुछ नहीं बचा। ख़ाली प्लान से शुरू करने के लिए नीचे का बटन इस्तेमाल करें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_sets">सेट</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_reps">एक सेट में बार</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_times">दिन में बार</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_undo">वापस लाएँ</string>
 
     <!-- Activities you can record, and the all-day step total. -->
     <!-- TODO: native speaker check -->
@@ -883,7 +749,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_all_day_title">आज, पूरे दिन</string>
     <!-- TODO: native speaker check -->
-    <string name="walk_all_day_steps">%2$d में से %1$d कदम</string>
+    <string name="walk_all_day_steps">%1$d कदम</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="walk_all_day_includes">नीचे दर्ज गतिविधियाँ इसी कुल का हिस्सा हैं, अलग से नहीं।</string>
     <!-- TODO: native speaker check -->
@@ -935,17 +801,7 @@
 
     <!-- The account: signing in, signing up, recovering a password. -->
     <!-- TODO: native speaker check -->
-    <string name="auth_q_birth_village">आपका जन्म किस गांव या शहर में हुआ?</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_q_first_school">आपके पहले स्कूल का नाम क्या था?</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_q_eldest_sibling">आपके सबसे बड़े भाई या बहन का नाम क्या है?</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_q_childhood_friend">बचपन में आपका सबसे करीबी दोस्त कौन था?</string>
-    <!-- TODO: native speaker check -->
     <string name="auth_sign_in">साइन इन</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_sign_in_title">आपका स्वागत है</string>
     <!-- TODO: native speaker check -->
     <string name="auth_create_title">अपना खाता बनाएं</string>
     <!-- TODO: native speaker check -->
@@ -959,19 +815,11 @@
     <!-- TODO: native speaker check -->
     <string name="auth_password_current">मौजूदा पासवर्ड</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_security_question_pick">वह सवाल चुनें जिसका जवाब सिर्फ़ आप जानते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_security_answer">आपका जवाब</string>
-    <!-- TODO: native speaker check -->
     <string name="auth_forgot">मैं अपना पासवर्ड भूल गया/गई हूं</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_forgot_title">भूला हुआ पासवर्ड</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_reset">नया पासवर्ड रखें</string>
     <!-- TODO: native speaker check -->
     <string name="auth_sign_out">साइन आउट</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_sign_out_detail">आपका प्लान, इतिहास और माप इसी फ़ोन में रहेंगे।</string>
+    <string name="auth_sign_out_detail">आपका प्लान, इतिहास और माप इस फ़ोन पर और आपके खाते में रहेंगे। दोबारा लॉग इन करने के लिए इंटरनेट चाहिए।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_signed_in_as">%1$s के रूप में साइन इन</string>
     <!-- TODO: native speaker check -->
@@ -996,10 +844,6 @@
     <string name="err_name_empty">कृपया अपना नाम भरें।</string>
     <!-- TODO: native speaker check -->
     <string name="err_wrong_credentials">यह ईमेल या पासवर्ड सही नहीं है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="err_wrong_answer">यह जवाब सही नहीं है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="err_locked_out">बहुत बार कोशिश हुई। कृपया %1$d सेकंड रुकें।</string>
     <!-- TODO: native speaker check -->
     <string name="action_show">दिखाएं</string>
     <!-- TODO: native speaker check -->
@@ -1033,41 +877,25 @@
     <string name="backup_err_problem">क्लाउड में कुछ गड़बड़ हुई। कुछ भी नहीं बदला।</string>
     <!-- TODO: machine-drafted, needs a native speaker. -->
     <string name="backup_err_cloud_not_set_up">ऐप के इस संस्करण में क्लाउड बैकअप सेट नहीं है। इस फ़ोन पर सब कुछ फिर भी काम करता है।</string>
-    <string name="backup_err_email_not_verified">आपका ईमेल पता अभी सत्यापित नहीं है। हमने जो सत्यापन ईमेल भेजा है उसे खोलकर उसके लिंक पर दबाएँ, फिर कोशिश करें।</string>
+    <string name="backup_err_email_not_verified">आपका ईमेल पता अभी पक्का नहीं हुआ है। हमने आपको लिंक वाला ईमेल भेजा है: स्पैम में भी देखें। लिंक दबाएँ, फिर यहाँ दोबारा कोशिश करें। एक मिनट बाद भी कुछ न आए, तो दोबारा कोशिश करने पर नया ईमेल जाएगा।</string> <!-- TODO: native speaker check -->
+    <string name="err_verify_email_not_sent">आपका ईमेल पता अभी पक्का नहीं हुआ है, और नया ईमेल अभी नहीं भेजा जा सका। पहले आया ईमेल ढूँढें, स्पैम में भी, या एक घंटे बाद फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="verify_email_address">यहाँ आपका पता %1$s है। अगर यह गलत है, तो साइन आउट करके सही पते से खाता बनाएँ।</string> <!-- TODO: native speaker check -->
     <string name="err_link_gone">वह परिवार या डॉक्टर लिंक अब नहीं है।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_err_too_new">यह बैकअप ऐप के नए रूप ने बनाया था। पहले ऐप अपडेट करें।</string>
-    <!-- TODO: native speaker check -->
-
-    <!-- Deleting what is in the cloud (Play requires account deletion) -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
 
     <!-- Recovering an account on a new phone -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_note">अगर आपने दूसरे फ़ोन पर बैकअप लिया था, तो वही ईमेल और पासवर्ड यहाँ डालें और आपकी योजना व इतिहास वापस आ जाएगा। सवालों के जवाब फिर से नहीं देने होंगे।</string>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="auth_recover_action">मेरा रिकॉर्ड वापस लाएँ</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_no_backup">वह ईमेल और पासवर्ड सही थे, पर उनके नीचे अभी कोई बैकअप नहीं है।</string>
+    <string name="backup_err_no_backup">आपके खाते में अभी कुछ सहेजा नहीं गया है।</string> <!-- TODO: native speaker check -->
     <!-- Backup in Settings, brought back Dec 2026 (taken out with the Settings list on Dec 17). -->
     <!-- TODO: native speaker check -->
-    <string name="backup_explain">अपनी योजना और इतिहास की एक प्रति क्लाउड (Google Firebase) में रखें, ताकि फ़ोन खोने या टूटने पर आपके रिकॉर्ड साथ न जाएँ। इसके बिना भी ऐप की हर चीज़ काम करती है।</string>
+    <string name="backup_explain">आपकी योजना और इतिहास क्लाउड (Google Firebase) में आपके खाते में सहेजे जाते हैं, ताकि फ़ोन खोने या टूटने पर वे साथ न जाएँ। व्यायाम और रिमाइंडर बिना इंटरनेट के भी चलते हैं।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check -->
-    <string name="backup_password_prompt">आपका पासवर्ड, यह साबित करने के लिए कि बैकअप आपका है। यह सहेजा नहीं जाता।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_now">अभी बैकअप करें</string>
     <!-- TODO: native speaker check -->
@@ -1095,9 +923,7 @@
     <!-- TODO: native speaker check -->
     <string name="backup_delete_detail">इससे क्लाउड वाली प्रति हट जाएगी। इस फ़ोन पर सब कुछ बिल्कुल वैसा ही रहेगा।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_deleted">क्लाउड बैकअप हटा दिया गया है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_account_deleted">खाता और उसका बैकअप क्लाउड से हटा दिया गया है।</string>
+    <string name="backup_deleted">क्लाउड बैकअप हटा दिया गया है, और अपने-आप सहेजना अब बंद है।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_confirm_backup_title">बैकअप मिटाना है?</string>
     <!-- TODO: native speaker check -->
@@ -1105,85 +931,32 @@
     <!-- TODO: native speaker check -->
     <string name="backup_confirm_account_title">खाता मिटाना है?</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_confirm_account_body">खाता और उसका बैकअप क्लाउड से हटा दिया जाएगा और वापस नहीं आ सकेगा। इस फ़ोन पर आपकी योजना और इतिहास को कुछ नहीं होगा, और आप इस फ़ोन पर फिर भी साइन इन कर सकते हैं।</string>
+    <string name="backup_confirm_account_body">खाता और उसका बैकअप क्लाउड से हटा दिया जाएगा और वापस नहीं आ सकेगा, और आप साइन आउट हो जाएँगे। इस फ़ोन की योजना और इतिहास नहीं हटेंगे, पर उन्हें देखने के लिए उसी ईमेल से फिर साइन अप करना होगा।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="action_delete">मिटाएँ</string>
     <!-- Backing up and restoring with Google (Dec 2026). -->
     <!-- TODO: native speaker check -->
-    <string name="backup_google_prompt">आपने गूगल से साइन इन किया है, इसलिए कोई पासवर्ड नहीं लिखना। नीचे हर बटन गूगल खोलता है, यह साबित करने के लिए कि बैकअप आपका है।</string>
-    <!-- TODO: native speaker check -->
     <string name="backup_google_sheet_failed">गूगल से साइन इन नहीं हुआ। इंटरनेट देखकर दोबारा कोशिश करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_password_account_exists">इस ईमेल का पहले से पासवर्ड से बना बैकअप है। उसे अपने गूगल खाते से जोड़ने और वह बैकअप रखने के लिए वह पासवर्ड लिखें, या नए सिरे से शुरू करें।</string>
+    <string name="backup_err_password_account_exists">इस ईमेल का खाता पहले से पासवर्ड के साथ बना है। ईमेल और पासवर्ड इस्तेमाल करें।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_err_google_refused">यह Google साइन-इन स्वीकार नहीं हुआ। फिर कोशिश करें।</string>
     <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_err_different_google">यह उस गूगल खाते से अलग है जिससे आपने इस ऐप में साइन इन किया था। वही खाता चुनें।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_err_no_backup_google">गूगल से साइन इन हो गया, पर इस खाते के नीचे अभी कोई बैकअप नहीं है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_join_title">इस ईमेल का एक पुराना खाता है</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_join_action">इस पासवर्ड से जोड़ें</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_start_fresh">नए सिरे से शुरू करें</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_start_fresh_confirm_title">नए सिरे से शुरू करना है?</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_start_fresh_confirm_body">पुराना खाता और उसका बैकअप क्लाउड से हटा दिया जाएगा और वापस नहीं आ सकेगा। इस फ़ोन पर आपकी योजना और इतिहास को कुछ नहीं होगा, और वे आपके Google खाते में बैकअप होंगे।</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_google">गूगल से वापस लाएँ</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_google_note">पहले Google से बैकअप लिया था? अपना Google खाता चुनें। पासवर्ड या सुरक्षा सवाल की ज़रूरत नहीं है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_google_password_account">इस ईमेल का पासवर्ड से बना बैकअप है। नीचे पासवर्ड वाले खाने में वह पासवर्ड लिखें, फिर दोबारा गूगल से वापस लाएँ दबाएँ।</string>
-    <!-- TODO: native speaker check -->
-
-    <!-- The plan page: your own plan, a step goal, or decide later -->
-    <string name="starter_later">बाद में तय करें</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_later_explain">अभी आपका प्लान खाली रहेगा। आप कभी भी \'मेरा प्लान\' से व्यायाम जोड़ सकते हैं, या सलाहकार से पूछ सकते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_steps_title">दिन भर चलना</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_steps_value">दिन के %1$d कदम</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_steps_none">अभी कदमों का लक्ष्य नहीं, क्योंकि आपने बताया कि आप अभी खड़े नहीं होते। ऐप फिर भी आपके कदम गिनती रहेगी।</string>
-    <!-- TODO: native speaker check -->
-    <string name="starter_steps_note">यह सामान्य सलाह है, नुस्खा नहीं। इसे यहाँ या बाद में सेटिंग्स में बदलें, और जब आसान लगने लगे तो बढ़ा दें।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_sitting">जब तक आप खड़े नहीं होते, इसे अलग रखा है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_support">कम, क्योंकि आप सहारे से खड़े होते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_unsteady">कम, क्योंकि आपने कहा कि आपको लड़खड़ाहट लगती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_pain">कम, आराम के समय बताए गए दर्द के कारण।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_fresh">कम, क्योंकि चोट नई है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_age">आपकी उम्र के अनुसार ठीक किया गया।</string>
-    <!-- TODO: native speaker check -->
-    <string name="step_reason_clear">आपकी बताई किसी बात से रुकने की ज़रूरत नहीं लगती, इसलिए यह रोज़ का सामान्य लक्ष्य है।</string>
-    <!-- TODO: native speaker check -->
+    <string name="backup_err_no_backup_google">आपके खाते में अभी कुछ सहेजा नहीं गया है।</string> <!-- TODO: native speaker check -->
 
     <!-- The advisor: about me, body weight, and how the weight is going -->
-    <string name="advisor_exercises_title">व्यायाम</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_in_plan_none">अभी कुछ नहीं। नीचे से जो करना चाहें, जोड़ लें।</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_add_more">और जोड़ें</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_add_more_none">जो भी ठीक था, सब आपके प्लान में है।</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_already_in_plan">आपके प्लान में है।</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_wait_on">आपके जवाबों के अनुसार इसे बाद के लिए छोड़ना ठीक रहेगा। जोड़ने से पहले अपने फ़िज़ियोथेरेपिस्ट से पूछें।</string>
     <!-- TODO: native speaker check -->
     <string name="advisor_weight_title">आपका वज़न</string>
     <!-- TODO: native speaker check -->
-    <string name="advisor_weight_unknown">नीचे अपनी लंबाई और वज़न भरें, फिर यह बताएगा कि आप कहाँ खड़े हैं।</string>
+    <string name="advisor_weight_unknown">आप कहाँ हैं, यह देखने के लिए मेरी जानकारी में अपनी लंबाई और वज़न लिखें।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="advisor_weight_under">आपकी लंबाई के लिए स्वस्थ वज़न से कम</string>
     <!-- TODO: native speaker check -->
@@ -1223,20 +996,14 @@
     <!-- TODO: native speaker check -->
     <string name="progress_gained">तोलना शुरू करने के बाद %1$s किलो बढ़ा।</string>
     <!-- TODO: native speaker check -->
-    <string name="progress_keep_as_is">आपका प्लान काम कर रहा है, इसलिए हम कुछ नहीं बदल रहे।</string>
+    <string name="progress_keep_as_is">यह काम कर रहा है। अपनी योजना जारी रखें।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="progress_offer">यदि आप चाहें, हम थोड़ा और करने को कह सकते हैं।</string>
     <!-- TODO: native speaker check -->
-    <string name="progress_offer_detail">हर सेट में एक अतिरिक्त बार, और दिन के %1$d कदमों का लक्ष्य।</string>
     <!-- TODO: native speaker check -->
-    <string name="progress_offer_accept">हाँ, मुझसे और करवाएँ</string>
     <!-- TODO: native speaker check -->
-    <string name="progress_offer_optional">केवल यदि आप चाहें। अन्यथा आपका प्लान वैसा ही रहेगा, और आपके फ़िज़ियोथेरेपिस्ट की बात पहले है।</string>
     <!-- TODO: native speaker check -->
-    <string name="progress_not_safe">सामान्यतः हम थोड़ा और करने को कहते, पर दर्द और चलने-फिरने के बारे में आपके जवाब मना करते हैं। कुछ जोड़ने से पहले अपने फ़िज़ियोथेरेपिस्ट से बात करें।</string>
     <!-- TODO: native speaker check -->
-    <string name="progress_see_somebody">यह सामान्य से तेज़ है। अपने डॉक्टर को बताना अच्छा रहेगा, और हम आपके प्लान में कुछ नहीं जोड़ रहे।</string>
-    <!-- TODO: native speaker check -->
+    <string name="progress_see_somebody">यह आम तौर पर ठीक माने जाने से तेज़ है। अपने डॉक्टर को बताएँ।</string> <!-- TODO: native speaker check -->
 
     <!-- Shown inside the streak flame past 99 days; four digits will not fit. -->
     <string name="home_streak_many">99+</string>
@@ -1263,46 +1030,31 @@
         <item quantity="one">%d दिन</item>
         <item quantity="other">%d दिन</item>
     </plurals>
-    <!-- TODO: native speaker check -->
-    <!-- TODO: native speaker check for the block above -->
 
     <!-- The bottom navigation bar, the plus sheet, and the profile page -->
     <string name="nav_home">होम</string>
-    <string name="nav_add">मेरे प्लान में जोड़ें</string>
     <string name="nav_profile">मेरी जानकारी</string>
-    <string name="add_sheet_title">मेरे प्लान में जोड़ें</string>
-    <string name="add_sheet_subtitle">आप क्या जोड़ना चाहेंगे?</string>
-    <string name="add_sheet_exercise">एक व्यायाम</string>
-    <string name="add_sheet_medicine">एक दवा</string>
-    <!-- TODO: native speaker check for the block above -->
 
     <!-- The line across the top of Home. Chosen from what was actually done today. -->
     <string name="affirm_all_done">आज बहुत बढ़िया</string>
     <string name="affirm_all_done_streak">आप लगातार अच्छा कर रहे हैं</string>
     <string name="affirm_part_done">अच्छी शुरुआत — जारी रखें</string>
-    <string name="affirm_steps_done">आज आपके कदम पूरे हो गए</string>
     <string name="affirm_walking">आज सैर अच्छी रही</string>
     <string name="affirm_streak_waiting">आपका स्वागत है</string>
     <string name="affirm_welcome">आपको देखकर अच्छा लगा</string>
     <!-- TODO: native speaker check for the block above -->
     <string name="affirm_lets_go">चलिए शुरू करते हैं</string>
-    <string name="affirm_nearly">बस थोड़ा और</string>
-    <!-- TODO: native speaker check -->
 
     <!-- The home dashboard cards -->
     <string name="home_steps_card">आज के कदम</string>
-    <string name="home_steps_of_goal">%1$d में से</string>
     <!-- TODO: native speaker check for the block above -->
-    <string name="auth_tab_create">नया खाता</string> <!-- TODO: native speaker check -->
-    <string name="auth_tab_login">लॉग इन</string> <!-- TODO: native speaker check -->
-    <string name="auth_recover_title">वापसी पर स्वागत है</string> <!-- TODO: native speaker check -->
     <string name="settings_permissions">अनुमतियाँ</string> <!-- TODO: native speaker check -->
     <string name="settings_permissions_all_set">ऐप के पास फ़ोन से वह सब है जो चाहिए।</string> <!-- TODO: native speaker check -->
-    <string name="settings_theme">थीम</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme">रूप और अक्षरों का आकार</string> <!-- TODO: native speaker check -->
     <string name="settings_theme_system">फ़ोन के अनुसार</string> <!-- TODO: native speaker check -->
     <string name="settings_theme_light">हल्का</string> <!-- TODO: native speaker check -->
     <string name="settings_theme_dark">गहरा</string> <!-- TODO: native speaker check -->
-    <string name="settings_theme_hint">ऐप गहरे रंग के लिए बनाई गई है। तेज़ धूप में पढ़ना मुश्किल लगे तो हल्का चुनें।</string> <!-- TODO: native speaker check -->
+    <string name="settings_theme_hint">दिन की रोशनी में हल्का पढ़ना सबसे आसान है। तेज़ रोशनी वाली स्क्रीन से आँखें थकें तो गहरा चुनें।</string> <!-- TODO: native speaker check -->
     <string name="profile_no_name">आपकी प्रोफ़ाइल</string> <!-- TODO: native speaker check -->
     <string name="profile_member_since">%1$s से हमारे साथ</string> <!-- TODO: native speaker check -->
     <string name="profile_personal">निजी जानकारी</string> <!-- TODO: native speaker check -->
@@ -1322,8 +1074,8 @@
     <string name="perm_denied">अनुमति नहीं</string> <!-- TODO: native speaker check -->
     <string name="perm_allow">अनुमति दें</string> <!-- TODO: native speaker check -->
     <string name="backup_allowed">मेरा रिकॉर्ड सेव करें</string> <!-- TODO: native speaker check -->
-    <string name="backup_allowed_on">आपके व्यायाम, दवाइयों और प्रगति की एक प्रति क्लाउड (Google Firebase) में सहेजी जा सकती है — बैकअप जुड़ने के बाद हर दिन अपने आप, या जब भी आप \'अभी बैकअप लें\' दबाएँ।</string>
-    <string name="backup_allowed_off">कुछ भी इस फ़ोन से बाहर नहीं जाता। आपका रिकॉर्ड सिर्फ़ यहीं रहता है, इसलिए फ़ोन खोने पर वह भी चला जाएगा।</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed_on">आपके व्यायाम, दवाइयाँ और प्रगति क्लाउड (Google Firebase) में आपके खाते में सहेजे जाते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="backup_allowed_off">नए रिकॉर्ड सिर्फ़ इस फ़ोन पर रहते हैं, इसलिए फ़ोन खोने पर वे भी चले जाएँगे। जो पहले सहेजा गया था, वह नीचे से हटाने तक ऑनलाइन रहेगा।</string> <!-- TODO: native speaker check -->
     <string name="nav_workout">कसरत</string> <!-- TODO: native speaker check -->
     <string name="workout_exercises">कसरतें</string> <!-- TODO: native speaker check -->
     <string name="awards_title">इनाम</string> <!-- TODO: native speaker check -->
@@ -1343,13 +1095,7 @@
     <string name="award_fifty_detail">कुल मिलाकर पचास कसरतें पूरी कीं।</string> <!-- TODO: native speaker check -->
     <string name="award_first_activity">बाहर निकले</string> <!-- TODO: native speaker check -->
     <string name="award_first_activity_detail">आपने अपनी पहली सैर, दौड़ या सवारी दर्ज की।</string> <!-- TODO: native speaker check -->
-    <string name="award_first_steps">कदमों का लक्ष्य</string> <!-- TODO: native speaker check -->
-    <string name="award_first_steps_detail">आपने एक दिन अपना कदमों का लक्ष्य पूरा किया।</string> <!-- TODO: native speaker check -->
-    <string name="award_seven_steps">सात दिन कदम</string> <!-- TODO: native speaker check -->
-    <string name="award_seven_steps_detail">आपने सात दिन अपना कदमों का लक्ष्य पूरा किया।</string> <!-- TODO: native speaker check -->
-    <string name="award_thirty_steps">तीस दिन कदम</string> <!-- TODO: native speaker check -->
-    <string name="award_thirty_steps_detail">आपने तीस दिन अपना कदमों का लक्ष्य पूरा किया।</string> <!-- TODO: native speaker check -->
-    <string name="workout_no_plan">अभी कोई योजना नहीं। बनाने के लिए दबाएँ।</string> <!-- TODO: native speaker check -->
+    <string name="workout_no_plan">डॉक्टर की ओर से अभी कोई व्यायाम नहीं है।</string> <!-- TODO: native speaker check -->
     <string name="workout_all_done">आज का सब कुछ हो गया।</string> <!-- TODO: native speaker check -->
     <plurals name="workout_left_today">
         <item quantity="one">आज %1$d बाकी</item>
@@ -1370,7 +1116,6 @@
     <string name="walk_allow_location">स्थान की अनुमति दें</string> <!-- TODO: native speaker check -->
     <string name="home_steps_unit">कदम</string> <!-- TODO: native speaker check -->
     <string name="home_steps_spoken">आज %1$d कदम</string> <!-- TODO: native speaker check -->
-    <string name="home_steps_of_goal_spoken">आज %1$d कदम, %2$d के लक्ष्य में से</string> <!-- TODO: native speaker check -->
     <string name="level_heading">आपका स्तर</string> <!-- TODO: native speaker check -->
     <string name="level_short">स्तर %1$d</string> <!-- TODO: native speaker check -->
     <string name="home_level_badge">स्तर %1$d, %2$s</string> <!-- TODO: native speaker check -->
@@ -1414,7 +1159,6 @@
         <item quantity="other">%1$d दिन की लड़ी</item>
     </plurals>
     <string name="action_search">खोजें</string> <!-- TODO: native speaker check -->
-    <string name="action_edit_plan">प्लान बदलें</string> <!-- TODO: native speaker check -->
     <string name="search_exercises_hint">कसरतें खोजें</string> <!-- TODO: native speaker check -->
     <string name="search_workout_hint">कसरत खोजें</string> <!-- TODO: native speaker check -->
     <string name="search_nothing">इससे कुछ नहीं मिला।</string> <!-- TODO: native speaker check -->
@@ -1448,22 +1192,14 @@
     <string name="home_calories_hint">आज खर्च हुईं</string> <!-- TODO: native speaker check -->
     <string name="home_calories_no_weight">यह देखने के लिए अपना वज़न जोड़ें</string> <!-- TODO: native speaker check -->
     <string name="home_calories_spoken">आज %1$d किलोकैलोरी खर्च हुईं</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_title">दवाइयाँ</string> <!-- TODO: native speaker check -->
     <string name="home_meds_of">%1$d में से</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_hint">खुराक दर्ज करने के लिए छुएँ</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_spoken">आज %2$d में से %1$d खुराकें ली गईं</string> <!-- TODO: native speaker check -->
     <string name="detail_when_today">आज</string> <!-- TODO: native speaker check -->
     <string name="detail_when_yesterday">कल</string> <!-- TODO: native speaker check -->
     <string name="detail_when_days">%1$d दिन पहले</string> <!-- TODO: native speaker check -->
-    <string name="home_meds_none">दवा जोड़ने के लिए छुएँ</string> <!-- TODO: native speaker check -->
 
     <!-- ===== Added 2026-12-20: onboarding skip, lying exercises, tap counting, custom exercise, snooze/test reminder, battery, tablet stock, missed dose, pain scale, auto backup, account recovery, animations/text size, locked export copy ===== -->
     <!-- TODO: native speaker check -->
     <string name="onboarding_step_of">चरण %1$d / %2$d</string>
-    <!-- TODO: native speaker check -->
-    <string name="action_look_around_first">पहले ऐप देख लें — सेटअप बाद में करें</string>
-    <!-- TODO: native speaker check -->
-    <string name="onboarding_skip_detail">आप अपना नाम, योजना और दवाइयाँ कभी भी ऐप के अंदर से जोड़ सकते हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="ex_straight_leg_raise">सीधी टाँग उठाना (लेटकर)</string>
     <!-- TODO: native speaker check -->
@@ -1487,11 +1223,8 @@
     <!-- TODO: native speaker check -->
     <string name="summary_tap_counted">छूकर गिना गया, इसलिए तरीके और गति की सीमा की जाँच नहीं हुई।</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_add_custom">अपने डॉक्टर की अपनी कसरत जोड़ें</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_custom_detail">आपके डॉक्टर की शीट पर लिखी उस कसरत के लिए जो सूची में नहीं है। कैमरा इसे नहीं देख सकता, इसलिए आप दोहराव छूकर गिनेंगे।</string>
     <!-- TODO: native speaker check -->
-    <string name="plan_custom_name">कसरत का नाम, जैसा आपके डॉक्टर ने लिखा</string>
     <!-- TODO: native speaker check -->
     <string name="session_custom_detail">यह आपके डॉक्टर की अपनी कसरत है, इसलिए ऐप में इसकी तस्वीर नहीं है और कैमरा आपके तरीके की जाँच नहीं कर सकता। इसे वैसे ही करें जैसा आपको दिखाया गया था, और गिनने के लिए हर दोहराव के बाद बटन छुएँ।</string>
     <!-- TODO: native speaker check -->
@@ -1539,25 +1272,17 @@
     <!-- TODO: native speaker check -->
     <string name="ex_prone_knee_bend_why">यह बिस्तर पर टाँग का भार रहते हुए घुटने को धीरे-धीरे मोड़ने को कहती है। यह गति के लिए है, ताकत के लिए नहीं: यह उस अकड़े घुटने के लिए है जो अभी भार उठाने के लिए तैयार नहीं है।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_auto">हर दिन अपने-आप बैकअप करें</string>
+    <string name="backup_auto">बदलाव अपने-आप सहेजें</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
-    <string name="backup_auto_on">आपके रिकॉर्ड का बैकअप करीब दिन में एक बार होता है, ताकि खोया या टूटा फ़ोन उन्हें साथ न ले जाए। आप कभी भी \"अभी बैकअप करें\" दबा सकते हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="backup_auto_waiting">यह बैकअप जुड़ते ही शुरू होता है: एक बार \'अभी बैकअप लें\' दबाकर साइन इन करें। उसके बाद यह हर दिन अपने आप होता है।</string>
+    <string name="backup_auto_on">बदलाव करने के कुछ सेकंड बाद, या फ़ोन के दोबारा ऑनलाइन होने पर, वे आपके खाते में सहेजे जाते हैं।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_auto_off">अपने-आप बैकअप बंद है। आपके रिकॉर्ड का बैकअप सिर्फ़ तब होता है जब आप \"अभी बैकअप करें\" दबाते हैं।</string>
     <!-- TODO: native speaker check -->
     <string name="backup_auto_last_ok">अपने-आप बैकअप पिछली बार %1$s को काम किया।</string>
     <!-- TODO: native speaker check -->
-    <string name="backup_auto_last_failed">अपने-आप बैकअप पिछली बार %1$s को कोशिश हुई और काम नहीं किया। फिर से साइन इन करने के लिए \"अभी बैकअप करें\" दबाएँ।</string>
+    <string name="backup_auto_last_failed">अपने-आप बैकअप की पिछली कोशिश %1$s को हुई और काम नहीं किया। यह अपने-आप फिर कोशिश करेगा, या \"अभी बैकअप करें\" दबाएँ।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_recover_found_title">हमें आपके रिकॉर्ड मिल गए</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_found_body">आपके रिकॉर्ड का बैकअप %1$s को हुआ था। उन्हें इस फ़ोन पर वापस लाएँ? इस फ़ोन पर पहले से जो कुछ है, वह बदल दिया जाएगा।</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_bring_back">उन्हें वापस लाएँ</string>
-    <!-- TODO: native speaker check -->
-    <string name="auth_recover_not_now">अभी नहीं</string>
     <!-- TODO: native speaker check -->
     <string name="settings_animations_on">हिलती हुई कसरत की तस्वीरें</string>
     <!-- TODO: native speaker check -->
@@ -1593,31 +1318,18 @@
     <!-- TODO: native speaker check -->
     <string name="import_failed">वह फ़ाइल खुल नहीं सकी। पासवर्ड गलत हो सकता है, या फ़ाइल फ़िज़ियो साथी की नकल न हो।</string>
     <!-- TODO: native speaker check (machine-drafted login/signup strings) -->
-    <string name="err_wrong_email">यह ईमेल इस फ़ोन के खाते से मेल नहीं खाता। खाते का ईमेल आपके लिए पहले से भरा होता है — देखें कि वह बदला तो नहीं गया।</string>
-    <string name="err_wrong_password">इस खाते के लिए यह पासवर्ड सही नहीं है। आपने क्या लिखा है, यह देखने के लिए ‘दिखाएँ’ दबाएँ।</string>
-    <string name="auth_no_recovery_next">आप किसी और तरीके से भी अंदर जा सकते हैं:</string>
-    <string name="auth_no_recovery_backup">अगर आपने अपने रिकॉर्ड क्लाउड में बैकअप किए थे, तो सेटअप के समय Log in टैब से उन्हें वापस ला सकते हैं। बंद प्रति फ़ाइल नई शुरुआत के बाद बहाल की जा सकती है।</string>
-    <string name="auth_start_fresh">इस फ़ोन पर नई शुरुआत करें</string>
-    <string name="auth_start_fresh_title">नई शुरुआत करें?</string>
-    <string name="auth_start_fresh_text">इससे इस फ़ोन का खाता, प्लान, दवाइयाँ और इतिहास मिट जाएगा ताकि आप फिर से सेटअप कर सकें। यह वापस नहीं हो सकता। यह तभी करें जब आप किसी और तरीके से साइन इन न कर सकें।</string>
-    <string name="auth_skip_recovery_title">पासवर्ड रिकवरी छोड़ें?</string>
-    <string name="auth_skip_recovery_text">रिकवरी प्रश्न के बिना भूला हुआ पासवर्ड रीसेट नहीं हो सकता। आप इस फ़ोन पर इस खाते से हमेशा के लिए बाहर रह सकते हैं। इसे सेट करने में कुछ ही सेकंड लगते हैं।</string>
-    <string name="auth_skip_recovery_confirm">फिर भी छोड़ें</string>
-    <string name="auth_setup_recovery_instead">रिकवरी सेट करें</string>
-    <string name="auth_recovery_recommended">सलाह: अगर आप पासवर्ड भूल जाएँ, तो यही प्रश्न आपको वापस अंदर लाएगा।</string>
-    <string name="auth_account_exists">इस फ़ोन पर पहले से एक खाता है। नया बनाने के बजाय नीचे उसी में साइन इन करें।</string>
     <!-- ===== Family (linked caregiver) ===== -->
     <!-- TODO: native speaker check: machine-drafted Hindi for the family feature -->
-    <string name="family_title">परिवार और डॉक्टर</string>
-    <string name="family_intro">परिवार के किसी सदस्य या अपने डॉक्टर को बुलाएँ ताकि वे देख सकें कि आप कैसा कर रहे हैं। वे आपके व्यायाम, दवाएँ और प्रगति देख सकते हैं। वे स्वयं कुछ भी बदल नहीं सकते — डॉक्टर केवल बदलाव सुझा सकते हैं जिन्हें आप स्वीकार या अस्वीकार करें — और आप उन्हें कभी भी हटा सकते हैं।</string>
-    <string name="family_connect_first">परिवार साझाकरण आपके क्लाउड बैकअप से होता है, और बैकअप अभी जुड़ा नहीं है। सेटिंग्स में बैकअप खोलकर एक बार बैकअप लें। फिर यहाँ आकर परिवार को आमंत्रित करें।</string>
+    <string name="family_title">परिवार</string> <!-- TODO: native speaker check -->
+    <string name="family_intro">परिवार देख सकता है कि आप कैसे हैं: आपके व्यायाम, दवाएँ और प्रगति। वे केवल देख सकते हैं। आप किसी को भी कभी भी हटा सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="family_connect_first">साझा करना आपके ऑनलाइन बैकअप से होता है, और बैकअप अभी जुड़ा नहीं है। सेटिंग्स में बैकअप खोलकर एक बार बैकअप लें, फिर यहाँ लौटें।</string> <!-- TODO: native speaker check -->
     <string name="family_backup_turned_off">बैकअप बंद है, इसलिए कुछ भी साझा नहीं किया जा सकता। पहले बैकअप सेटिंग्स में \'मेरे रिकॉर्ड का बैकअप लें\' चालू करें।</string>
     <string name="family_open_backup">बैकअप सेटिंग्स खोलें</string>
     <string name="family_no_account">परिवार के साथ साझा करने के लिए आपका खाता और बैकअप चाहिए। इस फ़ोन पर अभी कोई खाता नहीं है, इसलिए साझा करने वाला कोई नहीं है।</string>
-    <string name="family_never_backed_up">आपने अभी तक बैकअप नहीं किया है, इसलिए परिवार को कुछ नहीं दिखेगा। बैकअप सेटिंग्स से एक बार बैकअप करें, फिर उन्हें बुलाएँ।</string>
+    <string name="family_never_backed_up">आपने अभी बैकअप नहीं लिया है, इसलिए उन्हें कुछ नहीं दिखेगा। सेटिंग्स में बैकअप से एक बार बैकअप लें।</string> <!-- TODO: native speaker check -->
     <string name="family_sign_in_prompt">यह देखने के लिए अपना पासवर्ड लिखें कि आपकी प्रगति कौन देख सकता है। यह सहेजा नहीं जाता।</string>
     <string name="family_google_prompt">आपने Google से साइन इन किया है, इसलिए लिखने के लिए कोई पासवर्ड नहीं है। Google आपसे पुष्टि करने को कहेगा कि यह आप ही हैं।</string>
-    <string name="family_show_links">परिवार के लिंक दिखाएँ</string>
+    <string name="family_show_links">कौन जुड़ा है, दिखाएँ</string> <!-- TODO: native speaker check -->
     <string name="family_invite">परिवार के सदस्य को बुलाएँ</string>
     <string name="family_invite_code_title">यह कोड साझा करें</string>
     <string name="family_invite_code_detail">परिवार का सदस्य Physio Saathi खोलकर \'मैं परिवार का सदस्य हूँ\' पर टैप करेगा, साइन इन करेगा और यह कोड लिखेगा। कोड एक बार काम करता है और %1$s को समाप्त हो जाता है।</string>
@@ -1630,7 +1342,7 @@
     <string name="family_linked_since">%1$s से जुड़े हैं</string>
     <string name="family_revoke">हटाएँ</string>
     <string name="family_revoke_title">%1$s को हटाएँ?</string>
-    <string name="family_revoke_body">वे अब आपके व्यायाम, दवाएँ या प्रगति नहीं देख सकेंगे। आपके फ़ोन पर कुछ नहीं बदलता।</string>
+    <string name="family_revoke_body">वे अब आपके व्यायाम, दवाइयाँ या प्रगति नहीं देख पाएँगे, और योजना नहीं भेज पाएँगे। इस फ़ोन की योजना जैसी है वैसी रहेगी।</string> <!-- TODO: native speaker check -->
     <string name="family_revoked">हटा दिया गया। वे अब आपकी प्रगति नहीं देख सकते।</string>
     <string name="caregiver_entry">मैं परिवार का सदस्य हूँ</string>
     <string name="caregiver_title">परिवार का सदस्य</string>
@@ -1673,12 +1385,11 @@
     <string name="err_code_format">वह कोड पूरा नहीं लगता। उसे जाँचकर फिर कोशिश करें।</string>
     <!-- ===== Doctor (linked) ===== -->
     <!-- TODO: native speaker check: machine-drafted Hindi for the doctor feature -->
-    <string name="doctor_entry">मैं डॉक्टर हूँ</string>
     <string name="doctor_title">डॉक्टर</string>
-    <string name="doctor_intro">अपने मरीज़ की रिकवरी देखें: पालन, सत्र, गति की सीमा, दर्द और दवाएँ, उनके अंतिम बैकअप के अनुसार। आप योजना में बदलाव का प्रस्ताव दे सकते हैं; मरीज़ के स्वीकार किए बिना कुछ नहीं बदलता।</string>
+    <string name="doctor_intro">अपने मरीज़ों की योजना लिखें और उनकी रिकवरी देखें: किए गए व्यायाम, जोड़ की गति, दर्द और दवाइयाँ, उनके पिछले बैकअप के अनुसार।</string> <!-- TODO: native speaker check -->
     <string name="family_invite_doctor">डॉक्टर को बुलाएँ</string>
     <string name="family_linked_doctors_title">डॉक्टर जो आपकी प्रगति देख सकते हैं</string>
-    <string name="doctor_share_text">मैं चाहता/चाहती हूँ कि आप Physio Saathi में मेरी रिकवरी देखें।\n1. ऐप खोलें और \'मैं डॉक्टर हूँ\' दबाएँ।\n2. साइन इन करें, या खाता बनाएँ।\n3. यह आमंत्रण कोड डालें: %1$s\nकोड %2$s को समाप्त होगा। आप मेरे व्यायाम, दवाइयाँ और प्रगति देख सकेंगे, और योजना बदलाव सुझा सकेंगे जिन्हें मैं स्वीकार या अस्वीकार करूँगा/करूँगी।</string>
+    <string name="doctor_share_text">मैं चाहता/चाहती हूँ कि आप Physio Saathi में मेरे डॉक्टर बनें।\n1. ऐप खोलें और लॉगिन पेज पर सबसे ऊपर डॉक्टर चुनें।\n2. लॉग इन करें, या खाता बनाएँ।\n3. यह कोड लिखें: %1$s\nकोड %2$s तक चलेगा। आप मेरे व्यायाम, दवाइयाँ और प्रगति देख सकेंगे, और मेरी योजना भेज सकेंगे।</string> <!-- TODO: native speaker check -->
     <string name="doctor_current_plan">वर्तमान योजना</string>
     <string name="doctor_plan_line">%1$s — %3$d के %2$d सेट, दिन में %4$d बार</string>
     <string name="doctor_current_medicines">वर्तमान दवाएँ</string>
@@ -1689,36 +1400,7 @@
     <string name="doctor_rom_none">अभी तक कोई मापा गया कोण नहीं है।</string>
     <string name="doctor_sessions_7d">सत्र, पिछले 7 दिन</string>
     <string name="doctor_sessions_30d">सत्र, पिछले 30 दिन</string>
-    <string name="doctor_propose_title">योजना में बदलाव का प्रस्ताव दें</string>
-    <string name="doctor_propose_detail">मरीज़ इसे सरल भाषा में देखता है और स्वीकार या अस्वीकार करता है। दवा के बदलाव केवल नोट में जाते हैं — वे कभी अपने आप लागू नहीं होते।</string>
     <string name="doctor_note_label">मरीज़ के लिए नोट</string>
-    <string name="doctor_add_exercise">प्रस्ताव में व्यायाम जोड़ें</string>
-    <string name="doctor_action_add">जोड़ें</string>
-    <string name="doctor_action_change">बदलें</string>
-    <string name="doctor_action_remove">हटाएँ</string>
-    <string name="doctor_send_proposal">प्रस्ताव भेजें</string>
-    <string name="doctor_proposal_sent">प्रस्ताव भेज दिया गया। मरीज़ अगली बार ऐप खोलने पर इसे देखेगा।</string>
-    <string name="doctor_sent_title">आपके भेजे गए प्रस्ताव</string>
-    <string name="doctor_status_pending">मरीज़ की प्रतीक्षा में</string>
-    <string name="doctor_status_accepted">स्वीकार किया गया</string>
-    <string name="doctor_status_declined">अस्वीकार किया गया</string>
-    <string name="doctor_proposal_empty">पहले नोट लिखें या व्यायाम में बदलाव जोड़ें।</string>
-    <string name="doctor_proposal_invalid">वह प्रस्ताव इस रूप में नहीं भेजा जा सकता। नोट की लंबाई और संख्याएँ जाँचें।</string>
-    <string name="proposal_pending_title">आपके डॉक्टर के सुझाव</string>
-    <string name="proposal_from">%1$s की ओर से</string>
-    <string name="proposal_add_line">%1$s जोड़ें: %3$d के %2$d सेट, दिन में %4$d बार</string>
-    <string name="proposal_change_line">%1$s को %3$d के %2$d सेट, दिन में %4$d बार में बदलें</string>
-    <string name="proposal_remove_line">%1$s को आपकी योजना से हटाएँ</string>
-    <string name="proposal_side_left">(बाईं ओर)</string>
-    <string name="proposal_side_right">(दाईं ओर)</string>
-    <string name="proposal_medicines_note">दवा के बदलाव केवल नोट में हैं — आपकी दवाओं के बारे में कुछ नहीं बदलता जब तक आप स्वयं न बदलें।</string>
-    <string name="proposal_accept">स्वीकार करें और मेरी योजना अपडेट करें</string>
-    <string name="proposal_decline">अस्वीकार करें</string>
-    <string name="proposal_applied">आपकी योजना अपडेट हो गई है।</string>
-    <string name="proposal_applied_some_skipped">आपकी योजना अपडेट हो गई है। %1$d बदलाव लागू नहीं किए जा सके।</string>
-    <string name="proposal_declined">अस्वीकार किया गया। आपकी योजना अपरिवर्तित है।</string>
-    <string name="proposal_no_longer_available">वह सुझाव अब उपलब्ध नहीं है। डॉक्टर को हटाया गया होगा।</string>
-    <string name="home_proposal_banner">आपके डॉक्टर ने आपकी योजना में बदलाव सुझाया है। देखने के लिए टैप करें।</string>
     <string name="family_pending_family">परिवार का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
     <string name="family_pending_doctor">डॉक्टर का एक आमंत्रण इस्तेमाल होने की प्रतीक्षा में है। यह %1$s को समाप्त हो जाता है। अगर कोड खो गया है, तो इसे रद्द करके नया बनाएँ।</string>
     <string name="doctor_no_plan">योजना में कोई व्यायाम नहीं है।</string>
@@ -1736,19 +1418,7 @@
     <string name="caregiver_backup_on">आखिरी बैकअप %1$s</string> <!-- TODO: native speaker check -->
     <string name="caregiver_no_backup_short">अभी कोई बैकअप नहीं</string> <!-- TODO: native speaker check -->
     <string name="caregiver_of_10">10 में से</string> <!-- TODO: native speaker check -->
-    <string name="doctor_in_plan">मौजूदा योजना में है</string> <!-- TODO: native speaker check -->
-    <string name="doctor_not_in_plan">मौजूदा योजना में नहीं है</string> <!-- TODO: native speaker check -->
-    <string name="doctor_diff_title">मरीज़ को क्या दिखेगा</string> <!-- TODO: native speaker check -->
-    <string name="doctor_diff_now">अभी: %1$s</string> <!-- TODO: native speaker check -->
-    <string name="doctor_diff_proposed">प्रस्तावित: %1$s</string> <!-- TODO: native speaker check -->
-    <string name="doctor_diff_removed">योजना से हटाया जाएगा</string> <!-- TODO: native speaker check -->
-    <string name="doctor_diff_no_change">यह मौजूदा योजना जैसा ही है, इसलिए इससे कुछ नहीं बदलेगा।</string> <!-- TODO: native speaker check -->
     <string name="doctor_note_too_long">नोट बहुत लंबा है। इसे %1$d अक्षरों या उससे कम में छोटा करें।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_proposal_too_many">एक प्रस्ताव में बहुत ज़्यादा व्यायाम बदलाव हैं। कुछ को अलग से भेजें।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_proposal_duplicate">एक ही व्यायाम दो बार आ गया है। हर व्यायाम और दिशा के लिए एक ही बदलाव रखें।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_proposal_unknown">इनमें से एक व्यायाम ऐप में नहीं है, इसलिए उसे जोड़ा नहीं जा सकता।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_proposal_numbers">सेट, दोहराव और दिन में कितनी बार — इन्हें जाँचें, इनमें से एक अनुमत सीमा से बाहर है।</string> <!-- TODO: native speaker check -->
-    <string name="doctor_proposal_note_count">%2$d में से %1$d अक्षर</string> <!-- TODO: native speaker check -->
     <string name="doctor_rom_values">नवीनतम %1$d°, पहले का औसत %2$d°</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_step_up">सीढ़ी पर चढ़ना</string>
@@ -1823,61 +1493,34 @@
     <string name="ex_step_jack_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
     <string name="ex_step_jack_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_block_recent_pain">हाल के सत्रों में दर्द ज़्यादा रहा, इसलिए कठिन व्यायाम रुकेगा। हल्की गति अभी भी दी गई है।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_block_advanced_early">उन्नत व्यायाम: ठीक होने तक प्रतीक्षा करें (छह सप्ताह से अधिक) और फ़िज़ियोथेरेपिस्ट की सहमति लें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_block_advanced_pain">उन्नत व्यायाम: आराम का दर्द और हाल का दर्द शांत होने तक प्रतीक्षा करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_block_advanced_record">उन्नत व्यायाम: पहले वर्तमान योजना नियमित रूप से कम दर्द के साथ करने का रिकॉर्ड बनाएँ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_block_advanced_steady">उन्नत व्यायाम: स्वतंत्र और स्थिर खड़े होना आवश्यक है।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_caution_advanced">उन्नत — केवल फ़िज़ियोथेरेपिस्ट की सहमति से। दर्द बढ़े तो रुक जाएँ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_caution_older_advanced">आपकी आयु में पास सहारा रखें और धीरे-धीरे बढ़ें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_caution_pain_rising">आपका दर्द हाल में बढ़ा है। हल्का रखें और फ़िज़ियोथेरेपिस्ट को बताएँ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_caution_weight_falling">आपका वजन तेज़ी से घटा है। उन्नत व्यायाम के लिए पर्याप्त भोजन और आराम चाहिए।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_reason_record">आप योजना नियमित रूप से शांत दर्द के साथ कर रहे हैं।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_reason_steps_low">आपके दैनिक कदम कम हैं, इसलिए रोज़ की गति सबसे महत्वपूर्ण है।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_reason_steps_high">आपके दैनिक कदम दिखाते हैं कि आप कठिन व्यायाम पर विचार कर सकते हैं।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_reason_range_good">इस व्यायाम में आपकी मापी गई गति लक्ष्य के पास पहुँच रही है।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_note_advanced">उन्नत व्यायाम केवल इसलिए दिखाए गए हैं क्योंकि आपका रिकॉर्ड इसका समर्थन करता है। केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="rec_note_pain_high">हाल का दर्द ज़्यादा रहा है। दर्द नया, तेज़ या बढ़ता हो तो डॉक्टर या फ़िज़ियोथेरेपिस्ट से संपर्क करें।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="advisor_advanced_label">उन्नत — केवल फ़िज़ियोथेरेपिस्ट की सहमति से</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_title">AI सुझाव (वैकल्पिक)</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_button">AI से मेरे लिए क्रम लगवाएँ</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_busy">AI से पूछ रहे हैं…</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_consent_title">विवरण Google AI को भेजें?</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_consent_body">केवल ये भेजे जाते हैं: आयु, ऊँचाई, वजन, लक्ष्य, प्रभावित भाग, दर्द और हाल की प्रगति के आँकड़े। नाम, ईमेल या फ़ोन नहीं। यह Google के मुफ़्त AI स्तर का उपयोग करता है; Google मुफ़्त स्तर की सामग्री अपने उत्पाद सुधारने में उपयोग कर सकता है। सुझाव पहले ऐप के सुरक्षा नियमों से जाँचे जाते हैं, और Add दबाए बिना कुछ नहीं जुड़ता।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_consent_yes">हाँ, AI से पूछें</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_consent_no">नहीं, डिवाइस पर ही रखें</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_source_on_device">सुझाव इस फ़ोन के अपने नियमों से हैं। कुछ भी कहीं नहीं भेजा गया।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_source_ai">AI सुझाव — अपने फ़िज़ियोथेरेपिस्ट को दिखाएँ। फ़ोन के सुरक्षा नियमों से जाँचा गया।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_source_ai_cached">आज पहले का AI सुझाव — अपने फ़िज़ियोथेरेपिस्ट को दिखाएँ। फ़ोन के सुरक्षा नियमों से जाँचा गया।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_source_fallback">AI उपलब्ध नहीं था, इसलिए ये फ़ोन के अपने सुझाव हैं।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="advisor_ai_reason">AI का कारण</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="detail_tab_video">वीडियो</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1892,19 +1535,15 @@
     <string name="session_tap_only_note">यह व्यायाम टैप करके गिना जाता है। कैमरा इसे सही ढंग से नहीं गिन सकता, इसलिए यह आपकी मुद्रा नहीं जाँचता।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="profile_goal_note">लक्ष्य बदलने से सुझाए गए व्यायाम बदलते हैं। आपकी योजना नहीं बदलती।</string>
+    <string name="profile_goal_note">इससे आपके डॉक्टर की योजना नहीं बदलती। इससे केवल तय होता है कि प्रगति में आपको क्या दिखेगा।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="profile_clear_visit">अगली मुलाकात की तारीख हटाएँ</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="add_sheet_steps_title">चलने / दौड़ने का कदम लक्ष्य</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="add_sheet_steps_label">प्रति दिन कदम</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="add_sheet_steps_range">%1$d से %2$d कदम के बीच</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="add_sheet_steps_save">कदम लक्ष्य सहेजें</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="settings_change_goal">लक्ष्य बदलें</string>
+    <string name="settings_change_goal">मैं ऐप क्यों इस्तेमाल करता/करती हूँ</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="award_fortnight">दो हफ़्ते</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1946,9 +1585,7 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="award_medicine_month_detail">लगातार तीस दिन हर निर्धारित खुराक ली।</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="award_sixty_steps">साठ कदम वाले दिन</string>
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="award_sixty_steps_detail">आप साठ दिनों में अपने कदम लक्ष्य तक पहुँचे।</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="award_rom_best">गति का नया रिकॉर्ड</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -2007,4 +1644,148 @@
     <string name="day_detail_awards">इस दिन मिले पुरस्कार</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="day_detail_steps">कदम: %1$d</string>
+    <string name="auth_login_with_email">ईमेल से लॉग इन करें</string> <!-- TODO: native speaker check -->
+    <string name="auth_login_with_google">Google से लॉग इन करें</string> <!-- TODO: native speaker check -->
+    <string name="auth_login_subtitle">Physio Saathi में लॉग इन करें</string> <!-- TODO: native speaker check -->
+    <string name="auth_no_account_prompt">खाता नहीं है?</string> <!-- TODO: native speaker check -->
+    <string name="auth_have_account_prompt">पहले से खाता है?</string> <!-- TODO: native speaker check -->
+    <string name="auth_sign_up">साइन अप करें</string> <!-- TODO: native speaker check -->
+    <string name="auth_log_in">लॉग इन करें</string> <!-- TODO: native speaker check -->
+    <string name="auth_login_refused">वह ईमेल और पासवर्ड स्वीकार नहीं हुए। अगर आप नए हैं, या खाता ऐप के पुराने संस्करण में बनाया था, तो पहले साइन अप करें।</string> <!-- TODO: native speaker check -->
+    <string name="field_error_spoken">कृपया इस खाने को जाँचें</string>
+
+    <!-- The login page: patient or doctor, and what can go wrong. -->
+    <string name="auth_role_patient">मरीज़</string> <!-- TODO: native speaker check -->
+    <string name="auth_role_doctor">डॉक्टर</string> <!-- TODO: native speaker check -->
+    <string name="auth_login_subtitle_doctor">अपने मरीज़ों को देखने के लिए लॉग इन करें</string> <!-- TODO: native speaker check -->
+    <string name="auth_send_reset">मुझे ईमेल पर लिंक भेजें</string> <!-- TODO: native speaker check -->
+    <string name="auth_reset_sent">अगर %1$s का खाता है, तो नया पासवर्ड रखने का लिंक ईमेल पर भेज दिया गया है। स्पैम फ़ोल्डर भी देखें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_is_doctor_account">यह डॉक्टर का खाता है। ऊपर डॉक्टर चुनें, फिर दोबारा लॉग इन करें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_is_patient_account">यह मरीज़ का खाता है। ऊपर मरीज़ चुनें, फिर दोबारा लॉग इन करें। डॉक्टर के लिए अलग ईमेल से खाता चाहिए।</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_password_account">इस ईमेल का खाता पहले से पासवर्ड के साथ बना है। ईमेल और पासवर्ड से लॉग इन करें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_err_offline">लॉग इन करने के लिए इंटरनेट चाहिए। कनेक्शन जाँचकर फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_err_not_set_up">ऐप का यह संस्करण लॉग इन सेवा से जुड़ा नहीं है, इसलिए इससे कोई लॉग इन नहीं कर सकता।</string> <!-- TODO: native speaker check -->
+    <string name="auth_err_problem">लॉग इन करते समय कुछ गड़बड़ हो गई। एक मिनट बाद फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_online_note">आपके व्यायाम, दवाइयाँ और प्रगति आपके ऑनलाइन खाते (Google Firebase) में सहेजे जाते हैं। इसे सेटिंग्स में बंद कर सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="auth_online_note_doctor">मरीज़ के आमंत्रण कोड देने के बाद ही आप उन्हें देख पाएँगे। आपका नाम और ईमेल ऑनलाइन (Google Firebase) सहेजे जाते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_owner_title">इस फ़ोन में किसी और के रिकॉर्ड हैं</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_owner_text">इस फ़ोन की योजना और इतिहास %1$s के हैं। आगे बढ़ने पर वे इस फ़ोन से हट जाएँगे। जो ऑनलाइन सहेजा नहीं गया, वह खो जाएगा।\n\nउन्हें रखने के लिए रद्द करें और %1$s से लॉग इन करें।</string> <!-- TODO: native speaker check -->
+    <string name="auth_other_owner_replace">उन्हें हटाकर आगे बढ़ें</string> <!-- TODO: native speaker check -->
+    <string name="auth_google_account_note">आप गूगल से लॉग इन करते हैं, इसलिए पासवर्ड आपके गूगल खाते में बदला जाता है।</string> <!-- TODO: native speaker check -->
+    <string name="backup_delete_google_prompt">यह आप ही हैं, यह साबित करने के लिए गूगल आपसे खाता चुनने को कहेगा।</string> <!-- TODO: native speaker check -->
+    <string name="backup_err_signed_out">आप अब ऑनलाइन लॉग इन नहीं हैं। सेटिंग्स में साइन आउट करें, फिर दोबारा लॉग इन करें। आपके रिकॉर्ड इस फ़ोन पर रहेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="backup_err_too_soon">यह अभी-अभी सहेजा गया है। आधा मिनट रुककर फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+
+    <!-- Patient and doctor IDs, and a doctor asking to add a patient -->
+    <string name="share_id_title_patient">आपकी मरीज़ आईडी</string> <!-- TODO: native speaker check -->
+    <string name="share_id_title_doctor">आपकी डॉक्टर आईडी</string> <!-- TODO: native speaker check -->
+    <string name="share_id_detail_patient">यह आईडी अपने डॉक्टर को दें ताकि वे आपको जोड़ने का अनुरोध भेज सकें। केवल आईडी से उन्हें कुछ नहीं दिखता। आपके स्वीकार करने के बाद ही वे आपके रिकॉर्ड देख सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_detail_doctor">अपने मरीज़ को यह आईडी बताएँ। यह आपके अनुरोध पर दिखती है, ताकि वे जाँच सकें कि अनुरोध सचमुच आपका है।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_share">मेरी आईडी साझा करें</string> <!-- TODO: native speaker check -->
+    <string name="share_id_text_patient">मेरी Physio Saathi मरीज़ आईडी %1$s है। ऐप में \'मरीज़ जोड़ें\' पर टैप करके इसे लिखें।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_text_doctor">मेरी Physio Saathi डॉक्टर आईडी %1$s है। स्वीकार करने से पहले देख लें कि मेरे अनुरोध पर यही आईडी है।</string> <!-- TODO: native speaker check -->
+    <string name="share_id_unavailable">आपकी आईडी लोड नहीं हो सकी। अपना इंटरनेट जाँचें, फिर यह पेज दोबारा खोलें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_your_id">आपकी आईडी: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="doctor_add_patient">मरीज़ जोड़ें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_add_detail">अपने मरीज़ से उनकी आईडी माँगें। वह उनके ऐप में सेटिंग्स में सबसे ऊपर और उनकी प्रोफ़ाइल पर है। उनके स्वीकार करने के बाद आप उनकी प्रगति देख सकेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_patient_id_label">मरीज़ आईडी</string> <!-- TODO: native speaker check -->
+    <string name="doctor_patient_id_hint">यह %1$s जैसी दिखती है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_patient_id_invalid">यह मरीज़ आईडी नहीं है। हर अक्षर और अंक जाँचें। यह %1$s जैसी दिखती है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_send">अनुरोध भेजें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_sent">%1$s को अनुरोध भेजा गया। ऐप खोलने पर उन्हें यह दिखेगा।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_requests_title">आपके भेजे अनुरोध</string> <!-- TODO: native speaker check -->
+    <string name="doctor_requests_waiting">जवाब की प्रतीक्षा में अनुरोध: %1$d</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_waiting">मरीज़ की प्रतीक्षा में। %1$s को भेजा।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_declined">%1$s को अस्वीकार किया। एक दिन बाद आप फिर पूछ सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_withdraw">वापस लें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_withdrawn">अनुरोध वापस लिया गया।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_request_accepted">%1$s ने स्वीकार किया। अब आप उनकी रिकवरी देख सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_by_code_title">या आमंत्रण कोड इस्तेमाल करें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_by_code_detail">अगर मरीज़ ने आपको कोड भेजा है, तो उसे यहाँ लिखें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_no_patients">अभी आपका कोई मरीज़ नहीं है। किसी मरीज़ से उनकी आईडी पूछें और उन्हें अनुरोध भेजें।</string> <!-- TODO: native speaker check -->
+    <string name="request_title">एक डॉक्टर आपको मरीज़ के रूप में जोड़ना चाहते हैं</string> <!-- TODO: native speaker check -->
+    <string name="request_sees">स्वीकार करने पर वे आपका नाम, ईमेल, व्यायाम, दवाइयाँ और प्रगति देख सकेंगे। आपके व्यायाम और दवाइयाँ भी वही तय करेंगे: उनकी भेजी योजना इस फ़ोन पर अपने आप शुरू होगी। आप उन्हें कभी भी हटा सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="request_check">कोई भी डॉक्टर के रूप में साइन अप कर सकता है। तभी स्वीकार करें जब आप उन्हें जानते हों और ऊपर की आईडी वही हो जो उन्होंने आपको बताई।</string> <!-- TODO: native speaker check -->
+    <string name="request_accept">स्वीकार करें</string> <!-- TODO: native speaker check -->
+    <string name="request_accepted">स्वीकार किया गया। आपके डॉक्टर अब आपकी प्रगति देख सकते हैं और योजना भेज सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="request_declined">अस्वीकार किया गया। वे कुछ नहीं देख सकते।</string> <!-- TODO: native speaker check -->
+    <string name="home_request_title">एक डॉक्टर आपको जोड़ना चाहते हैं</string> <!-- TODO: native speaker check -->
+    <string name="home_request_banner">कौन हैं यह देखने और स्वीकार या अस्वीकार करने के लिए टैप करें।</string> <!-- TODO: native speaker check -->
+    <string name="err_share_id_not_found">इस आईडी का कोई मरीज़ नहीं है। उनसे पूछकर जाँचें और फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="err_request_waiting">आप इस मरीज़ से पहले ही पूछ चुके हैं। उन्होंने अभी जवाब नहीं दिया है।</string> <!-- TODO: native speaker check -->
+    <string name="err_request_declined">इस मरीज़ ने आपका अनुरोध अस्वीकार किया। उसके एक दिन बाद आप फिर पूछ सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="err_request_too_soon">आपने अभी एक अनुरोध भेजा है। कुछ सेकंड रुककर फिर कोशिश करें।</string> <!-- TODO: native speaker check -->
+    <string name="err_request_gone">वह अनुरोध अब नहीं है। हो सकता है डॉक्टर ने उसे वापस ले लिया हो।</string> <!-- TODO: native speaker check -->
+
+    <!-- The plan from the doctor. -->
+    <string name="channel_plan">डॉक्टर की योजना</string> <!-- TODO: native speaker check -->
+    <string name="plan_news_title">आपके डॉक्टर ने आपकी योजना बदली है</string> <!-- TODO: native speaker check -->
+    <string name="plan_news_title_named">%1$s ने आपकी योजना बदली है</string> <!-- TODO: native speaker check -->
+    <string name="notif_plan_text">क्या बदला है, यह देखने के लिए ऐप खोलें।</string> <!-- TODO: native speaker check -->
+    <string name="plan_news_added">नया: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="plan_news_changed">बदला गया: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="plan_news_stopped">बंद किया गया: %1$s</string> <!-- TODO: native speaker check -->
+    <string name="plan_news_note">आपके डॉक्टर ने एक नई बात लिखी है।</string> <!-- TODO: native speaker check -->
+    <string name="action_see_plan">मेरी योजना देखें</string> <!-- TODO: native speaker check -->
+    <string name="err_plan_changed">आपके खोलने के बाद यह योजना कहीं और से बदली गई है। ताज़ा योजना खोलें, फिर अपने बदलाव दोबारा करें।</string> <!-- TODO: native speaker check -->
+    <string name="err_plan_too_soon">अभी-अभी एक योजना भेजी गई है। कुछ सेकंड रुककर दोबारा भेजें।</string> <!-- TODO: native speaker check -->
+    <string name="plan_medicine_needs_dose">खुराक लिखें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_title">इस मरीज़ की योजना</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_write">योजना बनाएँ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_change">योजना बदलें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_none">अभी कोई योजना नहीं भेजी गई है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_received">%1$s को भेजी गई। यह मरीज़ के फ़ोन पर पहुँच गई है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_on_its_way">%1$s को भेजी गई। मरीज़ के फ़ोन पर अभी नहीं पहुँची है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_load_again">ताज़ा योजना खोलें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_send">योजना भेजें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_explain">यह मरीज़ की पूरी योजना है। यह उनकी अभी की योजना की जगह लेगी और उनके फ़ोन पर अपने आप शुरू हो जाएगी।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_find_exercise">व्यायाम का नाम</string> <!-- TODO: native speaker check -->
+    <string name="doctor_add_custom">\"%1$s\" जोड़ें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_custom_detail">यह ऐप की सूची में नहीं है। मरीज़ को इसका चलता चित्र या कैमरा नहीं मिलेगा, वे टैप करके गिनेंगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_note_count">%2$d में से %1$d अक्षर</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_confirm_title">यह योजना %1$s को भेजें?</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_confirm_detail">यह उनके फ़ोन पर अपने आप शुरू होगी, और दवा के रिमाइंडर इसी के अनुसार आएँगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_leave_title">बिना भेजे बाहर जाएँ?</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_leave_detail">यहाँ किए गए बदलाव मिट जाएँगे।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_leave">बाहर जाएँ</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_keep_writing">लिखना जारी रखें</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_too_many_exercises">एक योजना में ज़्यादा से ज़्यादा %1$d व्यायाम हो सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_too_many_medicines">एक योजना में ज़्यादा से ज़्यादा %1$d दवाइयाँ हो सकती हैं।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_empty">पहले कोई व्यायाम, दवा या बात जोड़ें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_same_exercise">एक ही व्यायाम योजना में एक ही तरफ़ के लिए दो बार है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_same_medicine">एक ही दवा योजना में एक ही खुराक के साथ दो बार है।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_check_exercise">सेट, दोहराव और दिन में कितनी बार, यह जाँचें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_check_medicine">हर दवा का नाम और दिन में एक से आठ समय होने चाहिए।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_plan_sent">योजना %1$s को भेज दी गई।</string> <!-- TODO: native speaker check -->
+    <string name="plan_updated">%1$s को भेजी गई</string> <!-- TODO: native speaker check -->
+    <string name="plan_ask_doctor">यह योजना सिर्फ़ आपके डॉक्टर बदल सकते हैं। कुछ ठीक न लगे तो उनसे पूछें।</string> <!-- TODO: native speaker check -->
+    <string name="plan_none_yet">आपके डॉक्टर ने अभी योजना नहीं भेजी है। उन्हें अपनी आईडी दें और उनका अनुरोध स्वीकार करें। फिर आपकी योजना यहाँ दिखेगी।</string> <!-- TODO: native speaker check -->
+    <string name="plan_old_items">ये पहले इस फ़ोन पर जोड़े गए थे। आपके डॉक्टर की पहली योजना इनकी जगह लेगी। तब तक जो नहीं चाहिए, उसे हटा सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="progress_activity_title">चलना और गतिविधि</string> <!-- TODO: native speaker check -->
+    <string name="progress_ask_doctor">अपने डॉक्टर से पूछें कि क्या योजना बदलनी चाहिए।</string> <!-- TODO: native speaker check -->
+    <string name="workout_other_activities">दूसरी गतिविधियाँ</string> <!-- TODO: native speaker check -->
+    <string name="setup_doctor_title">आपकी योजना आपके डॉक्टर से आती है</string> <!-- TODO: native speaker check -->
+    <string name="setup_doctor_detail">डॉक्टर का अनुरोध स्वीकार करने के बाद, उनके चुने हुए व्यायाम और दवाइयाँ ऐप में अपने आप दिखेंगी।</string> <!-- TODO: native speaker check -->
+    <string name="home_today_exercises">आज के व्यायाम</string> <!-- TODO: native speaker check -->
+    <string name="home_plan_nothing_today">आपके डॉक्टर की योजना में आज करने के लिए कुछ नहीं है।</string> <!-- TODO: native speaker check -->
+    <string name="request_decline">अस्वीकार करें</string> <!-- TODO: native speaker check -->
+    <plurals name="plan_needs_update">
+        <item quantity="one">इस योजना के %1$d व्यायाम के लिए ऐप का नया संस्करण चाहिए। इसे देखने के लिए Physio Saathi अपडेट करें।</item> <!-- TODO: native speaker check -->
+        <item quantity="other">इस योजना के %1$d व्यायामों के लिए ऐप का नया संस्करण चाहिए। इन्हें देखने के लिए Physio Saathi अपडेट करें।</item> <!-- TODO: native speaker check -->
+    </plurals>
+
+    <!-- Settings, with the doctor first. -->
+    <string name="settings_group_doctor">आपके डॉक्टर की योजना</string> <!-- TODO: native speaker check -->
+    <string name="settings_group_exercise">व्यायाम के दौरान</string> <!-- TODO: native speaker check -->
+    <string name="settings_group_account">आप और आपके रिकॉर्ड</string> <!-- TODO: native speaker check -->
+    <string name="settings_group_phone">यह फ़ोन</string> <!-- TODO: native speaker check -->
+    <string name="settings_doctor_waiting">अपनी योजना पाने के लिए उन्हें अपनी मरीज़ आईडी दें</string> <!-- TODO: native speaker check -->
+    <string name="settings_report_detail">व्यायाम, दवाएँ, दर्द और कदम</string> <!-- TODO: native speaker check -->
+    <string name="settings_reminders_detail">आपके व्यायाम और दवाओं के लिए</string> <!-- TODO: native speaker check -->
+    <string name="settings_family_detail">कौन देख सकता है कि आप कैसे हैं</string> <!-- TODO: native speaker check -->
+    <string name="settings_visit_detail">होम पर यह तारीख़ दिखती है, साथ ले जाने की रिपोर्ट के साथ।</string> <!-- TODO: native speaker check -->
+    <string name="settings_exercise_reminders_hint">व्यायाम आपके डॉक्टर की योजना से आते हैं। याद दिलाने का समय आप चुनें।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_link_title">मेरे डॉक्टर</string> <!-- TODO: native speaker check -->
+    <string name="doctor_link_intro">आपके डॉक्टर आपकी योजना लिखते हैं: आपके व्यायाम, दवाएँ और एक नोट। वे जो भेजते हैं वह इस फ़ोन पर अपने आप शुरू होता है, और वे देख सकते हैं कि आप कैसे हैं। आप उन्हें कभी भी हटा सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="doctor_none_linked">अभी कोई डॉक्टर नहीं जुड़ा है। अपने डॉक्टर को ऊपर दी गई आईडी दें। उनका अनुरोध फिर यहाँ और होम पर दिखेगा।</string> <!-- TODO: native speaker check -->
 </resources>

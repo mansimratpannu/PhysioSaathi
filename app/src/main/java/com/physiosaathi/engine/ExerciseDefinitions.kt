@@ -49,8 +49,7 @@ enum class Effort {
     STRENGTHENING,
 
     /**
-     * High activity / advanced. Only ever suggested when the patient's record
-     * shows readiness, and always labelled advanced (see Recommender).
+     * High activity / advanced, for a patient whose doctor judges them ready for it.
      */
     HIGH_ACTIVITY,
 }
@@ -82,7 +81,7 @@ data class FormCheck(
  *   information, never a claim about any one person: the app does not prescribe, and the
  *   text is written to survive a physiotherapist reading it over a patient's shoulder.
  * @param oneSided true if the doctor prescribes it for one side, so the plan asks "left or right?".
- * @param bodyPart what the exercise is for. Read by the advisor (see domain/Recommender.kt).
+ * @param bodyPart what the exercise is for.
  * @param posture the position the written steps ask for.
  * @param carriesBodyWeight true when the patient's own weight goes through the healing joint.
  * @param needsSteadyFooting true when the body is balanced on one leg or up on the toes.

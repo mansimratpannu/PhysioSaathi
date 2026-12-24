@@ -1,35 +1,30 @@
 package com.physiosaathi.ui.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.annotation.DrawableRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,59 +37,74 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.settings.UserSettings
+import com.physiosaathi.domain.Goal
+import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncOutcome
 import com.physiosaathi.ui.account.PasswordField
 import com.physiosaathi.ui.account.ProblemText
+import com.physiosaathi.ui.caregiver.FamilySection
+import com.physiosaathi.ui.caregiver.ShareIdCard
 import com.physiosaathi.ui.components.BottomTab
+import com.physiosaathi.ui.components.DateField
 import com.physiosaathi.ui.components.LanguagePicker
+import com.physiosaathi.ui.components.MenuRow
+import com.physiosaathi.ui.components.Panel
 import com.physiosaathi.ui.components.PermissionState
 import com.physiosaathi.ui.components.PhysioTabBar
 import com.physiosaathi.ui.components.PhysioTopBar
-import com.physiosaathi.domain.Goal
-import com.physiosaathi.ui.components.DateField
 import com.physiosaathi.ui.components.RadioOptions
-import androidx.compose.material3.RadioButton
+import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.components.TimeChips
+import com.physiosaathi.ui.components.WarningCard
+import com.physiosaathi.ui.components.formatDate
 import com.physiosaathi.ui.components.rememberCameraPermission
 import com.physiosaathi.ui.components.rememberExactAlarmPermission
 import com.physiosaathi.ui.components.rememberNotificationPermission
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.ui.theme.ThemeChoice
 import com.physiosaathi.ui.walk.rememberLocationPermission
 import com.physiosaathi.ui.walk.rememberStepPermission
 import java.text.DateFormat
+import java.time.LocalDate
 import java.util.Date
 
 /**
  * What each row of the settings list opens.
  *
- * One screen with an argument rather than eight routes: every one of these is the same shape
- * -- a title and a handful of controls -- and eight near-identical nav entries would drift.
+ * One screen with an argument rather than a route each: every one of these is the same shape
+ * -- a title and a handful of controls -- and a dozen near-identical nav entries would drift.
  */
-enum class SettingsSection { ACCOUNT, GOAL, LANGUAGE, PERMISSIONS, NOTIFICATIONS, THEME, BACKUP, FAMILY, SOUNDS, CAMERA }
+enum class SettingsSection {
+    DOCTOR, VISIT, NOTIFICATIONS,
+    SOUNDS, CAMERA,
+    ACCOUNT, FAMILY, BACKUP, GOAL,
+    LANGUAGE, THEME, PERMISSIONS,
+}
 
 /**
- * Settings: a list of rows, each opening one thing.
+ * Settings: the doctor first, then everything else.
  *
- * It used to be every control on one scrolling page, which meant a control used every day
- * and one touched once sat the same distance from the patient's eye. A list says what the app
- * can be told without making anybody read it all.
+ * The app is about the plan a doctor sends, so the top of this page is what makes that work: the
+ * ID to give them, who they are, the next visit with the report to take along, and the reminders
+ * for what they asked for. How the app looks and sounds comes after it.
  *
- * What is NOT here is as deliberate as what is. Who the patient is, their measurements and
- * their account live in Profile; the step goal lives with the plan it belongs to. Settings is
- * for the app's own behaviour.
+ * Nothing here changes the plan. That is the doctor's, and My plan says so.
  */
 @Composable
 fun SettingsScreen(
@@ -103,10 +113,13 @@ fun SettingsScreen(
     onOpen: (SettingsSection) -> Unit,
     onDataCleared: () -> Unit,
     onOpenCaregiver: () -> Unit = {},
-    onOpenDoctor: () -> Unit = {},
+    onOpenReport: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val shareId by viewModel.shareId.collectAsStateWithLifecycle()
+    val planDoctor by viewModel.planDoctor.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
     Scaffold(
         topBar = { PhysioTopBar(stringResource(R.string.nav_settings), onBack = onBack) },
         bottomBar = { PhysioTabBar(BottomTab.SETTINGS, onNavigate = onTab) },
@@ -116,98 +129,151 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsRow(R.drawable.ic_set_account, R.string.auth_account) { onOpen(SettingsSection.ACCOUNT) }
-            SettingsRow(
-                R.drawable.ic_profile,
-                R.string.settings_change_goal,
-                subtitle = settings?.profile?.goal?.let { stringResource(goalLabel(it)) },
-            ) { onOpen(SettingsSection.GOAL) }
-            SettingsRow(R.drawable.ic_set_language, R.string.settings_language) { onOpen(SettingsSection.LANGUAGE) }
-            SettingsRow(R.drawable.ic_set_permissions, R.string.settings_permissions) { onOpen(SettingsSection.PERMISSIONS) }
-            SettingsRow(R.drawable.ic_notification, R.string.settings_reminders) { onOpen(SettingsSection.NOTIFICATIONS) }
-            SettingsRow(R.drawable.ic_set_theme, R.string.settings_theme) { onOpen(SettingsSection.THEME) }
-            SettingsRow(R.drawable.ic_set_backup, R.string.backup_title) { onOpen(SettingsSection.BACKUP) }
-            SettingsRow(R.drawable.ic_set_family, R.string.family_title) { onOpen(SettingsSection.FAMILY) }
-            // The other side of the same feature: this phone's owner may also be
-            // following a parent or spouse. It is a door of its own, not a section,
-            // because it works with no patient account on this phone at all.
-            SettingsRow(R.drawable.ic_profile, R.string.caregiver_entry) { onOpenCaregiver() }
-            SettingsRow(R.drawable.ic_set_family, R.string.doctor_entry) { onOpenDoctor() }
-            SettingsRow(R.drawable.ic_set_sounds, R.string.settings_sounds) { onOpen(SettingsSection.SOUNDS) }
-            SettingsRow(R.drawable.ic_set_camera, R.string.settings_camera) { onOpen(SettingsSection.CAMERA) }
-
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-            // Last, and the only row that is not a door to another page: it ends in a dialog,
-            // because erasing everything should not be one tap away from changing the volume.
+            SettingsList(
+                shareId = shareId,
+                planDoctor = planDoctor,
+                nextVisit = settings?.nextVisit,
+                goal = settings?.profile?.goal,
+                email = account?.email,
+                onOpen = onOpen,
+                onOpenReport = onOpenReport,
+                onOpenCaregiver = onOpenCaregiver,
+            )
+            // Last, in a card of its own, and the only row that is not a door to another page: it
+            // ends in a question, because erasing everything should not be one tap away.
             ClearDataRow(onConfirm = { viewModel.clearAll(onDataCleared) })
         }
     }
 }
 
-/**
- * One row: icon, what it is, and a chevron saying it opens.
- *
- * Tall (56dp of content plus padding) on purpose. These are tapped by people whose hands
- * shake, and a cramped list is the first thing that fails them.
- */
+/** The rows, in groups. Apart from the screen so that it can be drawn without a ViewModel. */
 @Composable
-private fun SettingsRow(@DrawableRes icon: Int, @StringRes label: Int, subtitle: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Icon(
-            painterResource(icon),
-            contentDescription = null,   // the label beside it already says this
-            tint = MaterialTheme.colorScheme.onSurface,
+internal fun SettingsList(
+    shareId: String?,
+    planDoctor: String?,
+    nextVisit: LocalDate?,
+    goal: Goal?,
+    email: String?,
+    onOpen: (SettingsSection) -> Unit,
+    onOpenReport: () -> Unit,
+    onOpenCaregiver: () -> Unit,
+) {
+    // Not there until the account has one: an empty card would only be a worry.
+    if (shareId != null) ShareIdCard(shareId, AccountRole.PATIENT, withDetail = false)
+
+    SettingsGroup(R.string.settings_group_doctor) {
+        MenuRow(
+            R.drawable.ic_nav_plan,
+            stringResource(R.string.doctor_link_title),
+            { onOpen(SettingsSection.DOCTOR) },
+            // Only a doctor who has sent a plan is named here. A name typed in by the patient
+            // would look as though that doctor were linked.
+            subtitle = planDoctor?.ifBlank { null } ?: stringResource(R.string.settings_doctor_waiting),
         )
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Icon(
-            painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
+        MenuRow(
+            R.drawable.ic_calendar,
+            stringResource(R.string.label_next_visit),
+            { onOpen(SettingsSection.VISIT) },
+            subtitle = nextVisit?.let { formatDate(it) } ?: stringResource(R.string.profile_not_set),
+        )
+        MenuRow(
+            R.drawable.ic_nav_progress,
+            stringResource(R.string.nav_report),
+            onOpenReport,
+            subtitle = stringResource(R.string.settings_report_detail),
+        )
+        MenuRow(
+            R.drawable.ic_notifications,
+            stringResource(R.string.settings_reminders),
+            { onOpen(SettingsSection.NOTIFICATIONS) },
+            subtitle = stringResource(R.string.settings_reminders_detail),
         )
     }
+
+    SettingsGroup(R.string.settings_group_exercise) {
+        MenuRow(
+            R.drawable.ic_set_sounds,
+            stringResource(R.string.settings_sounds),
+            { onOpen(SettingsSection.SOUNDS) },
+            tone = PanelTone.MINT,
+        )
+        MenuRow(
+            R.drawable.ic_set_camera,
+            stringResource(R.string.settings_camera),
+            { onOpen(SettingsSection.CAMERA) },
+            tone = PanelTone.MINT,
+        )
+    }
+
+    SettingsGroup(R.string.settings_group_account) {
+        MenuRow(
+            R.drawable.ic_set_account,
+            stringResource(R.string.auth_account),
+            { onOpen(SettingsSection.ACCOUNT) },
+            subtitle = email,
+        )
+        MenuRow(
+            R.drawable.ic_set_backup,
+            stringResource(R.string.backup_title),
+            { onOpen(SettingsSection.BACKUP) },
+        )
+        MenuRow(
+            R.drawable.ic_set_family,
+            stringResource(R.string.family_title),
+            { onOpen(SettingsSection.FAMILY) },
+            subtitle = stringResource(R.string.settings_family_detail),
+        )
+        // The other side of the same feature: this phone's owner may also be following a parent
+        // or spouse. It is a door of its own because it works with no patient account at all.
+        MenuRow(R.drawable.ic_profile, stringResource(R.string.caregiver_entry), onOpenCaregiver)
+        MenuRow(
+            R.drawable.ic_activity_walk,
+            stringResource(R.string.settings_change_goal),
+            { onOpen(SettingsSection.GOAL) },
+            subtitle = goal?.let { stringResource(goalLabel(it)) },
+        )
+    }
+
+    SettingsGroup(R.string.settings_group_phone) {
+        MenuRow(
+            R.drawable.ic_set_language,
+            stringResource(R.string.settings_language),
+            { onOpen(SettingsSection.LANGUAGE) },
+        )
+        MenuRow(
+            R.drawable.ic_set_theme,
+            stringResource(R.string.settings_theme),
+            { onOpen(SettingsSection.THEME) },
+        )
+        MenuRow(
+            R.drawable.ic_set_permissions,
+            stringResource(R.string.settings_permissions),
+            { onOpen(SettingsSection.PERMISSIONS) },
+        )
+    }
+}
+
+/** A heading and its rows in one card. */
+@Composable
+private fun SettingsGroup(@StringRes title: Int, rows: @Composable ColumnScope.() -> Unit) {
+    SectionHeading(stringResource(title), Modifier.padding(top = 8.dp))
+    Panel(padding = 0.dp, spacing = 0.dp, content = rows)
 }
 
 /** The clear-data row, red and behind a confirmation. */
 @Composable
 private fun ClearDataRow(onConfirm: () -> Unit) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { showDialog = true }
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_set_clear),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-        )
-        Text(
+    Panel(Modifier.padding(top = 8.dp), padding = 0.dp) {
+        MenuRow(
+            R.drawable.ic_set_clear,
             stringResource(R.string.settings_clear_data),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.weight(1f),
+            { showDialog = true },
+            tone = PanelTone.BLUSH,
+            danger = true,
         )
     }
     if (showDialog) {
@@ -216,10 +282,9 @@ private fun ClearDataRow(onConfirm: () -> Unit) {
             title = { Text(stringResource(R.string.settings_clear_confirm_title)) },
             text = { Text(stringResource(R.string.settings_clear_confirm_text)) },
             confirmButton = {
-                Button(
-                    onClick = { showDialog = false; onConfirm() },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.action_clear)) }
+                TextButton(onClick = { showDialog = false; onConfirm() }) {
+                    Text(stringResource(R.string.action_clear), color = MaterialTheme.colorScheme.error)
+                }
             },
             dismissButton = { TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -261,11 +326,12 @@ fun SettingsDetailScreen(
                 SettingsSection.THEME -> ThemeSettings(s, viewModel)
 
                 SettingsSection.CAMERA -> CameraSettings(s, viewModel)
-                SettingsSection.FAMILY ->
-                    com.physiosaathi.ui.caregiver.FamilySection(onOpenBackup = onOpenBackup)
+                SettingsSection.DOCTOR -> FamilySection(LinkRole.DOCTOR, onOpenBackup)
+                SettingsSection.FAMILY -> FamilySection(LinkRole.CAREGIVER, onOpenBackup)
+                SettingsSection.VISIT -> VisitSettings(s, viewModel)
 
                 SettingsSection.BACKUP -> {
-                    BackupSection(s, viewModel)
+                    BackupSection(s, viewModel, onAccountDeleted = onSignedOut)
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     ExportSection(viewModel)
                 }
@@ -302,6 +368,8 @@ private fun sectionTitle(section: SettingsSection): Int = when (section) {
     SettingsSection.CAMERA -> R.string.settings_camera
     SettingsSection.BACKUP -> R.string.backup_title
     SettingsSection.FAMILY -> R.string.family_title
+    SettingsSection.DOCTOR -> R.string.doctor_link_title
+    SettingsSection.VISIT -> R.string.label_next_visit
     SettingsSection.SOUNDS -> R.string.settings_sounds
 }
 
@@ -415,7 +483,7 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
 
     SwitchRow(stringResource(R.string.settings_exercise_reminders), s.exerciseRemindersOn, viewModel::setExerciseRemindersOn)
     if (s.exerciseRemindersOn) {
-        Text(stringResource(R.string.settings_exercise_times), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.settings_exercise_reminders_hint), style = MaterialTheme.typography.bodyMedium)
         TimeChips(times = s.exerciseReminderTimes, onChange = viewModel::setExerciseReminderTimes)
     }
     SwitchRow(stringResource(R.string.settings_medicine_reminders), s.medicineRemindersOn, viewModel::setMedicineRemindersOn)
@@ -444,7 +512,7 @@ private fun RemindersSettings(s: UserSettings, viewModel: SettingsViewModel) {
     }
     OutlinedButton(
         onClick = { com.physiosaathi.reminders.SnoozeReceiver.scheduleTest(context) },
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(R.string.settings_test_reminder)) }
     Text(stringResource(R.string.settings_test_reminder_detail), style = MaterialTheme.typography.bodySmall)
 }
@@ -460,62 +528,79 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
-/** Yellow-ish card explaining a problem, with a button to fix it. */
-@Composable
-fun WarningCard(text: String, action: String, onAction: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onAction) { Text(action) }
-        }
-    }
-}
-
-
-
-
-
-
 /**
- * Backing the patient's records up to the cloud (Firebase).
+ * Saving the patient's records to their account (Firestore).
  *
  * First the one decision -- whether a copy may leave this phone at all -- and only when that is
  * on, the controls that act on it. The switch is a real opt-out: SyncRepository refuses to
- * upload, download or delete anything while it is off, so it cannot quietly mean nothing.
+ * send or fetch anything while it is off, so it cannot quietly mean nothing.
  *
- * Once a backup connection exists, backup also runs automatically about once a day
- * unless the patient turns that switch off; the button is still there for "now".
- *
- * An account made with a password types that password here; one signed in with Google has none,
- * so each button opens the Google sheet instead, which proves the backup is theirs.
+ * Changes are saved by themselves; the button is there for "now". Nobody is asked for a
+ * password here, because they are already logged in -- except to delete the account.
  */
 @Composable
-private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
+private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel, onAccountDeleted: () -> Unit) {
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
     SwitchRow(stringResource(R.string.backup_allowed), s.backupAllowed, viewModel::setBackupAllowed)
     Text(
         stringResource(if (s.backupAllowed) R.string.backup_allowed_on else R.string.backup_allowed_off),
         style = MaterialTheme.typography.bodyMedium,
     )
-    // An app set up before accounts existed has nobody to back up as.
-    val account by viewModel.account.collectAsStateWithLifecycle()
-    if (!s.backupAllowed || account == null) return
+    if (s.backupAllowed) SavingControls(s, backup, viewModel)
 
-    val backup by viewModel.backup.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    when (val outcome = backup.outcome) {
+        is SyncOutcome.UploadedAt -> BackupGood(R.string.backup_uploaded)
+        SyncOutcome.Restored -> BackupGood(R.string.backup_restored)
+        SyncOutcome.AlreadyUpToDate -> BackupGood(R.string.backup_up_to_date)
+        SyncOutcome.BackupDeleted -> BackupGood(R.string.backup_deleted)
+        // They are on the login page by now.
+        SyncOutcome.AccountDeleted -> Unit
+        SyncOutcome.NotAllowed -> BackupBad(R.string.backup_allowed_off)
+        is SyncOutcome.Failed -> BackupBad(backupErrorText(outcome.kind, account?.googleSubject != null))
+        // Never resolved for them: picking a side here means silently deleting somebody's
+        // exercise history, and they would not find out until they went looking for it.
+        is SyncOutcome.BothChanged -> {
+            BackupBad(R.string.backup_both_changed)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = viewModel::keepThisPhone,
+                    enabled = !backup.busy,
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.backup_keep_phone)) }
+                OutlinedButton(
+                    onClick = viewModel::useTheBackup,
+                    enabled = !backup.busy,
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.backup_use_backup)) }
+            }
+        }
+        null -> Unit
+    }
 
+    // Offered whether or not saving is allowed: somebody who just turned it off may well want
+    // what was already sent to go too.
+    DeleteFromServer(
+        enabled = !backup.busy,
+        google = account?.googleSubject != null,
+        onDeleteBackup = viewModel::deleteBackup,
+        onDeleteAccount = { password ->
+            if (account?.googleSubject != null) viewModel.deleteGoogleAccount(context, onAccountDeleted)
+            else viewModel.deleteAccount(password, onAccountDeleted)
+        },
+    )
+}
+
+@Composable
+private fun SavingControls(s: UserSettings, backup: BackupUiState, viewModel: SettingsViewModel) {
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
     Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium)
 
-    if (backup.googleAccount) {
-        Text(stringResource(R.string.backup_google_prompt), style = MaterialTheme.typography.bodySmall)
-    } else {
-        Text(stringResource(R.string.backup_password_prompt), style = MaterialTheme.typography.bodySmall)
-        PasswordField(backup.password, viewModel::setBackupPassword, R.string.auth_password)
-    }
-
     Button(
-        onClick = { viewModel.backUpNow(context) },
-        enabled = backup.ready && !backup.choosingAccount,
+        onClick = viewModel::backUpNow,
+        enabled = !backup.busy,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.backup_now)) }
 
@@ -529,13 +614,7 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
     SwitchRow(stringResource(R.string.backup_auto), s.autoBackupOn, viewModel::setAutoBackupOn)
     Text(
-        stringResource(
-            when {
-                !s.autoBackupOn -> R.string.backup_auto_off
-                !backup.cloudConnected -> R.string.backup_auto_waiting
-                else -> R.string.backup_auto_on
-            },
-        ),
+        stringResource(if (s.autoBackupOn) R.string.backup_auto_on else R.string.backup_auto_off),
         style = MaterialTheme.typography.bodyMedium,
     )
     s.lastAutoBackupAt?.let { at ->
@@ -549,114 +628,6 @@ private fun BackupSection(s: UserSettings, viewModel: SettingsViewModel) {
         )
     }
 
-    backup.googleProblem?.let { problem ->
-        BackupBad(
-            when (problem) {
-                com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT -> R.string.auth_google_no_account
-                com.physiosaathi.ui.account.GoogleProblem.FAILED -> R.string.backup_google_sheet_failed
-                com.physiosaathi.ui.account.GoogleProblem.DIFFERENT_ACCOUNT -> R.string.auth_google_different_account
-            },
-        )
-    }
-
-    if (backup.choosingAccount) {
-        JoinOrStartFresh(backup, viewModel)
-    }
-
-    when (val outcome = backup.outcome) {
-        is SyncOutcome.UploadedAt -> BackupGood(R.string.backup_uploaded)
-        SyncOutcome.Restored -> BackupGood(R.string.backup_restored)
-        SyncOutcome.AlreadyUpToDate -> BackupGood(R.string.backup_up_to_date)
-        SyncOutcome.BackupDeleted -> BackupGood(R.string.backup_deleted)
-        SyncOutcome.AccountDeleted -> BackupGood(R.string.backup_account_deleted)
-        SyncOutcome.NotAllowed -> BackupBad(R.string.backup_allowed_off)
-        is SyncOutcome.Failed -> BackupBad(backupErrorText(outcome.kind, backup.googleAccount))
-        // Never resolved for them: picking a side here means silently deleting somebody's
-        // exercise history, and they would not find out until they went looking for it.
-        is SyncOutcome.BothChanged -> {
-            BackupBad(R.string.backup_both_changed)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = { viewModel.keepThisPhone(context) },
-                    enabled = !backup.busy,
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.backup_keep_phone)) }
-                OutlinedButton(
-                    onClick = { viewModel.useTheBackup(context) },
-                    enabled = !backup.busy,
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.backup_use_backup)) }
-            }
-        }
-        null -> Unit
-    }
-
-    DeleteFromServer(
-        enabled = backup.ready && !backup.choosingAccount,
-        onDeleteBackup = { viewModel.deleteBackup(context) },
-        onDeleteAccount = { viewModel.deleteAccount(context) },
-    )
-}
-
-/**
- * An account made with a password already holds this Google email.
- *
- * The two are not joined on the email alone, because typing an email when making an
- * account never proved it was yours. So the patient chooses: that account's password and keep its backup, or type the same password and start
- * fresh (its backup is deleted -- confirmed first, because it cannot be undone).
- */
-@Composable
-private fun JoinOrStartFresh(backup: BackupUiState, viewModel: SettingsViewModel) {
-    var confirmingFresh by remember { mutableStateOf(false) }
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.backup_join_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.backup_err_password_account_exists), style = MaterialTheme.typography.bodyMedium)
-            PasswordField(backup.accountPassword, viewModel::setAccountPassword, R.string.auth_password)
-            backup.accountPasswordError?.let { BackupBad(backupErrorText(it, google = false)) }
-            Button(
-                onClick = viewModel::joinWithPassword,
-                enabled = !backup.busy && backup.accountPassword.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.backup_join_action)) }
-            OutlinedButton(
-                onClick = { confirmingFresh = true },
-                // Starting fresh deletes the old account, so it needs that account's
-                // password as proof, exactly as joining it does.
-                enabled = !backup.busy && backup.accountPassword.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.backup_start_fresh)) }
-            TextButton(onClick = viewModel::cancelGoogleChoice, enabled = !backup.busy) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    }
-
-    if (confirmingFresh) {
-        AlertDialog(
-            onDismissRequest = { confirmingFresh = false },
-            title = { Text(stringResource(R.string.backup_start_fresh_confirm_title)) },
-            text = { Text(stringResource(R.string.backup_start_fresh_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingFresh = false
-                    viewModel.startFresh()
-                }) {
-                    // Warning-coloured, because this is the button that cannot be undone.
-                    Text(stringResource(R.string.backup_start_fresh), color = StatusColors.warning)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingFresh = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
-    }
 }
 
 /**
@@ -665,18 +636,24 @@ private fun JoinOrStartFresh(backup: BackupUiState, viewModel: SettingsViewModel
  * Google Play requires an app that lets people create an account to let them delete it, and a
  * rehabilitation app holding somebody's history should honour that whether or not a store asked.
  *
- * Both buttons need the same proof a backup needs -- the password above, or Google --
- * because only somebody who can sign in may delete their cloud data.
- * Both confirm first, and the confirmation says what is NOT deleted, because the fear worth
+ * Deleting the account asks for the password again, or for Google: a phone left unlocked on a
+ * table must not be enough. Both confirm first, and the confirmation says what is NOT deleted, because the fear worth
  * answering here is "will this wipe my exercises?" -- it will not.
  */
 @Composable
 private fun DeleteFromServer(
     enabled: Boolean,
+    google: Boolean,
     onDeleteBackup: () -> Unit,
-    onDeleteAccount: () -> Unit,
+    /** Given the password they typed, or nothing for a [google] account. */
+    onDeleteAccount: (String) -> Unit,
 ) {
     var confirming by remember { mutableStateOf<DeleteWhat?>(null) }
+    var password by remember { mutableStateOf("") }
+    val close = {
+        confirming = null
+        password = ""
+    }
 
     Text(
         stringResource(R.string.backup_delete_title),
@@ -703,7 +680,7 @@ private fun DeleteFromServer(
 
     confirming?.let { what ->
         AlertDialog(
-            onDismissRequest = { confirming = null },
+            onDismissRequest = close,
             title = {
                 Text(
                     stringResource(
@@ -713,23 +690,40 @@ private fun DeleteFromServer(
                 )
             },
             text = {
-                Text(
-                    stringResource(
-                        if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_body
-                        else R.string.backup_confirm_account_body
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        stringResource(
+                            if (what == DeleteWhat.BACKUP) R.string.backup_confirm_backup_body
+                            else R.string.backup_confirm_account_body
+                        )
                     )
-                )
+                    if (what == DeleteWhat.ACCOUNT) {
+                        if (google) {
+                            Text(stringResource(R.string.backup_delete_google_prompt))
+                        } else {
+                            PasswordField(password, { password = it }, R.string.auth_password, ImeAction.Done)
+                        }
+                    }
+                }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    confirming = null
-                    if (what == DeleteWhat.BACKUP) onDeleteBackup() else onDeleteAccount()
-                }) {
-                    Text(stringResource(R.string.action_delete), color = StatusColors.warning)
+                val ready = what == DeleteWhat.BACKUP || google || password.isNotEmpty()
+                TextButton(
+                    enabled = ready,
+                    onClick = {
+                        val typed = password
+                        close()
+                        if (what == DeleteWhat.BACKUP) onDeleteBackup() else onDeleteAccount(typed)
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.action_delete),
+                        color = if (ready) StatusColors.warning else Color.Unspecified,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = null }) {
+                TextButton(onClick = close) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -742,12 +736,22 @@ internal fun backupErrorText(kind: SyncErrorKind, google: Boolean): Int = when (
     SyncErrorKind.OFFLINE -> R.string.backup_err_offline
     SyncErrorKind.CANNOT_REACH_SERVER -> R.string.backup_err_server
     SyncErrorKind.SIGN_IN_REFUSED -> R.string.backup_err_refused
+    SyncErrorKind.SIGNED_OUT -> R.string.backup_err_signed_out
+    SyncErrorKind.TOO_SOON -> R.string.backup_err_too_soon
     SyncErrorKind.TOO_MANY_TRIES -> R.string.backup_err_too_many_tries
     SyncErrorKind.SERVER_PROBLEM -> R.string.backup_err_problem
     SyncErrorKind.BACKUP_TOO_NEW -> R.string.backup_err_too_new
     SyncErrorKind.CLOUD_NOT_SET_UP -> R.string.backup_err_cloud_not_set_up
     SyncErrorKind.EMAIL_NOT_VERIFIED -> R.string.backup_err_email_not_verified
+    SyncErrorKind.VERIFY_EMAIL_NOT_SENT -> R.string.err_verify_email_not_sent
     SyncErrorKind.LINK_GONE -> R.string.err_link_gone
+    SyncErrorKind.SHARE_ID_NOT_FOUND -> R.string.err_share_id_not_found
+    SyncErrorKind.REQUEST_WAITING -> R.string.err_request_waiting
+    SyncErrorKind.REQUEST_DECLINED -> R.string.err_request_declined
+    SyncErrorKind.REQUEST_TOO_SOON -> R.string.err_request_too_soon
+    SyncErrorKind.REQUEST_GONE -> R.string.err_request_gone
+    SyncErrorKind.PLAN_CHANGED -> R.string.err_plan_changed
+    SyncErrorKind.PLAN_TOO_SOON -> R.string.err_plan_too_soon
     SyncErrorKind.NO_BACKUP_THERE ->
         if (google) R.string.backup_err_no_backup_google else R.string.backup_err_no_backup
     SyncErrorKind.PASSWORD_ACCOUNT_EXISTS -> R.string.backup_err_password_account_exists
@@ -779,13 +783,7 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/**
- * The account: who is signed in, changing the password, signing out.
- *
- * Shown only when an account exists. An app upgraded from a version before accounts is not
- * nagged into making one: somebody halfway through a course of treatment should not meet a
- * sign-up form where their exercises used to be.
- */
+/** The account: who is signed in, changing the password, signing out. */
 @Composable
 private fun AccountSettings(viewModel: SettingsViewModel, onSignedOut: () -> Unit) {
     val account by viewModel.account.collectAsStateWithLifecycle()
@@ -802,7 +800,10 @@ private fun AccountSettings(viewModel: SettingsViewModel, onSignedOut: () -> Uni
             style = MaterialTheme.typography.bodyLarge,
         )
 
-        if (!changing) {
+        if (signedInAs.googleSubject != null) {
+            // Their password is Google's to change; there is none here.
+            Text(stringResource(R.string.auth_google_account_note), style = MaterialTheme.typography.bodyMedium)
+        } else if (!changing) {
             OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.auth_change_password))
             }
@@ -817,6 +818,7 @@ private fun AccountSettings(viewModel: SettingsViewModel, onSignedOut: () -> Uni
                     style = MaterialTheme.typography.bodyMedium,
                     color = StatusColors.warning,
                 )
+                is PasswordChangeState.Failed -> BackupBad(backupErrorText(c.kind, google = false))
                 PasswordChangeState.Changed -> Text(
                     stringResource(R.string.auth_password_changed),
                     style = MaterialTheme.typography.bodyMedium,
@@ -958,55 +960,55 @@ private fun ExportSection(viewModel: SettingsViewModel) {
 }
 
 
+/** The next visit, which Home shows and the report is for. */
+@Composable
+private fun VisitSettings(s: UserSettings, viewModel: SettingsViewModel) {
+    Panel {
+        DateField(
+            label = stringResource(R.string.label_next_visit),
+            date = s.nextVisit,
+            onDateChange = { viewModel.saveDetails(s.patientName, s.doctorName, it) },
+        )
+        if (s.nextVisit != null) {
+            TextButton(
+                onClick = { viewModel.saveDetails(s.patientName, s.doctorName, null) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.profile_clear_visit))
+            }
+        }
+        Text(
+            stringResource(R.string.settings_visit_detail),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /**
- * Change goal + next visit. The goal feeds the advisor/AI recommendations
- * and Home; saving goes through the same profile onboarding wrote. The plan
- * itself is never changed by changing the goal.
+ * Why they use the app. It decides which charts Progress shows and never touches the plan,
+ * which the note says first.
  */
 @Composable
 private fun GoalSettings(s: UserSettings, viewModel: SettingsViewModel) {
-    Text(stringResource(R.string.goal_title), style = MaterialTheme.typography.titleMedium)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Goal.entries.forEach { goal ->
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable { viewModel.setProfile(s.profile.copy(goal = goal)) }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = s.profile.goal == goal,
-                        onClick = { viewModel.setProfile(s.profile.copy(goal = goal)) },
+    Text(stringResource(R.string.profile_goal_note), style = MaterialTheme.typography.bodyLarge)
+    Goal.entries.forEach { goal ->
+        val chosen = s.profile.goal == goal
+        Panel(outlined = chosen, onClick = { viewModel.setProfile(s.profile.copy(goal = goal)) }) {
+            Row(
+                Modifier.semantics { selected = chosen },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(goalLabel(goal)), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(goalDetail(goal)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Column {
-                        Text(stringResource(goalLabel(goal)), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            stringResource(goalDetail(goal)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
-            }
-            Text(
-                stringResource(R.string.profile_goal_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DateField(
-                label = stringResource(R.string.label_next_visit),
-                date = s.nextVisit,
-                onDateChange = { viewModel.saveDetails(s.patientName, s.doctorName, it) },
-            )
-            if (s.nextVisit != null) {
-                TextButton(onClick = { viewModel.saveDetails(s.patientName, s.doctorName, null) }) {
-                    Text(stringResource(R.string.profile_clear_visit))
-                }
+                if (chosen) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
             }
         }
     }

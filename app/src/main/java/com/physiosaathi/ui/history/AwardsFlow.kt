@@ -32,26 +32,22 @@ fun observeAwards(
     val base = combine(
         history.observeStatuses(from, today),
         walks.observeBetween(from, today),
-        walks.observeStepsBetween(from, today),
-        settings.settings,
         settings.earnedAwards,
-    ) { statuses, walkRows, steps, prefs, remembered ->
-        Base(statuses, walkRows, steps, prefs, remembered)
+    ) { statuses, walkRows, remembered ->
+        Base(statuses, walkRows, remembered)
     }
     return combine(
         base,
         history.observeSessions(from, today),
         history.observeDoseHistory(from, today),
     ) { base, sessions, doseDays ->
-        val (statuses, walkRows, steps, prefs, remembered) = base
+        val (statuses, walkRows, remembered) = base
         val stats = AwardStats.from(
             statuses = statuses.values,
             // Every finished exercise on every day. The sessions table is the same source the
             // calendar uses, so the two can never disagree about what was done.
             totalSessions = statuses.values.sumOf { it.done },
             totalActivities = walkRows.size,
-            stepsByDay = steps,
-            stepGoal = prefs.stepGoal,
             sessions = sessions.map { row ->
                 AwardSession(
                     exerciseId = row.exerciseId,
@@ -76,7 +72,5 @@ fun observeAwards(
 private data class Base(
     val statuses: Map<Long, com.physiosaathi.domain.DayStatus>,
     val walkRows: List<com.physiosaathi.data.db.WalkEntity>,
-    val steps: Map<Long, Int>,
-    val prefs: com.physiosaathi.data.settings.UserSettings,
     val remembered: Set<String>,
 )

@@ -53,6 +53,7 @@ class HistoryRepository(private val db: PhysioDatabase) {
     private val sessionDao = db.sessionDao()
     private val doseDao = db.doseDao()
     private val walkDao = db.walkDao()
+    private val stepsDao = db.dayStepsDao()
 
     suspend fun saveSession(session: SessionEntity): Long = sessionDao.insert(session)
 
@@ -107,15 +108,15 @@ class HistoryRepository(private val db: PhysioDatabase) {
         Progress.dayStatuses(fromDay, toDay, exercises, sessions, medicines, doses)
     }
 
-    /** Full details of one day. */
-    /** Raw sessions over a range. Used for the accuracy figure, which needs the rep counts. */
     /** One exercise's own recent sessions, newest first. */
     fun observeSessionsFor(exerciseId: String, limit: Int = 5): Flow<List<SessionEntity>> =
         sessionDao.observeForExercise(exerciseId, limit)
 
+    /** Raw sessions over a range. Used for the accuracy figure, which needs the rep counts. */
     fun observeSessions(fromDay: Long, toDay: Long): Flow<List<SessionEntity>> =
         sessionDao.observeBetween(fromDay, toDay)
 
+    /** Full details of one day. */
     fun observeDay(day: Long): Flow<DayDetails> = combine(
         planDao.observeExercises(),
         planDao.observeMedicines(),
@@ -168,9 +169,10 @@ class HistoryRepository(private val db: PhysioDatabase) {
         val sessions = sessionDao.getBetween(loadFrom, today)
         val doses = doseDao.getBetween(loadFrom, today)
         val walks = walkDao.getBetween(fromDay, toDay)
+        val steps = stepsDao.getBetween(fromDay, toDay).associate { it.day to it.steps }
         val statuses = Progress.dayStatuses(streakFrom, today, exercises, sessions, medicines, doses)
         val streak = Progress.streak(today) { statuses[it] }
-        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak, walks)
+        return ReportBuilder.build(patientName, doctorName, fromDay, toDay, today, exercises, sessions, medicines, doses, streak, walks, steps)
     }
 
     /** Start days of all plan items (for the default report period). */

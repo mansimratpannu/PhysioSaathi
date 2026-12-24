@@ -27,8 +27,8 @@ package com.physiosaathi.domain
  * None of these tell anybody to do more. [MONTH_OF_EXERCISE] is the longest and asks for 30
  * days in a row of the plan, which is the plan a physiotherapist set -- it is not the app
  * inventing a harder target. Nothing here rewards exceeding the plan, exercising while in
- * pain, or beating a previous figure, and the step awards use the person's OWN step goal
- * rather than a number the app picked.
+ * pain or beating a previous figure. Steps earn nothing: they are counted, and
+ * there is no number of them to reach.
  */
 enum class AwardTier { BRONZE, SILVER, GOLD }
 
@@ -51,14 +51,6 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
     /** The first walk, run or anything else recorded. */
     FIRST_ACTIVITY,
 
-    /** Their own daily step goal reached for the first time. */
-    FIRST_STEP_GOAL,
-
-    /** Their own step goal reached on seven days, not necessarily in a row. */
-    SEVEN_STEP_GOALS,
-
-    /** Their own step goal reached on thirty days. */
-    THIRTY_STEP_GOALS(AwardTier.SILVER),
     /** Fourteen days in a row of finishing the plan. */
     FORTNIGHT(AwardTier.SILVER),
     /** Sixty days in a row. */
@@ -79,8 +71,6 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
     MEDICINE_WEEK(AwardTier.SILVER),
     /** Thirty days in a row of taking every scheduled medicine dose. */
     MEDICINE_MONTH(AwardTier.GOLD),
-    /** Step goal reached on sixty days. */
-    SIXTY_STEP_GOALS(AwardTier.GOLD),
     /** Measured movement improved by ten degrees or more on one exercise. */
     ROM_PERSONAL_BEST(AwardTier.SILVER),
     /** Measured movement improved on three different exercises. */
@@ -117,9 +107,6 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
         MONTH_OF_EXERCISE -> stats.bestFullDayStreak >= 30
         FIFTY_SESSIONS -> stats.totalSessions >= 50
         FIRST_ACTIVITY -> stats.totalActivities >= 1
-        FIRST_STEP_GOAL -> stats.stepGoalDays >= 1
-        SEVEN_STEP_GOALS -> stats.stepGoalDays >= 7
-        THIRTY_STEP_GOALS -> stats.stepGoalDays >= 30
         FORTNIGHT -> stats.bestFullDayStreak >= 14
         SIXTY_DAYS -> stats.bestFullDayStreak >= 60
         NINETY_DAYS -> stats.bestFullDayStreak >= 90
@@ -130,7 +117,6 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
         FOUR_PERFECT_WEEKS -> stats.perfectWeeks >= 4
         MEDICINE_WEEK -> stats.bestMedicineStreak >= 7
         MEDICINE_MONTH -> stats.bestMedicineStreak >= 30
-        SIXTY_STEP_GOALS -> stats.stepGoalDays >= 60
         ROM_PERSONAL_BEST -> stats.romImprovedExercises >= 1
         ROM_MASTER -> stats.romImprovedExercises >= 3
         PAIN_EASING -> stats.painImprovement >= 2f
@@ -154,9 +140,6 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
         MONTH_OF_EXERCISE -> stats.bestFullDayStreak to 30
         FIFTY_SESSIONS -> stats.totalSessions to 50
         FIRST_ACTIVITY -> stats.totalActivities to 1
-        FIRST_STEP_GOAL -> stats.stepGoalDays to 1
-        SEVEN_STEP_GOALS -> stats.stepGoalDays to 7
-        THIRTY_STEP_GOALS -> stats.stepGoalDays to 30
         FORTNIGHT -> stats.bestFullDayStreak to 14
         SIXTY_DAYS -> stats.bestFullDayStreak to 60
         NINETY_DAYS -> stats.bestFullDayStreak to 90
@@ -167,7 +150,6 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
         FOUR_PERFECT_WEEKS -> stats.perfectWeeks to 4
         MEDICINE_WEEK -> stats.bestMedicineStreak to 7
         MEDICINE_MONTH -> stats.bestMedicineStreak to 30
-        SIXTY_STEP_GOALS -> stats.stepGoalDays to 60
         ROM_PERSONAL_BEST -> stats.romImprovedExercises to 1
         ROM_MASTER -> stats.romImprovedExercises to 3
         PAIN_EASING -> (stats.painImprovement * 10).toInt() to 20
@@ -190,14 +172,12 @@ enum class Award(val tier: AwardTier = AwardTier.BRONZE) {
  * @param bestFullDayStreak the longest run of consecutive full days, ever -- not the current
  *   one. A patient who managed a month and then had a bad week keeps the month.
  * @param totalActivities walks, runs, rides and the rest ever recorded.
- * @param stepGoalDays days on which the person reached their own step goal.
  */
 data class AwardStats(
     val totalSessions: Int = 0,
     val fullPlanDays: Int = 0,
     val bestFullDayStreak: Int = 0,
     val totalActivities: Int = 0,
-    val stepGoalDays: Int = 0,
     val totalReps: Int = 0,
     val perfectWeeks: Int = 0,
     val bestMedicineStreak: Int = 0,
@@ -213,15 +193,11 @@ data class AwardStats(
          * Works the figures out from what the history already knows.
          *
          * @param statuses every day the app has a record for.
-         * @param stepsByDay steps counted per day.
-         * @param stepGoal the goal the person set for themselves.
          */
         fun from(
             statuses: Collection<DayStatus>,
             totalSessions: Int,
             totalActivities: Int,
-            stepsByDay: Map<Long, Int>,
-            stepGoal: Int,
             sessions: List<AwardSession> = emptyList(),
             medicinePerfectDays: Set<Long> = emptySet(),
         ): AwardStats {
@@ -278,9 +254,6 @@ data class AwardStats(
                 fullPlanDays = full.size,
                 bestFullDayStreak = best,
                 totalActivities = totalActivities,
-                // A goal of zero would make every day an achievement, including the days
-                // somebody left the phone on the table.
-                stepGoalDays = if (stepGoal <= 0) 0 else stepsByDay.count { it.value >= stepGoal },
                 totalReps = sessions.sumOf { it.reps },
                 perfectWeeks = perfectWeeks,
                 bestMedicineStreak = longestRun(medicinePerfectDays),

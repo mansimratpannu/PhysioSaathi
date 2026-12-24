@@ -9,8 +9,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.physiosaathi.account.AccountRepository
 import com.physiosaathi.account.GoogleSignInResult
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.db.PhysioDatabase
+import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.engine.Side
 import com.physiosaathi.sync.ApiResult
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncOutcome
@@ -39,11 +42,11 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The backup part of Settings: what is sent to the cloud, when, and what the patient is told.
+ * The account and online records part of Settings: what is sent, when, and what is deleted.
  *
- * Real repositories and a real (in-memory) database; only the cloud and the Google sheet are
- * stand-ins. The thing most worth checking is what leaves the phone: which password goes where,
- * and that nothing is sent at all when the patient has not said so.
+ * Real repositories and a real (in-memory) database; only Firebase and the Google sheet are
+ * stand-ins. The thing most worth checking is what leaves the phone, and that nothing does
+ * when the patient has said no.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
@@ -65,203 +68,120 @@ class SettingsBackupViewModelTest {
         database.close()
     }
 
-    private fun TestScope.viewModel(
+    /** Settings as a signed-in patient with one exercise in their plan sees it. */
+    private suspend fun TestScope.viewModel(
         googleSubject: String? = null,
         google: FakeGoogleAccounts = FakeGoogleAccounts(context),
     ): SettingsViewModel {
-        val accounts = AccountRepository(MemoryAccountDao(accountRow(googleSubject = googleSubject)), settings)
+        val dao = MemoryAccountDao(accountRow(googleSubject = googleSubject))
+        val accounts = AccountRepository(dao, settings, cloud = { server })
+        server.session = "server-token"
+        settings.setOwnerUid("server-token")
+        settings.setSession(AccountRole.PATIENT)
+        database.planDao().insertExercise(
+            PlanExerciseEntity(exerciseId = "mini_squat", side = Side.LEFT, sets = 3, repsPerSet = 12, timesPerDay = 2, startDay = 20_000),
+        )
         return SettingsViewModel(context, settings, database, accounts, sync, google).also {
             made += it
             runCurrent()
         }
     }
 
+    private suspend fun plan() = database.backupDao().planExercises()
+
     /** Waits for the button press to finish, however many threads it went through. */
     private suspend fun SettingsViewModel.settled(): BackupUiState = backup.first { !it.busy }
 
     @Test
-    fun `a password account sends its email and the typed password, and the time is shown`() = runTest(main.dispatcher.scheduler) {
+    fun `saving now asks for nothing more, because they are logged in`() = runTest(main.dispatcher.scheduler) {
         val vm = viewModel()
-        vm.setBackupPassword("chardikala7")
-
-        vm.backUpNow(context)
+        vm.backUpNow()
         val state = vm.settled()
 
-        assertEquals(listOf("signin:mansi@example.com:chardikala7"), server.signIns)
         assertEquals(SyncOutcome.UploadedAt(server.uploadedAt), state.outcome)
-        assertEquals(server.uploadedAt, state.lastSyncedAt)
-        assertTrue("the cloud connection is remembered", settings.cloudConnected())
-        assertTrue("signed in, the token is held for the next press", sync.hasSession())
-    }
-
-    @Test
-    fun `too many wrong passwords is its own answer, not a wrong password`() = runTest(main.dispatcher.scheduler) {
-        server.passwordAnswer = ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
-        val vm = viewModel()
-        vm.setBackupPassword("chardikala7")
-
-        vm.backUpNow(context)
-
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.TOO_MANY_TRIES), vm.settled().outcome)
-        // Not turned into a register: a limited sign-in is not a missing account.
-        assertEquals(listOf("signin:mansi@example.com:chardikala7"), server.signIns)
-        assertFalse(sync.hasSession())
+        assertEquals("the time is shown", server.uploadedAt, state.lastSyncedAt)
+        assertTrue(server.signIns.isEmpty())
     }
 
     @Test
     fun `nothing is sent at all when the patient has said their records stay on the phone`() = runTest(main.dispatcher.scheduler) {
         settings.setBackupAllowed(false)
         val vm = viewModel()
-        vm.setBackupPassword("chardikala7")
-
-        vm.backUpNow(context)
+        vm.backUpNow()
 
         assertEquals(SyncOutcome.NotAllowed, vm.settled().outcome)
-        assertTrue("not even the password", server.calls.isEmpty())
-    }
-
-    @Test
-    fun `a Google account needs no password box, and sends the id token from the sheet`() = runTest(main.dispatcher.scheduler) {
-        val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
-        val vm = viewModel(googleSubject = "g-mansi", google = google)
-
-        assertTrue("ready without a password", vm.backup.first { it.googleAccount }.ready)
-
-        vm.backUpNow(context)
-        val state = vm.settled()
-
-        assertEquals(1, google.opened)
-        assertEquals(listOf("google:id-token-g-mansi:null:false"), server.signIns)
-        assertEquals(SyncOutcome.UploadedAt(server.uploadedAt), state.outcome)
-    }
-
-    @Test
-    fun `a different Google account from the one on this phone sends nothing`() = runTest(main.dispatcher.scheduler) {
-        val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity(subject = "g-someone-else"))))
-        val vm = viewModel(googleSubject = "g-mansi", google = google)
-
-        vm.backUpNow(context)
-
-        assertEquals(SyncOutcome.Failed(SyncErrorKind.DIFFERENT_GOOGLE_ACCOUNT), vm.settled().outcome)
         assertTrue(server.calls.isEmpty())
     }
 
     @Test
-    fun `closing the Google sheet is not an error, and no Google account is said plainly`() = runTest(main.dispatcher.scheduler) {
+    fun `signing out saves what is left, ends the login and keeps the records`() = runTest(main.dispatcher.scheduler) {
+        val vm = viewModel()
+        var done = false
+        vm.signOut { done = true }.join()
+
+        assertTrue(done)
+        assertEquals(1, server.uploads.size)
+        assertNull(server.session)
+        assertFalse(settings.isSignedIn())
+        assertEquals(1, plan().size)
+    }
+
+    @Test
+    fun `clearing this phone never clears what is saved online`() = runTest(main.dispatcher.scheduler) {
+        val vm = viewModel()
+        vm.backUpNow()
+        vm.settled()
+        vm.clearAll {}.join()
+
+        assertTrue(plan().isEmpty())
+        assertNull("signed out", server.session)
+        assertTrue("the online copy is untouched", server.stored != null)
+        assertEquals(1, server.uploads.size)
+    }
+
+    @Test
+    fun `deleting the account needs the right password`() = runTest(main.dispatcher.scheduler) {
+        server.passwordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
+        val vm = viewModel()
+        var done = false
+        vm.deleteAccount("wrong") { done = true }
+        assertEquals(SyncOutcome.Failed(SyncErrorKind.SIGN_IN_REFUSED), vm.settled().outcome)
+        assertFalse(done)
+        assertFalse(server.calls.contains("deleteAccount"))
+
+        server.passwordAnswer = ApiResult.Ok("server-token")
+        vm.deleteAccount("chardikala7") { done = true }
+        assertEquals(SyncOutcome.AccountDeleted, vm.settled().outcome)
+        assertTrue(done)
+        assertFalse(settings.isSignedIn())
+        assertEquals("this phone keeps its copy", 1, plan().size)
+    }
+
+    @Test
+    fun `a Google account is deleted by choosing it again, and closing the sheet calls it off`() = runTest(main.dispatcher.scheduler) {
         val google = FakeGoogleAccounts(
             context,
-            results = listOf(GoogleSignInResult.Cancelled, GoogleSignInResult.NoAccountOnPhone),
+            results = listOf(GoogleSignInResult.Cancelled, GoogleSignInResult.Ok(googleIdentity())),
         )
         val vm = viewModel(googleSubject = "g-mansi", google = google)
-
-        vm.backUpNow(context)
-        val closed = vm.settled()
-        assertNull(closed.outcome)
-        assertNull(closed.googleProblem)
-
-        vm.backUpNow(context)
-        assertEquals(com.physiosaathi.ui.account.GoogleProblem.NO_ACCOUNT, vm.settled().googleProblem)
+        vm.deleteGoogleAccount(context) {}
+        assertNull(vm.settled().outcome)
         assertTrue(server.calls.isEmpty())
+
+        vm.deleteGoogleAccount(context) {}
+        assertEquals(SyncOutcome.AccountDeleted, vm.settled().outcome)
+        assertEquals(listOf("google:id-token-g-mansi"), server.signIns)
     }
 
     @Test
-    fun `an older password account asks first, and joining sends that password with the same token`() = runTest(main.dispatcher.scheduler) {
-        server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-        val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
-        val vm = viewModel(googleSubject = "g-mansi", google = google)
-
-        vm.backUpNow(context)
-        val asking = vm.settled()
-        assertTrue("the patient is asked: join or start fresh", asking.choosingAccount)
-        assertNull("nothing has gone wrong yet", asking.outcome)
-        assertFalse(sync.hasSession())
-
-        vm.setAccountPassword("old-password")
-        vm.joinWithPassword()
-        val done = vm.settled()
-
-        assertEquals(1, google.opened)
-        assertEquals(
-            listOf("google:id-token-g-mansi:null:false", "google:id-token-g-mansi:old-password:false"),
-            server.signIns,
-        )
-        assertEquals(SyncOutcome.UploadedAt(server.uploadedAt), done.outcome)
-        assertFalse(done.choosingAccount)
-        assertEquals("the old password is not kept once used", "", done.accountPassword)
-    }
-
-    @Test
-    fun `a wrong old password, then too many, keep the choice open and say which`() = runTest(main.dispatcher.scheduler) {
-        server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-        server.googleAnswers += ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        server.googleAnswers += ApiResult.Failed(SyncErrorKind.TOO_MANY_TRIES)
-        val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
-        val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.backUpNow(context)
-        vm.settled()
-
-        vm.setAccountPassword("wrong-one")
-        vm.joinWithPassword()
-        val wrong = vm.settled()
-        assertTrue(wrong.choosingAccount)
-        assertEquals(SyncErrorKind.SIGN_IN_REFUSED, wrong.accountPasswordError)
-
-        vm.setAccountPassword("wrong-two")
-        vm.joinWithPassword()
-        val limited = vm.settled()
-        assertTrue(limited.choosingAccount)
-        assertEquals(SyncErrorKind.TOO_MANY_TRIES, limited.accountPasswordError)
-        assertEquals("the sheet is not shown again for each try", 1, google.opened)
-    }
-
-    @Test
-    fun `starting fresh asks the cloud to replace the old account, proving it with its password`() = runTest(main.dispatcher.scheduler) {
-        server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-        val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
-        val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.backUpNow(context)
-        vm.settled()
-
-        vm.setAccountPassword("old-password")
-        vm.startFresh()
-        val done = vm.settled()
-
-        assertEquals("google:id-token-g-mansi:old-password:true", server.signIns.last())
-        assertEquals(SyncOutcome.UploadedAt(server.uploadedAt), done.outcome)
-    }
-
-    @Test
-    fun `leaving the older account alone sends nothing more`() = runTest(main.dispatcher.scheduler) {
-        server.googleAnswers += ApiResult.Failed(SyncErrorKind.PASSWORD_ACCOUNT_EXISTS)
-        val google = FakeGoogleAccounts(context, results = listOf(GoogleSignInResult.Ok(googleIdentity())))
-        val vm = viewModel(googleSubject = "g-mansi", google = google)
-        vm.backUpNow(context)
-        vm.settled()
-        vm.setAccountPassword("typed-then-changed-my-mind")
-
-        vm.cancelGoogleChoice()
-        vm.startFresh()   // a stray press after cancelling must not replace anything
-        runCurrent()
-
-        val state = vm.settled()
-        assertFalse(state.choosingAccount)
-        assertEquals("", state.accountPassword)
-        assertEquals(1, server.signIns.size)
-    }
-
-    @Test
-    fun `signing out drops the cloud session, so the next backup has to sign in again`() = runTest(main.dispatcher.scheduler) {
+    fun `changing the password says when the current one is wrong`() = runTest(main.dispatcher.scheduler) {
+        server.changePasswordAnswer = ApiResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
         val vm = viewModel()
-        vm.setBackupPassword("chardikala7")
-        vm.backUpNow(context)
-        vm.settled()
-        assertTrue(sync.hasSession())
+        vm.changePassword("wrong", "chardikala8", "chardikala8")
+        assertEquals(PasswordChangeState.WrongPassword, vm.passwordChange.first { it != PasswordChangeState.Busy })
 
-        var signedOut = false
-        vm.signOut { signedOut = true }.join()
-
-        assertTrue(signedOut)
-        assertFalse(sync.hasSession())
-        assertFalse(settings.isSignedIn())
+        server.changePasswordAnswer = ApiResult.Ok(Unit)
+        vm.changePassword("chardikala7", "chardikala8", "chardikala8")
+        assertEquals(PasswordChangeState.Changed, vm.passwordChange.first { it != PasswordChangeState.Busy })
     }
 }

@@ -1,8 +1,12 @@
 package com.physiosaathi.sync
 
+import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.db.BackupSnapshot
 import com.physiosaathi.data.settings.SettingsRepository
+import com.physiosaathi.domain.DoctorPlan
+import com.physiosaathi.domain.StoredPlan
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -69,7 +73,9 @@ class FileCaregiverCache(private val directory: File) : CaregiverCache {
                     .put("email", patient.email)
                     .put("linkedAtMillis", patient.linkedAtMillis)
                     .put("backupUpdatedAtMillis", patient.backupUpdatedAtMillis ?: JSONObject.NULL)
-                    .put("role", patient.role.name),
+                    .put("role", patient.role.name)
+                    .put("name", patient.name ?: JSONObject.NULL)
+                    .put("shareId", patient.shareId ?: JSONObject.NULL),
             )
         }
         File(directory, INDEX).writeText(array.toString(), Charsets.UTF_8)
@@ -92,6 +98,8 @@ class FileCaregiverCache(private val directory: File) : CaregiverCache {
                                 if (row.isNull("backupUpdatedAtMillis")) null
                                 else row.getLong("backupUpdatedAtMillis"),
                             role = LinkRole.fromWire(row.optString("role")),
+                            name = if (row.isNull("name")) null else row.getString("name"),
+                            shareId = if (row.isNull("shareId")) null else row.getString("shareId"),
                         ),
                     )
                 }
@@ -136,15 +144,13 @@ class FileCaregiverCache(private val directory: File) : CaregiverCache {
  *
  * Two roles, two sessions, kept apart:
  *
- *  - **The patient** inviting family uses the backup connection that already exists:
- *    the same cloud account. A token already held for automatic
- *    backup is reused (and refreshed the same way automatic backup refreshes it);
- *    otherwise the patient proves who they are with their password or Google, exactly
- *    as in the Backup section. Nothing new is stored for this role.
- *  - **The family member** has their own cloud account and their own session:
+ *  - **The patient** inviting family is the person signed in to the app, so the live
+ *    Firebase sign-in is used and nothing is stored for this role. Only if that sign-in
+ *    has ended are they asked for their password or Google again.
+ *  - **The family member**, or a doctor, has their own cloud account and their own session:
  *    their own email and Keystore-encrypted session marker, in settings keys of their
- *    own. Their token must never land in the backup token's place, or this phone would
- *    start backing its records up into the family member's account.
+ *    own, on a Firebase app of their own, so this phone can never start saving its
+ *    records into the family member's account.
  *
  * Tokens run out. When the server refuses a held token, it is refreshed once and the
  * call retried once, the same courtesy automatic backup gets; if that fails too, the
@@ -157,9 +163,6 @@ class CaregiverRepository(
     private val encryptToken: (String) -> String? = TokenCipher::encrypt,
     private val decryptToken: (String) -> String? = TokenCipher::decrypt,
 ) {
-
-    /** The patient's token, in memory only. The stored copy belongs to automatic backup. */
-    private var patientToken: String? = null
 
     /** The family member's token, in memory; the stored copy is in their own settings keys. */
     private var caregiverToken: String? = null
@@ -187,7 +190,7 @@ class CaregiverRepository(
         ),
         backupAllowed = settings.backupAllowed(),
         lastSyncedAtMillis = settings.lastSyncedAt(),
-        hasToken = patientToken != null || settings.storedBackupToken()?.let(decryptToken) != null,
+        hasToken = apiFactory(CloudRole.PATIENT).hasLiveSession(),
     )
 
     /**
@@ -230,32 +233,86 @@ class CaregiverRepository(
     suspend fun revoke(email: String, credential: ServerCredential? = null): CaregiverResult<Unit> =
         patientCall(credential) { api, token -> api.revokeCaregiver(token, email) }.alreadyGoneIsFine()
 
-    /** Proposals from linked doctors, waiting for the patient's decision. */
-    suspend fun pendingProposals(
-        credential: ServerCredential? = null,
-    ): CaregiverResult<List<com.physiosaathi.domain.StoredProposal>> =
-        patientCall(credential) { api, token -> api.pendingProposals(token) }
+    /** The plan this patient's doctor gave them, or null when there is none. */
+    suspend fun doctorPlan(): CaregiverResult<StoredPlan?> =
+        patientCall(null) { api, token -> api.ownPlan(token) }
+
+    /** Tells the doctor that this phone now follows version [rev] of their plan. */
+    suspend fun confirmPlan(rev: Int): CaregiverResult<Unit> =
+        patientCall(null) { api, token -> api.confirmPlan(token, rev) }
+
+    // ----- IDs, and doctors asking to be linked -----------------------------------------------
 
     /**
-     * Accepts a proposal in the cloud. The plan change itself is made afterwards, on
-     * this phone, by the caller -- server first, so a proposal from a doctor who has
-     * since been removed is refused here and never applied.
+     * This patient's own ID. Kept on the phone once known, because the place it is needed is a
+     * clinic with no signal; fetched, and made if it has to be, the first time.
      */
-    suspend fun acceptProposal(
-        proposalId: String,
+    suspend fun patientShareId(): CaregiverResult<String?> {
+        settings.shareId.first()?.let { return CaregiverResult.Ok(it) }
+        val result = patientCall(null) { api, token -> api.shareId(token) }
+        if (result is CaregiverResult.Ok) result.value?.let { settings.setShareId(it) }
+        return result
+    }
+
+    /** The same for the doctor signed in on this phone. */
+    suspend fun doctorShareId(): CaregiverResult<String?> {
+        settings.caregiverShareId()?.let { return CaregiverResult.Ok(it) }
+        val result = caregiverCall { api, token -> api.shareId(token) }
+        if (result is CaregiverResult.Ok) result.value?.let { settings.setCaregiverShareId(it) }
+        return result
+    }
+
+    /** Doctors waiting for this patient's answer. */
+    suspend fun waitingRequests(): CaregiverResult<List<LinkRequest>> =
+        patientCall(null) { api, token -> api.waitingRequests(token) }
+
+    /**
+     * Links the doctor who sent [request]. With backup turned off the patient has said their
+     * records stay on this phone, so it is refused here, as an invite would be.
+     */
+    suspend fun acceptRequest(
+        request: LinkRequest,
+        credential: ServerCredential? = null,
+    ): CaregiverResult<Unit> {
+        if (!settings.backupAllowed()) return CaregiverResult.NotConnected
+        return patientCall(credential) { api, token -> api.acceptRequest(token, request.doctorUid) }
+    }
+
+    /** Says no. Always possible, and a request that has since gone is as good as declined. */
+    suspend fun declineRequest(
+        request: LinkRequest,
         credential: ServerCredential? = null,
     ): CaregiverResult<Unit> =
-        patientCall(credential) { api, token -> api.acceptProposal(token, proposalId) }
+        patientCall(credential) { api, token -> api.declineRequest(token, request.doctorUid) }
+            .alreadyGoneIsFine(SyncErrorKind.REQUEST_GONE)
 
-    /** Declines a proposal. Nothing on this phone changes. */
-    suspend fun declineProposal(
-        proposalId: String,
-        credential: ServerCredential? = null,
+    /** Doctor: asks the patient whose ID is [typed]. A mistyped ID never leaves the phone. */
+    suspend fun sendRequest(typed: String): CaregiverResult<String> {
+        val id = ShareId.parse(typed, AccountRole.PATIENT)
+            ?: return CaregiverResult.Failed(SyncErrorKind.SHARE_ID_NOT_FOUND)
+        return caregiverCall { api, token ->
+            when (val sent = api.sendRequest(token, id)) {
+                is ApiResult.Ok -> ApiResult.Ok(id)
+                is ApiResult.Failed -> sent
+            }
+        }
+    }
+
+    /** Doctor: requests that have not become a link, newest first. */
+    suspend fun sentRequests(): CaregiverResult<List<LinkRequest>> =
+        caregiverCall { api, token -> api.sentRequests(token) }
+
+    /**
+     * Doctor: takes back a request. Failed with REQUEST_GONE when the patient answered first,
+     * which the doctor has to be told: a yes means they now have a patient.
+     */
+    suspend fun withdrawRequest(request: LinkRequest): CaregiverResult<Unit> =
+        caregiverCall { api, token -> api.withdrawRequest(token, request.patientUid) }
+
+    private fun CaregiverResult<Unit>.alreadyGoneIsFine(
+        gone: SyncErrorKind = SyncErrorKind.NO_BACKUP_THERE,
     ): CaregiverResult<Unit> =
-        patientCall(credential) { api, token -> api.declineProposal(token, proposalId) }
-
-    private fun CaregiverResult<Unit>.alreadyGoneIsFine(): CaregiverResult<Unit> =
-        if (this is CaregiverResult.Failed && kind == SyncErrorKind.NO_BACKUP_THERE) {
+        if (this is CaregiverResult.Failed && kind == gone) {
             CaregiverResult.Ok(Unit)
         } else {
             this
@@ -275,11 +332,8 @@ class CaregiverRepository(
      * A password sign-in never registers quietly: a mistyped email must come back as a
      * refusal, not manufacture an empty account and then blame the invite code.
      * Creating an account is asked for explicitly ([createAccount]). Google sign-in
-     * makes the server account the first time, as it does for patients; if a password
-     * account already holds that email the server says so
-     * ([SyncErrorKind.PASSWORD_ACCOUNT_EXISTS]) and the screen tells them to sign in
-     * with that password instead -- joining or deleting accounts is a patient decision
-     * that belongs in Backup settings, not in a family member's first minute.
+     * makes the account the first time; if a password account already holds that email and
+     * Firebase will not join them, they are told to sign in with that password instead.
      *
      * @param email the address the account belongs to (from the form, or from Google).
      * @return the email signed in as.
@@ -290,21 +344,30 @@ class CaregiverRepository(
         createAccount: Boolean = false,
     ): CaregiverResult<String> {
         val api = apiFactory(CloudRole.CAREGIVER)
-        val result = when (credential) {
-            is ServerCredential.Google ->
-                api.signInWithGoogle(credential.idToken, credential.accountPassword, credential.replaceExisting)
-            is ServerCredential.Password ->
-                if (createAccount) api.register(credential.email, credential.password)
-                else api.signIn(credential.email, credential.password)
-        }
-        return when (result) {
+        return when (val result = api.authenticate(credential, createAccount)) {
             is ApiResult.Ok -> {
-                caregiverToken = result.value
-                settings.setCaregiverSession(email.trim(), encryptToken(result.value))
+                adoptSession(email.trim(), result.value)
+                // A new account gets its entry here too. Somebody who is already a patient or a
+                // doctor keeps the entry they have. Best effort: following a patient needs
+                // only the invite code, and the next sign-in tries again.
+                val entry = api.accountEntry(result.value)
+                if (entry is ApiResult.Ok && entry.value?.role == null) {
+                    api.saveAccountEntry(result.value, AccountRole.FAMILY, entry.value?.name.orEmpty())
+                }
                 CaregiverResult.Ok(email.trim())
             }
             is ApiResult.Failed -> CaregiverResult.Failed(result.kind)
         }
+    }
+
+    /**
+     * Follows patients as whoever just signed in: a family member here, or a doctor from
+     * the login page. Copies saved for a different account are deleted first.
+     */
+    suspend fun adoptSession(email: String, token: String) {
+        if (settings.caregiverEmail() != email) cache.clear()
+        caregiverToken = token
+        settings.setCaregiverSession(email, encryptToken(token))
     }
 
     /** Redeems an invite code, linking this family member to the patient who made it. */
@@ -313,18 +376,18 @@ class CaregiverRepository(
         return caregiverCall { api, token -> api.redeemInvite(token, InviteCode.normalize(code)) }
     }
 
-    /** Doctor: sends a plan-change proposal to a linked patient. Returns its id. */
-    suspend fun sendProposal(
-        patientEmail: String,
-        proposal: com.physiosaathi.domain.DoctorProposal,
-    ): CaregiverResult<String> =
-        caregiverCall { api, token -> api.sendProposal(token, patientEmail, proposal) }
+    /** Doctor: the plan this patient has from a doctor, or null when nobody has sent one. */
+    suspend fun patientPlan(patientEmail: String): CaregiverResult<StoredPlan?> =
+        caregiverCall { api, token -> api.patientPlan(token, patientEmail) }
 
-    /** Doctor: proposals already sent to one patient, and what became of them. */
-    suspend fun sentProposals(
-        patientEmail: String,
-    ): CaregiverResult<List<com.physiosaathi.domain.StoredProposal>> =
-        caregiverCall { api, token -> api.sentProposals(token, patientEmail) }
+    /**
+     * Doctor: gives the patient [plan], in the place of version [afterRev]. It starts on their
+     * phone by itself, so one that does not make sense is refused before it leaves this one.
+     */
+    suspend fun sendPlan(patientEmail: String, plan: DoctorPlan, afterRev: Int): CaregiverResult<StoredPlan> {
+        require(plan.problem() == null) { "Checked by the screen: ${plan.problem()}" }
+        return caregiverCall { api, token -> api.sendPlan(token, patientEmail, plan, afterRev) }
+    }
 
     /** Everyone this family member or doctor is linked to. Also refreshes the offline copy. */
     suspend fun patients(): CaregiverResult<List<LinkedPatient>> {
@@ -389,7 +452,8 @@ class CaregiverRepository(
         cache.clear()
         // Sign out of the cloud too, best-effort, so the session ends there and not
         // just on this phone. Local sign-out above does not wait on it succeeding.
-        if (held != null) apiFactory(CloudRole.CAREGIVER).logout(held)
+        val api = apiFactory(CloudRole.CAREGIVER)
+        (held ?: api.liveSession())?.let { api.logout(it) }
     }
 
     /**
@@ -399,128 +463,55 @@ class CaregiverRepository(
      * there; [signOutCaregiver] clears the family ones itself.)
      */
     suspend fun clearLocal() {
-        val heldPatient = patientToken
         val heldCaregiver = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
-        patientToken = null
         caregiverToken = null
         settings.clearCaregiverSession()
         cache.clear()
-        // As in signOutCaregiver: sign both cloud sessions out, best-effort. The
-        // patient's may already have been signed out by SyncRepository.forgetToken
-        // on the same sign-out; asking again is harmless.
-        if (heldPatient != null) apiFactory(CloudRole.PATIENT).logout(heldPatient)
-        if (heldCaregiver != null) apiFactory(CloudRole.CAREGIVER).logout(heldCaregiver)
+        // As in signOutCaregiver, best-effort. The patient's own sign-in is
+        // SyncRepository.signOut's to end.
+        val api = apiFactory(CloudRole.CAREGIVER)
+        (heldCaregiver ?: api.liveSession())?.let { api.logout(it) }
     }
 
     // ----- getting a token, and keeping it alive --------------------------------------------
 
     /**
-     * Runs [call] as the patient, getting a token first if none is held.
+     * Runs [call] as the patient signed in to the app.
      *
-     * Token order: the one in memory, then the stored automatic-backup one, then a
-     * fresh sign-in with [credential]. The patient's sign-in mirrors
-     * [SyncRepository]'s: a password sign-in that is refused registers, because the
-     * patient knows they have an account on this phone and should not have to know
-     * whether the server has heard of them yet.
+     * If that sign-in has ended, [credential] starts it again; without one the screen is
+     * told to ask. Never registers: accounts are made on the login page and nowhere else.
      */
     private suspend fun <T> patientCall(
         credential: ServerCredential?,
         call: suspend (CaregiverServer, String) -> ApiResult<T>,
     ): CaregiverResult<T> {
-        if (!settings.cloudConnectedEffective(apiFactory(CloudRole.PATIENT).hasLiveSession())) {
-            return CaregiverResult.NotConnected
-        }
         val api = apiFactory(CloudRole.PATIENT)
+        if (!settings.cloudConnectedEffective(api.hasLiveSession())) return CaregiverResult.NotConnected
 
-        var fresh = false
-        var token = patientToken ?: settings.storedBackupToken()?.let(decryptToken)
-        if (token == null) {
+        val token = api.liveSession() ?: run {
             if (credential == null) return CaregiverResult.NeedsSignIn
-            when (val auth = authenticatePatient(api, credential)) {
-                is ApiResult.Ok -> {
-                    token = auth.value
-                    fresh = true
-                    rememberPatientToken(auth.value)
-                }
+            when (val auth = api.authenticate(credential)) {
+                is ApiResult.Ok -> auth.value
                 is ApiResult.Failed -> return CaregiverResult.Failed(auth.kind)
             }
         }
+        // These records are somebody's. An invite made as anybody else would share the
+        // wrong person's.
+        val owner = settings.ownerUid()
+        if (owner != null && owner != token) return CaregiverResult.Failed(SyncErrorKind.SIGNED_OUT)
 
         val first = call(api, token)
-        if (first is ApiResult.Ok) {
-            patientToken = token
-            return CaregiverResult.Ok(first.value)
-        }
+        if (first is ApiResult.Ok) return CaregiverResult.Ok(first.value)
         val kind = (first as ApiResult.Failed).kind
-        if (kind != SyncErrorKind.SIGN_IN_REFUSED || fresh) return CaregiverResult.Failed(kind)
+        if (kind != SyncErrorKind.SIGN_IN_REFUSED) return CaregiverResult.Failed(kind)
 
-        // A held token the server refuses has run out (or the account went away).
-        // Refresh once and retry once, as automatic backup does.
-        val refreshed = api.refreshToken(token)
-        if (refreshed is ApiResult.Failed) {
-            patientToken = null
-            // The stored copy is dead too; keeping it would fail automatic backup
-            // every day until the patient happened to back up by hand. Unless it is a
-            // different token from the one just refused: refreshing rotates, so another
-            // part of the app may already have replaced the stored copy with a live
-            // one, and clearing that would sign automatic backup out for no reason.
-            // The next call picks the stored token up.
-            if (settings.storedBackupToken()?.let(decryptToken) == token) {
-                settings.setStoredBackupToken(null)
-            }
-            return if (credential == null) CaregiverResult.NeedsSignIn
-            else CaregiverResult.Failed(SyncErrorKind.SIGN_IN_REFUSED)
-        }
-        val freshToken = (refreshed as ApiResult.Ok).value
-        rememberPatientToken(freshToken)
-        return when (val second = call(api, freshToken)) {
+        // The sign-in may only be stale: refresh it once and try once more.
+        if (api.refreshToken(token) is ApiResult.Failed) return CaregiverResult.NeedsSignIn
+        return when (val second = call(api, token)) {
             is ApiResult.Ok -> CaregiverResult.Ok(second.value)
             is ApiResult.Failed ->
-                if (second.kind == SyncErrorKind.SIGN_IN_REFUSED && credential == null) {
-                    CaregiverResult.NeedsSignIn
-                } else {
-                    CaregiverResult.Failed(second.kind)
-                }
-        }
-    }
-
-    private suspend fun authenticatePatient(
-        api: CaregiverServer,
-        credential: ServerCredential,
-    ): ApiResult<String> = when (credential) {
-        is ServerCredential.Google ->
-            api.signInWithGoogle(credential.idToken, credential.accountPassword, credential.replaceExisting)
-        is ServerCredential.Password -> {
-            val signedIn = api.signIn(credential.email, credential.password)
-            if (signedIn is ApiResult.Failed && signedIn.kind == SyncErrorKind.SIGN_IN_REFUSED) {
-                // Registering can now answer ACCOUNT_EXISTS_ON_SERVER (the email is held
-                // by an account with a different password). That is the honest answer
-                // and the screen says it plainly.
-                api.register(credential.email, credential.password)
-            } else {
-                signedIn
-            }
-        }
-    }
-
-    /**
-     * Keeps a patient token the patient just proved is theirs.
-     *
-     * In memory always; in the automatic-backup slot only when automatic backup is on
-     * and allowed, which is the same rule [SyncRepository] applies to a manual backup.
-     * It is the patient's own token for the patient's own account, so this cannot point
-     * backup at anybody else.
-     */
-    private suspend fun rememberPatientToken(fresh: String) {
-        patientToken = fresh
-        settings.setCloudConnected(true)
-        // The automatic-backup slot, under the same rule SyncRepository applies -- and
-        // also when a token is already stored there: refreshing rotates, so leaving the
-        // old token in the slot would leave a dead one for automatic backup to fail on.
-        if ((settings.autoBackupOn() && settings.backupAllowed()) ||
-            settings.storedBackupToken() != null
-        ) {
-            encryptToken(fresh)?.let { settings.setStoredBackupToken(it) }
+                if (second.kind == SyncErrorKind.SIGN_IN_REFUSED) CaregiverResult.NeedsSignIn
+                else CaregiverResult.Failed(second.kind)
         }
     }
 
@@ -530,7 +521,7 @@ class CaregiverRepository(
     ): CaregiverResult<T> {
         caregiverSession() ?: return CaregiverResult.NeedsSignIn
         val api = apiFactory(CloudRole.CAREGIVER)
-        val token = caregiverToken ?: settings.caregiverToken()?.let(decryptToken)
+        val token = caregiverToken ?: settings.caregiverToken()?.let(decryptToken) ?: api.liveSession()
             ?: return CaregiverResult.NeedsSignIn
 
         val first = call(api, token)

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.physiosaathi.PhysioApp
+import com.physiosaathi.account.AccountRole
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,8 +36,7 @@ object AutoBackupScheduler {
         val shouldRun = AutoBackup.shouldRun(
             enabled = settings.autoBackupOn(),
             backupAllowed = settings.backupAllowed(),
-            cloudConnected = container.syncRepository.cloudConnected(),
-            hasStoredToken = settings.storedBackupToken() != null,
+            signedIn = container.accountRepository.session() == AccountRole.PATIENT,
         )
         if (!shouldRun) {
             alarmManager.cancel(pending)

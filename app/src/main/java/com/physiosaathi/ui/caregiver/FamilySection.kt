@@ -1,17 +1,13 @@
 package com.physiosaathi.ui.caregiver
 
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -43,42 +38,47 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
-import com.physiosaathi.domain.StoredProposal
-import com.physiosaathi.engine.Exercises
+import com.physiosaathi.account.AccountRole
+import com.physiosaathi.sync.LinkRequest
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.LinkedViewer
 import com.physiosaathi.ui.account.GoogleProblem
 import com.physiosaathi.ui.account.PasswordField
-import com.physiosaathi.ui.session.DemoThumbnail
+import com.physiosaathi.ui.components.IconBadge
+import com.physiosaathi.ui.components.Panel
+import com.physiosaathi.ui.components.SectionHeading
 import com.physiosaathi.ui.settings.backupErrorText
+import com.physiosaathi.ui.theme.PanelTone
 import com.physiosaathi.ui.theme.StatusColors
 import java.text.DateFormat
 import java.util.Date
 
 /**
- * Settings -> Family & doctor, from the patient's side.
+ * Settings -> My doctor, and Settings -> Family, from the patient's side: the same page for one
+ * [role] at a time. The doctor has a page to themselves because the plan comes from them.
  *
- * The consent wording comes first and stays on the screen: who can see what, that they
- * cannot change anything themselves (a doctor can only propose), and that removing
- * them is always possible. Inviting needs the backup connection, because family and
- * doctor read the backup; seeing and removing existing links does not wait for backup
- * to be turned back on.
+ * The consent wording comes first and stays on the screen: who can see what, that a doctor also
+ * decides the plan while family can only look, and that removing them is always possible.
+ * Inviting needs the backup connection, because family and doctor read the backup; seeing and
+ * removing existing links does not wait for backup to be turned back on.
  *
- * Drawn like the rest of the patient side -- brand-red section headings, cards,
- * 56dp buttons, the moving exercise thumbnails on proposal lines -- and like the
+ * Drawn like the rest of the patient side -- ink section headings, cards,
+ * 56dp buttons -- and like the
  * family/doctor dashboard on the other end of the link, so both sides of the same
  * arrangement look like one feature.
  */
 @Composable
 fun FamilySection(
+    role: LinkRole,
     onOpenBackup: () -> Unit,
     viewModel: FamilyViewModel = viewModel(factory = FamilyViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val connection = state.connection
+    val doctor = role == LinkRole.DOCTOR
 
-    Text(stringResource(R.string.family_intro), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(if (doctor) R.string.doctor_link_intro else R.string.family_intro), style = MaterialTheme.typography.bodyLarge)
 
     if (state.loading || connection == null) {
         LoadingState()
@@ -98,7 +98,7 @@ fun FamilySection(
         FamilyNote(stringResource(R.string.family_connect_first))
         Button(
             onClick = onOpenBackup,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(
                 stringResource(R.string.family_open_backup),
@@ -114,7 +114,7 @@ fun FamilySection(
         FamilyNote(stringResource(R.string.family_backup_turned_off))
         Button(
             onClick = onOpenBackup,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(
                 stringResource(R.string.family_open_backup),
@@ -146,7 +146,7 @@ fun FamilySection(
                 Button(
                     onClick = { viewModel.showLinks(context) },
                     enabled = state.ready,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
                     Text(
                         stringResource(R.string.family_show_links),
@@ -157,18 +157,23 @@ fun FamilySection(
         }
     }
 
-    // Doctor proposals first: they are the thing waiting for a decision.
-    if (state.proposals.isNotEmpty()) {
-        SectionTitle(stringResource(R.string.proposal_pending_title))
-        state.proposals.forEach { stored ->
-            ProposalCard(
-                stored = stored,
+    // Whatever is waiting for a decision comes first.
+    if (doctor && state.requests.isNotEmpty()) {
+        SectionHeading(stringResource(R.string.request_title))
+        state.requests.forEach { request ->
+            RequestCard(
+                request = request,
                 enabled = state.ready,
-                onAccept = { viewModel.acceptProposal(context, stored) },
-                onDecline = { viewModel.declineProposal(context, stored) },
+                // With backup off there would be nothing for them to see, and the note above
+                // says how to turn it on. Declining never waits for that.
+                canAccept = connection.canInvite,
+                onAccept = { viewModel.acceptRequest(context, request) },
+                onDecline = { viewModel.declineRequest(context, request) },
             )
         }
     }
+
+    if (doctor && (!state.needsSignIn || state.shareId != null)) ShareIdCard(state.shareId, AccountRole.PATIENT)
 
     state.invite?.let { invite ->
         InviteCodeCard(
@@ -179,61 +184,53 @@ fun FamilySection(
     }
 
     val links = state.links
-    if (links != null && state.invite == null) {
-        LinkRole.entries.forEach { role ->
-            links.pending(role)?.let { pending ->
-                // LocalConfiguration locale, not the default: see PatientRow.
-                val locale = LocalConfiguration.current.locales[0]
-                FamilyNote(
-                    stringResource(
-                        if (role == LinkRole.DOCTOR) R.string.family_pending_doctor
-                        else R.string.family_pending_family,
-                        DateFormat.getDateTimeInstance(
-                            DateFormat.MEDIUM,
-                            DateFormat.SHORT,
-                            locale,
-                        ).format(Date(pending.expiresAtMillis)),
-                    ),
-                )
-                OutlinedButton(
-                    onClick = { viewModel.cancelInvite(context, role) },
-                    enabled = state.ready,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.family_cancel_invite),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
+    if (state.invite == null) links?.pending(role)?.let { pending ->
+        // LocalConfiguration locale, not the default: see PatientRow.
+        val locale = LocalConfiguration.current.locales[0]
+        FamilyNote(
+            stringResource(
+                if (doctor) R.string.family_pending_doctor else R.string.family_pending_family,
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+                    .format(Date(pending.expiresAtMillis)),
+            ),
+        )
+        OutlinedButton(
+            onClick = { viewModel.cancelInvite(context, role) },
+            enabled = state.ready,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) {
+            Text(
+                stringResource(R.string.family_cancel_invite),
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 
     if (connection.canInvite) {
-        Button(
-            onClick = { viewModel.createInvite(context, LinkRole.CAREGIVER) },
-            enabled = state.ready,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) {
-            Text(
-                stringResource(R.string.family_invite),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        OutlinedButton(
-            onClick = { viewModel.createInvite(context, LinkRole.DOCTOR) },
-            enabled = state.ready,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) {
-            Text(
-                stringResource(R.string.family_invite_doctor),
-                style = MaterialTheme.typography.titleMedium,
-            )
+        val invite = { viewModel.createInvite(context, role) }
+        // The ID is the ordinary way to a doctor, so a code for one is the quieter button.
+        // Family have only the code.
+        if (doctor) {
+            OutlinedButton(
+                onClick = invite,
+                enabled = state.ready,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.family_invite_doctor), style = MaterialTheme.typography.titleMedium)
+            }
+        } else {
+            Button(
+                onClick = invite,
+                enabled = state.ready,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.family_invite), style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 
     state.notice?.let { notice ->
-        FamilyNotice(stringResource(notice, state.noticeCount))
+        FamilyNotice(stringResource(notice))
     }
     state.googleProblem?.let { problem ->
         FamilyWarning(
@@ -252,21 +249,15 @@ fun FamilySection(
 
     if (links != null) {
         LinkedList(
-            titleRes = R.string.family_linked_title,
-            viewers = links.linked(LinkRole.CAREGIVER),
+            titleRes = if (doctor) R.string.family_linked_doctors_title else R.string.family_linked_title,
+            viewers = links.linked(role),
             enabled = state.ready,
             onRevoke = { viewModel.revoke(context, it) },
         )
-        LinkedList(
-            titleRes = R.string.family_linked_doctors_title,
-            viewers = links.linked(LinkRole.DOCTOR),
-            enabled = state.ready,
-            onRevoke = { viewModel.revoke(context, it) },
-        )
-        if (links.links.isEmpty()) {
+        if (links.linked(role).isEmpty()) {
             EmptyCard(
-                icon = R.drawable.ic_set_family,
-                text = stringResource(R.string.family_none_linked),
+                icon = if (doctor) R.drawable.ic_nav_plan else R.drawable.ic_set_family,
+                text = stringResource(if (doctor) R.string.doctor_none_linked else R.string.family_none_linked),
             )
         }
     }
@@ -287,77 +278,53 @@ private fun LinkedList(
 }
 
 /**
- * One doctor proposal, in plain language: the note, then each exercise change as a
- * sentence beside its moving figure, so the patient can see which exercise is meant
- * without having to know its name. The sentences are [proposalLine], the same words
- * the doctor previewed before sending. Accepting updates the plan; declining changes
- * nothing. Medicines are note-only, and the card says so whenever there is a note.
+ * A doctor asking to be linked: who they say they are, what a yes gives them, and a reminder
+ * that the app does not know whether they are a doctor. The ID is there to be compared with
+ * the one the doctor said, which is the only check the patient can make.
  */
 @Composable
-private fun ProposalCard(
-    stored: StoredProposal,
+private fun RequestCard(
+    request: LinkRequest,
     enabled: Boolean,
+    canAccept: Boolean,
     onAccept: () -> Unit,
     onDecline: () -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Panel(tone = PanelTone.LAVENDER, spacing = 12.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            stored.doctorEmail?.let { email ->
+            IconBadge(R.drawable.ic_profile, tone = PanelTone.WHITE)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    stringResource(R.string.proposal_from, email),
+                    request.doctorName,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
-            }
-            if (stored.proposal.note.isNotBlank()) {
-                Text(stored.proposal.note, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    stringResource(R.string.proposal_medicines_note),
+                    request.doctorEmail,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                ShareIdText(request.doctorShareId, MaterialTheme.typography.titleMedium)
             }
-            stored.proposal.exercises.forEach { item ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Exercises.byId(item.exerciseId)?.let { definition ->
-                        DemoThumbnail(definition)
-                    }
-                    Text(
-                        proposalLine(item),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Button(
-                onClick = onAccept,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) {
-                Text(
-                    stringResource(R.string.proposal_accept),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            OutlinedButton(
-                onClick = onDecline,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) {
-                Text(
-                    stringResource(R.string.proposal_decline),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
+        }
+        Text(stringResource(R.string.request_sees), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.request_check), style = MaterialTheme.typography.bodyLarge)
+        Button(
+            onClick = onAccept,
+            enabled = enabled && canAccept,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) {
+            Text(stringResource(R.string.request_accept), style = MaterialTheme.typography.titleMedium)
+        }
+        OutlinedButton(
+            onClick = onDecline,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) {
+            Text(stringResource(R.string.request_decline), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -422,7 +389,7 @@ private fun InviteCodeCard(code: String, expiresAtMillis: Long, role: LinkRole) 
                     }
                     context.startActivity(Intent.createChooser(send, null))
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 Text(
                     stringResource(R.string.family_share),
@@ -444,27 +411,14 @@ private fun LinkedViewerRow(
     val locale = LocalConfiguration.current.locales[0]
     Card(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (viewer.shareId == null) 16.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_profile),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            IconBadge(R.drawable.ic_profile)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    viewer.email,
+                    viewer.name ?: viewer.email,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -490,11 +444,17 @@ private fun LinkedViewerRow(
                 Text(stringResource(R.string.family_revoke))
             }
         }
+        // A line of its own, under the name: beside the button, large text broke it in two.
+        viewer.shareId?.let { id ->
+            Row(Modifier.padding(start = 72.dp, end = 16.dp, bottom = 16.dp)) {
+                ShareIdText(id, MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.family_revoke_title, viewer.email)) },
+            title = { Text(stringResource(R.string.family_revoke_title, viewer.name ?: viewer.email)) },
             text = { Text(stringResource(R.string.family_revoke_body)) },
             confirmButton = {
                 TextButton(onClick = { confirming = false; onRevoke() }) {
