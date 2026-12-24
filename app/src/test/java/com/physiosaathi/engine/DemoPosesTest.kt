@@ -18,7 +18,7 @@ class DemoPosesTest {
     private fun frame(exercise: ExerciseDefinition, progress: Float): PoseFrame {
         val pose = DemoPoses.poseAt(exercise, progress)
         return PoseFrame(
-            landmarks = DemoPoses.landmarks(pose, front = exercise.cameraView == CameraView.FRONT),
+            landmarks = DemoPoses.landmarks(pose, front = DemoPoses.drawnFromFront(exercise)),
             imageWidth = 1000,
             imageHeight = 1000,
             timestampMs = 0,
@@ -71,14 +71,14 @@ class DemoPosesTest {
                     Joint.ANKLE_FLEX -> posed.ankleFlex
                     Joint.SHOULDER_ABDUCTION -> posed.arm
                     // Standing, thigh-from-down is the hip angle. Lying, the trunk is
-                    // horizontal, so the leg-against-trunk angle is thigh + 90.
+                    // horizontal and the leg lifts from -90 away from the floor.
                     Joint.HIP_ABDUCTION ->
                         when {
-                        exercise.id in setOf("standing_knee_lifts", "marching_high_knees") -> posed.thigh / 1.02f
-                        exercise.posture == Posture.LYING_OR_SEATED && exercise.id != "side_lying_leg_raise" -> posed.thigh + 90f
+                        exercise.posture == Posture.LYING_OR_SEATED && exercise.id != "side_lying_leg_raise" -> -90f - posed.thigh
                         else -> posed.thigh
                     }
                     Joint.NECK_TILT -> posed.neck
+                    Joint.KNEE_LIFT -> posed.thigh
                     else -> continue
                 }
                 assertEquals("${exercise.id} at $p", expected, measure(exercise, p), TOLERANCE)
@@ -93,7 +93,7 @@ class DemoPosesTest {
             val side = if (exercise.oneSided) Side.LEFT else exercise.side
             val engine = ExerciseEngine(exercise, requestedSide = side)
             // Down and back up, with a pause at each end, like DemoPoses.progressAt does.
-            val sweep = FakePoses.ramp(0.0, 1.0, 12) + List(4) { 1.0 } +
+            val sweep = List(12) { 0.0 } + FakePoses.ramp(0.0, 1.0, 12) + List(4) { 1.0 } +
                 FakePoses.ramp(1.0, 0.0, 12) + List(4) { 0.0 }
             sweep.forEach { p -> engine.process(frame(exercise, p.toFloat())) }
             assertEquals("${exercise.id}: the demo movement is not a countable rep", 1, engine.summary().reps)
@@ -122,7 +122,7 @@ class DemoPosesTest {
         for (exercise in Exercises.KNOWN) {
             for (p in listOf(0f, 0.5f, 1f)) {
                 val pose = DemoPoses.poseAt(exercise, p)
-                DemoPoses.landmarks(pose, front = exercise.cameraView == CameraView.FRONT)
+                DemoPoses.landmarks(pose, front = DemoPoses.drawnFromFront(exercise))
                     .filter { it.visibility > 0f }
                     .forEach {
                         assertTrue("${exercise.id} at $p draws x=${it.x} outside the box", it.x in -0.02f..1.02f)
@@ -182,6 +182,64 @@ class DemoPosesTest {
         assertTrue("the hips did not rise", up[PoseIndex.LEFT_HIP].y < down[PoseIndex.LEFT_HIP].y - 0.04f)
     }
 
+    @Test fun `in a straight leg raise the leg goes up, and nothing goes through the floor`() {
+        fun at(progress: Float) = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.STRAIGHT_LEG_RAISE, progress), front = false)
+        val lifted = at(1f)
+        assertTrue("the foot is not above the hips", lifted[PoseIndex.LEFT_ANKLE].y < lifted[PoseIndex.LEFT_HIP].y - 0.1f)
+        assertTrue("the toes point down", lifted[PoseIndex.LEFT_FOOT_INDEX].y < lifted[PoseIndex.LEFT_HEEL].y)
+        for (step in 0..10) {
+            val marks = at(step / 10f)
+            assertEquals("the hips left the floor", DemoPoses.FLOOR, marks[PoseIndex.LEFT_HIP].y, 0.001f)
+            assertEquals("the back left the floor", DemoPoses.FLOOR, marks[PoseIndex.LEFT_SHOULDER].y, 0.001f)
+            val lowest = marks.filter { it.visibility > 0f }.maxOf { it.y }
+            assertTrue("something is under the floor at $step", lowest <= DemoPoses.FLOOR + 0.03f)
+        }
+    }
+
+    @Test fun `lying on the side, the body lies down and only the top leg lifts`() {
+        fun at(progress: Float) = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SIDE_LYING_LEG_RAISE, progress), front = true)
+        val rest = at(0f)
+        val lifted = at(1f)
+        for (marks in listOf(rest, lifted)) {
+            val hips = marks[PoseIndex.RIGHT_HIP]
+            val head = marks[PoseIndex.NOSE]
+            assertTrue("the figure is not lying down", kotlin.math.abs(head.x - hips.x) > 3 * kotlin.math.abs(head.y - hips.y))
+            assertTrue("one hip is not above the other", marks[PoseIndex.LEFT_HIP].y < hips.y - 0.05f)
+            assertTrue("something is under the floor", marks.filter { it.visibility > 0f }.maxOf { it.y } <= DemoPoses.FLOOR + 0.03f)
+        }
+        assertTrue("the top leg did not lift", lifted[PoseIndex.LEFT_ANKLE].y < rest[PoseIndex.LEFT_ANKLE].y - 0.1f)
+        assertEquals("the leg underneath moved", rest[PoseIndex.RIGHT_ANKLE].y, lifted[PoseIndex.RIGHT_ANKLE].y, 0.0001f)
+    }
+
+    @Test fun `lying face down, the thigh stays on the floor and the heel comes up`() {
+        val rest = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.PRONE_KNEE_BEND, 0f), front = false)
+        val bent = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.PRONE_KNEE_BEND, 1f), front = false)
+        for (marks in listOf(rest, bent)) {
+            assertEquals(DemoPoses.FLOOR, marks[PoseIndex.LEFT_HIP].y, 0.001f)
+            assertEquals(DemoPoses.FLOOR, marks[PoseIndex.LEFT_KNEE].y, 0.001f)
+        }
+        assertTrue("the heel did not come up", bent[PoseIndex.LEFT_HEEL].y < rest[PoseIndex.LEFT_HEEL].y - 0.05f)
+    }
+
+    @Test fun `in a knee lift the knee comes up in front, bent, and the other leg stands`() {
+        for (exercise in listOf(Exercises.STANDING_KNEE_LIFTS, Exercises.MARCHING_HIGH_KNEES)) {
+            fun at(progress: Float) = DemoPoses.landmarks(DemoPoses.poseAt(exercise, progress), DemoPoses.drawnFromFront(exercise))
+            val rest = at(0f)
+            val lifted = at(1f)
+            assertTrue("the knee did not come forward", lifted[PoseIndex.LEFT_KNEE].x > lifted[PoseIndex.LEFT_HIP].x + 0.1f)
+            assertTrue("the knee is not bent", lifted[PoseIndex.LEFT_ANKLE].y > lifted[PoseIndex.LEFT_KNEE].y + 0.15f)
+            assertTrue("the foot did not leave the floor", lifted[PoseIndex.LEFT_ANKLE].y < rest[PoseIndex.LEFT_ANKLE].y - 0.04f)
+            assertEquals("the standing leg moved", rest[PoseIndex.RIGHT_ANKLE].y, lifted[PoseIndex.RIGHT_ANKLE].y, 0.001f)
+        }
+    }
+
+    @Test fun `in a step jack both arms go up and one foot steps out`() {
+        val rest = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.STEP_JACK, 0f), front = true)
+        val out = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.STEP_JACK, 1f), front = true)
+        for (wrist in listOf(PoseIndex.LEFT_WRIST, PoseIndex.RIGHT_WRIST)) assertTrue(out[wrist].y < rest[wrist].y - 0.2f)
+        assertTrue(out[PoseIndex.LEFT_ANKLE].x > rest[PoseIndex.LEFT_ANKLE].x + 0.04f)
+    }
+
     @Test fun `only the limb being exercised moves in a front view`() {
         val rest = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 0f), front = true)
         val raised = DemoPoses.landmarks(DemoPoses.poseAt(Exercises.SHOULDER_ABDUCTION, 1f), front = true)
@@ -191,8 +249,8 @@ class DemoPosesTest {
 
     @Test fun `tap-counted and timed demos still move`() {
         for (exercise in Exercises.KNOWN.filter { !it.cameraCounted || it.hold != null }) {
-            val a = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 0f), exercise.cameraView == CameraView.FRONT)
-            val b = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 1f), exercise.cameraView == CameraView.FRONT)
+            val a = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 0f), DemoPoses.drawnFromFront(exercise))
+            val b = DemoPoses.landmarks(DemoPoses.poseAt(exercise, 1f), DemoPoses.drawnFromFront(exercise))
             val moved = a.zip(b).any { (x, y) -> kotlin.math.abs(x.x - y.x) + kotlin.math.abs(x.y - y.y) > 0.01f }
             assertTrue("${exercise.id} demo does not move", moved)
         }

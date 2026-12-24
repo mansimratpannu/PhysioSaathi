@@ -36,7 +36,7 @@ import com.physiosaathi.ui.walk.activityLabel
  * The Workout tab: the doctor's exercises for today, and under them everything else the app can
  * record.
  *
- * @param onOpenExercises opens the plan.
+ * @param onOpenExercises opens the list of exercises from the plan.
  * @param onPickActivity opens the recorder with that activity already chosen.
  */
 @Composable

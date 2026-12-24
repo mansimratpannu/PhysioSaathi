@@ -119,7 +119,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
             // Keep room for: medicines (heading + 3 rows), streak and pain, pain stops (heading + 2 rows).
             limited(data.exercises, maxRows = 8, reserveBelow = 285f) { row ->
                 val def = Exercises.byId(row.exerciseId)
-                val name = (def?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(row.exerciseId) ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
+                val name = (Exercises.nameRes(row.exerciseId)?.let(ctx::getString) ?: com.physiosaathi.domain.CustomExercise.nameOf(row.exerciseId) ?: row.exerciseId) + sideSuffix(row.side, def?.oneSided == true)
                 val warning = row.mostCommonWarning?.let(Exercises::warningMessageRes)?.let(ctx::getString) ?: ctx.getString(R.string.report_none)
                 val best = row.bestAngle?.let { "${it.roundToInt()}\u00b0" } ?: "\u2013"
                 tableRow(
@@ -187,7 +187,7 @@ class PdfReportWriter(baseContext: Context, english: Boolean) {
             limited(data.painStops, maxRows = 20, reserveBelow = chartSpace) { p ->
                 val at = Instant.ofEpochMilli(p.startedAtMillis).atZone(ZoneId.systemDefault())
                 val def = Exercises.byId(p.exerciseId)
-                val name = (def?.let { ctx.getString(it.nameRes) } ?: com.physiosaathi.domain.CustomExercise.nameOf(p.exerciseId) ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
+                val name = (Exercises.nameRes(p.exerciseId)?.let(ctx::getString) ?: com.physiosaathi.domain.CustomExercise.nameOf(p.exerciseId) ?: p.exerciseId) + sideSuffix(p.side, def?.oneSided == true)
                 tableRow(
                     listOf(
                         at.toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),

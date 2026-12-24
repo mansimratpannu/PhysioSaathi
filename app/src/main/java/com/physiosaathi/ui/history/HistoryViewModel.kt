@@ -119,15 +119,6 @@ class HistoryViewModel(
         .flatMapLatest { start -> history.observeTrends(today - CHART_DAYS, today, start) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /**
-     * Whether this patient's goal is one the joint-range chart is for. Unknown goal shows it:
-     * the app was built for recovery, and hiding something somebody needs is the worse of the
-     * two mistakes.
-     */
-    val showJointRange: StateFlow<Boolean> = settings.settings
-        .map { it.profile.goal?.showsJointRange != false }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
-
     /** The awards won, and how far along the rest are. See [observeAwards]. */
     val awards: StateFlow<AwardsState> = observeAwards(history, walks, settings, today)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AwardsState())

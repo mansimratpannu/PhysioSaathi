@@ -18,9 +18,7 @@ import com.physiosaathi.domain.ActivityType
 import com.physiosaathi.domain.Award
 import com.physiosaathi.domain.DayIcon
 import com.physiosaathi.domain.Gait
-import com.physiosaathi.domain.Goal
 import com.physiosaathi.domain.Level
-import com.physiosaathi.domain.PatientProfile
 import com.physiosaathi.domain.StrideSource
 import com.physiosaathi.engine.Side
 import com.physiosaathi.testing.MainDispatcherRule
@@ -44,7 +42,7 @@ import java.time.YearMonth
 
 /**
  * The progress screen: month navigation, what each calendar day shows, the streak,
- * chart data, joint-range visibility by goal, and awards being remembered.
+ * chart data, and awards being remembered.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
@@ -188,17 +186,6 @@ class HistoryViewModelTest {
         // Either the cut differs or (when today aligns) it is the same data; what
         // matters is the flow answers again rather than going stale.
         assertTrue(sunday.weeks.isNotEmpty())
-    }
-
-    @Test
-    fun `the joint-range chart follows the goal, unknown shows it`() = runTest(main.dispatcher.scheduler) {
-        assertTrue("no goal recorded: show it", vm.showJointRange.first { it })
-        settings.setProfile(PatientProfile(goal = Goal.LOSE_WEIGHT))
-        assertFalse(vm.showJointRange.first { !it })
-        settings.setProfile(PatientProfile(goal = Goal.RECOVER))
-        assertTrue(vm.showJointRange.first { it })
-        settings.setProfile(PatientProfile(goal = Goal.MANAGE_CONDITION))
-        assertTrue(vm.showJointRange.first { it })
     }
 
     @Test

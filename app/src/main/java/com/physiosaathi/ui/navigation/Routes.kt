@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.navigation
 
+import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.engine.Side
 
 /** The name ("route") of every screen. Navigation uses these strings. */
@@ -11,6 +12,9 @@ object Routes {
     /** The plan from the doctor, to read. */
     const val PLAN = "plan"
     const val EXERCISE_PICKER = "exercise_picker"
+
+    /** Only the exercises from the plan, opened from Workout. */
+    const val MY_EXERCISES = "my_exercises"
 
     /** Everything earned so far, opened from the profile. */
     const val AWARDS = "awards"
@@ -77,4 +81,7 @@ object Routes {
         planItemId: Long = 0L, holdSeconds: Int? = null,
     ) =
         "exercise/${android.net.Uri.encode(exerciseId)}?$ARG_SIDE=${side.name}&$ARG_REPS=$repsPerSet&$ARG_SETS=$sets&$ARG_PLAN_ITEM=$planItemId&$ARG_HOLD=${holdSeconds ?: 0}"
+
+    fun exerciseDetail(item: PlanExerciseEntity) =
+        exerciseDetail(item.exerciseId, item.side, item.repsPerSet, item.sets, item.id, item.holdSeconds)
 }

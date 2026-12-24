@@ -162,13 +162,13 @@ Screens: **Onboarding** (language → account → goal → details → about you
 doctor, with the **plan editor** for the doctor. The bar along the bottom has five places: Home, Workout,
 My plan, Progress, Settings. Settings starts with what the doctor's plan needs: the **patient ID** to give
 out, then *Your doctor's plan* (My doctor, Next visit date, Report for doctor, Reminders), *During an
-exercise* (Sounds, Camera), *You and your records* (Account, Backup, Family, I'm a family member, Why I use
-the app), *This phone* (Language, Look and text size, Permissions), and Clear all data on its own at the end.
+exercise* (Sounds, Camera), *You and your records* (Account, Backup, Family, I'm a family member),
+*This phone* (Language, Look and text size, Permissions), and Clear all data on its own at the end.
 Nothing in Settings changes the plan.
 The Progress screen also holds the charts, today's steps, calories and accuracy, and the
 weight card, and the instructions page of a session holds the
 moving demo figure and a **Listen to the steps** button. **Walk or run** and
-the other activities open from the lower half of **Workout**.
+the other activities open from the lower half of **Workout**. Its upper card opens a page with only the exercises from the plan.
 
 ### Colours
 
@@ -290,28 +290,37 @@ medicines, walks/steps, weight, awards earned that day).
 | 5 | Heel slide (knee bend) | side, hip height | knee | bend **below 115°**, back **above 165°** | trunk lean > 30° ("Don't lean back") |
 | 6 | Sit to stand | side, hip height | knee | straighten **above 160°**, back **below 110°** | trunk lean > 50° ("Keep your back straighter") |
 | 7 | Ankle pumps | side, hip height | ankle (knee–ankle–toe) | toes up **below 85°**, back **above 100°** | trunk lean > 40° ("Sit up straight") |
-| 8 | Heel raise (calf) | side, hip height | ankle | heel up **above 130°**, back **below 105°** | knee < 150° ("Keep your knees straight"); trunk lean > 20° ("Keep your back straighter") |
+| 8 | Heel raise (calf) | side, hip height | ankle | heel up: ankle opens **15° past the patient's own flat foot**, back **within 7°** of it ‡ | knee < 150° ("Keep your knees straight"); trunk lean > 20° ("Keep your back straighter") |
 | 9 | Arm raise to the front (shoulder flexion) | side, waist height | hip–shoulder–elbow | raise **above 80°**, back **below 30°** | elbow < 150° ("Keep your elbow straight"); trunk lean > 15° ("Don't lean back") |
 | 10 | Neck side bend | front, waist height | head vs trunk | tilt **above 25°**, back **below 8°** | trunk lean > 15° ("Move only your head") |
 | 11 | Straight leg raise (lying on the back) | side | leg vs trunk | raise **above 30°**, back **below 12°** | knee < 150° ("Keep your knee straight") |
 | 12 | Knee bend lying face down (prone) | side | knee | bend **below 105°**, back **above 160°** | — |
 | 13 | Step-ups (advanced) | side | knee | straighten **above 160°**, back **below 115°** | — |
 | 14 | Wall push-ups | side | elbow | bend **below 100°**, back **above 150°** † | — |
-| 15 | Marching, high knees (advanced) | front | leg vs trunk | lift **above 50°**, back **below 12°** | — |
+| 15 | Marching, high knees (advanced) | front | thigh lift, from knee height | lift **above 50°**, back **below 25°** | — |
 | 16 | Glute bridge | side | hip (shoulder–hip–knee) | hips up **above 162°**, back **below 145°** | — |
 | 17 | Tandem balance (advanced) | front | ankles apart, % of shoulder width | hold: **at most 25%** apart, trunk lean at most 20° | what is missing from the position |
 | 18 | Resistance band row | side | elbow | pull **below 100°**, back **above 150°** | — |
 | 19 | Side-lying leg raise | front | leg vs trunk | lift **above 35°**, back **below 8°** | — |
 | 20 | Wall arm slides | front | hip–shoulder–elbow | slide **above 125°**, back **below 85°** † | — |
-| 21 | Standing knee lifts | front | leg vs trunk | lift **above 40°**, back **below 12°** | — |
+| 21 | Standing knee lifts | front | thigh lift, from knee height | lift **above 40°**, back **below 25°** | — |
 | 22 | Single-leg balance (advanced) | front | foot height, % of shin length | hold: one foot **at least 15%** higher, trunk lean at most 20° | what is missing from the position |
 | 23 | Mini lunge (advanced) | side | knee | bend **below 125°**, back **above 140°** † | — |
 | 24 | Chair dips (advanced) | side | elbow | bend **below 105°**, back **above 165°** | — |
 | 25 | Standing hip hinge | side | trunk lean | lean **above 40°**, back **below 8°** | — |
 | 26 | Plank hold (advanced) | side | hip (shoulder–hip–knee) | hold: hip **at least 160°**, trunk at least 55° from upright, upper arm 50° to 130° from the trunk | what is missing from the position |
-| 27 | Step jack (advanced) | front | hip–shoulder–elbow | arms **above 110°**, back **below 25°** | — |
+| 27 | Step jack (advanced) | front | both arms (hip–shoulder–elbow) and ankles apart, % of shoulder width | together: both arms **above 110°** and feet **over 140%** apart; back: arms **below 30°**, feet **under 110%** | — |
 
 † Measured, not guessed: see below.
+
+‡ A flat foot does not read the same on everybody: it depends on the foot, the shoe and the height of the phone. The old
+fixed limit (back below 105°) was never reached by some people, so their heel raises were not counted. The app now
+learns the resting angle while the patient stands still for a moment (`engine/OwnRest.kt`), and learns it again if the
+phone is moved. The 15° and 7° are placeholders. Ankle pumps still use fixed limits.
+
+A **step jack** needs every part at once. One arm, or arms without the step, is not a rep, and the screen says which part
+is missing. A **knee lift** is worked out from how much higher one knee is than the other, because from the front a
+knee coming towards the camera opens no angle in the picture.
 
 ### Checked against labelled repetitions (REHAB24-6)
 
@@ -363,10 +372,14 @@ labelled "only if your physiotherapist agrees". Every exercise has a verified Yo
 tab (replacing the old Timer tab in the exercise screen; the rest countdown still runs
 between sets in a session). Tapping it opens YouTube (Google); nothing is fetched before.
 
-**Taken off the list (December 2026):** heel-to-toe walk, clamshell with band and side stepping. The camera
-cannot count them: walking and side steps leave the picture, and in a clamshell one leg hides the other. A doctor
+**Taken off the list (December 2026):** heel-to-toe walk and side stepping. The camera
+cannot count them, because walking and side steps leave the picture. A doctor
 can no longer choose them. They stay in the code as `Exercises.RETIRED`, because plans already sent and saved
 sessions name them; a plan that has one goes on, counted by tapping, until the doctor changes it.
+
+**Deleted (December 2026):** clamshell with band, because one leg hides the other from the camera. It is taken out of any
+plan that still has it, on the patient's phone and the doctor's. Only its name is kept (`Exercises.DELETED`), so that saved
+sessions still say what they were.
 
 **What the camera cannot tell in a hold.** In tandem balance, feet pressed together side by side look almost
 the same from the front as heel to toe. In single-leg balance either foot may be the one in the air, whichever
@@ -491,7 +504,8 @@ the latest. A doctor who is removed can send nothing more; the plan already on t
 **A plan typed in before this existed** stays, can be removed line by line but not added to, and is
 replaced by the first plan a doctor sends.
 
-Limits: 12 exercises, 20 medicines, a 1,000-character note, holds of 5 to 120 seconds. A patient whose app is
+Limits: 20 medicines, a 1,000-character note, holds of 5 to 120 seconds. There is no limit on exercises, but an
+app from before that change cannot read a plan with more than 12 and goes on with the one it has. A patient whose app is
 older than December 2026 receives the plan, but their app does not know about the hold time and has no timer. The plan is `users/{patient}/plan/current` in
 Firestore. Code: `domain/DoctorPlan.kt`, `sync/PlanJson.kt`, `sync/DoctorPlanSync.kt`,
 `ui/caregiver/PlanEditor.kt`, `ui/caregiver/HomeNotices.kt`, `ui/plan/`.
@@ -511,6 +525,8 @@ The first question is **what brings you here**, and the answer (`Goal` in `domai
 - **Questions nobody can answer are not asked.** Only the recovery goal has an injury to ask about.
 - **Only the permissions the goal needs are requested at the start.** A prompt for a feature somebody has
   not met yet is usually refused, and a refusal is hard to undo.
+- **It is asked once.** There is no page to change the answer later. The joint movement chart on Progress does not
+  depend on it: anyone whose exercises were measured sees it.
 - **None of the answers chooses an exercise.** They set the
   calorie figures and, for losing weight, the weight card on Progress. That card reports the trend and,
   when it stalls, says to ask the doctor; it never offers more exercise.
@@ -857,7 +873,7 @@ machine — that is where nearly everything lives, which is why the engine, the 
 are written as plain Kotlin. **Instrumented tests** (`app/src/androidTest`) need a device or emulator,
 because they open a real SQLite database; only the migrations are tested that way.
 
-`.\gradlew.bat testDebugUnitTest` runs **752 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
+`.\gradlew.bat testDebugUnitTest` runs **766 JUnit tests** (counted by `@Test` in `app/src/test`; the table below lists the main files, not all of them). The legacy backup server has **98** Python tests in `server/test_server.py` and `server/test_backup.py`:
 
 | Test file | What it checks |
 |---|---|
@@ -964,7 +980,7 @@ message and the disclaimer).
    - Restart the emulator: the next reminder still comes.
 9. **Report:** check the preview, change the dates, then **Share on WhatsApp**. The share sheet opens; on the emulator, try Gmail or Files.
    The steps line and the recorded-walks line should appear next to the adherence figures, and each say so if there were none.
-10. **Settings:** the patient ID is first, and can be shared. My doctor (names the doctor once they have sent a plan; requests, invite, remove), Next visit date (also shown on Home), Report for doctor, Reminders (snooze/test/battery warning), Sounds, Camera, Account, Backup, Family, I'm a family member, Why I use the app (the plan stays the same), Language, Look and text size (animations too), Permissions, **Clear all data** (signs out, back to onboarding, reminders stop, the saved report is deleted).
+10. **Settings:** the patient ID is first, and can be shared. My doctor (names the doctor once they have sent a plan; requests, invite, remove), Next visit date (also shown on Home), Report for doctor, Reminders (snooze/test/battery warning), Sounds, Camera, Account, Backup, Family, I'm a family member, Language, Look and text size (animations too), Permissions, **Clear all data** (signs out, back to onboarding, reminders stop, the saved report is deleted).
 
 ## 12. Known limitations
 

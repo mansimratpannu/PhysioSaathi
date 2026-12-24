@@ -346,15 +346,99 @@ class ExerciseEngineTest {
 
     @Test fun `calf raise counts reps and measures the best height`() {
         val engine = ExerciseEngine(Exercises.CALF_RAISE)
-        engine.run(FakePoses.repAngles(102.0, 140.0, reps = 3).map { FakePoses.sideViewAnkle(it) })
+        engine.run((standing(102.0) + FakePoses.repAngles(102.0, 140.0, reps = 3)).map { FakePoses.sideViewAnkle(it) })
         val s = engine.summary()
         assertEquals(3, s.reps)
         assertTrue("best angle was ${s.bestAngle}", s.bestAngle!! > 135f)
     }
 
+    /** A second of standing still before the first repetition, as after the countdown. */
+    private fun standing(ankle: Double) = List(15) { ankle }
+
+    @Test fun `calf raise counts wherever the patient's own flat foot reads`() {
+        // With a fixed "foot flat below 105" limit, every one of these but the first counted nothing.
+        for (flat in listOf(98.0, 108.0, 118.0, 128.0)) {
+            val engine = ExerciseEngine(Exercises.CALF_RAISE)
+            val jitter = listOf(1.5, -2.0, 0.5, -1.0, 2.0)
+            engine.run(
+                (standing(flat) + FakePoses.repAngles(flat, flat + 25, reps = 5))
+                    .mapIndexed { i, a -> FakePoses.sideViewAnkle(a + jitter[i % jitter.size]) },
+            )
+            assertEquals("foot flat at $flat", 5, engine.summary().reps)
+        }
+    }
+
+    @Test fun `calf raise - barely lifting the heels, or standing still, is not a rep`() {
+        val engine = ExerciseEngine(Exercises.CALF_RAISE)
+        engine.run((standing(118.0) + FakePoses.repAngles(118.0, 127.0, reps = 4) + List(200) { 118.0 }).map { FakePoses.sideViewAnkle(it) })
+        assertEquals(0, engine.summary().reps)
+    }
+
+    @Test fun `calf raise - counting comes back by itself after the phone is moved`() {
+        val engine = ExerciseEngine(Exercises.CALF_RAISE)
+        engine.run((standing(100.0) + FakePoses.repAngles(100.0, 125.0, reps = 2)).map { FakePoses.sideViewAnkle(it) })
+        assertEquals(2, engine.summary().reps)
+        // The same flat foot now reads 122, which looks like being up on the toes.
+        engine.run(List(170) { FakePoses.sideViewAnkle(122.0) })
+        assertEquals("standing still was counted", 2, engine.summary().reps)
+        engine.run(FakePoses.repAngles(122.0, 147.0, reps = 3).map { FakePoses.sideViewAnkle(it) })
+        assertEquals(5, engine.summary().reps)
+    }
+
+    @Test fun `calf raise - the ring is full exactly when the rep counts`() {
+        val engine = ExerciseEngine(Exercises.CALF_RAISE)
+        assertNull("no ring before the resting angle is known", engine.process(FakePoses.sideViewAnkle(118.0)).progress)
+        assertEquals(0f, engine.run(standing(118.0).map { FakePoses.sideViewAnkle(it) }).last().progress!!, 0.01f)
+        assertEquals(1f, engine.run(List(8) { FakePoses.sideViewAnkle(140.0) }).last().progress!!, 0.01f)
+    }
+
+    // ---------- Step jack: arms and legs together ----------
+
+    /** [out] is how far the left leg steps to the side, in degrees. */
+    private fun jack(leftArm: Double, rightArm: Double, out: Double) =
+        FakePoses.repAngles(0.0, 1.0, reps = 3).map {
+            FakePoses.frontView(leftArmAngle = 12 + (leftArm - 12) * it, rightArmAngle = 12 + (rightArm - 12) * it, leftLegAngle = 2 + (out - 2) * it)
+        }
+
+    @Test fun `step jack counts when both arms go up and a foot steps out`() {
+        val engine = ExerciseEngine(Exercises.STEP_JACK)
+        val updates = engine.run(jack(leftArm = 140.0, rightArm = 140.0, out = 20.0))
+        assertEquals(3, updates.last().reps)
+        assertTrue("a good rep was corrected", updates.all { it.missingRes == null })
+    }
+
+    @Test fun `step jack - one arm, or no step, is not a rep, and says what is missing`() {
+        val arms = com.physiosaathi.R.string.move_both_arms
+        val foot = com.physiosaathi.R.string.move_foot_out
+        val cases = listOf(
+            Triple("left arm only", jack(140.0, 12.0, 2.0), arms),
+            Triple("right arm only", jack(12.0, 140.0, 2.0), arms),
+            Triple("one arm and the step", jack(140.0, 12.0, 20.0), arms),
+            Triple("both arms, no step", jack(140.0, 140.0, 2.0), foot),
+            Triple("the step, no arms", jack(12.0, 12.0, 20.0), arms),
+        )
+        for ((name, frames, message) in cases) {
+            val updates = ExerciseEngine(Exercises.STEP_JACK).run(frames)
+            assertEquals(name, 0, updates.last().reps)
+            assertTrue(name, updates.any { it.missingRes == message })
+        }
+    }
+
+    // ---------- Knee lifts ----------
+
+    @Test fun `knee lifts count a knee lifted forwards, seen from the front`() {
+        val up = FakePoses.frontView(leftKneeLift = 60.0)
+        assertEquals(60f, JointMeasure.measure(up, Joint.KNEE_LIFT, BodySide.LEFT), 1.5f)
+        for (exercise in listOf(Exercises.STANDING_KNEE_LIFTS, Exercises.MARCHING_HIGH_KNEES)) {
+            val engine = ExerciseEngine(exercise)
+            engine.run(FakePoses.repAngles(0.0, 60.0, reps = 4).map { FakePoses.frontView(leftKneeLift = it) })
+            assertEquals(exercise.id, 4, engine.summary().reps)
+        }
+    }
+
     @Test fun `calf raise - bending the knees is a warning`() {
         val engine = ExerciseEngine(Exercises.CALF_RAISE)
-        val good = FakePoses.repAngles(102.0, 140.0, reps = 1).map { FakePoses.sideViewAnkle(it) }
+        val good = (standing(102.0) + FakePoses.repAngles(102.0, 140.0, reps = 1)).map { FakePoses.sideViewAnkle(it) }
         // Bending the knees lifts the heel without using the calf: knee at 120 degrees.
         val cheating = FakePoses.repAngles(102.0, 140.0, reps = 2).map { a ->
             FakePoses.sideViewAnkle(a, kneeAngle = if (a > 110) 120.0 else 175.0)
@@ -407,7 +491,7 @@ class ExerciseEngineTest {
         assertEquals(
             setOf(
                 Joint.KNEE, Joint.ANKLE_FLEX, Joint.SHOULDER_ABDUCTION, Joint.HIP_ABDUCTION, Joint.NECK_TILT,
-                Joint.ELBOW, Joint.TRUNK_LEAN, Joint.HIP_BEND, Joint.FOOT_LIFT, Joint.FEET_APART,
+                Joint.ELBOW, Joint.TRUNK_LEAN, Joint.HIP_BEND, Joint.FOOT_LIFT, Joint.FEET_APART, Joint.KNEE_LIFT,
             ),
             joints,
         )
@@ -418,12 +502,21 @@ class ExerciseEngineTest {
     }
 
     @Test fun `retired exercises are not offered, but old plans and records can still name them`() {
-        assertEquals(setOf("heel_to_toe_walk", "clamshell_band", "side_stepping"), Exercises.RETIRED.map { it.id }.toSet())
+        assertEquals(setOf("heel_to_toe_walk", "side_stepping"), Exercises.RETIRED.map { it.id }.toSet())
         for (exercise in Exercises.RETIRED) {
             assertFalse(exercise in Exercises.ALL)
             assertNotNull(Exercises.byId(exercise.id))
             assertTrue("a plan with ${exercise.id} would lose it", exercise.id in com.physiosaathi.sync.DoctorPlanSync.KNOWN_EXERCISES)
         }
+    }
+
+    @Test fun `a deleted exercise is gone, except for its name in old records`() {
+        for (id in Exercises.DELETED.keys) {
+            assertNull(Exercises.byId(id))
+            assertNotNull(Exercises.nameRes(id))
+            assertFalse(id in com.physiosaathi.sync.DoctorPlanSync.KNOWN_EXERCISES)
+        }
+        assertNull("a doctor's own exercise has no built-in name", Exercises.nameRes("custom:Wall sit"))
     }
 
     // ---------- Band row and glute bridge ----------

@@ -561,11 +561,10 @@ private const val HOLD_HELP_EVERY_MS = 6_000L
 private const val BREATHE_CUE_SECONDS = 2
 
 /**
- * Turns the engine's angle into the ring drawn on the joint.
+ * The ring drawn on the joint.
  *
- * Progress runs from the resting angle to the target angle, so a full ring means "this
- * repetition counts" whichever way the joint moves: for a squat the knee angle falls from
- * 160 to 140, for an arm raise it climbs from 30 to 80, and both fill the ring the same way.
+ * It follows the engine's own progress, so a full ring means "this repetition counts" whichever
+ * way the joint moves, and wherever this patient's movement starts from.
  */
 @Composable
 private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseGauge? {
@@ -579,12 +578,9 @@ private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseG
             atTarget = state.hold.status == HoldStatus.DONE,
         )
     }
-    val angle = state.angle ?: return null
+    val progress = state.progress ?: return null
     val side = state.measuredSide ?: return null
     if (!state.bodyVisible) return null
-    val span = exercise.targetAngle - exercise.restAngle
-    if (span == 0f) return null
-    val progress = ((angle - exercise.restAngle) / span).coerceIn(0f, 1f)
     return PoseGauge(
         anchor = JointMeasure.gaugeAnchor(exercise.primaryAngle, side),
         progress = progress,
@@ -596,7 +592,8 @@ private fun gaugeFor(exercise: ExerciseDefinition, state: SessionUiState): PoseG
  * Coloured strip at the top: grey = step back, red = form warning, green = good form.
  *
  * Being out of position before or between holds is not a mistake, so what to do about it is
- * said in the calm colour. The red stays for form going wrong during a movement.
+ * said in the calm colour. So is an arm or a leg that has not joined in yet. The red stays for
+ * form going wrong during a movement.
  */
 @Composable
 private fun StatusBanner(state: SessionUiState, modifier: Modifier = Modifier) {
@@ -606,6 +603,7 @@ private fun StatusBanner(state: SessionUiState, modifier: Modifier = Modifier) {
         state.hold?.status == HoldStatus.DONE -> stringResource(R.string.hold_done) to StatusColors.goodFill
         state.hold?.fix != null -> stringResource(state.hold.fix.messageRes) to StatusColors.infoFill
         state.hold != null -> stringResource(R.string.hold_keep) to StatusColors.goodFill
+        state.missingRes != null -> stringResource(state.missingRes) to StatusColors.infoFill
         else -> stringResource(R.string.session_good_form) to StatusColors.goodFill
     }
     Text(

@@ -6,6 +6,7 @@ import com.physiosaathi.data.db.PhysioDatabase
 import com.physiosaathi.data.db.PlanExerciseEntity
 import com.physiosaathi.domain.DoctorPlan
 import com.physiosaathi.domain.PlanChanges
+import com.physiosaathi.engine.Exercises
 import com.physiosaathi.engine.Side
 import kotlinx.coroutines.flow.Flow
 
@@ -65,6 +66,13 @@ class PlanRepository(private val db: PhysioDatabase) {
 
     suspend fun removeExercise(item: PlanExerciseEntity, today: Long) {
         if (item.startDay >= today) dao.deleteExercise(item.id) else dao.updateExercise(item.copy(endDay = today - 1))
+    }
+
+    /** Ends any exercise the app has since deleted. Past days keep it, so their totals do not change. */
+    suspend fun endDeleted(today: Long) = db.withTransaction {
+        dao.getExercises()
+            .filter { it.exerciseId in Exercises.DELETED && it.activeOn(today) }
+            .forEach { removeExercise(it, today) }
     }
 
     suspend fun addMedicine(name: String, dose: String, timesOfDay: List<Int>, today: Long) {

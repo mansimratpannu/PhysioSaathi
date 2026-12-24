@@ -72,6 +72,30 @@ data class FormCheck(
 }
 
 /**
+ * Another part of the body that has to move along with the main one, for an exercise that is
+ * several movements at once. A repetition then needs all of them at the target together, and
+ * all of them back at rest.
+ *
+ * @param otherSide measure it on the opposite side of the body from the main angle.
+ * @param messageRes what to do, shown while the other parts are there and this one is not.
+ */
+data class AlsoMoves(
+    val joint: Joint,
+    val restAngle: Float,
+    val targetAngle: Float,
+    @StringRes val messageRes: Int,
+    val otherSide: Boolean = false,
+) {
+    fun progress(value: Float): Float = (value - restAngle) / (targetAngle - restAngle)
+
+    fun sideFor(main: BodySide): BodySide = when {
+        !otherSide -> main
+        main == BodySide.LEFT -> BodySide.RIGHT
+        else -> BodySide.LEFT
+    }
+}
+
+/**
  * One exercise, described as DATA. The engine needs no special code per exercise:
  * to add a new exercise, add a new entry to [Exercises.ALL] (and its strings).
  *
@@ -127,6 +151,13 @@ data class ExerciseDefinition(
      * body is fully back: the figure must still show the patient the whole movement.
      */
     val demoRestAngle: Float = restAngle,
+    /**
+     * Set when a repetition is measured from the patient's own resting angle. [restAngle] and
+     * [targetAngle] then only pose the demo figure and mark the target on the progress chart.
+     */
+    val ownRest: OwnRest? = null,
+    /** The other parts that have to move for a repetition to count. Usually none. */
+    val together: List<AlsoMoves> = emptyList(),
 ) {
     val youtubeUrl: String? get() = youtubeId.takeIf { it.isNotBlank() }
         ?.let { "https://www.youtube.com/watch?v=$it" }
@@ -326,7 +357,7 @@ object Exercises {
         effort = Effort.GENTLE_RANGE,
     )
 
-    /** 8. Heel raise / calf raise. Phone at the side. Rep: ankle angle rises above 130°, then back below 105°. */
+    /** 8. Heel raise / calf raise. Phone at the side. Rep: ankle opens 15° past the patient's own flat foot, then back to within 7° of it. */
     val CALF_RAISE = ExerciseDefinition(
         id = "calf_raise",
         youtubeId = "lEjF5bFo4bs",
@@ -338,8 +369,9 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.ANKLE_FLEX,
         direction = RepDirection.INCREASE,
-        restAngle = 105f,     // standing flat (placeholder)
-        targetAngle = 130f,   // up on the toes (placeholder)
+        restAngle = 105f,     // for the demo figure and the chart only, see ownRest
+        targetAngle = 130f,
+        ownRest = OwnRest(reach = 15f, back = 7f),   // placeholder, physio validation needed
         formChecks = listOf(
             // Bending the knees lifts the heels without using the calf at all.
             FormCheck("straight_knee", Joint.KNEE, min = 150f, messageRes = R.string.warn_straight_knee),
@@ -521,9 +553,10 @@ object Exercises {
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.FRONT,
-        primaryAngle = Joint.HIP_ABDUCTION,
+        primaryAngle = Joint.KNEE_LIFT,
         direction = RepDirection.INCREASE,
-        restAngle = 12f,      // placeholder, physio validation needed
+        restAngle = 25f,      // one knee 1 cm higher already reads as about 13 (placeholder)
+        demoRestAngle = 5f,   // the figure puts its foot right down
         targetAngle = 50f,    // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.HIP,
@@ -642,29 +675,6 @@ object Exercises {
         cameraCounted = true,
     )
 
-    /** Clamshell with band. Not offered any more, see [RETIRED]. Tap-counted. */
-    val CLAMSHELL_BAND = ExerciseDefinition(
-        id = "clamshell_band",
-        youtubeId = "j0FpowwLdfs",
-        nameRes = R.string.ex_clamshell_band,
-        instructionRes = R.string.ex_clamshell_band_steps,
-        whyRes = R.string.ex_clamshell_band_why,
-        side = Side.EITHER,
-        oneSided = true,
-        cameraView = CameraView.SIDE,
-        primaryAngle = Joint.HIP_ABDUCTION,
-        direction = RepDirection.INCREASE,
-        restAngle = 5f,      // placeholder, physio validation needed
-        targetAngle = 30f,    // placeholder, physio validation needed
-        formChecks = emptyList(),
-        bodyPart = BodyPart.HIP,
-        posture = Posture.LYING_OR_SEATED,
-        carriesBodyWeight = false,
-        needsSteadyFooting = false,
-        effort = Effort.STRENGTHENING,
-        cameraCounted = false,
-    )
-
     /** Side-lying leg raise. Camera-counted; thresholds are PLACEHOLDERS. */
     val SIDE_LYING_LEG_RAISE = ExerciseDefinition(
         id = "side_lying_leg_raise",
@@ -722,9 +732,10 @@ object Exercises {
         side = Side.EITHER,
         oneSided = false,
         cameraView = CameraView.FRONT,
-        primaryAngle = Joint.HIP_ABDUCTION,
+        primaryAngle = Joint.KNEE_LIFT,
         direction = RepDirection.INCREASE,
-        restAngle = 12f,      // placeholder, physio validation needed
+        restAngle = 25f,      // one knee 1 cm higher already reads as about 13 (placeholder)
+        demoRestAngle = 5f,   // the figure puts its foot right down
         targetAngle = 40f,    // placeholder, physio validation needed
         formChecks = emptyList(),
         bodyPart = BodyPart.HIP,
@@ -888,7 +899,10 @@ object Exercises {
         ),
     )
 
-    /** Step jack (modified jumping jack). Camera-counted; thresholds are PLACEHOLDERS. */
+    /**
+     * Step jack (modified jumping jack). Phone in front. Rep: BOTH arms up and the feet stepped
+     * apart at the same time, then all of it back. Camera-counted; thresholds are PLACEHOLDERS.
+     */
     val STEP_JACK = ExerciseDefinition(
         id = "step_jack",
         youtubeId = "JHdVMkRBuRA",
@@ -900,8 +914,13 @@ object Exercises {
         cameraView = CameraView.FRONT,
         primaryAngle = Joint.SHOULDER_ABDUCTION,
         direction = RepDirection.INCREASE,
-        restAngle = 25f,      // placeholder, physio validation needed
+        restAngle = 30f,      // arms by the sides, as in the arm raise
         targetAngle = 110f,    // placeholder, physio validation needed
+        together = listOf(
+            AlsoMoves(Joint.SHOULDER_ABDUCTION, 30f, 110f, R.string.move_both_arms, otherSide = true),
+            // Percent of the shoulder width. Standing normally is about 60 to 100.
+            AlsoMoves(Joint.FEET_APART, 110f, 140f, R.string.move_foot_out),
+        ),
         formChecks = emptyList(),
         bodyPart = BodyPart.HIP,
         posture = Posture.STANDING,
@@ -929,18 +948,29 @@ object Exercises {
 
     /**
      * Taken off the list in December 2026, because the camera cannot count them: walking and side
-     * steps leave the picture, and in a clamshell one leg hides the other.
+     * steps leave the picture.
      *
      * A doctor cannot choose them any more. They are kept here, and not deleted, because they are
      * in plans already sent and in saved sessions. A plan that has one goes on, counted by
      * tapping, until the doctor changes it: an update must not stop what a doctor prescribed.
      */
-    val RETIRED = listOf(HEEL_TO_TOE_WALK, CLAMSHELL_BAND, SIDE_STEPPING)
+    val RETIRED = listOf(HEEL_TO_TOE_WALK, SIDE_STEPPING)
 
     /** Everything this build can show and record: what is offered, and what used to be. */
     val KNOWN = ALL + RETIRED
 
+    /**
+     * Gone from the app altogether, and taken out of any plan that still has one (see
+     * PlanRepository.endDeleted and PlanJson). Only the names are left, for sessions already
+     * saved. The clamshell went because one leg hides the other from the camera.
+     */
+    val DELETED: Map<String, Int> = mapOf("clamshell_band" to R.string.ex_clamshell_band)
+
     fun byId(id: String): ExerciseDefinition? = KNOWN.firstOrNull { it.id == id }
+
+    /** The name of a built-in exercise, deleted ones included. Null for a doctor's own. */
+    @StringRes
+    fun nameRes(id: String): Int? = byId(id)?.nameRes ?: DELETED[id]
 
     /** How long each hold of this exercise lasts, or null when it is not a timed one. */
     fun holdSeconds(id: String, chosen: Int?): Int? = byId(id)?.heldFor(chosen)?.hold?.seconds

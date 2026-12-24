@@ -189,6 +189,31 @@ class DoctorPlanSyncTest {
     // ----- the format --------------------------------------------------------------------------
 
     @Test
+    fun `a deleted exercise leaves the plan even with no connection, and past days keep it`() = runTest {
+        val clamshell = PlanExerciseEntity(exerciseId = "clamshell_band", side = Side.LEFT, sets = 1, repsPerSet = 10, timesPerDay = 1, startDay = today - 10)
+        database.planDao().insertExercise(clamshell)
+        database.planDao().insertExercise(clamshell.copy(exerciseId = "mini_squat"))
+        server.ownPlanAnswer = ApiResult.Failed(SyncErrorKind.OFFLINE)
+        sync.check()
+
+        assertEquals(listOf("mini_squat"), exercises().map { it.exerciseId })
+        assertEquals(today - 1, database.planDao().getExercises().single { it.exerciseId == "clamshell_band" }.endDay)
+    }
+
+    @Test
+    fun `a plan that still names a deleted exercise is used without it, and asks for no update`() = runTest {
+        val old = plan.copy(exercises = listOf(squat, squat.copy(exerciseId = "clamshell_band")))
+        assertEquals(plan, PlanJson.read(PlanJson.write(old)))
+        assertEquals("a plan with nothing else can still be read", 0, PlanJson.read(PlanJson.write(DoctorPlan("", listOf(squat.copy(exerciseId = "clamshell_band")))))?.exercises?.size)
+
+        loggedIn()
+        sends(1, PlanJson.read(PlanJson.write(old)))
+        sync.check()
+        assertEquals(listOf("mini_squat"), exercises().map { it.exerciseId })
+        assertEquals(0, DoctorPlanSync.unknownIn(settings.storedDoctorPlan.first()))
+    }
+
+    @Test
     fun `a plan survives being written and read`() {
         assertEquals(plan, PlanJson.read(PlanJson.write(plan)))
         val stored = StoredPlan(7, plan, "Dr Rao", 5_000, receivedRev = 6)

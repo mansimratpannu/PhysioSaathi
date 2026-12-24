@@ -662,7 +662,7 @@
     <!-- TODO: native speaker check -->
     <string name="goal_title">ਤੁਸੀਂ ਇੱਥੇ ਕਿਉਂ ਆਏ ਹੋ?</string>
     <!-- TODO: native speaker check -->
-    <string name="goal_subtitle">ਇਸ ਤੋਂ ਤੈਅ ਹੁੰਦਾ ਹੈ ਕਿ ਅਸੀਂ ਅੱਗੇ ਕੀ ਪੁੱਛਾਂਗੇ। ਤੁਸੀਂ ਇਸ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲ ਸਕਦੇ ਹੋ।</string> <!-- TODO: native speaker check -->
+    <string name="goal_subtitle">ਇਸ ਤੋਂ ਤੈਅ ਹੁੰਦਾ ਹੈ ਕਿ ਅਸੀਂ ਅੱਗੇ ਕੀ ਪੁੱਛਾਂਗੇ।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="goal_recover">ਸੱਟ ਜਾਂ ਅਪਰੇਸ਼ਨ ਤੋਂ ਠੀਕ ਹੋਣਾ</string>
     <!-- TODO: native speaker check -->
@@ -808,7 +808,6 @@
     <!-- TODO: native speaker check -->
     <string name="auth_sign_out">ਲੌਗ ਆਉਟ ਕਰੋ</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_sign_out_detail">ਤੁਹਾਡਾ ਪਲਾਨ, ਇਤਿਹਾਸ ਤੇ ਮਾਪ ਇਸ ਫ਼ੋਨ ਤੇ ਅਤੇ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਰਹਿਣਗੇ। ਦੁਬਾਰਾ ਲੌਗ ਇਨ ਕਰਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ।</string> <!-- TODO: native speaker check -->
     <string name="auth_signing_out">ਲੌਗ ਆਉਟ ਹੋ ਰਿਹਾ ਹੈ…</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_signed_in_as">%1$s ਵਜੋਂ ਸਾਈਨ ਇਨ</string>
@@ -1429,8 +1428,6 @@
     <string name="ex_resistance_band_row_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_clamshell_band">ਬੈਂਡ ਨਾਲ ਕਲੈਮਸ਼ੈਲ</string>
-    <string name="ex_clamshell_band_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_clamshell_band_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_side_lying_leg_raise">ਪਾਸੇ ਲੇਟ ਕੇ ਲੱਤ ਚੁੱਕਣਾ</string>
     <string name="ex_side_lying_leg_raise_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
@@ -1548,6 +1545,8 @@
     <string name="hold_plank_arms">ਕੂਹਣੀਆਂ ਮੋਢਿਆਂ ਦੇ ਬਿਲਕੁਲ ਹੇਠਾਂ ਰੱਖੋ</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_plank_straight">ਕੁੱਲ੍ਹੇ ਸਰੀਰ ਦੀ ਸੇਧ ਵਿੱਚ ਰੱਖੋ</string>
+    <string name="move_both_arms">ਦੋਵੇਂ ਬਾਹਾਂ ਉੱਪਰ ਚੁੱਕੋ</string> <!-- TODO: native speaker check -->
+    <string name="move_foot_out">ਇੱਕ ਪੈਰ ਪਾਸੇ ਵੱਲ ਬਾਹਰ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="summary_hold_checked">ਟਾਈਮਰ ਉਦੋਂ ਹੀ ਚੱਲਿਆ ਜਦੋਂ ਕੈਮਰੇ ਨੇ ਤੁਹਾਨੂੰ ਸਹੀ ਸਥਿਤੀ ਵਿੱਚ ਵੇਖਿਆ।</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1555,7 +1554,6 @@
 
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="profile_goal_note">ਇਸ ਨਾਲ ਤੁਹਾਡੇ ਡਾਕਟਰ ਦੀ ਯੋਜਨਾ ਨਹੀਂ ਬਦਲਦੀ। ਇਸ ਤੋਂ ਸਿਰਫ਼ ਤੈਅ ਹੁੰਦਾ ਹੈ ਕਿ ਤਰੱਕੀ ਵਿੱਚ ਤੁਹਾਨੂੰ ਕੀ ਦਿਖੇਗਾ।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="profile_clear_visit">ਅਗਲੀ ਮੁਲਾਕਾਤ ਦੀ ਤਾਰੀਖ਼ ਹਟਾਓ</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1563,7 +1561,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="settings_change_goal">ਮੈਂ ਐਪ ਕਿਉਂ ਵਰਤਦਾ/ਵਰਤਦੀ ਹਾਂ</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="award_fortnight">ਦੋ ਹਫ਼ਤੇ</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1770,7 +1767,6 @@
     <string name="doctor_plan_leave_detail">ਇੱਥੇ ਕੀਤੇ ਬਦਲਾਅ ਮਿਟ ਜਾਣਗੇ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_leave">ਬਾਹਰ ਜਾਓ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_keep_writing">ਲਿਖਣਾ ਜਾਰੀ ਰੱਖੋ</string> <!-- TODO: native speaker check -->
-    <string name="doctor_plan_too_many_exercises">ਇੱਕ ਯੋਜਨਾ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ %1$d ਕਸਰਤਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_too_many_medicines">ਇੱਕ ਯੋਜਨਾ ਵਿੱਚ ਵੱਧ ਤੋਂ ਵੱਧ %1$d ਦਵਾਈਆਂ ਹੋ ਸਕਦੀਆਂ ਹਨ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_empty">ਪਹਿਲਾਂ ਕੋਈ ਕਸਰਤ, ਦਵਾਈ ਜਾਂ ਗੱਲ ਜੋੜੋ।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_same_exercise">ਇੱਕੋ ਕਸਰਤ ਯੋਜਨਾ ਵਿੱਚ ਇੱਕੋ ਪਾਸੇ ਲਈ ਦੋ ਵਾਰ ਹੈ।</string> <!-- TODO: native speaker check -->

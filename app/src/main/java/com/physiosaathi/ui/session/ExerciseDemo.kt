@@ -168,7 +168,7 @@ private fun DrawScope.drawDemoFigure(
     showPhone: Boolean,
 ) {
     val pose = DemoPoses.poseAt(exercise, progress)
-    val front = exercise.cameraView == CameraView.FRONT
+    val front = DemoPoses.drawnFromFront(exercise)
     val landmarks = DemoPoses.landmarks(pose, front)
 
     // The figure is built in a square 0..1 box; keep it square whatever the screen does.

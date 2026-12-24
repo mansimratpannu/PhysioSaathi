@@ -86,12 +86,7 @@ class ProfileLogicTest {
     }
 
     @Test
-    fun `joint range and camera follow the goal, steps and reminders are for everyone`() {
-        assertTrue(Goal.RECOVER.showsJointRange)
-        assertTrue(Goal.MANAGE_CONDITION.showsJointRange)
-        assertFalse(Goal.LOSE_WEIGHT.showsJointRange)
-        assertFalse(Goal.STAY_HEALTHY.showsJointRange)
-
+    fun `the camera follows the goal, steps and reminders are for everyone`() {
         assertTrue(Goal.RECOVER.needsCamera)
         assertTrue(Goal.GET_STRONGER.needsCamera)
         assertFalse(Goal.LOSE_WEIGHT.needsCamera)
@@ -182,21 +177,4 @@ class ProfileLogicTest {
         assertEquals(profile, saved.profile)
         assertTrue(saved.profile.olderAdult)
     }
-
-    @Test
-    fun `goal can be changed after onboarding`() =
-        runTest(main.dispatcher.scheduler) {
-            val vm = viewModel()
-            vm.setProfile(PatientProfile(goal = Goal.RECOVER))
-            advanceUntilIdle()
-            vm.settings.first { it?.profile?.goal == Goal.RECOVER }
-
-            // The profile screen's goal picker writes exactly this.
-            vm.setProfile(PatientProfile(goal = Goal.STAY_HEALTHY))
-            advanceUntilIdle()
-            assertEquals(
-                Goal.STAY_HEALTHY,
-                vm.settings.first { it?.profile?.goal == Goal.STAY_HEALTHY }!!.profile.goal,
-            )
-        }
 }

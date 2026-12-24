@@ -51,6 +51,8 @@ class DoctorPlanSync(
     }
 
     suspend fun check(): Unit = onlyOne.withLock {
+        // First, and with or without a connection: there is no screen left to do one on.
+        plan.endDeleted(today())
         val result = caregiver.doctorPlan()
         if (result !is CaregiverResult.Ok) return
         settings.setPlanCheckedAt(now())

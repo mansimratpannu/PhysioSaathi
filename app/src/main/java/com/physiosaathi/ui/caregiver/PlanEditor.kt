@@ -288,7 +288,6 @@ private fun PlanFields(state: PlanEditorState, viewModel: PlanEditorViewModel) {
     }
     QuietButton(
         onClick = { addingExercise = true },
-        enabled = plan.exercises.size < DoctorPlan.MAX_EXERCISES,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text("+ " + stringResource(R.string.plan_add_exercise)) }
 
@@ -573,7 +572,6 @@ private fun exerciseLabel(exercise: PlanExercise): String {
 @Composable
 private fun planProblemText(problem: PlanProblem): String = when (problem) {
     PlanProblem.NOTE_TOO_LONG -> stringResource(R.string.doctor_note_too_long, DoctorPlan.MAX_NOTE_LENGTH)
-    PlanProblem.TOO_MANY_EXERCISES -> stringResource(R.string.doctor_plan_too_many_exercises, DoctorPlan.MAX_EXERCISES)
     PlanProblem.TOO_MANY_MEDICINES -> stringResource(R.string.doctor_plan_too_many_medicines, DoctorPlan.MAX_MEDICINES)
     else -> stringResource(planProblemRes(problem))
 }

@@ -77,20 +77,18 @@ class HomeNoticesViewModel(
 
     private var checking: Job? = null
 
-    fun check() {
-        if (checking?.isActive == true) return
-        checking = viewModelScope.launch {
-            val connection = caregiver.patientConnection()
-            if (!connection.connected || !connection.hasToken) return@launch
-            // The plan first: a dose that moved matters more than who is asking to be let in.
-            doctorPlan.check()
-            // Fetched here so that everybody has it on the phone before the day they need it.
-            caregiver.patientShareId()
-            caregiver.listEmail()
-            val waiting = caregiver.waitingRequests()
-            if (waiting is CaregiverResult.Ok) _requests.value = waiting.value.size
-        }
-    }
+    /** Looks once. While it is still looking, the job already running is the one returned. */
+    fun check(): Job = checking?.takeIf { it.isActive } ?: viewModelScope.launch {
+        val connection = caregiver.patientConnection()
+        if (!connection.connected || !connection.hasToken) return@launch
+        // The plan first: a dose that moved matters more than who is asking to be let in.
+        doctorPlan.check()
+        // Fetched here so that everybody has it on the phone before the day they need it.
+        caregiver.patientShareId()
+        caregiver.listEmail()
+        val waiting = caregiver.waitingRequests()
+        if (waiting is CaregiverResult.Ok) _requests.value = waiting.value.size
+    }.also { checking = it }
 
     fun newsSeen() = viewModelScope.launch { doctorPlan.newsSeen() }
 

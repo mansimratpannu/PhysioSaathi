@@ -31,6 +31,15 @@ enum class DemoAnchor {
 
     /** Sitting: the hips stay on the chair and only the limbs move. */
     HIPS,
+
+    /** Lying on the back or the front, side view: the hips stay on the floor and only the limbs move. */
+    BACK,
+
+    /**
+     * Lying on the side, facing the camera (front view): the whole figure is turned a quarter, so
+     * that the limb being exercised is on top and the other side of the body rests on the floor.
+     */
+    SIDE,
 }
 
 /**
@@ -56,6 +65,10 @@ data class DemoPose(
     /** Head tilt away from the line of the trunk, positive towards +x. */
     val neck: Float = 0f,
     val anchor: DemoAnchor = DemoAnchor.FEET,
+    /** Front view: both arms do the same, instead of only the patient's left. */
+    val bothArms: Boolean = false,
+    /** Side view: only one leg moves, and the other is stood on. */
+    val oneLeg: Boolean = false,
     /** Draw a chair under the figure. */
     val chair: Boolean = false,
 )
@@ -74,6 +87,12 @@ object DemoPoses {
     /** Half the width between the two shoulders / the two hips in a FRONT view. */
     private const val SHOULDER_HALF = 0.055f
     private const val HIP_HALF = 0.04f
+
+    /** The side underneath when lying on it: leg straight, arm folded under the head as a pillow. */
+    private val UNDERNEATH = DemoPose(thigh = 0f, knee = 180f, ankleFlex = 180f, arm = 175f, elbow = 350f)
+
+    /** The leg that carries the body while the other knee is lifted. */
+    private val STOOD_ON = DemoPose(thigh = 0f, knee = 180f)
 
     /** Bridge: from the shoulders to the feet, along the floor. */
     private const val BRIDGE_FOOT = 0.53f
@@ -153,19 +172,29 @@ object DemoPoses {
             "neck_side_bend" ->
                 DemoPose(neck = angle, arm = 10f)
             // Lying on the back: the trunk is horizontal, head towards +x, and the leg
-            // starts flat along the bed (-x) and lifts away from it. The measured hip
-            // angle is leg-against-trunk, so the thigh sits at -90 + that angle.
+            // starts flat along the floor (-x) and lifts away from it. The measured hip
+            // angle is leg-against-trunk, so the thigh sits at -90 MINUS that angle: plus would
+            // measure the same and send the leg down through the floor. The ankle is over 180
+            // because the toes point up, the other way from a standing figure's.
             "straight_leg_raise" ->
-                DemoPose(trunkLean = 90f, thigh = -90f + angle, knee = 178f, arm = -80f, anchor = DemoAnchor.HIPS)
-            // Lying face down: same horizontal trunk, thigh flat, knee bending.
+                DemoPose(
+                    trunkLean = 90f, thigh = -90f - angle, knee = 180f, ankleFlex = 260f,
+                    arm = -90f, elbow = 180f, anchor = DemoAnchor.BACK,
+                )
+            // Lying face down: same horizontal trunk, thigh flat, knee bending, toes pointed.
             "prone_knee_bend" ->
-                DemoPose(trunkLean = 90f, thigh = -88f, knee = angle, arm = -80f, anchor = DemoAnchor.HIPS)
-            // Front view: hip landmarks sit apart, so the measured hip angle
-            // reads smaller than the thigh swing; swing wider to compensate.
+                DemoPose(
+                    trunkLean = 90f, thigh = -90f, knee = angle, ankleFlex = 180f,
+                    arm = -90f, elbow = 180f, anchor = DemoAnchor.BACK,
+                )
+            // The shin hangs straight down from the lifted knee.
             "standing_knee_lifts", "marching_high_knees" ->
-                DemoPose(thigh = angle * 1.15f, knee = 178f, arm = 20f)
+                DemoPose(thigh = angle, knee = 180f - angle, oneLeg = true)
+            // Both arms up while one foot steps out, and back in from an ordinary stance.
+            "step_jack" ->
+                DemoPose(arm = angle, elbow = 176f, bothArms = true, thigh = legForFeetApart(85f + 65f * p), knee = 180f)
             "side_lying_leg_raise" ->
-                DemoPose(thigh = angle, knee = 178f, arm = 12f)
+                DemoPose(thigh = angle, knee = 180f, ankleFlex = 180f, arm = 5f, anchor = DemoAnchor.SIDE)
             "glute_bridge" -> bridge(angle)
             // The elbow is drawn back beside the body while the forearm stays level, along the band.
             "resistance_band_row" ->
@@ -196,10 +225,18 @@ object DemoPoses {
                 Joint.ANKLE_FLEX -> DemoPose(ankleFlex = angle, arm = 20f)
                 Joint.NECK_TILT -> DemoPose(neck = angle, arm = 10f)
                 // Only ever measured by a form check, or posed by id above.
-                Joint.KNEE_PAST_TOES, Joint.HIP_BEND, Joint.SIDE_LEAN -> DemoPose()
+                Joint.KNEE_PAST_TOES, Joint.HIP_BEND, Joint.SIDE_LEAN, Joint.KNEE_LIFT -> DemoPose()
             }
         }
     }
+
+    /**
+     * Whether the figure is drawn from the front. Nearly always from where the phone stands. A
+     * lifted knee is the exception: from the front it only makes the leg look short, so it is
+     * drawn from the side, facing the phone.
+     */
+    fun drawnFromFront(exercise: ExerciseDefinition): Boolean =
+        exercise.cameraView == CameraView.FRONT && exercise.primaryAngle != Joint.KNEE_LIFT
 
     /**
      * Lying on the back, head towards +x, with the shoulders and feet staying on the floor
@@ -297,18 +334,25 @@ object DemoPoses {
         put(PoseIndex.NOSE, shoulderX + HEAD * hx, shoulderY + HEAD * hy)
 
         // Limbs. In a front view only the patient's left (+x) side performs the movement.
-        val resting = DemoPose()
+        val resting = when {
+            pose.anchor == DemoAnchor.SIDE -> UNDERNEATH
+            pose.oneLeg -> STOOD_ON
+            else -> DemoPose()
+        }
+        // Lying on the side the feet point at the camera, so little of their length shows.
+        val footLength = if (pose.anchor == DemoAnchor.SIDE) FOOT_LEN * 0.5f else FOOT_LEN
         for (left in listOf(true, false)) {
-            val moving = !front || left
+            val armMoves = !front || left || pose.bothArms
+            val legMoves = left || !(front || pose.oneLeg)
             val out = if (left) 1f else -1f
             // In a front view the patient's two sides mirror each other; in a side view both
             // sides are the same limb seen once, so nothing is mirrored.
             val mirror = if (front) out else 1f
-            val armAngle = (if (moving) pose.arm else resting.arm) * mirror
-            val elbowAngle = if (moving) pose.elbow else resting.elbow
-            val thighAngle = (if (moving) pose.thigh else resting.thigh) * mirror
-            val kneeAngle = if (moving) pose.knee else resting.knee
-            val ankleAngle = if (moving) pose.ankleFlex else resting.ankleFlex
+            val armAngle = (if (armMoves) pose.arm else resting.arm) * mirror
+            val elbowAngle = if (armMoves) pose.elbow else resting.elbow
+            val thighAngle = (if (legMoves) pose.thigh else resting.thigh) * mirror
+            val kneeAngle = if (legMoves) pose.knee else resting.knee
+            val ankleAngle = if (legMoves) pose.ankleFlex else resting.ankleFlex
 
             // Arm: shoulder -> elbow -> wrist.
             val sx = shoulderX + shoulderHalf * out
@@ -338,8 +382,17 @@ object DemoPoses {
             val (hex, hey) = down(toeAngle + 180f)
             put(if (left) PoseIndex.LEFT_KNEE else PoseIndex.RIGHT_KNEE, kx, ky)
             put(if (left) PoseIndex.LEFT_ANKLE else PoseIndex.RIGHT_ANKLE, anx, any)
-            put(if (left) PoseIndex.LEFT_FOOT_INDEX else PoseIndex.RIGHT_FOOT_INDEX, anx + FOOT_LEN * tox, any + FOOT_LEN * toy)
-            put(if (left) PoseIndex.LEFT_HEEL else PoseIndex.RIGHT_HEEL, anx + FOOT_LEN * 0.4f * hex, any + FOOT_LEN * 0.4f * hey)
+            put(if (left) PoseIndex.LEFT_FOOT_INDEX else PoseIndex.RIGHT_FOOT_INDEX, anx + footLength * tox, any + footLength * toy)
+            put(if (left) PoseIndex.LEFT_HEEL else PoseIndex.RIGHT_HEEL, anx + footLength * 0.4f * hex, any + footLength * 0.4f * hey)
+        }
+
+        if (pose.anchor == DemoAnchor.SIDE) {
+            // A quarter turn about the hips: the patient's left goes up, the head to -x.
+            for (i in x.indices) {
+                val across = x[i] - hipX
+                x[i] = hipX + (y[i] - hipY)
+                y[i] = hipY - across
+            }
         }
 
         // Hold the figure still where it touches the world, so a squat sinks instead of
@@ -347,6 +400,8 @@ object DemoPoses {
         val shift = when (pose.anchor) {
             DemoAnchor.FEET -> FLOOR_Y - footFloor(y, seen)
             DemoAnchor.HIPS -> SEAT_Y - hipY
+            DemoAnchor.BACK -> FLOOR_Y - hipY
+            DemoAnchor.SIDE -> FLOOR_Y - y[PoseIndex.RIGHT_SHOULDER]
         }
         return List(PoseIndex.COUNT) { i ->
             if (seen[i]) Landmark(x[i], y[i] + shift, 1f) else Landmark(0f, 0f, 0f)

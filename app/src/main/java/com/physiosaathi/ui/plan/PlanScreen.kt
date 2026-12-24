@@ -175,14 +175,15 @@ internal fun NoDoctorPlan(shareId: String?, hasOldPlan: Boolean = false) {
     ShareIdCard(shareId, AccountRole.PATIENT)
 }
 
+/** One exercise to open. Shared with [MyExercisesScreen]. */
 @Composable
-private fun ExerciseCard(
+internal fun ExerciseCard(
     item: PlanExerciseEntity,
     name: String,
     /** How many times it has been done today, or null on a day it is not for. */
     done: Int?,
     onOpen: () -> Unit,
-    onRemove: (() -> Unit)?,
+    onRemove: (() -> Unit)? = null,
 ) {
     val definition = Exercises.byId(item.exerciseId)
     Panel(onClick = onOpen) {

@@ -47,7 +47,12 @@ object PlanJson {
         )
         .toString()
 
-    /** The plan, or null if any part of it is missing, unknown or out of range. */
+    /**
+     * The plan, or null if any part of it is missing, unknown or out of range.
+     *
+     * An exercise the app has deleted is left out, on both phones: the patient's must not ask for
+     * an update that will never bring it back, and the doctor's must not send it again.
+     */
     fun read(text: String): DoctorPlan? = try {
         val json = JSONObject(text)
         DoctorPlan(
@@ -71,7 +76,7 @@ object PlanJson {
                     times = (0 until times.length()).map(times::getInt),
                 )
             },
-        ).takeIf { it.problem() == null }
+        ).takeIf { it.problem() == null }?.withoutDeleted()
     } catch (e: JSONException) {
         null
     } catch (e: IllegalArgumentException) {

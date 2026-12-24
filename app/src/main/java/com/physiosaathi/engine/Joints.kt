@@ -1,6 +1,7 @@
 package com.physiosaathi.engine
 
 import kotlin.math.abs
+import kotlin.math.acos
 
 /** The patient's body side. */
 enum class BodySide { LEFT, RIGHT }
@@ -72,6 +73,15 @@ enum class Joint {
      * (front view). About 60 to 100 = standing normally, near 0 = one foot in front of the other.
      */
     FEET_APART,
+
+    /**
+     * How far one thigh is lifted forwards, worked out from how much higher that knee is than the
+     * other. 0 = both feet down, 90 = the thigh level. It does not say which knee.
+     *
+     * From the front a lifted knee comes towards the camera, so no angle in the picture opens.
+     * [HIP_ABDUCTION] only sees a leg that swings out to the side.
+     */
+    KNEE_LIFT,
 }
 
 /** Measures [Joint]s on a [PoseFrame]. */
@@ -104,6 +114,8 @@ object JointMeasure {
                 listOf(PoseIndex.LEFT_KNEE, PoseIndex.RIGHT_KNEE, PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE)
             Joint.FEET_APART ->
                 listOf(PoseIndex.LEFT_SHOULDER, PoseIndex.RIGHT_SHOULDER, PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE)
+            Joint.KNEE_LIFT ->
+                listOf(PoseIndex.LEFT_HIP, PoseIndex.RIGHT_HIP, PoseIndex.LEFT_KNEE, PoseIndex.RIGHT_KNEE)
         }
     }
 
@@ -127,6 +139,7 @@ object JointMeasure {
             // Measured between two lines rather than at a point: the screen uses the midpoint.
             Joint.NECK_TILT -> listOf(PoseIndex.LEFT_SHOULDER, PoseIndex.RIGHT_SHOULDER)
             Joint.FOOT_LIFT, Joint.FEET_APART -> listOf(PoseIndex.LEFT_ANKLE, PoseIndex.RIGHT_ANKLE)
+            Joint.KNEE_LIFT -> listOf(PoseIndex.LEFT_KNEE, PoseIndex.RIGHT_KNEE)
         }
     }
 
@@ -183,6 +196,13 @@ object JointMeasure {
                 val (leftShoulder, rightShoulder, leftAnkle, rightAnkle) = p
                 val shoulders = AngleMath.distance(leftShoulder, rightShoulder).coerceAtLeast(1f)
                 abs(leftAnkle.x - rightAnkle.x) / shoulders * 100f
+            }
+            Joint.KNEE_LIFT -> {
+                val (leftHip, rightHip, leftKnee, rightKnee) = p
+                // The longer one is the leg stood on: a thigh that comes forwards looks short.
+                val thigh = maxOf(AngleMath.distance(leftHip, leftKnee), AngleMath.distance(rightHip, rightKnee))
+                val raised = abs(leftKnee.y - rightKnee.y) / thigh.coerceAtLeast(1f)
+                Math.toDegrees(acos((1f - raised).coerceIn(-1f, 1f)).toDouble()).toFloat()
             }
         }
     }

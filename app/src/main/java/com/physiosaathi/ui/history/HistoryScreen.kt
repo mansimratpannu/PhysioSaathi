@@ -88,7 +88,6 @@ fun ProgressContent(
     val details by viewModel.selectedDetails.collectAsStateWithLifecycle()
     val streak by viewModel.streak.collectAsStateWithLifecycle()
     val trends by viewModel.trends.collectAsStateWithLifecycle()
-    val showJointRange by viewModel.showJointRange.collectAsStateWithLifecycle()
     val weeks by viewModel.weeks.collectAsStateWithLifecycle()
     val dayAwards by viewModel.selectedAwards.collectAsStateWithLifecycle()
     val weighings by viewModel.weighings.collectAsStateWithLifecycle()
@@ -151,7 +150,7 @@ fun ProgressContent(
                 awards = dayAwards,
             )
         }
-        ProgressSection(trends, showJointRange = showJointRange)
+        ProgressSection(trends)
         ActivitySection()
         WeightSection()
         // The awards used to end this screen. They live on the profile now: this page is
@@ -227,7 +226,7 @@ private fun DayDetailsCard(date: LocalDate, details: DayDetails, weight: Float?,
             )
         }
         details.sessions.forEach { s ->
-            val name = Exercises.byId(s.exerciseId)?.let { stringResource(it.nameRes) } ?: s.exerciseId
+            val name = Exercises.nameRes(s.exerciseId)?.let { stringResource(it) } ?: s.exerciseId
             val time = java.time.Instant.ofEpochMilli(s.startedAtMillis).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
             DayRow(
                 R.drawable.ic_nav_exercises,

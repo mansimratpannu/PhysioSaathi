@@ -132,12 +132,15 @@ object FakePoses {
     /**
      * FRONT VIEW, standing. The LEFT arm is raised sideways by [leftArmAngle] (0 = by the side),
      * with the elbow bent by [elbowBend] (0 = straight). The LEFT leg is lifted sideways by [leftLegAngle].
+     * [leftKneeLift] lifts the LEFT knee forwards, towards the camera, with the shin hanging down.
      * The patient's left appears on the +x side of the picture here (any consistent choice works).
      */
     fun frontView(
         leftArmAngle: Double = 10.0,
         elbowBend: Double = 0.0,
         leftLegAngle: Double = 2.0,
+        rightArmAngle: Double = 10.0,
+        leftKneeLift: Double = 0.0,
         trunkLean: Double = 0.0,
         neckTilt: Double = 0.0,
         visibility: Float = 0.95f,
@@ -146,7 +149,7 @@ object FakePoses {
         trunk(trunkLean, neckTilt = neckTilt)
         for (left in listOf(true, false)) {
             val out = if (left) 1.0 else -1.0
-            val arm = if (left) leftArmAngle else 10.0
+            val arm = if (left) leftArmAngle else rightArmAngle
             val leg = if (left) leftLegAngle else 2.0
             val bend = if (left) elbowBend else 0.0
             val shoulder = get(if (left) PoseIndex.LEFT_SHOULDER else PoseIndex.RIGHT_SHOULDER)
@@ -160,8 +163,10 @@ object FakePoses {
 
             val hip = get(if (left) PoseIndex.LEFT_HIP else PoseIndex.RIGHT_HIP)
             val legDir = rad(leg) * out
-            val kx = hip[0] + THIGH * sin(legDir)
-            val ky = hip[1] + THIGH * cos(legDir)
+            // Seen from the front, a thigh coming towards the camera only gets shorter.
+            val thigh = if (left) THIGH * cos(rad(leftKneeLift)) else THIGH
+            val kx = hip[0] + thigh * sin(legDir)
+            val ky = hip[1] + thigh * cos(legDir)
             put(if (left) PoseIndex.LEFT_KNEE else PoseIndex.RIGHT_KNEE, kx, ky)
             put(if (left) PoseIndex.LEFT_ANKLE else PoseIndex.RIGHT_ANKLE, kx + SHIN * sin(legDir), ky + SHIN * cos(legDir))
         }

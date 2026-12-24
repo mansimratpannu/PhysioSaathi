@@ -1125,7 +1125,7 @@ private fun RomCard(summary: CaregiverSummary) {
 @Composable
 internal fun exerciseName(exerciseId: String): String =
     CustomExercise.nameOf(exerciseId)
-        ?: Exercises.byId(exerciseId)?.let { stringResource(it.nameRes) }
+        ?: Exercises.nameRes(exerciseId)?.let { stringResource(it) }
         ?: exerciseId.removePrefix("custom:")
 
 @Composable

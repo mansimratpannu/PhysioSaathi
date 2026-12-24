@@ -25,7 +25,6 @@ data class DoctorPlan(
     fun problem(): PlanProblem? = when {
         note.isBlank() && exercises.isEmpty() && medicines.isEmpty() -> PlanProblem.EMPTY
         note.length > MAX_NOTE_LENGTH -> PlanProblem.NOTE_TOO_LONG
-        exercises.size > MAX_EXERCISES -> PlanProblem.TOO_MANY_EXERCISES
         medicines.size > MAX_MEDICINES -> PlanProblem.TOO_MANY_MEDICINES
         exercises.distinctBy { it.exerciseId to it.side }.size < exercises.size -> PlanProblem.SAME_EXERCISE_TWICE
         medicines.distinctBy { it.name.key() to it.dose.key() }.size < medicines.size ->
@@ -35,9 +34,11 @@ data class DoctorPlan(
         else -> null
     }
 
+    /** The plan without the exercises this app has deleted, which nobody can do any more. */
+    fun withoutDeleted(): DoctorPlan = copy(exercises = exercises.filterNot { it.exerciseId in Exercises.DELETED })
+
     companion object {
         const val MAX_NOTE_LENGTH = 1000
-        const val MAX_EXERCISES = 12
         const val MAX_MEDICINES = 20
         const val MAX_MEDICINE_TEXT = 100
         val SETS_RANGE = 1..10
@@ -64,7 +65,6 @@ data class DoctorPlan(
 enum class PlanProblem {
     EMPTY,
     NOTE_TOO_LONG,
-    TOO_MANY_EXERCISES,
     TOO_MANY_MEDICINES,
     SAME_EXERCISE_TWICE,
     SAME_MEDICINE_TWICE,

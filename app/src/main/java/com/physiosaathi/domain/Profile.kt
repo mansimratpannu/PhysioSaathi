@@ -51,20 +51,6 @@ enum class Goal {
     val asksAboutStanding: Boolean get() = this == RECOVER || this == MANAGE_CONDITION
 
     /**
-     * Whether to show how far the joint moves.
-     *
-     * The range-of-motion chart is the one that answers "is my knee getting better", and for
-     * somebody recovering it is the most important thing in the app. For somebody who came to
-     * lose weight or stay active it is noise at best: their knee bends as far as it always
-     * did, the line will wander a few degrees with how they happened to stand that day, and
-     * being shown a medical-looking chart of it invites a worry there is no reason to have.
-     *
-     * MANAGE_CONDITION is included because arthritis and similar conditions are exactly about
-     * what a joint will still do, which is the same question a recovering patient is asking.
-     */
-    val showsJointRange: Boolean get() = this == RECOVER || this == MANAGE_CONDITION
-
-    /**
      * Whether the camera permission is worth asking for during onboarding.
      *
      * The camera watches form during a guided exercise. Somebody here to lose weight will

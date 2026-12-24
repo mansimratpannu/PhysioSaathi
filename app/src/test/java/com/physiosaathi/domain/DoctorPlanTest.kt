@@ -46,7 +46,6 @@ class DoctorPlanTest {
         mapOf(
             DoctorPlan(note = "  ") to PlanProblem.EMPTY,
             DoctorPlan(note = "x".repeat(1001)) to PlanProblem.NOTE_TOO_LONG,
-            DoctorPlan(exercises = (1..13).map { PlanExercise("e$it") }) to PlanProblem.TOO_MANY_EXERCISES,
             DoctorPlan(medicines = (1..21).map { calcium.copy(name = "m$it") }) to PlanProblem.TOO_MANY_MEDICINES,
             DoctorPlan(exercises = listOf(squat, squat.copy(reps = 5))) to PlanProblem.SAME_EXERCISE_TWICE,
             DoctorPlan(medicines = listOf(calcium, calcium.copy(name = " calcium "))) to PlanProblem.SAME_MEDICINE_TWICE,
@@ -57,6 +56,11 @@ class DoctorPlanTest {
             DoctorPlan(medicines = listOf(calcium.copy(times = listOf(480, 480)))) to PlanProblem.MEDICINE_UNUSABLE,
             DoctorPlan(medicines = listOf(calcium.copy(times = listOf(1440)))) to PlanProblem.MEDICINE_UNUSABLE,
         ).forEach { (plan, problem) -> assertEquals("$plan", problem, plan.problem()) }
+    }
+
+    @Test
+    fun `a doctor can add as many exercises as they like`() {
+        assertEquals(null, DoctorPlan(exercises = (1..60).map { PlanExercise("e$it") }).problem())
     }
 
     @Test

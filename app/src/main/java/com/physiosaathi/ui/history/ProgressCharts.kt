@@ -63,15 +63,11 @@ import kotlin.math.roundToInt
 fun ProgressSection(
     data: TrendData?,
     modifier: Modifier = Modifier,
-    showJointRange: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (data == null) return@Column
         val anyWalking = data.stepWeeks.any { it.steps > 0 }
-        // Somebody who is not here about a joint is not shown an empty-handed message about
-        // one either: with the chart hidden, "nothing to show yet" has to mean nothing in the
-        // parts they can see.
-        val anyRom = data.rom.isNotEmpty() && showJointRange
+        val anyRom = data.rom.isNotEmpty()
         if (!anyRom && data.weeks.none { it.planned > 0 } && !anyWalking) {
             Text(stringResource(R.string.progress_empty), style = MaterialTheme.typography.bodyLarge)
             return@Column

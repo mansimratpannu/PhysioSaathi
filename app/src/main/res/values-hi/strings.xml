@@ -662,7 +662,7 @@
     <!-- TODO: native speaker check -->
     <string name="goal_title">आप यहाँ क्यों आए हैं?</string>
     <!-- TODO: native speaker check -->
-    <string name="goal_subtitle">इससे तय होता है कि हम आगे क्या पूछेंगे। आप इसे बाद में सेटिंग्स में बदल सकते हैं।</string> <!-- TODO: native speaker check -->
+    <string name="goal_subtitle">इससे तय होता है कि हम आगे क्या पूछेंगे।</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="goal_recover">चोट या ऑपरेशन से ठीक होना</string>
     <!-- TODO: native speaker check -->
@@ -808,7 +808,6 @@
     <!-- TODO: native speaker check -->
     <string name="auth_sign_out">लॉग आउट करें</string>
     <!-- TODO: native speaker check -->
-    <string name="auth_sign_out_detail">आपका प्लान, इतिहास और माप इस फ़ोन पर और आपके खाते में रहेंगे। दोबारा लॉग इन करने के लिए इंटरनेट चाहिए।</string> <!-- TODO: native speaker check -->
     <string name="auth_signing_out">लॉग आउट हो रहा है…</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="auth_signed_in_as">%1$s के रूप में साइन इन</string>
@@ -1429,8 +1428,6 @@
     <string name="ex_resistance_band_row_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_clamshell_band">बैंड के साथ क्लैमशेल</string>
-    <string name="ex_clamshell_band_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_clamshell_band_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_side_lying_leg_raise">करवट लेटकर पैर उठाना</string>
     <string name="ex_side_lying_leg_raise_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
@@ -1548,6 +1545,8 @@
     <string name="hold_plank_arms">कोहनियाँ कंधों के ठीक नीचे रखें</string>
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="hold_plank_straight">कूल्हों को शरीर की सीध में रखें</string>
+    <string name="move_both_arms">दोनों हाथ ऊपर उठाएँ</string> <!-- TODO: native speaker check -->
+    <string name="move_foot_out">एक पैर बगल में बाहर की ओर रखें</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="summary_hold_checked">टाइमर तभी चला जब कैमरे ने आपको सही स्थिति में देखा।</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1555,7 +1554,6 @@
 
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="profile_goal_note">इससे आपके डॉक्टर की योजना नहीं बदलती। इससे केवल तय होता है कि प्रगति में आपको क्या दिखेगा।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="profile_clear_visit">अगली मुलाकात की तारीख हटाएँ</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1563,7 +1561,6 @@
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
-    <string name="settings_change_goal">मैं ऐप क्यों इस्तेमाल करता/करती हूँ</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <string name="award_fortnight">दो हफ़्ते</string>
     <!-- TODO native-speaker check: machine-drafted -->
@@ -1770,7 +1767,6 @@
     <string name="doctor_plan_leave_detail">यहाँ किए गए बदलाव मिट जाएँगे।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_leave">बाहर जाएँ</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_keep_writing">लिखना जारी रखें</string> <!-- TODO: native speaker check -->
-    <string name="doctor_plan_too_many_exercises">एक योजना में ज़्यादा से ज़्यादा %1$d व्यायाम हो सकते हैं।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_too_many_medicines">एक योजना में ज़्यादा से ज़्यादा %1$d दवाइयाँ हो सकती हैं।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_empty">पहले कोई व्यायाम, दवा या बात जोड़ें।</string> <!-- TODO: native speaker check -->
     <string name="doctor_plan_same_exercise">एक ही व्यायाम योजना में एक ही तरफ़ के लिए दो बार है।</string> <!-- TODO: native speaker check -->

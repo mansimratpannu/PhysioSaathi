@@ -61,6 +61,7 @@ import com.physiosaathi.ui.home.HomeScreen
 import com.physiosaathi.ui.home.NotificationsScreen
 import com.physiosaathi.ui.medicines.MedicinesScreen
 import com.physiosaathi.ui.onboarding.OnboardingScreen
+import com.physiosaathi.ui.plan.MyExercisesScreen
 import com.physiosaathi.ui.plan.PlanScreen
 import com.physiosaathi.ui.profile.ProfileScreen
 import com.physiosaathi.ui.report.ReportScreen
@@ -258,7 +259,7 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
         }
         composable(Routes.EXERCISE_PICKER) {
             ExercisePickerScreen(
-                onOpenExercises = { nav.switchTab(Routes.PLAN) },
+                onOpenExercises = { nav.navigate(Routes.MY_EXERCISES) },
                 onPickActivity = { type -> nav.navigate(Routes.walkWith(type.name)) },
             )
         }
@@ -308,14 +309,12 @@ private fun Screens(nav: NavHostController, startDestination: String, onDoctorSi
             )
         }
         composable(Routes.PLAN) {
-            PlanScreen(
-                onOpenExercise = { item ->
-                    nav.navigate(
-                        Routes.exerciseDetail(
-                            item.exerciseId, item.side, item.repsPerSet, item.sets, item.id, item.holdSeconds,
-                        ),
-                    )
-                },
+            PlanScreen(onOpenExercise = { nav.navigate(Routes.exerciseDetail(it)) })
+        }
+        composable(Routes.MY_EXERCISES) {
+            MyExercisesScreen(
+                onBack = { nav.popBackStack() },
+                onOpenExercise = { nav.navigate(Routes.exerciseDetail(it)) },
             )
         }
         composable(Routes.NOTIFICATIONS) {

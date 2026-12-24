@@ -340,18 +340,15 @@ class LinkRequestTest {
         server.session = "stored-token"
         val sync = DoctorPlanSync(repo, PlanRepository(database), settings)
         val vm = HomeNoticesViewModel(repo, sync).also { made += it }
-        vm.check()
-        advanceUntilIdle()
+        vm.check().join()
         assertEquals(0, vm.requests.value)
 
         server.waitingAnswer = ApiResult.Ok(listOf(request()))
-        vm.check()
-        advanceUntilIdle()
+        vm.check().join()
         assertEquals(1, vm.requests.value)
 
         server.waitingAnswer = ApiResult.Ok(emptyList())
-        vm.check()
-        advanceUntilIdle()
+        vm.check().join()
         assertEquals(0, vm.requests.value)
         assertEquals("the plan is looked for each time too", 3, server.calls.count { it == "ownPlan" })
         assertEquals("a doctor can find them by email", 1, server.calls.count { it.startsWith("listEmail") })
@@ -360,8 +357,7 @@ class LinkRequestTest {
     @Test
     fun `Home asks the cloud nothing while nobody is logged in`() = runTest(main.dispatcher.scheduler) {
         val vm = HomeNoticesViewModel(repo, DoctorPlanSync(repo, PlanRepository(database), settings)).also { made += it }
-        vm.check()
-        advanceUntilIdle()
+        vm.check().join()
         assertTrue(server.calls.isEmpty())
     }
 }

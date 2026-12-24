@@ -1,6 +1,7 @@
 package com.physiosaathi.ui.session
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -87,6 +88,10 @@ data class SessionUiState(
     val countingMode: CountingMode = CountingMode.CAMERA,
     /** How the current hold is going. Null for an exercise that is counted by movement. */
     val hold: HoldProgress? = null,
+    /** How far through the movement the body is, 0 to 1. Null when that is not known. */
+    val progress: Float? = null,
+    /** What to do with a part of the body left out of the movement, or null. */
+    @StringRes val missingRes: Int? = null,
 ) {
     /**
      * Share of counted reps done without a form warning, live.
@@ -379,6 +384,8 @@ class SessionViewModel(
                 angle = null,
                 bodyVisible = false,
                 hold = noHold(),
+                progress = null,
+                missingRes = null,
             )
         }
     }
@@ -402,6 +409,8 @@ class SessionViewModel(
                 angle = update.primaryAngle,
                 measuredSide = update.measuredSide,
                 hold = update.hold,
+                progress = update.progress,
+                missingRes = update.missingRes,
                 repEvent = if (update.repJustCompleted) s.repEvent + 1 else s.repEvent,
             )
         }

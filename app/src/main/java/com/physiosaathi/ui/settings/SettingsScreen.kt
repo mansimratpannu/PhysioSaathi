@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -40,11 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,7 +49,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.physiosaathi.R
 import com.physiosaathi.account.AccountRole
 import com.physiosaathi.data.settings.UserSettings
-import com.physiosaathi.domain.Goal
 import com.physiosaathi.sync.LinkRole
 import com.physiosaathi.sync.SyncErrorKind
 import com.physiosaathi.sync.SyncOutcome
@@ -95,7 +91,7 @@ import java.util.Date
 enum class SettingsSection {
     DOCTOR, VISIT, NOTIFICATIONS,
     SOUNDS, CAMERA,
-    ACCOUNT, FAMILY, BACKUP, GOAL,
+    ACCOUNT, FAMILY, BACKUP,
     LANGUAGE, THEME, PERMISSIONS,
 }
 
@@ -136,7 +132,6 @@ fun SettingsScreen(
                 shareId = shareId,
                 planDoctor = planDoctor,
                 nextVisit = settings?.nextVisit,
-                goal = settings?.profile?.goal,
                 email = account?.email,
                 onOpen = onOpen,
                 onOpenReport = onOpenReport,
@@ -156,7 +151,6 @@ internal fun SettingsList(
     shareId: String?,
     planDoctor: String?,
     nextVisit: LocalDate?,
-    goal: Goal?,
     email: String?,
     onOpen: (SettingsSection) -> Unit,
     onOpenReport: () -> Unit,
@@ -230,12 +224,6 @@ internal fun SettingsList(
         // The other side of the same feature: this phone's owner may also be following a parent
         // or spouse. It is a door of its own because it works with no patient account at all.
         MenuRow(R.drawable.ic_profile, stringResource(R.string.caregiver_entry), onOpenCaregiver)
-        MenuRow(
-            R.drawable.ic_activity_walk,
-            stringResource(R.string.settings_change_goal),
-            { onOpen(SettingsSection.GOAL) },
-            subtitle = goal?.let { stringResource(goalLabel(it)) },
-        )
     }
 
     SettingsGroup(R.string.settings_group_phone) {
@@ -273,13 +261,6 @@ private fun LogOutSection(onLogOut: () -> Unit) {
     ) {
         Text(stringResource(R.string.auth_sign_out), style = MaterialTheme.typography.titleMedium)
     }
-    // Said plainly, because "log out" sounds like "delete my things" to anybody who has
-    // ever lost a photo album to an app.
-    Text(
-        stringResource(R.string.auth_sign_out_detail),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 /**
@@ -360,7 +341,6 @@ fun SettingsDetailScreen(
         ) {
             when (section) {
                 SettingsSection.ACCOUNT -> AccountSettings(viewModel)
-                SettingsSection.GOAL -> GoalSettings(s, viewModel)
                 SettingsSection.LANGUAGE -> Panel { LanguagePicker() }
 
                 SettingsSection.PERMISSIONS -> PermissionsSettings(s, viewModel)
@@ -399,7 +379,6 @@ fun SettingsDetailScreen(
 @StringRes
 private fun sectionTitle(section: SettingsSection): Int = when (section) {
     SettingsSection.ACCOUNT -> R.string.auth_account
-    SettingsSection.GOAL -> R.string.settings_change_goal
     SettingsSection.LANGUAGE -> R.string.settings_language
     SettingsSection.PERMISSIONS -> R.string.settings_permissions
     SettingsSection.NOTIFICATIONS -> R.string.settings_reminders
@@ -1028,51 +1007,4 @@ private fun VisitSettings(s: UserSettings, viewModel: SettingsViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/**
- * Why they use the app. It decides which charts Progress shows and never touches the plan,
- * which the note says first.
- */
-@Composable
-private fun GoalSettings(s: UserSettings, viewModel: SettingsViewModel) {
-    Text(stringResource(R.string.profile_goal_note), style = MaterialTheme.typography.bodyLarge)
-    Goal.entries.forEach { goal ->
-        val chosen = s.profile.goal == goal
-        Panel(outlined = chosen, onClick = { viewModel.setProfile(s.profile.copy(goal = goal)) }) {
-            Row(
-                Modifier.semantics { selected = chosen },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(goalLabel(goal)), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(goalDetail(goal)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (chosen) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
-            }
-        }
-    }
-}
-
-@StringRes
-private fun goalLabel(goal: Goal): Int = when (goal) {
-    Goal.RECOVER -> R.string.goal_recover
-    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight
-    Goal.GET_STRONGER -> R.string.goal_get_stronger
-    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy
-    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition
-}
-
-@StringRes
-private fun goalDetail(goal: Goal): Int = when (goal) {
-    Goal.RECOVER -> R.string.goal_recover_detail
-    Goal.LOSE_WEIGHT -> R.string.goal_lose_weight_detail
-    Goal.GET_STRONGER -> R.string.goal_get_stronger_detail
-    Goal.STAY_HEALTHY -> R.string.goal_stay_healthy_detail
-    Goal.MANAGE_CONDITION -> R.string.goal_manage_condition_detail
 }

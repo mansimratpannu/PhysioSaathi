@@ -51,10 +51,13 @@ class RepCounter(
     /**
      * Feed one (smoothed) angle. Returns true exactly when a rep has just been completed.
      */
-    fun update(angle: Float): Boolean {
+    fun update(angle: Float): Boolean = update(isAtTarget(angle), isAtRest(angle))
+
+    /** The same, for a movement whose position is not decided by one fixed pair of angles. */
+    fun update(atTarget: Boolean, atRest: Boolean): Boolean {
         val crossing = when (state) {
-            State.REST -> isAtTarget(angle)
-            State.TARGET -> isAtRest(angle)
+            State.REST -> atTarget
+            State.TARGET -> atRest
         }
         framesPastThreshold = if (crossing) framesPastThreshold + 1 else 0
         if (framesPastThreshold < confirmFrames) return false
@@ -71,5 +74,11 @@ class RepCounter(
                 true
             }
         }
+    }
+
+    /** Back to waiting for a repetition to begin, without counting the one under way. */
+    fun startOver() {
+        state = State.REST
+        framesPastThreshold = 0
     }
 }
