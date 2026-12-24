@@ -18,15 +18,30 @@ class ThemeContrastTest {
 
     @Test fun dark() = check("dark", DarkColors, DarkStatus)
 
+    /** A deep card brings its own colours, the same in both themes. */
+    @Test fun deep() {
+        listOf("light" to LightStatus, "dark" to DarkStatus).forEach { (theme, s) ->
+            val c = DeepColors
+            val bad = listOf(
+                Triple("main text", c.onSurface, s.deep),
+                Triple("secondary text", c.onSurfaceVariant, s.deep),
+                Triple("error", c.error, s.deep),
+                Triple("button", c.onPrimary, c.primary),
+                Triple("soft button", c.onPrimaryContainer, c.primaryContainer),
+                Triple("quiet box", c.onSurfaceVariant, c.surfaceVariant),
+                Triple("inner card", c.onSurface, c.surfaceContainer),
+            ).filter { (_, front, back) -> contrast(front, back) < 4.5f }.map { it.first }
+            assertTrue("$theme deep: $bad", bad.isEmpty())
+        }
+    }
+
     private fun check(theme: String, c: ColorScheme, s: StatusPalette) {
         val panels = mapOf(
             "page" to c.background,
             "white" to c.surfaceContainer,
             "quiet" to c.surfaceVariant,
-            "lavender" to c.primaryContainer,
-            "mint" to s.mint,
-            "peach" to c.tertiaryContainer,
-            "blush" to s.blush,
+            "sage" to c.primaryContainer,
+            "sand" to c.tertiaryContainer,
         )
         val words = mapOf(
             "main text" to c.onSurface,
@@ -39,6 +54,7 @@ class ThemeContrastTest {
         )
         val pairs = panels.flatMap { (pn, p) -> words.map { (wn, w) -> Triple("$wn on $pn", w, p) } } + listOf(
             Triple("ink button", c.onPrimary, c.primary),
+            Triple("quiet button", c.onPrimaryContainer, c.primaryContainer),
             Triple("soft button", c.onSecondaryContainer, c.secondaryContainer),
             Triple("good fill", Color.White, s.goodFill),
             Triple("stop fill", Color.White, s.stopFill),
