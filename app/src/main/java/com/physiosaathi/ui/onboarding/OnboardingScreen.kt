@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.onboarding
 
+import com.physiosaathi.ui.components.QuietButton
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -14,7 +15,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -140,7 +139,7 @@ fun OnboardingScreen(
 /** What the page is asking, and why. */
 @Composable
 private fun PageTitle(@StringRes title: Int, @StringRes detail: Int? = null) {
-    Text(stringResource(title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+    Text(stringResource(title), style = MaterialTheme.typography.headlineLarge)
     if (detail != null) {
         Text(
             stringResource(detail),
@@ -182,7 +181,7 @@ private fun GoalPage(selected: Goal?, onSelect: (Goal) -> Unit) {
             val chosen = goal == selected
             Panel(
                 Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = { onSelect(goal) }),
-                tone = if (chosen) PanelTone.LAVENDER else PanelTone.WHITE,
+                tone = if (chosen) PanelTone.SAGE else PanelTone.WHITE,
                 outlined = chosen,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -273,7 +272,7 @@ private fun PermissionRow(@StringRes title: Int, @StringRes why: Int, state: Per
         if (state.granted) {
             Text("✓ " + stringResource(R.string.permission_allowed), style = MaterialTheme.typography.titleSmall, color = StatusColors.good)
         } else {
-            FilledTonalButton(onClick = state.request, modifier = Modifier.heightIn(min = 48.dp)) {
+            QuietButton(onClick = state.request, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.permission_allow))
             }
         }
