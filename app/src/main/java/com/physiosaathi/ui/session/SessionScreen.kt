@@ -337,7 +337,7 @@ private fun ActivePage(viewModel: SessionViewModel, state: SessionUiState, voice
           if (state.countingMode == CountingMode.TAP) {
             TapCountingArea(viewModel, state)
           } else {
-            CameraPermissionGate(onUseTapCounting = viewModel::switchToTapCounting, timed = state.hold != null) {
+            CameraPermissionGate {
                 val front = useFront ?: return@CameraPermissionGate
                 CameraWithPose(
                     preferFront = front,

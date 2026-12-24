@@ -191,8 +191,6 @@ class SessionViewModel(
     private var savedSessionId: Long? = null
     /** Repetitions counted by tapping, in [CountingMode.TAP]. */
     private var manualReps = 0
-    /** Camera summary kept if the patient switches to tapping part-way through. */
-    private var cameraSummary: EngineSummary? = null
 
     /**
      * "Start" pressed on the instructions page. Counting does not begin at once: the patient
@@ -208,7 +206,6 @@ class SessionViewModel(
         synchronized(lock) { engine = if (mode == CountingMode.CAMERA) MovementEngine.of(exercise, side) else null }
         holdJob?.cancel()
         manualReps = 0
-        cameraSummary = null
         startedAt = SystemClock.elapsedRealtime()
         startedAtWallClock = System.currentTimeMillis()
         elapsedBeforePause = 0L
@@ -367,29 +364,6 @@ class SessionViewModel(
         _state.update { it.copy(reps = manualReps) }
     }
 
-    /**
-     * Camera refused or unusable mid-session: keep the reps already counted and count
-     * the rest by tapping, rather than losing the session.
-     */
-    fun switchToTapCounting() {
-        manualReps = _state.value.reps
-        synchronized(lock) {
-            cameraSummary = engine?.summary()
-            engine = null
-        }
-        _state.update {
-            it.copy(
-                countingMode = CountingMode.TAP,
-                activeWarning = null,
-                angle = null,
-                bodyVisible = false,
-                hold = noHold(),
-                progress = null,
-                missingRes = null,
-            )
-        }
-    }
-
     fun onPose(frame: PoseFrame?) {
         if (_state.value.countingMode == CountingMode.TAP) return
         _pose.value = frame
@@ -435,9 +409,8 @@ class SessionViewModel(
             // must not claim a form check that did not happen.
             EngineSummary(
                 reps = manualReps,
-                repsWithWarning = cameraSummary?.repsWithWarning ?: 0,
-                warningCounts = cameraSummary?.warningCounts ?: emptyMap(),
-                bestAngle = cameraSummary?.bestAngle,
+                repsWithWarning = 0,
+                warningCounts = emptyMap(),
             )
         } else {
             synchronized(lock) {

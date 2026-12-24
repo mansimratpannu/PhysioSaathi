@@ -370,22 +370,6 @@ class SessionViewModelTest {
         assertEquals("never below zero", 0, vm.state.value.reps)
     }
 
-    @Test
-    fun `switching to tapping mid-session keeps the reps the camera already counted`() = sessionTest {
-        val vm = viewModel(reps = 10)
-        startAndGetReady(vm)
-        vm.squat(2)
-        vm.switchToTapCounting()
-        vm.squat(2)
-        assertEquals("the camera no longer counts", 2, vm.state.value.reps)
-        vm.tapRep()
-        assertEquals(3, vm.state.value.reps)
-        vm.finish(stoppedForPain = false)
-        runCurrent()
-        assertEquals(3, savedSessions().single().reps)
-        assertNotNull("the camera's range of motion is kept", savedSessions().single().bestAngle)
-    }
-
     // ---------- Timed holds ----------
 
     /** Shows the camera the exercise's own figure for [seconds], in position or out of it. */

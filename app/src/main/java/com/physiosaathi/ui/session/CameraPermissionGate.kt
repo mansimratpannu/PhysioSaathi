@@ -1,6 +1,5 @@
 package com.physiosaathi.ui.session
 
-import com.physiosaathi.ui.components.QuietButton
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -42,12 +41,7 @@ import com.physiosaathi.util.startActivitySafely
  * blocked the permission, offers a button to the phone's app settings instead.
  */
 @Composable
-fun CameraPermissionGate(
-    onUseTapCounting: (() -> Unit)? = null,
-    /** The exercise is a hold: without the camera it is timed, not tapped. */
-    timed: Boolean = false,
-    content: @Composable () -> Unit,
-) {
+fun CameraPermissionGate(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     fun isGranted() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -99,19 +93,6 @@ fun CameraPermissionGate(
                 onClick = { launcher.launch(Manifest.permission.CAMERA) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(R.string.action_allow_camera)) }
-        }
-        // Refusing the camera must not end the session: the patient can still do the
-        // exercise and count by tapping, without form checking.
-        if (onUseTapCounting != null) {
-            QuietButton(
-                onClick = onUseTapCounting,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(stringResource(if (timed) R.string.action_start_timer else R.string.action_start_tapping)) }
-            Text(
-                stringResource(if (timed) R.string.session_timer_note else R.string.session_tap_note),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
