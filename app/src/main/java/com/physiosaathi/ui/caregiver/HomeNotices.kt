@@ -1,5 +1,6 @@
 package com.physiosaathi.ui.caregiver
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -8,14 +9,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,14 +23,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.annotation.DrawableRes
+import androidx.compose.material3.IconButton
 import com.physiosaathi.R
+import com.physiosaathi.ui.theme.StatusColors
 import com.physiosaathi.domain.PlanNews
 import com.physiosaathi.sync.CaregiverRepository
 import com.physiosaathi.sync.CaregiverResult
@@ -136,68 +136,69 @@ fun HomeNotices(
  */
 @Composable
 internal fun PlanNewsCard(news: PlanNews, onOpenPlan: () -> Unit, onSeen: () -> Unit) {
-    val added = news.addedExercises.map { exerciseName(it) } + news.addedMedicines
-    val changed = news.changedExercises.map { exerciseName(it) } + news.changedMedicines
-    val stopped = news.stoppedExercises.map { exerciseName(it) } + news.stoppedMedicines
-    Panel(tone = PanelTone.PEACH, spacing = 12.dp) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            IconBadge(R.drawable.ic_nav_plan, tone = PanelTone.WHITE)
-            Text(
-                stringResource(R.string.plan_news_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
+    val lines = listOf(
+        R.string.plan_news_added to news.addedExercises.map { exerciseName(it) } + news.addedMedicines,
+        R.string.plan_news_changed to news.changedExercises.map { exerciseName(it) } + news.changedMedicines,
+        R.string.plan_news_stopped to news.stoppedExercises.map { exerciseName(it) } + news.stoppedMedicines,
+    ).filter { (_, names) -> names.isNotEmpty() }.map { (line, names) -> stringResource(line, names.joinToString(", ")) }
+    Notice(
+        icon = R.drawable.ic_nav_plan,
+        title = stringResource(R.string.plan_news_title),
+        lines = lines.ifEmpty { listOf(stringResource(R.string.plan_news_note)) },
+        onOpen = onOpenPlan,
+    ) {
+        IconButton(onClick = onSeen) {
+            Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.action_ok),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
             )
-        }
-        listOf(
-            R.string.plan_news_added to added,
-            R.string.plan_news_changed to changed,
-            R.string.plan_news_stopped to stopped,
-        ).forEach { (line, names) ->
-            if (names.isNotEmpty()) {
-                Text(stringResource(line, names.joinToString(", ")), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        if (added.isEmpty() && changed.isEmpty() && stopped.isEmpty()) {
-            Text(stringResource(R.string.plan_news_note), style = MaterialTheme.typography.bodyLarge)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onOpenPlan, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.action_see_plan), style = MaterialTheme.typography.titleMedium)
-            }
-            TextButton(onClick = onSeen, modifier = Modifier.heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.action_ok))
-            }
         }
     }
 }
 
 @Composable
 private fun RequestNotice(onOpen: () -> Unit) {
-    Panel(tone = PanelTone.PEACH, onClick = onOpen, padding = 0.dp) {
+    Notice(
+        icon = R.drawable.ic_set_family,
+        title = stringResource(R.string.home_request_title),
+        lines = listOf(stringResource(R.string.home_request_banner)),
+        onOpen = onOpen,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+/** Something to know before today's exercises. One row, and all of it opens what it is about. */
+@Composable
+private fun Notice(@DrawableRes icon: Int, title: String, lines: List<String>, onOpen: () -> Unit, trailing: @Composable () -> Unit) {
+    Panel(onClick = onOpen, padding = 0.dp) {
         Row(
-            Modifier.padding(16.dp).heightIn(min = 48.dp),
+            Modifier.padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            IconBadge(R.drawable.ic_set_family, tone = PanelTone.WHITE)
+            IconBadge(icon, tone = PanelTone.SAND, tint = StatusColors.caution)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(R.string.home_request_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(stringResource(R.string.home_request_banner), style = MaterialTheme.typography.bodyLarge)
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                lines.forEach {
+                    // The page this opens has the whole of it.
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp),
-            )
+            trailing()
         }
     }
 }
