@@ -762,16 +762,9 @@ code. There are no push messages: Home looks for requests each time it opens.
 Code: `sync/ShareId.kt`, `ui/caregiver/AddPatient.kt`, `ui/caregiver/ShareIdCard.kt`; the rules have
 their own tests in `firestore-tests/`.
 
-### Why this exercise, and breathing
+### Breathing
 
-**Why this exercise.** Every exercise in `engine/ExerciseDefinitions.kt` carries a `whyRes`: one
-or two sentences on what it helps with, shown above the steps on the instructions page. It is
-general information and says so on the page, because the app does not prescribe.
-
-Somebody who knows what an exercise is for does it properly and keeps doing it. Somebody following
-numbered steps for no stated reason stops the first week they feel better.
-
-**Breathing.** People hold their breath when they strain, almost always without noticing. Bearing
+People hold their breath when they strain, almost always without noticing. Bearing
 down against a closed throat drives blood pressure up sharply -- which matters for exactly the
 patients this app is for: older, often on blood-pressure medicine, exercising with nobody in the
 room. A physiotherapist standing there would say "keep breathing". Nobody is standing there.

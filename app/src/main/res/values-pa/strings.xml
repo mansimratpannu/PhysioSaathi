@@ -747,27 +747,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_row_calories">ਲਗਭਗ %1$d kcal</string>
 
-    <!-- Why each exercise is there, and the breathing reminders. -->
-    <!-- TODO: native speaker check -->
-    <string name="ex_mini_squat_why">ਪੱਟ ਦੀਆਂ ਉਹ ਮਾਸਪੇਸ਼ੀਆਂ ਮਜ਼ਬੂਤ ਕਰਦੀ ਹੈ ਜੋ ਗੋਡੇ ਤੋਂ ਭਾਰ ਘਟਾਉਂਦੀਆਂ ਹਨ, ਅਤੇ ਪੌੜੀਆਂ ਤੇ ਗੱਡੀ ਵਿੱਚੋਂ ਨਿਕਲਣ ਵਾਲਾ ਝੁਕਾਅ ਸਿਖਾਉਂਦੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_seated_knee_extension_why">ਗੋਡੇ ਉੱਤੇ ਭਾਰ ਪਾਏ ਬਿਨਾਂ ਪੱਟ ਦੇ ਅਗਲੇ ਪਾਸੇ ਦੀ ਮਾਸਪੇਸ਼ੀ ਨੂੰ ਕੰਮ ਦਿੰਦੀ ਹੈ। ਅਕਸਰ ਇਹੀ ਪਹਿਲੀ ਤਾਕਤ ਵਾਲੀ ਕਸਰਤ ਹੁੰਦੀ ਹੈ ਜੋ ਗੋਡਾ ਝੱਲ ਸਕਦਾ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_shoulder_abduction_why">ਬਾਂਹ ਨੂੰ ਪਾਸੇ ਵੱਲ ਚੁੱਕਣਾ ਸਿਖਾਉਂਦੀ ਹੈ — ਸ਼ੈਲਫ ਤੱਕ ਪਹੁੰਚਣਾ, ਕੱਪੜੇ ਟੰਗਣਾ — ਅਤੇ ਉਹ ਮਾਸਪੇਸ਼ੀਆਂ ਜੋ ਇਸ ਦੌਰਾਨ ਮੋਢੇ ਨੂੰ ਟਿਕਾਈ ਰੱਖਦੀਆਂ ਹਨ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_hip_abduction_why">ਚੂਲੇ ਦੇ ਬਾਹਰਲੇ ਪਾਸੇ ਦੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ ਮਜ਼ਬੂਤ ਕਰਦੀ ਹੈ। ਇਹ ਤੁਰਨ ਵੇਲੇ ਕਮਰ ਨੂੰ ਸਿੱਧਾ ਰੱਖਦੀਆਂ ਹਨ, ਇਸ ਲਈ ਇੱਥੋਂ ਦੀ ਕਮਜ਼ੋਰੀ ਅਕਸਰ ਗੋਡੇ ਜਾਂ ਲੱਕ ਵਿੱਚ ਮਹਿਸੂਸ ਹੁੰਦੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_heel_slide_why">ਗੋਡੇ ਨੂੰ ਹੌਲੀ-ਹੌਲੀ ਝੁਕਣ ਤੇ ਸਿੱਧਾ ਹੋਣ ਲਈ ਕਹਿੰਦੀ ਹੈ। ਇਹ ਤਾਕਤ ਨਹੀਂ, ਹਰਕਤ ਹੈ: ਇਹ ਅਕੜੇ ਹੋਏ ਜੋੜ ਲਈ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_sit_to_stand_why">ਇਹ ਕਸਰਤ ਨਹੀਂ, ਰੋਜ਼ ਦਾ ਕੰਮ ਹੈ। ਕੁਰਸੀ ਤੋਂ ਉੱਠਣਾ ਸਭ ਤੋਂ ਕੀਮਤੀ ਹਰਕਤ ਹੈ, ਅਤੇ ਇਸ ਦਾ ਅਭਿਆਸ ਸਿੱਧਾ ਅਸਲ ਜ਼ਿੰਦਗੀ ਵਿੱਚ ਕੰਮ ਆਉਂਦਾ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_ankle_pump_why">ਗਿੱਟੇ ਨੂੰ ਪੂਰੀ ਹਰਕਤ ਦਿੰਦੀ ਹੈ ਅਤੇ ਪਿੰਜਣੀ ਵਿੱਚ ਖ਼ੂਨ ਚੱਲਦਾ ਰੱਖਦੀ ਹੈ। ਮੰਜੇ ਉੱਤੇ ਹੀ ਹੋ ਸਕਦੀ ਹੈ, ਇਸੇ ਲਈ ਸੱਟ ਤੋਂ ਬਾਅਦ ਅਕਸਰ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਇਹੀ ਹੁੰਦੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_calf_raise_why">ਪਿੰਜਣੀ ਮਜ਼ਬੂਤ ਕਰਦੀ ਹੈ, ਜੋ ਹਰ ਕਦਮ ਉੱਤੇ ਤੁਹਾਨੂੰ ਜ਼ਮੀਨ ਤੋਂ ਧੱਕਦੀ ਹੈ। ਇੱਥੋਂ ਦੀ ਕਮਜ਼ੋਰੀ ਲੰਗ ਜਾਂ ਸੈਰ ਵਿੱਚ ਛੇਤੀ ਥੱਕਣ ਵਜੋਂ ਦਿਸਦੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_shoulder_flexion_why">ਬਾਂਹ ਨੂੰ ਅੱਗੇ ਤੇ ਉੱਪਰ ਚੁੱਕਣਾ ਸਿਖਾਉਂਦੀ ਹੈ, ਜੋ ਮੋਢੇ ਦੀ ਤਕਲੀਫ਼ ਤੋਂ ਬਾਅਦ ਸਭ ਤੋਂ ਵੱਧ ਗੁਆਚਣ ਵਾਲੀ ਹਰਕਤ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_neck_side_bend_why">ਧੌਣ ਦੇ ਪਾਸੇ ਲਈ ਹੌਲੀ ਖਿਚਾਅ, ਜਿੱਥੇ ਮੇਜ਼ ਜਾਂ ਖੇਤ ਉੱਤੇ ਝੁਕ ਕੇ ਕੰਮ ਕਰਨ ਵਾਲਿਆਂ ਨੂੰ ਅਕੜਾਅ ਹੁੰਦਾ ਹੈ।</string>
+    <!-- The breathing reminders. -->
     <!-- TODO: native speaker check -->
     <string name="breathe_title">ਸਾਹ</string>
     <!-- TODO: native speaker check -->
@@ -1254,10 +1234,6 @@
     <!-- TODO: native speaker check -->
     <string name="report_pain_score">ਸੈਸ਼ਨਾਂ ਤੋਂ ਬਾਅਦ ਦਰਦ ਦਾ ਸਕੋਰ (0-10) — ਔਸਤ %1$s, ਸਭ ਤੋਂ ਵੱਧ %2$d</string>
     <!-- TODO: native speaker check -->
-    <string name="ex_straight_leg_raise_why">ਇਹ ਲੱਤ ਉੱਤੇ ਭਾਰ ਪਾਏ ਬਿਨਾਂ ਕੁੱਲ੍ਹੇ ਅਤੇ ਪੱਟ ਦੇ ਅੱਗੇ ਦੀਆਂ ਮਾਸਪੇਸ਼ੀਆਂ ਤੋਂ ਕੰਮ ਕਰਵਾਉਂਦੀ ਹੈ। ਇਹ ਬਿਸਤਰੇ ਵਿੱਚ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ, ਇਸ ਲਈ ਅਕਸਰ ਸ਼ੁਰੂ ਵਿੱਚ, ਖੜ੍ਹੇ ਹੋ ਕੇ ਕੀਤੀਆਂ ਜਾਣ ਵਾਲੀਆਂ ਕਸਰਤਾਂ ਤੋਂ ਪਹਿਲਾਂ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_prone_knee_bend_why">ਇਹ ਬਿਸਤਰੇ ਉੱਤੇ ਲੱਤ ਦਾ ਭਾਰ ਰਹਿੰਦੇ ਹੋਏ ਗੋਡੇ ਨੂੰ ਹੌਲੀ-ਹੌਲੀ ਮੋੜਨ ਨੂੰ ਕਹਿੰਦੀ ਹੈ। ਇਹ ਹਿਲਜੁਲ ਲਈ ਹੈ, ਤਾਕਤ ਲਈ ਨਹੀਂ: ਇਹ ਉਸ ਆਕੜੇ ਗੋਡੇ ਲਈ ਹੈ ਜੋ ਹਾਲੇ ਭਾਰ ਚੁੱਕਣ ਲਈ ਤਿਆਰ ਨਹੀਂ ਹੈ।</string>
-    <!-- TODO: native speaker check -->
     <string name="backup_auto">ਬਦਲਾਅ ਆਪਣੇ-ਆਪ ਸੰਭਾਲੋ</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_auto_on">ਬਦਲਾਅ ਕਰਨ ਤੋਂ ਕੁਝ ਸਕਿੰਟ ਬਾਅਦ, ਜਾਂ ਫ਼ੋਨ ਦੇ ਦੁਬਾਰਾ ਆਨਲਾਈਨ ਹੋਣ ਤੇ, ਉਹ ਤੁਹਾਡੇ ਖਾਤੇ ਵਿੱਚ ਸੰਭਾਲੇ ਜਾਂਦੇ ਹਨ।</string> <!-- TODO: native speaker check -->
@@ -1416,72 +1392,56 @@
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_step_up">ਪੌੜੀ ਚੜ੍ਹਨਾ</string>
     <string name="ex_step_up_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_step_up_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_wall_push_up">ਕੰਧ ਪੁਸ਼-ਅੱਪ</string>
     <string name="ex_wall_push_up_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_wall_push_up_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_marching_high_knees">ਉੱਚੇ ਗੋਡੇ ਚੁੱਕ ਕੇ ਮਾਰਚ</string>
     <string name="ex_marching_high_knees_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_marching_high_knees_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_glute_bridge">ਗਲੂਟ ਬ੍ਰਿਜ</string>
     <string name="ex_glute_bridge_steps">1. ਪਿੱਠ ਭਾਰ ਲੇਟੋ, ਗੋਡੇ ਮੋੜੋ, ਪੈਰ ਜ਼ਮੀਨ ਉੱਤੇ ਸਿੱਧੇ ਰੱਖੋ।\n2. ਅੱਡੀਆਂ ਉੱਤੇ ਜ਼ੋਰ ਦੇ ਕੇ ਕੁੱਲ੍ਹੇ ਚੁੱਕੋ, ਜਦੋਂ ਤੱਕ ਮੋਢਿਆਂ ਤੋਂ ਗੋਡਿਆਂ ਤੱਕ ਸਰੀਰ ਸਿੱਧਾ ਨਾ ਹੋ ਜਾਵੇ।\n3. ਥੋੜ੍ਹਾ ਰੁਕੋ, ਫਿਰ ਕੁੱਲ੍ਹਿਆਂ ਨੂੰ ਹੌਲੀ-ਹੌਲੀ ਪੂਰਾ ਹੇਠਾਂ ਲਿਆਓ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
-    <string name="ex_glute_bridge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_tandem_balance">ਟੈਂਡਮ ਸੰਤੁਲਨ (ਅੱਡੀ ਤੋਂ ਪੰਜਾ)</string>
     <string name="ex_tandem_balance_steps">1. ਕੰਧ ਜਾਂ ਕੁਰਸੀ ਕੋਲ ਖੜ੍ਹੇ ਹੋਵੋ ਜਿਸ ਨੂੰ ਤੁਸੀਂ ਫੜ ਸਕੋ।\n2. ਇੱਕ ਪੈਰ ਨੂੰ ਦੂਜੇ ਦੇ ਬਿਲਕੁਲ ਅੱਗੇ ਰੱਖੋ, ਅੱਡੀ ਨਾਲ ਪੰਜਾ ਮਿਲਾ ਕੇ।\n3. ਟਾਈਮਰ ਪੂਰਾ ਹੋਣ ਤੱਕ ਸਥਿਰ ਰਹੋ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
-    <string name="ex_tandem_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_heel_to_toe_walk">ਅੱਡੀ ਤੋਂ ਪੰਜਾ ਤੁਰਨਾ</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_resistance_band_row">ਰੈਜ਼ਿਸਟੈਂਸ ਬੈਂਡ ਰੋਅ</string>
     <string name="ex_resistance_band_row_steps">1. ਸਾਹਮਣੇ ਬੰਨ੍ਹੇ ਬੈਂਡ ਨੂੰ ਫੜ ਕੇ ਸਿੱਧੇ ਬੈਠੋ ਜਾਂ ਖੜ੍ਹੇ ਹੋਵੋ।\n2. ਕੂਹਣੀਆਂ ਪਿੱਛੇ ਖਿੱਚੋ ਅਤੇ ਮੋਢਿਆਂ ਦੀਆਂ ਹੱਡੀਆਂ ਨੂੰ ਨੇੜੇ ਲਿਆਓ।\n3. ਹੌਲੀ-ਹੌਲੀ ਵਾਪਸ ਜਾਓ ਜਦੋਂ ਤੱਕ ਬਾਹਾਂ ਸਿੱਧੀਆਂ ਨਾ ਹੋ ਜਾਣ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
-    <string name="ex_resistance_band_row_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_clamshell_band">ਬੈਂਡ ਨਾਲ ਕਲੈਮਸ਼ੈਲ</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_side_lying_leg_raise">ਪਾਸੇ ਲੇਟ ਕੇ ਲੱਤ ਚੁੱਕਣਾ</string>
     <string name="ex_side_lying_leg_raise_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_side_lying_leg_raise_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_wall_arm_slides">ਕੰਧ ਉੱਤੇ ਬਾਂਹ ਸਰਕਾਉਣਾ</string>
     <string name="ex_wall_arm_slides_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_wall_arm_slides_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_standing_knee_lifts">ਖੜ੍ਹੇ ਹੋ ਕੇ ਗੋਡੇ ਚੁੱਕਣਾ</string>
     <string name="ex_standing_knee_lifts_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_standing_knee_lifts_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_single_leg_balance">ਇੱਕ ਲੱਤ ਉੱਤੇ ਸੰਤੁਲਨ</string>
     <string name="ex_single_leg_balance_steps">1. ਕੁਰਸੀ ਕੋਲ ਖੜ੍ਹੇ ਹੋਵੋ ਜਿਸ ਨੂੰ ਤੁਸੀਂ ਫੜ ਸਕੋ।\n2. ਇੱਕ ਪੈਰ ਜ਼ਮੀਨ ਤੋਂ ਸਾਫ਼ ਉੱਪਰ ਚੁੱਕੋ।\n3. ਟਾਈਮਰ ਪੂਰਾ ਹੋਣ ਤੱਕ ਸਥਿਰ ਰਹੋ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
-    <string name="ex_single_leg_balance_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_side_stepping">ਪਾਸੇ ਵੱਲ ਕਦਮ</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_mini_lunge">ਛੋਟਾ ਲੰਜ</string>
     <string name="ex_mini_lunge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_mini_lunge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_chair_dips">ਕੁਰਸੀ ਡਿਪਸ (ਟ੍ਰਾਈਸੈਪਸ)</string>
     <string name="ex_chair_dips_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_chair_dips_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_hip_hinge">ਖੜ੍ਹੇ ਹੋ ਕੇ ਕੁੱਲ੍ਹਾ ਝੁਕਾਉਣਾ</string>
     <string name="ex_hip_hinge_steps">ਹੌਲੀ-ਹੌਲੀ ਕਰੋ, ਲੋੜ ਹੋਵੇ ਤਾਂ ਸਹਾਰਾ ਲਓ, ਅਤੇ ਦਰਦ ਹੋਵੇ ਤਾਂ ਰੁਕ ਜਾਓ। ਜਿੱਥੇ ਦੱਸਿਆ ਹੈ, ਗਿਣਤੀ ਲਈ ਟੈਪ ਕਰੋ।</string>
-    <string name="ex_hip_hinge_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_plank_hold">ਪਲੈਂਕ ਹੋਲਡ</string>
     <string name="ex_plank_hold_steps">1. ਕੂਹਣੀਆਂ ਅਤੇ ਗੋਡਿਆਂ ਜਾਂ ਪੰਜਿਆਂ ਦੇ ਸਹਾਰੇ ਟਿਕੋ, ਸਰੀਰ ਇੱਕ ਸੇਧ ਵਿੱਚ ਰੱਖੋ।\n2. ਟਾਈਮਰ ਪੂਰਾ ਹੋਣ ਤੱਕ ਸਥਿਰ ਰਹੋ ਅਤੇ ਆਮ ਵਾਂਗ ਸਾਹ ਲੈਂਦੇ ਰਹੋ।\n3. ਹੇਠਾਂ ਆਓ ਅਤੇ ਆਰਾਮ ਕਰੋ। ਇਹ ਇੱਕ ਵਾਰ ਹੋਇਆ।</string>
-    <string name="ex_plank_hold_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <!-- TODO native-speaker check: machine-drafted Punjabi -->
     <string name="ex_step_jack">ਸਟੈਪ ਜੈਕ</string>
     <string name="ex_step_jack_steps">1. ਸਿੱਧੇ ਖੜ੍ਹੇ ਹੋਵੋ। ਇੱਕ ਪੈਰ ਪਾਸੇ ਵੱਲ ਬਾਹਰ ਰੱਖੋ ਅਤੇ ਨਾਲ ਹੀ ਦੋਵੇਂ ਬਾਹਾਂ ਉੱਪਰ ਚੁੱਕੋ।\n2. ਪੈਰ ਵਾਪਸ ਅੰਦਰ ਲਿਆਓ ਅਤੇ ਬਾਹਾਂ ਹੇਠਾਂ ਕਰੋ।\n3. ਦੂਜੇ ਪਾਸੇ ਦੁਹਰਾਓ। ਹਰ ਵਾਰ ਪੈਰ ਬਾਹਰ ਰੱਖਣਾ ਇੱਕ ਗਿਣਤੀ ਹੈ।</string> <!-- TODO: native speaker check -->
-    <string name="ex_step_jack_why">ਇਹ ਕਸਰਤ ਤਾਕਤ ਅਤੇ ਸੰਤੁਲਨ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀ ਹੈ। ਉੱਨਤ ਕਸਰਤ ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string>
     <string name="ex_jumping_jack">ਜੰਪਿੰਗ ਜੈਕ</string> <!-- TODO: native speaker check -->
     <string name="ex_jumping_jack_steps">1. ਪੈਰ ਨਾਲ-ਨਾਲ ਅਤੇ ਬਾਹਾਂ ਪਾਸਿਆਂ ਤੇ ਰੱਖ ਕੇ ਸਿੱਧੇ ਖੜ੍ਹੇ ਹੋਵੋ।\n2. ਛਾਲ ਮਾਰ ਕੇ ਦੋਵੇਂ ਪੈਰ ਬਾਹਰ ਵੱਲ ਖੋਲ੍ਹੋ ਅਤੇ ਨਾਲ ਹੀ ਦੋਵੇਂ ਬਾਹਾਂ ਮੋਢਿਆਂ ਤੋਂ ਉੱਪਰ ਚੁੱਕੋ।\n3. ਛਾਲ ਮਾਰ ਕੇ ਵਾਪਸ ਅੰਦਰ ਆਓ ਅਤੇ ਬਾਹਾਂ ਹੇਠਾਂ ਕਰੋ। ਗੋਡੇ ਥੋੜ੍ਹੇ ਮੋੜ ਕੇ ਹੌਲੀ ਉਤਰੋ। ਬਾਹਰ ਅਤੇ ਅੰਦਰ ਮਿਲਾ ਕੇ ਇੱਕ ਗਿਣਤੀ ਹੈ।\n4. ਦਰਦ ਹੋਵੇ, ਚੱਕਰ ਆਵੇ ਜਾਂ ਸਾਹ ਚੜ੍ਹੇ ਤਾਂ ਰੁਕ ਜਾਓ।</string> <!-- TODO: native speaker check -->
-    <string name="ex_jumping_jack_why">ਦਿਲ ਦੀ ਧੜਕਣ ਵਧਾਉਂਦਾ ਹੈ ਅਤੇ ਕੁੱਲ੍ਹਿਆਂ, ਪਿੰਡਲੀਆਂ ਅਤੇ ਮੋਢਿਆਂ ਦੀ ਕਸਰਤ ਕਰਾਉਂਦਾ ਹੈ। ਇਸ ਵਿੱਚ ਸੱਚਮੁੱਚ ਛਾਲ ਮਾਰਨੀ ਹੁੰਦੀ ਹੈ, ਇਸ ਲਈ ਜੋੜਾਂ ਤੇ ਸਟੈਪ ਜੈਕ ਨਾਲੋਂ ਵੱਧ ਜ਼ੋਰ ਪੈਂਦਾ ਹੈ। ਉੱਨਤ ਕਸਰਤ: ਸਿਰਫ਼ ਫਿਜ਼ੀਓਥੈਰੇਪਿਸਟ ਦੀ ਸਹਿਮਤੀ ਨਾਲ ਕਰੋ।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->

@@ -747,27 +747,7 @@
     <!-- TODO: native speaker check -->
     <string name="walk_row_calories">लगभग %1$d kcal</string>
 
-    <!-- Why each exercise is there, and the breathing reminders. -->
-    <!-- TODO: native speaker check -->
-    <string name="ex_mini_squat_why">जांघ की वे मांसपेशियां मजबूत करती है जो घुटने से भार हटाती हैं, और सीढ़ी तथा गाड़ी से उतरने वाला झुकाव सिखाती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_seated_knee_extension_why">घुटने पर भार डाले बिना जांघ के अगले हिस्से की मांसपेशी को काम देती है। अक्सर यही पहली ताकत वाली कसरत होती है जो घुटना सह पाता है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_shoulder_abduction_why">बांह को बगल में उठाना सिखाती है — शेल्फ तक पहुंचना, कपड़े टांगना — और वे मांसपेशियां जो इस दौरान कंधे को स्थिर रखती हैं।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_hip_abduction_why">कूल्हे के बाहरी हिस्से की मांसपेशियां मजबूत करती है। ये चलते समय कमर को सीधा रखती हैं, इसलिए यहां की कमजोरी अक्सर घुटने या पीठ में महसूस होती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_heel_slide_why">घुटने से धीरे-धीरे मुड़ने और सीधा होने को कहती है। यह ताकत नहीं, हरकत है: यह अकड़े हुए जोड़ के लिए है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_sit_to_stand_why">यह कसरत नहीं, रोज़ का काम है। कुर्सी से उठना सबसे कीमती हरकत है, और इसका अभ्यास सीधे असल जीवन में काम आता है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_ankle_pump_why">टखने को पूरी हरकत देती है और पिंडली में खून चलता रखती है। बिस्तर पर ही हो सकती है, इसीलिए चोट के बाद अक्सर सबसे पहले यही होती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_calf_raise_why">पिंडली मजबूत करती है, जो हर कदम पर आपको ज़मीन से धकेलती है। यहां की कमजोरी लंगड़ाहट या चलने में जल्दी थकने के रूप में दिखती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_shoulder_flexion_why">बांह को आगे और ऊपर उठाना सिखाती है, जो कंधे की तकलीफ़ के बाद सबसे ज़्यादा खोई जाने वाली हरकत है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_neck_side_bend_why">गर्दन के बगल के लिए हल्का खिंचाव, जहां मेज़ या खेत पर झुककर काम करने वालों को अकड़न होती है।</string>
+    <!-- The breathing reminders. -->
     <!-- TODO: native speaker check -->
     <string name="breathe_title">सांस</string>
     <!-- TODO: native speaker check -->
@@ -1254,10 +1234,6 @@
     <!-- TODO: native speaker check -->
     <string name="report_pain_score">सत्रों के बाद दर्द का स्कोर (0-10) — औसत %1$s, सबसे ज़्यादा %2$d</string>
     <!-- TODO: native speaker check -->
-    <string name="ex_straight_leg_raise_why">यह टाँग पर भार डाले बिना कूल्हे और जाँघ के आगे की मांसपेशियों से काम करवाती है। यह बिस्तर में की जा सकती है, इसलिए अक्सर शुरुआत में, खड़े होकर की जाने वाली कसरतों से पहले दी जाती है।</string>
-    <!-- TODO: native speaker check -->
-    <string name="ex_prone_knee_bend_why">यह बिस्तर पर टाँग का भार रहते हुए घुटने को धीरे-धीरे मोड़ने को कहती है। यह गति के लिए है, ताकत के लिए नहीं: यह उस अकड़े घुटने के लिए है जो अभी भार उठाने के लिए तैयार नहीं है।</string>
-    <!-- TODO: native speaker check -->
     <string name="backup_auto">बदलाव अपने-आप सहेजें</string> <!-- TODO: native speaker check -->
     <!-- TODO: native speaker check -->
     <string name="backup_auto_on">बदलाव करने के कुछ सेकंड बाद, या फ़ोन के दोबारा ऑनलाइन होने पर, वे आपके खाते में सहेजे जाते हैं।</string> <!-- TODO: native speaker check -->
@@ -1416,72 +1392,56 @@
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_step_up">सीढ़ी पर चढ़ना</string>
     <string name="ex_step_up_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_step_up_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_wall_push_up">दीवार पुश-अप</string>
     <string name="ex_wall_push_up_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_wall_push_up_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_marching_high_knees">ऊँचे घुटने उठाकर मार्च</string>
     <string name="ex_marching_high_knees_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_marching_high_knees_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_glute_bridge">ग्लूट ब्रिज</string>
     <string name="ex_glute_bridge_steps">1. पीठ के बल लेटें, घुटने मोड़ें, पैर ज़मीन पर सपाट रखें।\n2. एड़ियों पर ज़ोर देकर कूल्हे उठाएँ, जब तक कंधों से घुटनों तक शरीर सीधा न हो जाए।\n3. थोड़ा रुकें, फिर कूल्हों को धीरे-धीरे पूरा नीचे लाएँ। यह एक बार हुआ।</string>
-    <string name="ex_glute_bridge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_tandem_balance">टैंडम संतुलन (एड़ी से पंजा)</string>
     <string name="ex_tandem_balance_steps">1. दीवार या कुर्सी के पास खड़े हों जिसे आप पकड़ सकें।\n2. एक पैर को दूसरे के ठीक आगे रखें, एड़ी से पंजा मिलाकर।\n3. टाइमर पूरा होने तक स्थिर रहें। यह एक बार हुआ।</string>
-    <string name="ex_tandem_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_heel_to_toe_walk">एड़ी से पंजा चलना</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_resistance_band_row">रेज़िस्टेंस बैंड रो</string>
     <string name="ex_resistance_band_row_steps">1. सामने बँधे बैंड को पकड़कर सीधे बैठें या खड़े हों।\n2. कोहनियाँ पीछे खींचें और कंधों की हड्डियों को पास लाएँ।\n3. धीरे-धीरे वापस जाएँ जब तक बाँहें सीधी न हो जाएँ। यह एक बार हुआ।</string>
-    <string name="ex_resistance_band_row_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_clamshell_band">बैंड के साथ क्लैमशेल</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_side_lying_leg_raise">करवट लेटकर पैर उठाना</string>
     <string name="ex_side_lying_leg_raise_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_side_lying_leg_raise_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_wall_arm_slides">दीवार पर बाँह सरकाना</string>
     <string name="ex_wall_arm_slides_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_wall_arm_slides_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_standing_knee_lifts">खड़े होकर घुटने उठाना</string>
     <string name="ex_standing_knee_lifts_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_standing_knee_lifts_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_single_leg_balance">एक पैर पर संतुलन</string>
     <string name="ex_single_leg_balance_steps">1. कुर्सी के पास खड़े हों जिसे आप पकड़ सकें।\n2. एक पैर ज़मीन से साफ़ ऊपर उठाएँ।\n3. टाइमर पूरा होने तक स्थिर रहें। यह एक बार हुआ।</string>
-    <string name="ex_single_leg_balance_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_side_stepping">बगल की ओर कदम</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_mini_lunge">छोटा लंज</string>
     <string name="ex_mini_lunge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_mini_lunge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_chair_dips">कुर्सी डिप्स (ट्राइसेप्स)</string>
     <string name="ex_chair_dips_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_chair_dips_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_hip_hinge">खड़े होकर कूल्हा झुकाना</string>
     <string name="ex_hip_hinge_steps">धीरे-धीरे करें, सहारा लें यदि ज़रूरत हो, और दर्द हो तो रुक जाएँ। गिनती के लिए टैप करें जहाँ बताया गया है।</string>
-    <string name="ex_hip_hinge_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_plank_hold">प्लैंक होल्ड</string>
     <string name="ex_plank_hold_steps">1. कोहनियों और घुटनों या पंजों के सहारे टिकें, शरीर एक सीध में रखें।\n2. टाइमर पूरा होने तक स्थिर रहें और सामान्य साँस लेते रहें।\n3. नीचे आएँ और आराम करें। यह एक बार हुआ।</string>
-    <string name="ex_plank_hold_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <!-- TODO native-speaker check: machine-drafted Hindi -->
     <string name="ex_step_jack">स्टेप जैक</string>
     <string name="ex_step_jack_steps">1. सीधे खड़े हों। एक पैर बगल में बाहर रखें और साथ ही दोनों हाथ ऊपर उठाएँ।\n2. पैर वापस अंदर लाएँ और हाथ नीचे करें।\n3. दूसरी तरफ़ दोहराएँ। हर बार पैर बाहर रखना एक गिनती है।</string> <!-- TODO: native speaker check -->
-    <string name="ex_step_jack_why">यह व्यायाम ताकत और संतुलन बनाने में मदद करता है। उन्नत व्यायाम केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string>
     <string name="ex_jumping_jack">जंपिंग जैक</string> <!-- TODO: native speaker check -->
     <string name="ex_jumping_jack_steps">1. पैर पास-पास और हाथ बगल में रखकर सीधे खड़े हों।\n2. कूदकर दोनों पैर बाहर की ओर खोलें और साथ ही दोनों हाथ कंधों से ऊपर उठाएँ।\n3. कूदकर वापस अंदर आएँ और हाथ नीचे करें। घुटने थोड़े मोड़कर धीरे से उतरें। बाहर और अंदर मिलाकर एक गिनती है।\n4. दर्द हो, चक्कर आए या साँस फूले तो रुक जाएँ।</string> <!-- TODO: native speaker check -->
-    <string name="ex_jumping_jack_why">दिल की धड़कन बढ़ाता है और कूल्हों, पिंडलियों और कंधों का व्यायाम कराता है। इसमें सचमुच कूदना होता है, इसलिए जोड़ों पर स्टेप जैक से ज़्यादा ज़ोर पड़ता है। उन्नत व्यायाम: केवल फ़िज़ियोथेरेपिस्ट की सहमति से करें।</string> <!-- TODO: native speaker check -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
     <!-- TODO native-speaker check: machine-drafted -->
