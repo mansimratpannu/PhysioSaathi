@@ -293,14 +293,6 @@ enum class PanelTone {
             SAGE -> MaterialTheme.colorScheme.primaryContainer
             SAND -> MaterialTheme.colorScheme.tertiaryContainer
         }
-
-    companion object {
-        // Until every screen has moved to the new tones.
-        val LAVENDER = SAGE
-        val MINT = SAGE
-        val BLUSH = SAND
-        val PEACH = SAND
-    }
 }
 
 /** The card things are being drawn on, so that a button can stand out from it. */
