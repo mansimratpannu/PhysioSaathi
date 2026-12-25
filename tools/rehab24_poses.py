@@ -1,4 +1,4 @@
-"""Runs the app's own pose model over the REHAB24-6 videos, for Rehab246Test (README, section 5).
+"""Runs the app's own pose model over the REHAB24-6 videos, for Rehab246Test (docs/exercise-engine.md).
 
 uv run --python 3.12 --with mediapipe python tools/rehab24_poses.py <dataset folder>
 

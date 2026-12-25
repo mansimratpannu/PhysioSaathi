@@ -176,7 +176,7 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.KNEE,
         direction = RepDirection.DECREASE,
-        restAngle = 155f,     // measured on REHAB24-6 (README, section 5)
+        restAngle = 155f,     // measured on REHAB24-6 (docs/exercise-engine.md)
         demoRestAngle = 160f,
         targetAngle = 140f,   // small bend counts as a rep (placeholder)
         formChecks = listOf(
@@ -509,7 +509,7 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.ELBOW,
         direction = RepDirection.DECREASE,
-        restAngle = 150f,      // measured on REHAB24-6 (README, section 5)
+        restAngle = 150f,      // measured on REHAB24-6 (docs/exercise-engine.md)
         demoRestAngle = 165f,
         targetAngle = 100f,    // placeholder, physio validation needed
         formChecks = emptyList(),
@@ -654,7 +654,7 @@ object Exercises {
         cameraView = CameraView.FRONT,
         primaryAngle = Joint.SHOULDER_ABDUCTION,
         direction = RepDirection.INCREASE,
-        restAngle = 85f,      // measured on REHAB24-6 (README, section 5)
+        restAngle = 85f,      // measured on REHAB24-6 (docs/exercise-engine.md)
         demoRestAngle = 60f,
         targetAngle = 125f,    // placeholder, physio validation needed
         formChecks = emptyList(),
@@ -726,7 +726,7 @@ object Exercises {
         cameraView = CameraView.SIDE,
         primaryAngle = Joint.KNEE,
         direction = RepDirection.DECREASE,
-        restAngle = 140f,      // measured on REHAB24-6 (README, section 5)
+        restAngle = 140f,      // measured on REHAB24-6 (docs/exercise-engine.md)
         demoRestAngle = 160f,
         targetAngle = 125f,    // placeholder, physio validation needed
         formChecks = emptyList(),

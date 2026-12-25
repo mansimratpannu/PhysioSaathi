@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * Compares the app's counting and form warnings with repetitions a physiotherapist labelled.
- * Skipped unless REHAB24_DIR names a folder holding the dataset: README, section 5.
+ * Skipped unless REHAB24_DIR names a folder holding the dataset: docs/exercise-engine.md.
  */
 class Rehab246Test {
 
