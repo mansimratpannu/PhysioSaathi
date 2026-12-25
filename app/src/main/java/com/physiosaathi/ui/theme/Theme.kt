@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import com.physiosaathi.R
 
-/**
+/*
  * The app's colours, shapes and type. DESIGN.md explains how to use them.
  *
  * White cards on a cool, pale page, one deep green card for what matters most, and evergreen for
@@ -35,10 +35,8 @@ import com.physiosaathi.R
  * stop, in both, so a photograph of a problem means the same thing on anyone's phone.
  *
  * ONE RULE GOVERNS THIS FILE: a large block of solid red means STOP. The patient must be able
- * to find the pain button without reading, so no ordinary button is allowed to be red. The
- * brand red is for the logo and nothing else.
+ * to find the pain button without reading, so no ordinary button is allowed to be red.
  */
-private val BrandRed = Color(0xFFE53935)
 
 internal val LightColors = lightColorScheme(
     // Evergreen. Buttons, selected tabs, the patient's own line on a chart.
@@ -169,7 +167,6 @@ fun ThemeChoice.isDark(): Boolean = when (this) {
  * way the Material scheme cannot express. [StatusColors] reads whichever one is in force.
  */
 data class StatusPalette(
-    val brand: Color,
     val goodFill: Color,
     val stopFill: Color,
     val infoFill: Color,
@@ -194,7 +191,6 @@ data class StatusPalette(
  * light green on black is as unreadable on white as dark green on black is.
  */
 internal val LightStatus = StatusPalette(
-    brand = BrandRed,
     goodFill = Color(0xFF1F7A5C),
     stopFill = Color(0xFFC62828),
     infoFill = Color(0xFF3B5650),
@@ -236,9 +232,6 @@ private val LocalStatusPalette = staticCompositionLocalOf { LightStatus }
  * light green is unreadable as a label.
  */
 object StatusColors {
-    /** The logo's red, for the logo only. Headings are ink. */
-    val brand: Color @Composable get() = LocalStatusPalette.current.brand
-
     // ----- Fills: solid blocks carrying words -----
 
     val goodFill: Color @Composable get() = LocalStatusPalette.current.goodFill
@@ -268,7 +261,7 @@ object StatusColors {
     /**
      * The streak flame, and the number sitting inside it.
      *
-     * A warm orange rather than the brand red: the flame is a small celebration, and the red
+     * A warm orange rather than red: the flame is a small celebration, and the red
      * in this app means stop. The dark text on it is for contrast at the size the flame is
      * actually drawn, which is small. Unchanged between themes -- the flame carries its own
      * background with it.

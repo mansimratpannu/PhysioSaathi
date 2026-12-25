@@ -92,7 +92,7 @@ fun LoginScreen(
                     else -> R.string.auth_login_subtitle
                 },
             ),
-            markHeight = if (signingUp || typingEmail) 72.dp else 136.dp,
+            logoHeight = if (signingUp || typingEmail) 96.dp else 144.dp,
         )
         when {
             signingUp -> SignUpFields(state, viewModel)

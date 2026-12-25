@@ -113,8 +113,8 @@ app/src/main/
 │                               RECEIVE_BOOT_COMPLETED, ACTIVITY_RECOGNITION), receivers,
 │                               FileProvider; INTERNET (login, saved records); step sensors optional
 ├─ assets/pose_landmarker_lite.task   MediaPipe pose model (~5.8 MB, stored uncompressed)
-├─ res/drawable/ic_launcher_*   the app icon: a red figure in motion on black, as an adaptive
-│                               icon (foreground + a monochrome copy for Android 13 themed icons)
+├─ res/drawable-nodpi/logo.jpg  the logo, as supplied: shown on the sign-in page and as the app
+│                               icon (ic_launcher_foreground only sets its size)
 ├─ res/values/strings.xml       English (default)   ─┐ every visible text
 ├─ res/values-pa/strings.xml    Punjabi (Gurmukhi)    ├ lives here
 ├─ res/values-hi/strings.xml    Hindi               ─┘
@@ -185,7 +185,7 @@ One rule governs the palette:
 > **A large block of solid red means STOP.**
 
 The patient must be able to find the pain button without reading the words on it, so no
-ordinary button is allowed to be red. The brand red is for the logo only.
+ordinary button is allowed to be red.
 
 `StatusColors` holds the colours that carry a meaning rather than a style, and they come in two
 kinds that must not be swapped:

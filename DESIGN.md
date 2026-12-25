@@ -81,7 +81,8 @@ At most one `SAGE` or `SAND` panel should be in view beside it.
 | **Fills**, a block with text on it | `goodFill`, `stopFill`, `infoFill` (white text); `partialFill`, `missedFill` (with `onPartialFill`, `onMissedFill`) |
 | **Marks**, words, icons and thin lines | `good`, `warning`, `caution`, `info`, `streak` |
 
-`StatusColors.brand`, the red of the logo, is for the **logo only**. Headings are ink.
+The logo is `R.drawable.logo`, the supplied picture on its own black. Use the file as it is: do not redraw, recolour or
+tint it. Its lime green is for the **logo only**. Headings are ink.
 
 ---
 
@@ -247,7 +248,7 @@ add a line there when you add a colour that carries words.
 
 ## 10. Before you finish a screen
 
-- [ ] Only tokens and kit components: no hex values, `OutlinedTextField`, `OutlinedButton`, `FilterChip` or `StatusColors.brand` heading
+- [ ] Only tokens and kit components: no hex values, `OutlinedTextField`, `OutlinedButton` or `FilterChip`
 - [ ] Nothing red except stopping, form warnings, and the words of destructive actions
 - [ ] One obvious main action, and at most one deep card
 - [ ] Looked at in light, in dark, in Punjabi, and at Extra large text

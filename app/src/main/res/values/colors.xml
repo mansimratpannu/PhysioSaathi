@@ -3,6 +3,6 @@
     <!-- Matches the light Compose background exactly, so the first screen does not flash. There
          is no values-night variant: the theme is chosen in the app, not by the phone. -->
     <color name="window_background">#FFF1F5F3</color>
-    <!-- The icon's own background, black, as in the supplied artwork. -->
+    <!-- Behind the app icon: the black of the logo picture, so its edge cannot be seen. -->
     <color name="ic_launcher_background">#FF000000</color>
 </resources>

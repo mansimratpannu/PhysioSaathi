@@ -1,19 +1,18 @@
 package com.physiosaathi.ui.account
 
-import androidx.compose.foundation.layout.padding
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -29,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -45,39 +46,34 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.physiosaathi.R
 import com.physiosaathi.ui.components.PhysioField
-import com.physiosaathi.ui.theme.StatusColors
 
 /*
  * The pieces the sign-in, log-in and sign-up views are all built from, so that the screen shown
  * after a sign-out and the one shown during setup cannot drift into looking like two apps.
  */
 
-/** The painted part of the launcher artwork is 48% of its canvas; the rest is icon margin. */
-private const val MARK_SHARE_OF_CANVAS = 0.48f
-
-/** The logo, the name and an optional line under it, centred. */
+/**
+ * The logo, with the name and tagline that are part of it, and an optional line under it.
+ *
+ * [R.drawable.logo] is the supplied picture, unchanged. It is a square with a lot of black above
+ * and below the artwork, so it is shown through a wide window that hides only that black.
+ */
 @Composable
-fun AuthHeader(subtitle: String?, markHeight: Dp = 136.dp) {
+fun AuthHeader(subtitle: String?, logoHeight: Dp = 144.dp) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Drawn past the box on purpose: the overflow is only the icon's empty margin, and
-        // laying that out would open a large gap above and below the figure.
-        Box(Modifier.height(markHeight), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                tint = StatusColors.brand,
-                modifier = Modifier.requiredSize(markHeight / MARK_SHARE_OF_CANVAS),
-            )
-        }
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
+        Image(
+            painterResource(R.drawable.logo),
+            contentDescription = stringResource(R.string.app_name),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .height(logoHeight)
+                .clip(MaterialTheme.shapes.medium),
         )
         if (subtitle != null) {
             Text(
@@ -91,7 +87,7 @@ fun AuthHeader(subtitle: String?, markHeight: Dp = 136.dp) {
     }
 }
 
-/** The filled button. Not brand red: in this app a solid red block means stop. */
+/** The filled button. Never red: in this app a solid red block means stop. */
 @Composable
 fun AuthButton(
     @StringRes label: Int,

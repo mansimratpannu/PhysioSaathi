@@ -1,68 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  App icon foreground: red on black.
+  App icon foreground: the supplied logo picture, unchanged, on the same black.
 
-  A figure in motion. Drawn as STROKED paths, not filled outlines: the arms are one circular
-  arc and the lower body one curve, each given a width, with the head the only filled shape.
-  The original was three filled outlines that traced both sides of every limb, so changing the
-  weight of a limb meant redrawing both of its edges and hoping they stayed parallel. Here the
-  weight is one number per limb.
-
-  Flat ends, not round. Round caps were drawn and rejected: they read as softer than this mark
-  is meant to be, and the original's square cuts are part of its character. strokeLineCap is
-  set explicitly rather than left to the default, so nobody has to know what the default is.
-
-  Centrelines, measured off the original filled artwork rather than guessed: the arms are an
-  arc about (106.5, 73.1) of radius 31.15 sweeping 195 degrees through the bottom; the head is
-  the circle the supplied SVG always had. Limb weights went from 13.1 and 14.1 to 11 and 12.
-
-  Adaptive icons are 108x108 dp. Every launcher crops them to its own shape, and what survives
-  is the middle 72x72: a round launcher shows the circle inscribed in that, radius 36 from the
-  centre.
-
-  CENTRING. What is centred is the centre of the PAINTED bounding box, which for stroked
-  artwork is not the box the path data describes: the stroke sticks out half its width on each
-  side. Both getBBox and getBoundingClientRect report the centreline box in Chrome, and
-  getBBox({stroke:true}) is ignored rather than refused, so it answers confidently and wrongly.
-  The box below was measured by rasterising the artwork at 8x and scanning for painted pixels:
-  x 69.75, y 63.75, w 73.5, h 90, centre (106.5, 108.75).
-
-  SIZE. scale = 51.84 / max(w, h) keeps the artwork at the same 72% of the circle a launcher
-  shows as before, which is the margin an app icon is supposed to have: 51.84 / 90 = 0.576.
-
-  translate = (54, 54) - pivot - scale * (paintedCentre - pivot), which is where -53.31 and
-  -54.03 come from. Changing the artwork, or any stroke width, means measuring again and
-  redoing that line.
+  Adaptive icons are 108x108 dp and a round launcher shows only a circle of radius 36 in the
+  middle. The artwork reaches 38% of the picture's width from its centre, so at 86 dp wide it
+  stays 33 dp from the centre and no launcher cuts off the figure or the name.
 -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <group
-        android:pivotX="108.42"
-        android:pivotY="107.05"
-        android:scaleX="0.576"
-        android:scaleY="0.576"
-        android:translateX="-53.31"
-        android:translateY="-54.03">
-        <!-- Arms: one arc, swept through the bottom -->
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFE53935"
-            android:strokeWidth="11"
-            android:strokeLineCap="butt"
-            android:pathData="M75.35,72.83A31.15,31.15 0 1 0 136.63,65.2" />
-        <!-- Head (the SVG's circle cx=106.5 cy=84.8, now r=8) -->
-        <path
-            android:fillColor="#FFE53935"
-            android:pathData="M106.5,84.8m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
-        <!-- The flowing lower body, rising left to right then turning down -->
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFE53935"
-            android:strokeWidth="12"
-            android:strokeLineCap="butt"
-            android:pathData="M78.05,150.3C88,135.5 101,122.8 114.1,122.8C125.4,122.8 130.15,131.5 130.15,153.5" />
-    </group>
-</vector>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/logo"
+    android:inset="11dp" />
